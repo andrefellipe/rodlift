@@ -615,6 +615,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-rod-pumped-well" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A rod-pumped well
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#profiles-and-curves" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3125,6 +3136,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-rod-pumped-well" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A rod-pumped well
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#profiles-and-curves" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3594,9 +3616,160 @@ correlation of the pressure gradient than that of a traverse without <code>--met
   <a href="../scope/#results-that-did-not-succeed">Results that did not succeed</a> lists the
   statuses of every calculation.</li>
 </ul>
+<h2 id="a-rod-pumped-well">A rod-pumped well<a class="headerlink" href="#a-rod-pumped-well" title="Permanent link">&para;</a></h2>
+<p>Five commands compute the rod pump of a case: <code>rodlift pump</code> gives the rate at which the
+pump and the reservoir agree, <code>rodlift simulate</code> the pumping cycle at an intake pressure
+that is given, <code>rodlift checks</code> whether the rods and the pumping unit carry that cycle,
+<code>rodlift diagnose</code> the pump card of a measured surface card, and <code>rodlift unit</code> the
+motion of the pumping unit. <code>rodlift pump</code> finds the intake pressure at which the
+delivery of the pump, less the slippage past its plunger, is what the reservoir
+delivers:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--plunger-clearance<span class="w"> </span><span class="s2">"0.004 in"</span><span class="w"> </span>--plunger-length<span class="w"> </span><span class="s2">"48 in"</span><span class="w"> </span>--card-csv<span class="w"> </span>cards.csv<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<span class="go">inputs</span>
+<span class="go">  damping_viscosity                 0.005 Pa.s</span>
+<span class="go">  plunger_clearance                 0.0001016 m</span>
+<span class="go">  plunger_length                    1.2192 m</span>
+<span class="go">  card_csv                          cards.csv</span>
+<span class="go">result</span>
+<span class="go">  relationship                      CompositeIPR</span>
+<span class="go">  rate                              21.4085 m3/d</span>
+<span class="go">  intake_pressure                   4.63756 MPa</span>
+<span class="go">...</span>
+<span class="go">  pump</span>
+<span class="go">    status                          ok</span>
+<span class="go">    peak_polished_rod_load          53.8361 kN</span>
+<span class="go">    minimum_polished_rod_load       28.6817 kN</span>
+<span class="go">    stroke_length                   2.24399 m</span>
+<span class="go">    strokes_per_minute              8 1/min</span>
+<span class="go">    pump_stroke                     2.11751 m</span>
+<span class="go">...</span>
+<span class="go">    discharge_pressure              11.7738 MPa</span>
+<span class="go">...</span>
+<span class="go">methods</span>
+<span class="go">  pressure_gradient                 aziz_govier_fogarasi</span>
+<span class="go">  plunger_slippage                  patterson_2007</span>
+<span class="go">...</span>
+<span class="go">the cards are written to cards.csv</span>
+</code></pre></div>
+<p>These are the numbers of <em>Getting started</em>: 21.4 m³/d at an intake pressure of 4.6 MPa,
+polished-rod loads of 54 and 29 kN, and a plunger that travels 2.12 m of the 2.24 m of
+the polished rod. The simulation at that point is the block <code>pump</code>, with a status of its
+own. The file has the surface card and the pump card, at every point of the cycle:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w"> </span>cards.csv
+<span class="go">surface_position (m),surface_load (kN),pump_position (m),pump_load (kN)</span>
+</code></pre></div>
+<p><code>rodlift checks</code> simulates the cycle at an intake pressure that is given, here that of
+the operating point, and checks it: the stresses of the rods on the modified Goodman
+diagram, the gearbox torque with the counterweights that make its two peaks equal, and
+the unit against the ratings of its API designation. The service factor 0.9 is that of
+Grade D rods in salt water:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>checks<span class="w"> </span>well.toml<span class="w"> </span>--intake-pressure<span class="w"> </span><span class="s2">"4.63756 MPa"</span><span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--unit-rating<span class="w"> </span>C-228D-213-86<span class="w"> </span>--service-factor<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN,torque<span class="o">=</span>kN.m,stress<span class="o">=</span>MPa
+<span class="go">inputs</span>
+<span class="go">  intake_pressure               4.63756e+06 Pa</span>
+<span class="go">  damping_viscosity             0.005 Pa.s</span>
+<span class="go">  service_factor                0.9</span>
+<span class="go">result</span>
+<span class="go">...</span>
+<span class="go">  rod_string</span>
+<span class="go">...</span>
+<span class="go">    loading_percent             64.4262, 56.1421</span>
+<span class="go">...</span>
+<span class="go">    in_compression              False, False</span>
+<span class="go">    ok                          True</span>
+<span class="go">  torque</span>
+<span class="go">    counterbalance              optimum</span>
+<span class="go">    max_moment                  51.1175 kN.m</span>
+<span class="go">    peak                        18.0789 kN.m</span>
+<span class="go">...</span>
+<span class="go">  pumping_unit</span>
+<span class="go">...</span>
+<span class="go">    torque_loading_percent      70.1805</span>
+<span class="go">    structure_loading_percent   56.8208</span>
+<span class="go">    stroke_loading_percent      102.728</span>
+<span class="go">...</span>
+<span class="go">    speed_loading_percent       43.8541</span>
+<span class="go">    ok                          True</span>
+<span class="go">...</span>
+</code></pre></div>
+<p>The gearbox is at 70 % of its rating, the structure at 57 %, the stroke at 103 % of the
+nominal 86 in, the speed at 44 % of the critical one, and the two sections of rods at 64
+and 56 % of their allowable stress: the numbers of <em>Getting started</em> again. A list, as
+that of <code>loading_percent</code>, has one number for each section of the rods, from the top.</p>
+<p><code>rodlift diagnose</code> takes the surface card that a dynamometer measured, from a CSV file,
+with the pumping speed and the pressure in the tubing at the pump when it was measured.
+The file of the cards of <code>rodlift pump</code> is a card: here the simulated card stands for a
+measured one, as in <em>Getting started</em>, and the pump card that comes back has the stroke
+of the simulation:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>diagnose<span class="w"> </span>well.toml<span class="w"> </span>cards.csv<span class="w"> </span>--strokes-per-minute<span class="w"> </span><span class="s2">"8 spm"</span><span class="w"> </span>--discharge-pressure<span class="w"> </span><span class="s2">"11.7738 MPa"</span><span class="w"> </span>--wellhead-pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN
+<span class="go">inputs</span>
+<span class="go">  discharge_pressure   1.17738e+07 Pa</span>
+<span class="go">  wellhead_pressure    500000 Pa</span>
+<span class="go">result</span>
+<span class="go">  pump_stroke          2.11731 m</span>
+<span class="go">  peak_pump_load       7.77523 kN</span>
+<span class="go">  minimum_pump_load    -3.47738 kN</span>
+<span class="go">  damping_coefficient  0.268772 1/s</span>
+<span class="go">  polished_rod_power   2984.18 W</span>
+<span class="go">  pump_power           2521.2 W</span>
+<span class="go">  points               1500</span>
+<span class="go">methods</span>
+<span class="go">  pump_card            finite_difference</span>
+</code></pre></div>
+<p><code>rodlift unit</code> gives the stroke and the motion of the pumping unit of the case, from its
+dimensions. The stroke is 3 % longer than the nominal 86 in of the designation, as
+<code>stroke_loading_percent</code> said:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>unit<span class="w"> </span>well.toml<span class="w"> </span>--units<span class="w"> </span><span class="nv">length</span><span class="o">=</span><span class="k">in</span>,angle<span class="o">=</span>deg
+<span class="go">result</span>
+<span class="go">  stroke_length       88.3462 in</span>
+<span class="go">  period              7.5 s</span>
+<span class="go">  upstroke_angle      184.322 deg</span>
+<span class="go">  bottom_crank_angle  2.32436 deg</span>
+<span class="go">  top_crank_angle     186.646 deg</span>
+</code></pre></div>
+<p>A pump that does not agree with the reservoir is a result with its status. Here the
+intake pressure may not fall below 8 MPa, where the pump could lift more than the
+reservoir delivers:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"8 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<span class="go">status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed</span>
+<span class="go">...</span>
+<span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
+<span class="go">1</span>
+</code></pre></div>
+<ul>
+<li><strong>The damping of the rods</strong> by the fluid around them comes from the viscosity of
+  <code>--damping-viscosity</code>, which the case does not hold: <code>rodlift pump</code>,
+  <code>rodlift simulate</code> and <code>rodlift checks</code> need it. <code>rodlift diagnose</code> takes a damping
+  factor or a damping coefficient in its place.</li>
+<li><strong>The slippage past the plunger</strong> is computed where <code>--plunger-clearance</code> and
+  <code>--plunger-length</code> are given, and left out where they are not.</li>
+<li><strong><code>rodlift simulate</code></strong> takes the intake pressure as <code>rodlift checks</code> does, and gives
+  the cycle that <code>rodlift pump</code> gives in its block <code>pump</code>.</li>
+<li><strong>The counterbalance</strong> of <code>rodlift checks</code> is, without an option, that of crank
+  counterweights whose moment makes the two peaks of the torque equal.
+  <code>--counterbalance-moment</code> gives the moment of the counterweights, and
+  <code>--counterbalance-phase</code> their phase, with the moment or alone for the counterweights
+  of the two equal peaks. An air-balanced unit is balanced by its cylinder, which the
+  four options <code>--air-</code> give; without them, its torque is not computed.</li>
+<li><strong>The ratings of a unit</strong> come from its API Spec 11E designation, as
+  <code>C-228D-213-86</code>: a gearbox of 228,000 in·lbf, a structure of 21,300 lbf and a stroke
+  of 86 in. Without <code>--unit-rating</code> the unit is not checked against ratings.</li>
+<li><strong>A measured card</strong> is a CSV file whose first line names the columns <code>position</code> and
+  <code>load</code>, each with its unit, as <code>position (m),load (N)</code>, and whose other lines are the
+  points of one cycle, equally spaced in time: from 8 to 25,000 of them. A file of the
+  cards of <code>rodlift pump</code> or of <code>rodlift simulate</code> is one too, by its columns
+  <code>surface_position</code> and <code>surface_load</code>. Other columns are not read, nor lines without
+  a value. The fields are separated by commas, the decimal mark is a point, and the text
+  is UTF-8. The card is a file, and not <code>-</code>: the standard input can have the case.</li>
+<li><strong>The pressures of a diagnosis</strong> are those of the options. The discharge pressure is
+  the pressure in the tubing at the pump, which an operating point gives as
+  <code>discharge_pressure</code> of its block <code>pump</code>. The wellhead pressure is one standard
+  atmosphere without <code>--wellhead-pressure</code>, and not that of the case, of which
+  <code>rodlift diagnose</code> reads the rods alone.</li>
+</ul>
 <h2 id="profiles-and-curves">Profiles and curves<a class="headerlink" href="#profiles-and-curves" title="Permanent link">&para;</a></h2>
-<p>The result of a command is short. A profile along the pipe, or a curve, comes where an
-option asks for it: in the result, or in a CSV file that the option names.</p>
+<p>The result of a command is short. A profile along the pipe, a curve, the cards of a pump,
+its torque over the cycle or the cycle of its unit comes where an option asks for it: in
+the result, or in a CSV file that the option names.</p>
 <table>
 <thead>
 <tr>
@@ -3625,6 +3798,31 @@ option asks for it: in the result, or in a CSV file that the option names.</p>
 <td><code>rodlift nodal</code></td>
 <td><code>--curves</code>: the inflow curve and the outflow curve, at the forty rates that the search scans</td>
 <td><code>--curves-csv FILE</code></td>
+</tr>
+<tr>
+<td><code>rodlift pump</code></td>
+<td><code>--card-points N</code>: N points of the cycle of the pump at the operating point, with its surface card and its pump card</td>
+<td><code>--card-csv FILE</code>: every point of the cycle, or N of them with <code>--card-points N</code></td>
+</tr>
+<tr>
+<td><code>rodlift simulate</code></td>
+<td><code>--card-points N</code>: N points of the cycle, with the surface card and the pump card</td>
+<td><code>--card-csv FILE</code>: every point of the cycle, or N of them</td>
+</tr>
+<tr>
+<td><code>rodlift checks</code></td>
+<td><code>--torque-points N</code>: N points of the gearbox torque over the cycle, with its two parts</td>
+<td><code>--torque-csv FILE</code>: every point of the cycle, or N of them</td>
+</tr>
+<tr>
+<td><code>rodlift diagnose</code></td>
+<td><code>--card-points N</code>: N points of the pump card</td>
+<td><code>--card-csv FILE</code>: every point of the card, or N of them</td>
+</tr>
+<tr>
+<td><code>rodlift unit</code></td>
+<td><code>--cycle-points N</code>: the motion at N crank angles, equally spaced over a turn</td>
+<td><code>--cycle-csv FILE</code>, with <code>--cycle-points N</code></td>
 </tr>
 </tbody>
 </table>
@@ -3668,14 +3866,16 @@ result has no profile, and it names the file among its inputs:</p>
 <li><strong>The first line</strong> names each column, with its unit where it has one. The units are
   those of the result, which <code>--units</code> changes.</li>
 <li><strong>One line for each point</strong>, in the order of the result: from the inlet of a pipe to
-  its outlet. A number has every digit, as in the JSON. The fields are separated by
+  its outlet, and over a cycle in the order of its points. A number has every digit, as
+  in the JSON. The fields are separated by
   commas and the decimal mark is a point, on every computer. A number without a value
   is an empty field.</li>
 <li><strong>The file is replaced</strong> if it exists. It is written after the calculation, also for
   a result whose status is not <code>"ok"</code>, with the points that there are. A command that is
-  refused writes no file.</li>
+  refused writes no file, and so does a result without the part, as that of a pump whose
+  fluid is outside the range of a correlation: a file of that name is left as it was.</li>
 <li><strong>The name of a file</strong>, and not <code>-</code>, since the standard output has the result. Nor
-  the file of the case, which it would replace.</li>
+  the file of the case, which it would replace, nor the card of <code>rodlift diagnose</code>.</li>
 <li><strong>The curves of <code>rodlift nodal</code></strong> are those of the figure of the third step of
   <em>Getting started</em>: for each rate, the pressure of the inflow curve and the pressure
   that the tubing needs.</li>

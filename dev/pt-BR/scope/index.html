@@ -4384,33 +4384,48 @@ poço escrito como um arquivo de caso. <a href="../cli/">O rodlift pela linha de
 e a <a href="../api/cli/">referência do programa</a> lista os comandos. O que o programa faz, e o
 que ele deixa de fora:</p>
 <ul>
-<li><strong>O fluido e o escoamento de um poço, e ainda não o seu bombeio mecânico.</strong> O fluido
-  de um caso em um estado, o perfil de pressão, as temperaturas ao longo do tubo, o
-  influxo e o ponto de operação de um poço surgente, os métodos que são escolhidos por um
-  nome com as suas fontes, a conversão de uma grandeza, e a verificação e o esquema de um
-  arquivo de caso. O ponto de operação, a simulação, as verificações de projeto e o
-  diagnóstico de um bombeio mecânico não têm comando: eles são chamados em Python, ou por
-  um assistente de IA como ferramentas do
-  <a href="#o-servidor-para-assistentes-de-ia">servidor</a>.</li>
+<li><strong>O fluido, o escoamento e o bombeio mecânico de um poço.</strong> O fluido de um caso em um
+  estado, o perfil de pressão, as temperaturas ao longo do tubo, o influxo e o ponto de
+  operação de um poço surgente, o ponto de operação, a simulação, as verificações de
+  projeto e o diagnóstico de um bombeio mecânico, o movimento da sua unidade de bombeio,
+  os métodos que são escolhidos por um nome com as suas fontes, a conversão de uma
+  grandeza, e a verificação e o esquema de um arquivo de caso.</li>
 <li><strong>Um poço, um estado, uma vazão e um método por execução.</strong> <code>rodlift fluid</code> recebe uma
   pressão e uma temperatura, <code>rodlift traverse</code> uma vazão de líquido e uma correlação, e
   <code>rodlift convert</code> um número. Uma faixa deles, um segundo método ou um segundo poço é um
   laço em um shell, ou um array ou um laço em Python. Nenhum comando lê vários poços em
-  uma execução.</li>
-<li><strong>As opções de um comando são os argumentos da sua ferramenta.</strong> Um comando de
-  escoamento recebe o caso e a escolha dos métodos, como a ferramenta do mesmo cálculo. O
-  que essa ferramenta deixa para as funções da biblioteca, o comando deixa também (<em>Nem
-  toda opção de uma função</em>, <a href="#o-servidor-para-assistentes-de-ia">abaixo</a>).</li>
-<li><strong>Um perfil e uma curva quando pedidos, no resultado ou em um arquivo CSV.</strong> Um perfil de
-  pressão dá como perfil nós da sua marcha, escolhidos por igual pela sua ordem, e
-  não um ponto em cada profundidade que se pede. As duas curvas de um ponto de operação
-  estão nas 40 vazões que a sua busca percorre. Uma opção recebe de 2 a 10.000 pontos,
-  onde uma ferramenta recebe 100 no máximo, e o arquivo de um perfil de pressão tem todos
-  os nós da marcha quando nenhum número é dado. Um arquivo CSV tem vírgulas entre os seus
-  campos e um ponto como separador decimal, em qualquer computador: a um programa de
-  planilhas que espera outra forma é preciso dizê-lo quando ele abre o arquivo. O arquivo
-  é escrito depois do cálculo, e por isso um nome que não pode ser escrito só é recusado
-  então.</li>
+  uma execução. A bomba, as hastes e a velocidade de um bombeio mecânico são campos do
+  seu caso, e por isso um estudo de projetos é um caso para cada projeto.</li>
+<li><strong>As opções de um comando são os argumentos da sua ferramenta.</strong> Um comando recebe o
+  caso e a escolha dos métodos, como a ferramenta do mesmo cálculo. O que essa
+  ferramenta deixa para as funções da biblioteca, o comando deixa também (<em>Nem toda
+  opção de uma função</em>, <a href="#o-servidor-para-assistentes-de-ia">abaixo</a>). Alguns argumentos
+  de uma ferramenta são dados de outro modo: o contrabalanceio de <code>rodlift checks</code> por
+  duas opções de contrapesos na manivela ou por quatro de um cilindro a ar, onde a
+  ferramenta recebe um objeto, e as capacidades nominais de uma unidade só pela sua
+  designação; as hastes de <code>rodlift diagnose</code> e a unidade de bombeio de <code>rodlift unit</code>
+  são as do caso, e a carta medida é um arquivo CSV.</li>
+<li><strong>Um perfil, uma curva, as cartas e um ciclo quando pedidos, no resultado ou em um
+  arquivo CSV.</strong> Um perfil de pressão dá como perfil nós da sua marcha, escolhidos por
+  igual pela sua ordem, e não um ponto em cada profundidade que se pede. As duas curvas
+  de um ponto de operação estão nas 40 vazões que a sua busca percorre. As cartas de um
+  bombeio mecânico e o seu torque no redutor têm pontos do ciclo, escolhidos por igual
+  pela sua ordem também, e o ciclo de uma unidade está em ângulos da manivela espalhados
+  por igual em uma volta. Uma opção recebe de 2 a 10.000 pontos, onde uma ferramenta
+  recebe 100 no máximo. Quando nenhum número é dado, um arquivo tem todos os nós da
+  marcha ou todos os pontos do ciclo; o ciclo de uma unidade não tem pontos próprios, e
+  o seu arquivo precisa do número. Um resultado sem a sua parte, como o de uma bomba cujo
+  fluido está fora da faixa de uma correlação, não escreve arquivo, e um arquivo com esse
+  nome fica como estava. Um arquivo CSV tem vírgulas entre os seus campos e um ponto como
+  separador decimal, em qualquer computador: a um programa de planilhas que espera outra
+  forma é preciso dizê-lo quando ele abre o arquivo. O arquivo é escrito depois do
+  cálculo, e por isso um nome que não pode ser escrito só é recusado então.</li>
+<li><strong>Uma carta medida em uma só forma.</strong> <code>rodlift diagnose</code> lê um ciclo em pontos
+  igualmente espaçados no tempo, de 8 a 25.000 deles, onde uma ferramenta recebe 2.000:
+  um arquivo CSV cuja primeira linha nomeia as colunas <code>position</code> e <code>load</code>, cada uma com
+  a sua unidade, ou as colunas <code>surface_position</code> e <code>surface_load</code> das cartas que
+  <code>rodlift simulate</code> escreve. O programa não lê os arquivos de um dinamômetro em outras
+  formas, e não recorta um ciclo de um registro mais longo.</li>
 <li><strong>Uma unidade com toda grandeza da linha de comando.</strong> Um número sozinho é recusado
   ali, onde um arquivo de caso o toma como SI. As unidades são a lista fechada de
   <code>rodlift.units</code>.</li>

@@ -2765,6 +2765,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rodlift-pump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift pump
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-diagnose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift diagnose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-unit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift unit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#rodlift-methods" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3100,6 +3155,61 @@
     <span class="md-ellipsis">
       
         rodlift nodal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-pump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift pump
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift checks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-diagnose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift diagnose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rodlift-unit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        rodlift unit
       
     </span>
   </a>
@@ -3492,6 +3602,406 @@ Python module behind the program is private.</p>
 </table>
 <p>Example:</p>
 <div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>nodal<span class="w"> </span>well.toml
+</code></pre></div>
+<h2 id="rodlift-pump"><code>rodlift pump</code><a class="headerlink" href="#rodlift-pump" title="Permanent link">&para;</a></h2>
+<p>The rate and the pump intake pressure at which the rod pump of a case balances the inflow of its well, with the simulation of the pump there.</p>
+<div class="highlight"><pre><span></span><code>rodlift pump CASE --damping-viscosity QUANTITY [--pressure-below-pump QUANTITY] [--minimum-intake-pressure QUANTITY] [--plunger-clearance QUANTITY] [--plunger-length QUANTITY] [--slippage-method METHOD] [--slippage-viscosity QUANTITY] [--card-points COUNT] [--card-csv FILE] [--units UNITS] [--json] [--traceback]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CASE</code></td>
+<td>yes</td>
+<td>The case: a file of TOML (.toml) or of JSON (.json), or - for JSON on the standard input.</td>
+</tr>
+<tr>
+<td><code>--damping-viscosity QUANTITY</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid, with its unit, as in "5 mPa.s".</td>
+</tr>
+<tr>
+<td><code>--pressure-below-pump QUANTITY</code></td>
+<td>no</td>
+<td>The flowing bottomhole pressure less the pump intake pressure, with its unit, as in "30 psi": that of the fluid between the pump and the perforations, negative for a pump below them; 0 without it.</td>
+</tr>
+<tr>
+<td><code>--minimum-intake-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The lowest pump intake pressure that the search considers: absolute with its unit, as in "0.2 MPa", or a gauge one; one standard atmosphere without it.</td>
+</tr>
+<tr>
+<td><code>--plunger-clearance QUANTITY</code></td>
+<td>no</td>
+<td>The diametral clearance between the plunger and the barrel, with its unit, as in "0.004 in", for the slippage past the plunger: with --plunger-length.</td>
+</tr>
+<tr>
+<td><code>--plunger-length QUANTITY</code></td>
+<td>no</td>
+<td>The length of the plunger, with its unit, as in "48 in": with --plunger-clearance.</td>
+</tr>
+<tr>
+<td><code>--slippage-method METHOD</code></td>
+<td>no</td>
+<td>The slippage past the plunger, with --plunger-clearance and --plunger-length: a method of the kind plunger_slippage, which rodlift methods plunger_slippage lists; patterson_2007 without it.</td>
+</tr>
+<tr>
+<td><code>--slippage-viscosity QUANTITY</code></td>
+<td>no</td>
+<td>The viscosity of the liquid that slips past the plunger, with its unit, with --plunger-clearance and --plunger-length; that of --damping-viscosity without it.</td>
+</tr>
+<tr>
+<td><code>--card-points COUNT</code></td>
+<td>no</td>
+<td>How many points of the cycle the result has as the two cards of the pump, its surface card and its pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no cards.</td>
+</tr>
+<tr>
+<td><code>--card-csv FILE</code></td>
+<td>no</td>
+<td>Write the cards to this file, which is replaced, and not in the result: a CSV file with the unit of each column in its first line; every point of the cycle, without --card-points.</td>
+</tr>
+<tr>
+<td><code>--units UNITS</code></td>
+<td>no</td>
+<td>The units of the result: si (the default) or field, and kind=unit for one kind of quantity, with commas between them, as in field,pressure=bar.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>no</td>
+<td>Write the result as one JSON object, on one line.</td>
+</tr>
+<tr>
+<td><code>--traceback</code></td>
+<td>no</td>
+<td>With an error, write its traceback too.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span>
+</code></pre></div>
+<h2 id="rodlift-simulate"><code>rodlift simulate</code><a class="headerlink" href="#rodlift-simulate" title="Permanent link">&para;</a></h2>
+<p>The loads, the strokes and the rate of the rod pump of a case at a pump intake pressure.</p>
+<div class="highlight"><pre><span></span><code>rodlift simulate CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--card-points COUNT] [--card-csv FILE] [--units UNITS] [--json] [--traceback]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CASE</code></td>
+<td>yes</td>
+<td>The case: a file of TOML (.toml) or of JSON (.json), or - for JSON on the standard input.</td>
+</tr>
+<tr>
+<td><code>--intake-pressure QUANTITY</code></td>
+<td>yes</td>
+<td>The pressure at the intake of the pump: absolute with its unit, as in "4.6 MPa", or a gauge one.</td>
+</tr>
+<tr>
+<td><code>--damping-viscosity QUANTITY</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid, with its unit, as in "5 mPa.s".</td>
+</tr>
+<tr>
+<td><code>--discharge-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The pressure above the pump, in the tubing: absolute with its unit, as in "11.8 MPa", or a gauge one; without it, that of a pressure traverse down the tubing from the wellhead pressure of the case.</td>
+</tr>
+<tr>
+<td><code>--card-points COUNT</code></td>
+<td>no</td>
+<td>How many points of the cycle the result has as the surface card and the pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no cards.</td>
+</tr>
+<tr>
+<td><code>--card-csv FILE</code></td>
+<td>no</td>
+<td>Write the cards to this file, which is replaced, and not in the result: a CSV file with the unit of each column in its first line; every point of the cycle, without --card-points.</td>
+</tr>
+<tr>
+<td><code>--units UNITS</code></td>
+<td>no</td>
+<td>The units of the result: si (the default) or field, and kind=unit for one kind of quantity, with commas between them, as in field,pressure=bar.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>no</td>
+<td>Write the result as one JSON object, on one line.</td>
+</tr>
+<tr>
+<td><code>--traceback</code></td>
+<td>no</td>
+<td>With an error, write its traceback too.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>simulate<span class="w"> </span>well.toml<span class="w"> </span>--intake-pressure<span class="w"> </span><span class="s2">"4.6 MPa"</span><span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span>
+</code></pre></div>
+<h2 id="rodlift-checks"><code>rodlift checks</code><a class="headerlink" href="#rodlift-checks" title="Permanent link">&para;</a></h2>
+<p>The checks of the rod string, of the gearbox torque and of the ratings of the pumping unit of a case, over a cycle of its pump at a pump intake pressure.</p>
+<div class="highlight"><pre><span></span><code>rodlift checks CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--unit-rating DESIGNATION] [--counterbalance-moment QUANTITY] [--counterbalance-phase QUANTITY] [--air-area-factor QUANTITY] [--air-unbalance-pressure QUANTITY] [--air-bottom-pressure QUANTITY] [--air-top-pressure QUANTITY] [--structural-unbalance QUANTITY] [--tensile-strength QUANTITY] [--service-factor NUMBER] [--goodman-method METHOD] [--derating NUMBER] [--torque-points COUNT] [--torque-csv FILE] [--units UNITS] [--json] [--traceback]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CASE</code></td>
+<td>yes</td>
+<td>The case: a file of TOML (.toml) or of JSON (.json), or - for JSON on the standard input.</td>
+</tr>
+<tr>
+<td><code>--intake-pressure QUANTITY</code></td>
+<td>yes</td>
+<td>The pressure at the intake of the pump: absolute with its unit, as in "4.6 MPa", or a gauge one.</td>
+</tr>
+<tr>
+<td><code>--damping-viscosity QUANTITY</code></td>
+<td>yes</td>
+<td>The viscosity of the fluid around the rods, for the damping of the rod string by the fluid, with its unit, as in "5 mPa.s".</td>
+</tr>
+<tr>
+<td><code>--discharge-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The pressure above the pump, in the tubing: absolute with its unit, as in "11.8 MPa", or a gauge one; without it, that of a pressure traverse down the tubing from the wellhead pressure of the case.</td>
+</tr>
+<tr>
+<td><code>--unit-rating DESIGNATION</code></td>
+<td>no</td>
+<td>The ratings of the pumping unit: its API Spec 11E designation, as C-228D-213-86; without it, the unit is not checked against ratings.</td>
+</tr>
+<tr>
+<td><code>--counterbalance-moment QUANTITY</code></td>
+<td>no</td>
+<td>The moment of the crank counterweights of the unit about its crankshaft, with its unit, as in "50 kN.m"; without it, the moment that makes the two peaks of the net torque equal.</td>
+</tr>
+<tr>
+<td><code>--counterbalance-phase QUANTITY</code></td>
+<td>no</td>
+<td>The phase angle of the crank counterweights, with its unit, as in "-15 deg": negative where the weights lag the crank pin, positive for a Class III unit; 0 without it.</td>
+</tr>
+<tr>
+<td><code>--air-area-factor QUANTITY</code></td>
+<td>no</td>
+<td>The air counterbalance of an air-balanced unit, with the three other options --air-: the area factor of its cylinder (API M), as in "150 in2", with its unit.</td>
+</tr>
+<tr>
+<td><code>--air-unbalance-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The air counterbalance of an air-balanced unit, with the three other options --air-: the gauge pressure that balances its beam (API S), as in "40 psi", with its unit.</td>
+</tr>
+<tr>
+<td><code>--air-bottom-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The air counterbalance of an air-balanced unit, with the three other options --air-: the gauge pressure of its tank at the bottom of the stroke, as in "280 psi", with its unit.</td>
+</tr>
+<tr>
+<td><code>--air-top-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The air counterbalance of an air-balanced unit, with the three other options --air-: the gauge pressure of its tank at the top of the stroke, as in "320 psi", with its unit.</td>
+</tr>
+<tr>
+<td><code>--structural-unbalance QUANTITY</code></td>
+<td>no</td>
+<td>The structural unbalance of the unit, positive downward, with its unit, as in "500 lbf"; 0 without it, and not for an air-balanced unit.</td>
+</tr>
+<tr>
+<td><code>--tensile-strength QUANTITY</code></td>
+<td>no</td>
+<td>The minimum tensile strength of the rods, one for the string, with its unit (API grades K 90,000 psi, C 90,000 psi, D 115,000 psi); that of Grade D rods without it.</td>
+</tr>
+<tr>
+<td><code>--service-factor NUMBER</code></td>
+<td>no</td>
+<td>The service factor of the rods, which lowers their allowable stress in a corrosive well (API: Grade C rods, 1 noncorrosive, 0.65 salt water, 0.5 hydrogen sulfide; Grade D rods, 1 noncorrosive, 0.9 salt water, 0.7 hydrogen sulfide); 1 without it.</td>
+</tr>
+<tr>
+<td><code>--goodman-method METHOD</code></td>
+<td>no</td>
+<td>The line of the allowable stress on the modified Goodman diagram: a method of the kind allowable_rod_stress, which rodlift methods allowable_rod_stress lists; api without it.</td>
+</tr>
+<tr>
+<td><code>--derating NUMBER</code></td>
+<td>no</td>
+<td>A factor on the allowable stress of the rods, above 0 and up to 1, as for slimhole couplings; 1 without it.</td>
+</tr>
+<tr>
+<td><code>--torque-points COUNT</code></td>
+<td>no</td>
+<td>How many points of the cycle the result has as the torque over the cycle: the crank angle, and the torques of the rod load, of the counterbalance and net, from 2 to 10000; without it, the result has no torque over the cycle.</td>
+</tr>
+<tr>
+<td><code>--torque-csv FILE</code></td>
+<td>no</td>
+<td>Write the torque over the cycle to this file, which is replaced, and not in the result: a CSV file with the unit of each column in its first line; every point of the cycle, without --torque-points.</td>
+</tr>
+<tr>
+<td><code>--units UNITS</code></td>
+<td>no</td>
+<td>The units of the result: si (the default) or field, and kind=unit for one kind of quantity, with commas between them, as in field,pressure=bar.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>no</td>
+<td>Write the result as one JSON object, on one line.</td>
+</tr>
+<tr>
+<td><code>--traceback</code></td>
+<td>no</td>
+<td>With an error, write its traceback too.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>checks<span class="w"> </span>well.toml<span class="w"> </span>--intake-pressure<span class="w"> </span><span class="s2">"4.6 MPa"</span><span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--unit-rating<span class="w"> </span>C-228D-213-86
+</code></pre></div>
+<h2 id="rodlift-diagnose"><code>rodlift diagnose</code><a class="headerlink" href="#rodlift-diagnose" title="Permanent link">&para;</a></h2>
+<p>The pump card that a measured surface card gives, through the rod string of a case.</p>
+<div class="highlight"><pre><span></span><code>rodlift diagnose CASE CARD --strokes-per-minute QUANTITY --discharge-pressure QUANTITY [--wellhead-pressure QUANTITY] [--damping-factor NUMBER] [--damping-coefficient QUANTITY] [--method METHOD] [--card-points COUNT] [--card-csv FILE] [--units UNITS] [--json] [--traceback]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CASE</code></td>
+<td>yes</td>
+<td>The case: a file of TOML (.toml) or of JSON (.json), or - for JSON on the standard input.</td>
+</tr>
+<tr>
+<td><code>CARD</code></td>
+<td>yes</td>
+<td>The measured surface card: a CSV file whose first line names the columns position and load, each with its unit, as position (m),load (N), and whose other lines are from 8 to 25,000 points of one cycle, equally spaced in time; a file of the cards of rodlift simulate is one too.</td>
+</tr>
+<tr>
+<td><code>--strokes-per-minute QUANTITY</code></td>
+<td>yes</td>
+<td>The pumping speed at which the card was measured, with its unit, as in "8 spm".</td>
+</tr>
+<tr>
+<td><code>--discharge-pressure QUANTITY</code></td>
+<td>yes</td>
+<td>The pressure in the tubing at the pump: absolute with its unit, as in "11.8 MPa", or a gauge one.</td>
+</tr>
+<tr>
+<td><code>--wellhead-pressure QUANTITY</code></td>
+<td>no</td>
+<td>The tubing-head pressure: absolute with its unit, as in "0.5 MPa", or a gauge one; one standard atmosphere without it.</td>
+</tr>
+<tr>
+<td><code>--damping-factor NUMBER</code></td>
+<td>no</td>
+<td>Gibbs' dimensionless damping factor of the rod string; 0.05 without it, and not with --damping-coefficient.</td>
+</tr>
+<tr>
+<td><code>--damping-coefficient QUANTITY</code></td>
+<td>no</td>
+<td>The damping coefficient of the rod string, with its unit, as in "0.3 1/s", in the place of --damping-factor.</td>
+</tr>
+<tr>
+<td><code>--method METHOD</code></td>
+<td>no</td>
+<td>How the wave equation of the rod string is solved: a method of the kind pump_card, which rodlift methods pump_card lists; finite_difference without it.</td>
+</tr>
+<tr>
+<td><code>--card-points COUNT</code></td>
+<td>no</td>
+<td>How many points of the cycle the result has as the pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no card.</td>
+</tr>
+<tr>
+<td><code>--card-csv FILE</code></td>
+<td>no</td>
+<td>Write the pump card to this file, which is replaced, and not in the result: a CSV file with the unit of each column in its first line; every point of the card, without --card-points.</td>
+</tr>
+<tr>
+<td><code>--units UNITS</code></td>
+<td>no</td>
+<td>The units of the result: si (the default) or field, and kind=unit for one kind of quantity, with commas between them, as in field,pressure=bar.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>no</td>
+<td>Write the result as one JSON object, on one line.</td>
+</tr>
+<tr>
+<td><code>--traceback</code></td>
+<td>no</td>
+<td>With an error, write its traceback too.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>diagnose<span class="w"> </span>well.toml<span class="w"> </span>card.csv<span class="w"> </span>--strokes-per-minute<span class="w"> </span><span class="s2">"8 spm"</span><span class="w"> </span>--discharge-pressure<span class="w"> </span><span class="s2">"11.8 MPa"</span>
+</code></pre></div>
+<h2 id="rodlift-unit"><code>rodlift unit</code><a class="headerlink" href="#rodlift-unit" title="Permanent link">&para;</a></h2>
+<p>The stroke of the pumping unit of a case and, over one turn of its crank, the motion that it gives the polished rod.</p>
+<div class="highlight"><pre><span></span><code>rodlift unit CASE [--cycle-points COUNT] [--cycle-csv FILE] [--units UNITS] [--json] [--traceback]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Required</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CASE</code></td>
+<td>yes</td>
+<td>The case: a file of TOML (.toml) or of JSON (.json), or - for JSON on the standard input.</td>
+</tr>
+<tr>
+<td><code>--cycle-points COUNT</code></td>
+<td>no</td>
+<td>How many crank angles the result has as one turn of the crank, equally spaced from the bottom of the stroke and back to it, with the position of the polished rod, its velocity and the torque factor at each, from 2 to 10000; without it, the result has no cycle.</td>
+</tr>
+<tr>
+<td><code>--cycle-csv FILE</code></td>
+<td>no</td>
+<td>Write the cycle to this file, which is replaced, and not in the result: a CSV file with the unit of each column in its first line; with --cycle-points.</td>
+</tr>
+<tr>
+<td><code>--units UNITS</code></td>
+<td>no</td>
+<td>The units of the result: si (the default) or field, and kind=unit for one kind of quantity, with commas between them, as in field,pressure=bar.</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>no</td>
+<td>Write the result as one JSON object, on one line.</td>
+</tr>
+<tr>
+<td><code>--traceback</code></td>
+<td>no</td>
+<td>With an error, write its traceback too.</td>
+</tr>
+</tbody>
+</table>
+<p>Example:</p>
+<div class="highlight"><pre><span></span><code>rodlift<span class="w"> </span>unit<span class="w"> </span>well.toml<span class="w"> </span>--cycle-points<span class="w"> </span><span class="m">5</span>
 </code></pre></div>
 <h2 id="rodlift-methods"><code>rodlift methods</code><a class="headerlink" href="#rodlift-methods" title="Permanent link">&para;</a></h2>
 <p>The methods that are chosen by a name, with their sources.</p>

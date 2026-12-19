@@ -617,6 +617,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-com-bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço com bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#perfis-e-curvas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3127,6 +3138,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#um-poco-com-bombeio-mecanico" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um poço com bombeio mecânico
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#perfis-e-curvas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3596,9 +3618,161 @@ gradiente de pressão que não a de um perfil de pressão sem <code>--method</co
   <code>last_distance</code> dizem onde ela parou.
   <a href="../scope/#resultados-sem-exito">Resultados sem êxito</a> lista os status de todo cálculo.</li>
 </ul>
+<h2 id="um-poco-com-bombeio-mecanico">Um poço com bombeio mecânico<a class="headerlink" href="#um-poco-com-bombeio-mecanico" title="Permanent link">&para;</a></h2>
+<p>Cinco comandos calculam o bombeio mecânico de um caso: <code>rodlift pump</code> dá a vazão em que
+a bomba e o reservatório concordam, <code>rodlift simulate</code> o ciclo de bombeio a uma pressão
+de sucção que é dada, <code>rodlift checks</code> se as hastes e a unidade de bombeio suportam esse
+ciclo, <code>rodlift diagnose</code> a carta de fundo de uma carta de superfície medida, e
+<code>rodlift unit</code> o movimento da unidade de bombeio. <code>rodlift pump</code> encontra a pressão de
+sucção em que a vazão entregue pela bomba, descontado o escorregamento no pistão, é o
+que o reservatório entrega:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--plunger-clearance<span class="w"> </span><span class="s2">"0.004 in"</span><span class="w"> </span>--plunger-length<span class="w"> </span><span class="s2">"48 in"</span><span class="w"> </span>--card-csv<span class="w"> </span>cards.csv<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<span class="go">inputs</span>
+<span class="go">  damping_viscosity                 0.005 Pa.s</span>
+<span class="go">  plunger_clearance                 0.0001016 m</span>
+<span class="go">  plunger_length                    1.2192 m</span>
+<span class="go">  card_csv                          cards.csv</span>
+<span class="go">result</span>
+<span class="go">  relationship                      CompositeIPR</span>
+<span class="go">  rate                              21.4085 m3/d</span>
+<span class="go">  intake_pressure                   4.63756 MPa</span>
+<span class="go">...</span>
+<span class="go">  pump</span>
+<span class="go">    status                          ok</span>
+<span class="go">    peak_polished_rod_load          53.8361 kN</span>
+<span class="go">    minimum_polished_rod_load       28.6817 kN</span>
+<span class="go">    stroke_length                   2.24399 m</span>
+<span class="go">    strokes_per_minute              8 1/min</span>
+<span class="go">    pump_stroke                     2.11751 m</span>
+<span class="go">...</span>
+<span class="go">    discharge_pressure              11.7738 MPa</span>
+<span class="go">...</span>
+<span class="go">methods</span>
+<span class="go">  pressure_gradient                 aziz_govier_fogarasi</span>
+<span class="go">  plunger_slippage                  patterson_2007</span>
+<span class="go">...</span>
+<span class="go">the cards are written to cards.csv</span>
+</code></pre></div>
+<p>Estes são os números de <em>Primeiros passos</em>: 21,4 m³/d a uma pressão de sucção de 4,6 MPa,
+cargas na haste polida de 54 e 29 kN, e um pistão que percorre 2,12 m dos 2,24 m da haste
+polida. A simulação nesse ponto é o bloco <code>pump</code>, com um status próprio. O arquivo tem a
+carta de superfície e a carta de fundo, em todos os pontos do ciclo:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>head<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="w"> </span>cards.csv
+<span class="go">surface_position (m),surface_load (kN),pump_position (m),pump_load (kN)</span>
+</code></pre></div>
+<p><code>rodlift checks</code> simula o ciclo a uma pressão de sucção que é dada, aqui a do ponto de
+operação, e o verifica: as tensões das hastes no diagrama de Goodman modificado, o
+torque no redutor com os contrapesos que igualam os seus dois picos, e a unidade diante
+das capacidades nominais da sua designação API. O fator de serviço 0,9 é o de hastes
+Grau D em água salgada:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>checks<span class="w"> </span>well.toml<span class="w"> </span>--intake-pressure<span class="w"> </span><span class="s2">"4.63756 MPa"</span><span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--unit-rating<span class="w"> </span>C-228D-213-86<span class="w"> </span>--service-factor<span class="w"> </span><span class="m">0</span>.9<span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN,torque<span class="o">=</span>kN.m,stress<span class="o">=</span>MPa
+<span class="go">inputs</span>
+<span class="go">  intake_pressure               4.63756e+06 Pa</span>
+<span class="go">  damping_viscosity             0.005 Pa.s</span>
+<span class="go">  service_factor                0.9</span>
+<span class="go">result</span>
+<span class="go">...</span>
+<span class="go">  rod_string</span>
+<span class="go">...</span>
+<span class="go">    loading_percent             64.4262, 56.1421</span>
+<span class="go">...</span>
+<span class="go">    in_compression              False, False</span>
+<span class="go">    ok                          True</span>
+<span class="go">  torque</span>
+<span class="go">    counterbalance              optimum</span>
+<span class="go">    max_moment                  51.1175 kN.m</span>
+<span class="go">    peak                        18.0789 kN.m</span>
+<span class="go">...</span>
+<span class="go">  pumping_unit</span>
+<span class="go">...</span>
+<span class="go">    torque_loading_percent      70.1805</span>
+<span class="go">    structure_loading_percent   56.8208</span>
+<span class="go">    stroke_loading_percent      102.728</span>
+<span class="go">...</span>
+<span class="go">    speed_loading_percent       43.8541</span>
+<span class="go">    ok                          True</span>
+<span class="go">...</span>
+</code></pre></div>
+<p>O redutor está a 70 % da sua capacidade nominal, a estrutura a 57 %, o curso a 103 % dos
+86 in nominais, a velocidade a 44 % da crítica, e as duas seções de hastes a 64 e 56 % da
+sua tensão admissível: os números de <em>Primeiros passos</em> outra vez. Uma lista, como a de
+<code>loading_percent</code>, tem um número para cada seção das hastes, de cima para baixo.</p>
+<p><code>rodlift diagnose</code> recebe a carta de superfície que um dinamômetro mediu, de um arquivo
+CSV, com a velocidade de bombeio e a pressão na coluna de produção na bomba de quando ela
+foi medida. O arquivo das cartas de <code>rodlift pump</code> é uma carta: aqui a carta simulada faz
+as vezes da medida, como em <em>Primeiros passos</em>, e a carta de fundo devolvida tem o curso
+da simulação:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>diagnose<span class="w"> </span>well.toml<span class="w"> </span>cards.csv<span class="w"> </span>--strokes-per-minute<span class="w"> </span><span class="s2">"8 spm"</span><span class="w"> </span>--discharge-pressure<span class="w"> </span><span class="s2">"11.7738 MPa"</span><span class="w"> </span>--wellhead-pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN
+<span class="go">inputs</span>
+<span class="go">  discharge_pressure   1.17738e+07 Pa</span>
+<span class="go">  wellhead_pressure    500000 Pa</span>
+<span class="go">result</span>
+<span class="go">  pump_stroke          2.11731 m</span>
+<span class="go">  peak_pump_load       7.77523 kN</span>
+<span class="go">  minimum_pump_load    -3.47738 kN</span>
+<span class="go">  damping_coefficient  0.268772 1/s</span>
+<span class="go">  polished_rod_power   2984.18 W</span>
+<span class="go">  pump_power           2521.2 W</span>
+<span class="go">  points               1500</span>
+<span class="go">methods</span>
+<span class="go">  pump_card            finite_difference</span>
+</code></pre></div>
+<p><code>rodlift unit</code> dá o curso e o movimento da unidade de bombeio do caso, a partir das suas
+dimensões. O curso é 3 % mais longo do que os 86 in nominais da designação, como
+<code>stroke_loading_percent</code> disse:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>unit<span class="w"> </span>well.toml<span class="w"> </span>--units<span class="w"> </span><span class="nv">length</span><span class="o">=</span><span class="k">in</span>,angle<span class="o">=</span>deg
+<span class="go">result</span>
+<span class="go">  stroke_length       88.3462 in</span>
+<span class="go">  period              7.5 s</span>
+<span class="go">  upstroke_angle      184.322 deg</span>
+<span class="go">  bottom_crank_angle  2.32436 deg</span>
+<span class="go">  top_crank_angle     186.646 deg</span>
+</code></pre></div>
+<p>Uma bomba que não concorda com o reservatório é um resultado com o seu status. Aqui a
+pressão de sucção não pode cair abaixo de 8 MPa, onde a bomba poderia elevar mais do que
+o reservatório entrega:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"8 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<span class="go">status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed</span>
+<span class="go">...</span>
+<span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
+<span class="go">1</span>
+</code></pre></div>
+<ul>
+<li><strong>O amortecimento das hastes</strong> pelo fluido em volta delas vem da viscosidade de
+  <code>--damping-viscosity</code>, que o caso não guarda: <code>rodlift pump</code>, <code>rodlift simulate</code> e
+  <code>rodlift checks</code> precisam dela. <code>rodlift diagnose</code> recebe um fator de amortecimento ou
+  um coeficiente de amortecimento no seu lugar.</li>
+<li><strong>O escorregamento no pistão</strong> é calculado onde <code>--plunger-clearance</code> e
+  <code>--plunger-length</code> são dados, e deixado de fora onde não são.</li>
+<li><strong><code>rodlift simulate</code></strong> recebe a pressão de sucção como <code>rodlift checks</code>, e dá o ciclo
+  que <code>rodlift pump</code> dá no seu bloco <code>pump</code>.</li>
+<li><strong>O contrabalanceio</strong> de <code>rodlift checks</code> é, sem nenhuma opção, o de contrapesos na
+  manivela cujo momento iguala os dois picos do torque. <code>--counterbalance-moment</code> dá o
+  momento dos contrapesos, e <code>--counterbalance-phase</code> a sua fase, com o momento ou
+  sozinha para os contrapesos dos dois picos iguais. Uma unidade balanceada a ar é
+  balanceada pelo seu cilindro, que as quatro opções <code>--air-</code> dão; sem elas, o seu
+  torque não é calculado.</li>
+<li><strong>As capacidades nominais de uma unidade</strong> vêm da sua designação API Spec 11E, como
+  <code>C-228D-213-86</code>: um redutor de 228.000 in·lbf, uma estrutura de 21.300 lbf e um curso
+  de 86 in. Sem <code>--unit-rating</code> a unidade não é verificada diante de capacidades
+  nominais.</li>
+<li><strong>Uma carta medida</strong> é um arquivo CSV cuja primeira linha dá o nome das colunas
+  <code>position</code> e <code>load</code>, cada uma com a sua unidade, como <code>position (m),load (N)</code>, e cujas
+  outras linhas são os pontos de um ciclo, igualmente espaçados no tempo: de 8 a 25.000
+  deles. Um arquivo das cartas de <code>rodlift pump</code> ou de <code>rodlift simulate</code> também é uma,
+  pelas suas colunas <code>surface_position</code> e <code>surface_load</code>. Outras colunas não são lidas,
+  nem linhas sem valor. Os campos são separados por vírgulas, o separador decimal é um
+  ponto, e o texto é UTF-8. A carta é um arquivo, e não <code>-</code>: a entrada padrão pode ter o
+  caso.</li>
+<li><strong>As pressões de um diagnóstico</strong> são as das opções. A pressão de descarga é a pressão
+  na coluna de produção na bomba, que um ponto de operação dá como <code>discharge_pressure</code>
+  do seu bloco <code>pump</code>. A pressão na cabeça do poço é uma atmosfera padrão sem
+  <code>--wellhead-pressure</code>, e não a do caso, do qual <code>rodlift diagnose</code> lê só as hastes.</li>
+</ul>
 <h2 id="perfis-e-curvas">Perfis e curvas<a class="headerlink" href="#perfis-e-curvas" title="Permanent link">&para;</a></h2>
-<p>O resultado de um comando é curto. Um perfil ao longo do tubo, ou uma curva, vem onde
-uma opção o pede: no resultado, ou em um arquivo CSV que a opção indica.</p>
+<p>O resultado de um comando é curto. Um perfil ao longo do tubo, uma curva, as cartas de
+uma bomba, o seu torque ao longo do ciclo ou o ciclo da sua unidade vem onde uma opção o
+pede: no resultado, ou em um arquivo CSV que a opção indica.</p>
 <table>
 <thead>
 <tr>
@@ -3627,6 +3801,31 @@ uma opção o pede: no resultado, ou em um arquivo CSV que a opção indica.</p>
 <td><code>rodlift nodal</code></td>
 <td><code>--curves</code>: a curva de influxo e a curva de pressão requerida, nas quarenta vazões que a busca percorre</td>
 <td><code>--curves-csv FILE</code></td>
+</tr>
+<tr>
+<td><code>rodlift pump</code></td>
+<td><code>--card-points N</code>: N pontos do ciclo da bomba no ponto de operação, com a sua carta de superfície e a sua carta de fundo</td>
+<td><code>--card-csv FILE</code>: todos os pontos do ciclo, ou N deles com <code>--card-points N</code></td>
+</tr>
+<tr>
+<td><code>rodlift simulate</code></td>
+<td><code>--card-points N</code>: N pontos do ciclo, com a carta de superfície e a carta de fundo</td>
+<td><code>--card-csv FILE</code>: todos os pontos do ciclo, ou N deles</td>
+</tr>
+<tr>
+<td><code>rodlift checks</code></td>
+<td><code>--torque-points N</code>: N pontos do torque no redutor ao longo do ciclo, com as suas duas parcelas</td>
+<td><code>--torque-csv FILE</code>: todos os pontos do ciclo, ou N deles</td>
+</tr>
+<tr>
+<td><code>rodlift diagnose</code></td>
+<td><code>--card-points N</code>: N pontos da carta de fundo</td>
+<td><code>--card-csv FILE</code>: todos os pontos da carta, ou N deles</td>
+</tr>
+<tr>
+<td><code>rodlift unit</code></td>
+<td><code>--cycle-points N</code>: o movimento em N ângulos da manivela, igualmente espaçados em uma volta</td>
+<td><code>--cycle-csv FILE</code>, com <code>--cycle-points N</code></td>
 </tr>
 </tbody>
 </table>
@@ -3670,14 +3869,17 @@ arquivo, o resultado não tem perfil, e indica o arquivo entre as suas entradas:
 <li><strong>A primeira linha</strong> dá o nome de cada coluna, com a sua unidade onde ela tem uma. As
   unidades são as do resultado, que <code>--units</code> muda.</li>
 <li><strong>Uma linha para cada ponto</strong>, na ordem do resultado: da entrada de um tubo até a sua
-  saída. Um número tem todos os dígitos, como no JSON. Os campos são separados por
+  saída, e ao longo de um ciclo na ordem dos seus pontos. Um número tem todos os dígitos,
+  como no JSON. Os campos são separados por
   vírgulas e o separador decimal é um ponto, em qualquer computador. Um número sem valor
   é um campo vazio.</li>
 <li><strong>O arquivo é substituído</strong> se existir. Ele é escrito depois do cálculo, também para
   um resultado cujo status não é <code>"ok"</code>, com os pontos que houver. Um comando que é
-  recusado não escreve nenhum arquivo.</li>
+  recusado não escreve nenhum arquivo, e um resultado sem a parte também não, como o de
+  uma bomba cujo fluido está fora da faixa de uma correlação: um arquivo com esse nome
+  fica como estava.</li>
 <li><strong>O nome de um arquivo</strong>, e não <code>-</code>, já que a saída padrão tem o resultado. Nem o
-  arquivo do caso, que ele substituiria.</li>
+  arquivo do caso, que ele substituiria, nem a carta de <code>rodlift diagnose</code>.</li>
 <li><strong>As curvas de <code>rodlift nodal</code></strong> são as da figura do terceiro passo de <em>Primeiros
   passos</em>: para cada vazão, a pressão da curva de influxo e a pressão que a coluna de
   produção requer.</li>

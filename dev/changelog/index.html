@@ -3602,6 +3602,28 @@
   tool of the same calculation of the server for AI assistants, and for one well the two
   write the same JSON. <em>rodlift from the command line</em> shows the well of <em>Getting
   started</em> through the commands, and <em>Scope and limitations</em> says what they leave out.</li>
+<li><strong>Commands for the rod pump in the command-line program</strong> (#384). <code>rodlift</code> has five
+  more commands, for a rod-pumped well written as a case file.
+  <code>rodlift pump well.toml --damping-viscosity "5 mPa.s"</code> gives the rate that the pump
+  produces from the well and its pump intake pressure, with the pumping cycle at that
+  point; <code>rodlift simulate</code>, the cycle at an intake pressure that is given;
+  <code>rodlift checks</code>, whether the rods, the gear reducer and the structure of the pumping
+  unit carry that cycle, with <code>--unit-rating C-228D-213-86</code> for the ratings of the unit
+  and options for crank counterweights or an air cylinder;
+  <code>rodlift diagnose well.toml card.csv</code>, the pump card of a surface card measured at a
+  speed and a discharge pressure that are given; and <code>rodlift unit</code>, the stroke and the
+  motion of the pumping unit of the case. A pump that is pumped off, one that tags, one that pumps nothing and
+  a well that flows through its pump are results whose <code>status</code> says so, with the exit
+  status 1. The cards, the torque over the cycle and the cycle of the unit come on
+  request, in the result or in a CSV file (<code>--card-csv</code>, <code>--torque-csv</code>, <code>--cycle-csv</code>),
+  and a file has every point of the cycle where no number is given. The measured card
+  is a CSV file too, whose first line names the columns <code>position</code> and <code>load</code> with their
+  units, of 8 to 25,000 points, where a tool takes 2,000. A command has the arguments of
+  the tool of the same calculation, but for the counterbalance, the rods, the card and
+  the pumping unit, which come from options, from the case and from a file, and for one
+  well the two write the same JSON. <em>rodlift from the command line</em> shows the rod-pumped
+  well of <em>Getting started</em> through the commands, and <em>Scope and limitations</em> says what
+  they leave out.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
