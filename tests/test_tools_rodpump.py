@@ -1899,6 +1899,16 @@ def test_a_chamber_where_the_fluid_has_no_value_is_an_answer_without_a_result(na
     assert reached(name, warmer, "not_pumping")["result"] is not None
 
 
+def test_an_intake_where_the_fluid_has_no_value_is_an_answer_without_a_result() -> None:
+    asked = {**NO_VALUE, "intake_pressure": quantity(900.0, "MPa")}
+    del asked["discharge_pressure"]
+    written = answered("rod_pump_simulate", asked)
+    assert (written["status"], written["result"]) == ("out_of_correlation_domain", None)
+    assert written["message"].startswith("the fluid model has no value at the pump intake (9e+08")
+    assert "liquid_rate" not in written["message"]
+    assert "z-factor did not converge" in written["warnings"][1]["message"]
+
+
 @pytest.mark.parametrize("name", ["rod_pump_simulate", "rod_pump_design_checks"])
 def test_a_simulation_has_each_of_its_statuses_and_the_checks_have_the_same(name: str) -> None:
     normal = reached(name, at_the_point(), "ok")

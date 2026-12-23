@@ -292,6 +292,35 @@ def test_a_chamber_where_the_fluid_model_has_no_value_is_an_error() -> None:
         _gassy_at(9.0e8)
 
 
+def _gassy_from(intake_pressure: float) -> RodPumpResult:
+    """The same well at an intake pressure, without a discharge pressure."""
+    return simulate(
+        RODS, ANCHORED, PUMP, MOTION, GASSY, intake_pressure=intake_pressure,
+        wellhead_pressure=1.0e6, pump_temperature=TEMPERATURE, surface_temperature=300.0,
+        damping_viscosity=0.01, cycles=3,
+    )  # fmt: skip
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.CorrelationRangeWarning")
+def test_an_intake_where_the_fluid_model_has_no_value_is_an_error() -> None:
+    """The refusal was ``liquid_rate must be finite``, an argument of the traverse (#433)."""
+    with (
+        pytest.warns(ConvergenceWarning, match="z-factor did not converge"),
+        pytest.raises(CorrelationDomainError) as error,
+    ):
+        _gassy_from(9.0e8)
+    assert str(error.value) == (
+        "the fluid model has no value at the pump intake (9e+08 Pa, 340 K): the fraction of "
+        "free gas there, from which the discharge pressure is computed, is nan. The warnings "
+        "of the fluid model say where it failed"
+    )
+
+
+@pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
+def test_an_intake_where_the_fluid_model_has_a_value_runs() -> None:
+    assert np.all(np.isfinite(_gassy_from(8.0e8).surface_load))
+
+
 @pytest.mark.filterwarnings("ignore::rodlift.exceptions.RodliftWarning")
 def test_a_chamber_where_the_fluid_model_has_values_runs() -> None:
     """At 800 MPa the z-factor converges: the pump runs, and does not pump."""
