@@ -648,7 +648,7 @@ class _Marcher:
                 liquid_viscosity_method=self.liquid_viscosity_method,
                 liquid_density_method=self.liquid_density_method,
             )
-        except InvalidInputError as exc:
+        except (InvalidInputError, ArithmeticError) as exc:
             msg = (
                 f"the fluid properties cannot be evaluated at {p:.4g} Pa and {t:.4g} K, "
                 f"outside the range of the fluid model ({exc})"
@@ -850,6 +850,7 @@ class _March:
     # Segments across which the gradient jumps, kept as within the error allowed: the
     # distances of their two ends.
     jumps: list[tuple[float, float]] = field(default_factory=list)
+    beyond: int = 0  # steps kept with an error estimate above the one allowed
 
     @classmethod
     def at(cls, node: _Node) -> _March:
@@ -1114,6 +1115,12 @@ _EVALUATIONS: Final = 100_000
 the pipe in equal segments when it has made them. Its traverses take some hundreds in
 most wells, and up to about 12,000 in 2,800 random traverses of the review of 0.7.0."""
 _EVALUATIONS_PER_SECTION: Final = 1_000
+_STEPS_BEYOND: Final = 20
+"""Steps that a march with chosen steps may keep with an error estimate above the one
+allowed, which it does at the smallest step alone. With that many it marches the rest of
+the pipe in equal segments: its result is ``"not_converged"`` already, and where the
+smallest step is too long everywhere, some 23,000 of them went into 0.4 m of a pipe (issue
+#428). In 3,800 random traverses of ordinary wells none kept more than two."""
 _SMALLEST_ERROR_TOLERANCE: Final = 1e-12
 """Below it the error of a step nears the rounding of the pressure (2.2e-16 of it)."""
 _TIGHTEST_SEGMENT: Final = 1e-8
@@ -1142,7 +1149,7 @@ def _march_rest(
     error_tolerance: float,
     gradient: float,
     step: float,
-    bound: int,
+    why: str,
 ) -> _March:
     """The rest of the pipe in equal segments, from the last node of ``march``.
 
@@ -1150,8 +1157,7 @@ def _march_rest(
     into segments of a sixteenth of its length, the first step of the march with chosen
     steps, or less: what is left of the first section into as many as it needs.
     ``gradient`` is the pressure gradient of the last step, Pa/m, for the first guess,
-    and ``step`` its length, m; ``bound`` is the number of evaluations of the gradient
-    that the march has reached.
+    and ``step`` its length, m; ``why`` says what the march with chosen steps came to.
     """
     s_last, z_last = march.nodes["distance"][-1], march.nodes["elevation"][-1]
     rest: list[_Segment] = []
@@ -1162,8 +1168,7 @@ def _march_rest(
         rest += [(*ends[m], *ends[m + 1], sec) for m in range(n)]
     left = sum(abs(s1 - s0) for s0, _, s1, _, _ in rest)
     report(
-        f"the traverse reached its bound of {bound:,} evaluations of the pressure "
-        f"gradient {abs(s_last - start[0]):.6g} m from its start, where its "
+        f"the traverse {why} {abs(s_last - start[0]):.6g} m from its start, where its "
         f"steps were {step:.3g} m long; the remaining {left:.6g} m are marched in "
         f"{len(rest)} equal segments, without an estimate of their error",
         ConvergenceWarning,
@@ -1195,6 +1200,7 @@ def _keep(
     (mid, end), (first, second) = nodes, halves
     if error > allowed:
         march.status = "not_converged"
+        march.beyond += 1
         report(
             f"a step of {abs(end[0] - a):.3g} m, {abs(mid[0] - start[0]):.6g} m from the start "
             f"of the traverse, keeps an error estimate of {error:.3g} Pa (allowed: "
@@ -1207,6 +1213,15 @@ def _keep(
     march.append((mid[0], mid[1], first.p_end, mid[2]), first)
     march.append((end[0], end[1], second.p_end, end[2]), second)
     march.error += error
+
+
+def _out_of_work(marcher: _Marcher, march: _March, bound: int) -> str:
+    """What ends the choice of the steps of a march, for its report; empty where nothing does."""
+    if marcher.work.evaluations >= bound:
+        return f"reached its bound of {bound:,} evaluations of the pressure gradient"
+    if march.beyond >= _STEPS_BEYOND:
+        return f"kept {march.beyond} steps with an error estimate above the one allowed, the last"
+    return ""
 
 
 def _march_adaptive(
@@ -1233,8 +1248,9 @@ def _march_adaptive(
     one more step, of no length.
 
     The work is bounded: after ``_EVALUATIONS`` evaluations of the gradient, and
-    ``_EVALUATIONS_PER_SECTION`` more for each section of the pipe, the rest is marched
-    in equal segments (``_march_rest``), and the march is ``"not_converged"``.
+    ``_EVALUATIONS_PER_SECTION`` more for each section of the pipe, or after
+    ``_STEPS_BEYOND`` steps kept with an error estimate above the one allowed, the rest is
+    marched in equal segments (``_march_rest``), and the march is ``"not_converged"``.
     """
     march = _March.at(start)
     march.error = 0.0
@@ -1251,7 +1267,8 @@ def _march_adaptive(
         except CorrelationDomainError as exc:
             return _stopped(march, start, "out_of_correlation_domain", str(exc))
         while done < span:
-            if marcher.work.evaluations >= bound:
+            why = _out_of_work(marcher, march, bound)
+            if why:
                 return _march_rest(
                     marcher,
                     march,
@@ -1260,8 +1277,8 @@ def _march_adaptive(
                     profile,
                     error_tolerance,
                     gradient,
-                    step,
-                    bound,
+                    max(step, smallest),
+                    why,
                 )
             # With less than two smallest steps left, the least step is all that is
             # left: half of it would leave a sliver, and is not tried.

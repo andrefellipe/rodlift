@@ -341,6 +341,17 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **Números longe de qualquer poço.** Os métodos calculam com números de ponto flutuante,
+  e uma vazão em outra unidade ou um arquivo escrito errado pode levá-los para onde um
+  quadrado é grande demais para um deles ou uma diferença é zero. Uma correlação do pacote
+  não tem valor ali: `pressure_gradient` levanta `CorrelationDomainError`, e um perfil de
+  pressão para com o status `"out_of_correlation_domain"`. Um erro que uma correlação sua
+  levanta é passado adiante como ele é. Os comprimentos e os diâmetros de um tubo, e os
+  números de um bombeio mecânico e de uma carta de superfície, são recusados abaixo de
+  10⁻³⁰ ou acima de 10³⁰ nas unidades do rodlift, com um `InvalidInputError` que diz o
+  nome do número; um que pode ser zero é recusado apenas acima de 10³⁰. Uma relação de
+  influxo cuja vazão máxima é zero ou infinita em ponto flutuante também é recusada, e
+  assim é um diagnóstico cujo amortecimento faz a onda crescer além deles.
 - **A menor pressão de um perfil** é uma atmosfera padrão, 101.325 Pa, ou a pressão
   inicial onde ela é menor, como na cabeça de um poço muito acima do nível do mar. Um
   perfil cuja pressão cairia abaixo dela para ali com o status `"below_atmospheric"`, e
@@ -836,12 +847,15 @@ mostra, método por método, como cada um foi conferido.
   enquanto a válvula de passeio está aberta, com o erro da sua solução da equação da
   onda; por isso a sua verificação admite 3 % da sua carga de fluido: uma compressão
   menor que isso não é apontada, e o erro pode esconder alguma maior (até 5,9 % da carga
-  de fluido em poços aleatórios). A margem foi fixada a partir de poços aleatórios cuja
-  bomba eleva mais de 100 kPa e cujas cartas tinham passo de tempo de 5 ms ou menos, nos
-  quais o erro chegou a 2,4 % da carga de fluido; a 10 ms chegou a 10 %, de modo que,
-  numa carta mais grossa, ou na de uma bomba que quase nada eleva, a indicação de
-  compressão na seção inferior pode vir só do erro. Numa carta grossa, as diferenças
-  finitas com `resample=4`, ou o método de Fourier, erram menos que o padrão.
+  de fluido em poços aleatórios). A margem foi fixada a partir de poços aleatórios
+  simulados na malha padrão, ou em uma mais fina, cujas cartas tinham passo de tempo de
+  5 ms ou menos: o erro chegou a 2,4 % da carga de fluido, e a 2,3 % em outros 9.572
+  deles. Ela não é um limite, e a indicação de compressão na seção inferior pode vir só
+  do erro: numa carta mais grossa (a 10 ms ele chegou a 10 %), e onde a carga de fluido
+  é uma parte pequena das cargas das hastes. Uma busca pelo maior erro encontrou 7,7 %,
+  em um poço cuja carga de fluido é um nono da variação da sua carga na superfície. Numa
+  carta grossa, as diferenças finitas com `resample=4`, ou o método de Fourier, erram
+  menos que o padrão.
 - **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo
@@ -1243,8 +1257,8 @@ deixa de fora:
   perfis de pressão: cerca de um segundo para o poço de *Primeiros passos*. Com números
   longe de qualquer poço um perfil de pressão pode levar o que permite o limite que a
   biblioteca põe ao seu próprio trabalho, que são dezenas de segundos, e um ponto de
-  operação pode ser sessenta deles: o mais lento que se encontrou, com uma pressão na
-  cabeça do poço e um diâmetro que nenhum poço tem, levou quarenta minutos em um laptop.
+  operação pode ser sessenta deles: o mais lento que se encontrou, em um tubo de 39 m de
+  diâmetro, levou 73 s em um laptop.
   O ponto de operação de um bombeio mecânico são umas dez simulações do seu ciclo, e 31
   no máximo: menos de um segundo para a bomba de *Primeiros passos*, e dois minutos com a
   malha mais fina e o maior número de ciclos que as opções de uma simulação aceitam, ou
@@ -1262,8 +1276,13 @@ deixa de fora:
 - **Nada é lido, guardado ou buscado.** Uma chamada leva o seu fluido e o seu poço: o
   servidor não abre nenhum arquivo, não se lembra de uma chamada anterior e não usa
   nenhuma rede.
-- **Só a entrada e a saída padrão.** Um assistente inicia o servidor como um processo
-  na sua própria máquina. Nenhum servidor escuta em uma rede.
+- **Um token no máximo, e nenhum usuário.** Um assistente inicia o servidor como um
+  processo na sua própria máquina, ou o chama por HTTP, que `--http` serve. Por HTTP ele
+  recusa uma página da web e um nome que não lhe foi dado, e pede um token que é o mesmo
+  para todos. Quem chama, com que frequência, e a cifra da conexão são trabalho de um
+  gateway na frente dele ([Por HTTP](mcp.md#por-http)).
+- **Quatro chamadas por vez**, por qualquer dos dois caminhos, enquanto as outras esperam a
+  sua. Um pedido por HTTP tem 1 MiB no máximo.
 - **Só ferramentas.** O servidor não tem prompts nem recursos do protocolo.
 - **Uma chamada de 10.000 valores no máximo**, contados nos seus argumentos, e uma
   resposta cujo texto um teste mantém abaixo de 25.000 bytes.

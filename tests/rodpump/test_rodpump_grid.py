@@ -360,7 +360,7 @@ def test_a_diagnosis_takes_the_rod_string_that_a_wave_travels_in_a_cycle_and_no_
     for length, travel, shown in (
         (edge * (1.0 + 1e-9), "7.5", "3.85e+04"),
         (1.0e12, "1.948e+08", "1e+12"),
-        (1.0e300, "1.948e+296", "1e+300"),
+        (1.0e30, "1.948e+26", "1e+30"),
     ):
         with pytest.raises(InvalidInputError) as refused:
             diagnose(string((length, 0.75)), *A_CARD, **card)
@@ -371,11 +371,11 @@ def test_a_diagnosis_takes_the_rod_string_that_a_wave_travels_in_a_cycle_and_no_
     assert str(refused.value) == too_long("0.2922", "1500", "the card (6e-07 s at 1e+08")
 
 
-def test_rods_in_which_a_wave_does_not_move_are_refused() -> None:
-    """Nothing is divided by the speed of a wave that is zero in double precision."""
-    still = replace(string((1500.0, 0.75)), density=1.0e300, elastic_modulus=5e-324)
-    assert still.sound_speed == 0.0
-    said = too_long("inf", "1500", "the pump (7.5 s at 8")
+def test_rods_in_which_a_wave_hardly_moves_are_refused() -> None:
+    """The slowest wave of the densities and the moduli that a rod string takes (#429)."""
+    still = replace(string((1500.0, 0.75)), density=1.0e30, elastic_modulus=1.0e-30)
+    assert still.sound_speed == pytest.approx(1.0e-30)
+    said = too_long("1.5e+33", "1500", "the pump (7.5 s at 8")
     with pytest.raises(InvalidInputError) as refused:
         replace(WELLS[TWO_TAPERS], rods=still).run()
     assert str(refused.value) == said

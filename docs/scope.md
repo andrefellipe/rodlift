@@ -329,6 +329,17 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
+- **Numbers far from any well.** The methods compute with floating-point numbers, and a
+  rate in another unit or a file that was written wrong can put them where a square is
+  too large for one or a difference is zero. A correlation of the package has no value
+  there: `pressure_gradient` raises `CorrelationDomainError`, and a traverse stops with
+  status `"out_of_correlation_domain"`. An error that a correlation of your own raises is
+  passed on as it is. The lengths and the diameters of a pipe, and the numbers of a rod
+  pump and of a surface card, are refused below 10⁻³⁰ or above 10³⁰ in the units of
+  rodlift, with an `InvalidInputError` that names the number; one that may be zero is
+  refused above 10³⁰ alone. An inflow relationship whose maximum rate is zero or infinite
+  in floating-point numbers is refused too, and so is a diagnosis whose damping makes
+  the wave grow beyond them.
 - **The lowest pressure of a traverse** is one standard atmosphere, 101,325 Pa, or the
   start pressure where that is lower, as at a wellhead high above sea level. A traverse
   whose pressure would fall below it stops there with status `"below_atmospheric"`, and
@@ -808,12 +819,14 @@ each one has been checked.
   with the error of its solution of the wave equation, so its check allows for 3 % of
   its fluid load: compression shallower than that is not reported, and the error can
   hide some that is deeper (up to 5.9 % of the fluid load in random wells). The
-  allowance was set from random wells whose pump lifts more than 100 kPa and whose
-  cards had a time step of 5 ms or less, where the error reached 2.4 % of the fluid
-  load; at 10 ms it reached 10 %, so on a coarser card, or on that of a pump that lifts
-  almost nothing, a flag on the bottom section can come from the error alone. On a
-  coarse card the finite differences with `resample=4`, or the Fourier method, err less
-  than the default.
+  allowance was set from random wells simulated on the default grid, or on a finer one,
+  whose cards had a time step of 5 ms or less: the error reached 2.4 % of the fluid
+  load, and 2.3 % in 9,572 more of them. It is not a limit, and a flag on the bottom
+  section can come from the error alone: on a coarser card (it reached 10 % at 10 ms),
+  and where the fluid load is a small part of the loads of the rods. A search for the
+  largest error found 7.7 %, in a well whose fluid load is a ninth of the range of its
+  surface load. On a coarse card the finite differences with `resample=4`, or the
+  Fourier method, err less than the default.
 - **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
   pressure, a stepwise static gas column and the annular liquid column, lightened by the
   gas bubbling through it after Hasan, Kabir & Rahman (1988). The liquid column has one
@@ -1188,16 +1201,16 @@ out:
 - **No limit on the time of a call.** An operating point is some sixty traverses: about a
   second for the well of *Getting started*. With numbers far from any well a traverse can
   take what the bound of the library on its own work allows, which is tens of seconds,
-  and an operating point can be sixty of those: the slowest that was found, with a
-  wellhead pressure and a diameter that no well has, took forty minutes on a laptop. The
-  operating point of a rod pump is some ten simulations of its cycle, and 31 at most:
-  less than a second for the pump of *Getting started*, and two minutes with the finest
-  grid and the most cycles that the options of a simulation take, or six and a half with
-  a rod string of 50 sections. The heaviest simulation that the bounds of a call leave,
-  on that grid with a rod string of 50 sections that a stress wave travels in one cycle,
-  took two minutes, and a search can be 31 of those. The server does not stop a
-  calculation. A server whose assistant closes its input while a call is being computed
-  ends when that calculation does; a signal ends it at once.
+  and an operating point can be sixty of those: the slowest that was found, in a pipe of
+  39 m of diameter, took 73 s on a laptop. The operating point of a rod pump is some ten
+  simulations of its cycle, and 31 at most: less than a second for the pump of *Getting
+  started*, and two minutes with the finest grid and the most cycles that the options of a
+  simulation take, or six and a half with a rod string of 50 sections. The heaviest
+  simulation that the bounds of a call leave, on that grid with a rod string of 50
+  sections that a stress wave travels in one cycle, took two minutes, and a search can be
+  31 of those. The server does not stop a calculation. A server whose assistant closes its
+  input while a call is being computed ends when that calculation does; a signal ends it
+  at once.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.
@@ -1205,8 +1218,13 @@ out:
   quantity. A unit cannot be named for one field alone.
 - **Nothing is read, kept or fetched.** A call carries its fluid and its well: the
   server opens no file, remembers no earlier call and uses no network.
-- **The standard input and output alone.** An assistant starts the server as a process
-  on its own machine. No server listens on a network.
+- **One token at most, and no users.** An assistant starts the server as a process on its
+  own machine, or calls it over HTTP, which `--http` serves. Over HTTP it refuses a web
+  page and a name that it was not given, and asks for a token that is the same for
+  everybody. Who calls, how often, and the encryption of the connection are the work of
+  a gateway before it ([Over HTTP](mcp.md#over-http)).
+- **Four calls at a time**, by either way, while others wait for their turn. A request
+  over HTTP has 1 MiB at most.
 - **Tools alone.** The server has no prompts and no resources of the protocol.
 - **A call of 10,000 values at most**, counted over its arguments, and an answer whose
   text a test holds below 25,000 bytes.

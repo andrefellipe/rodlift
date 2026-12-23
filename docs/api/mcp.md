@@ -19,8 +19,9 @@ words of a title and of a description are for a model, and may change in any rel
 
 ## The Python module
 
-The command is `rodlift.mcp.main`, and `rodlift.mcp.server` builds the same server for a
-program that runs it in another way.
+The command is `rodlift.mcp.main`. `rodlift.mcp.application` is the server over HTTP as an
+ASGI application, and `rodlift.mcp.server` builds the same server for a program that runs
+it in another way.
 
 ::: rodlift.mcp
     options:

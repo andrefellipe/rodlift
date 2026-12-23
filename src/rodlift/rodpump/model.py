@@ -21,7 +21,13 @@ from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields, renamed_field, warn_deprecated
 from rodlift._kinds import of_kind
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
-from rodlift._validate import as_sections, number_field, require_finite, require_number
+from rodlift._validate import (
+    as_sections,
+    number_field,
+    require_finite,
+    require_number,
+    require_scale,
+)
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -62,8 +68,8 @@ class RodSection(Input):
     diameter: float = field(metadata=of_kind("length"))
 
     def __post_init__(self) -> None:
-        number_field(self, "length", "rod section length", positive=True)
-        number_field(self, "diameter", "rod section diameter", positive=True)
+        number_field(self, "length", "rod section length", positive=True, scaled=True)
+        number_field(self, "diameter", "rod section diameter", positive=True, scaled=True)
 
     @property
     def area(self) -> float:
@@ -106,10 +112,10 @@ class RodString(Input):
         if not self.sections:
             msg = "a rod string needs at least one section"
             raise InvalidInputError(msg)
-        number_field(self, "polished_rod_diameter", positive=True)
-        number_field(self, "density", "rod density", positive=True)
-        number_field(self, "elastic_modulus", "rod elastic_modulus", positive=True)
-        number_field(self, "weight_factor", positive=True)
+        number_field(self, "polished_rod_diameter", positive=True, scaled=True)
+        number_field(self, "density", "rod density", positive=True, scaled=True)
+        number_field(self, "elastic_modulus", "rod elastic_modulus", positive=True, scaled=True)
+        number_field(self, "weight_factor", positive=True, scaled=True)
 
     @property
     def length(self) -> float:
@@ -129,7 +135,7 @@ def _check_travel(rods: RodString, period: float, whose: str) -> None:
     """
     if rods.length <= _LONGEST_TRAVEL * rods.sound_speed * period:
         return
-    travel = rods.length / rods.sound_speed if rods.sound_speed > 0.0 else math.inf
+    travel = rods.length / rods.sound_speed
     msg = (
         f"a stress wave takes {travel:.4g} s to travel this rod string ({rods.length:.4g} m), "
         f"which is more than the cycle of {whose} ({period:.4g} s at {60.0 / period:.4g} "
@@ -164,7 +170,9 @@ class Tubing(Input):
         if not 0 < self.inner_diameter < self.outer_diameter < math.inf:
             msg = "tubing needs 0 < inner_diameter < outer_diameter (finite)"
             raise InvalidInputError(msg)
-        number_field(self, "elastic_modulus", "tubing elastic_modulus", positive=True)
+        number_field(self, "inner_diameter", "tubing inner_diameter", scaled=True)
+        number_field(self, "outer_diameter", "tubing outer_diameter", scaled=True)
+        number_field(self, "elastic_modulus", "tubing elastic_modulus", positive=True, scaled=True)
 
     @property
     def flow_area(self) -> float:
@@ -208,8 +216,8 @@ class Pump(Input):
     gas_separation_efficiency: float = field(default=0.0, metadata=of_kind("fraction"))
 
     def __post_init__(self) -> None:
-        number_field(self, "plunger_diameter", positive=True)
-        number_field(self, "dead_space", positive=True)
+        number_field(self, "plunger_diameter", positive=True, scaled=True)
+        number_field(self, "dead_space", positive=True, scaled=True)
         number_field(self, "gas_separation_efficiency", finite=False)
         if not 0.0 <= self.gas_separation_efficiency <= 1.0:
             msg = "gas_separation_efficiency must be in [0, 1]"
@@ -327,8 +335,8 @@ class SurfaceMotion(Input):
     position_offset: float = field(default=_CONV_C0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
-        number_field(self, "stroke_length", positive=True)
-        number_field(self, "strokes_per_minute", positive=True)
+        number_field(self, "stroke_length", positive=True, scaled=True)
+        number_field(self, "strokes_per_minute", positive=True, scaled=True)
         for name in ("cosine_coefficients", "sine_coefficients"):
             numbers = tuple(require_number(name, c, finite=False) for c in getattr(self, name))
             object.__setattr__(self, name, numbers)
@@ -337,6 +345,8 @@ class SurfaceMotion(Input):
         if not all(math.isfinite(c) for c in coefficients):
             msg = "Fourier coefficients must be finite"
             raise InvalidInputError(msg)
+        for c in coefficients:
+            require_scale("a Fourier coefficient", abs(c), zero=True)
         if len(self.cosine_coefficients) != len(self.sine_coefficients):
             msg = "Fourier coefficient lists must have equal length"
             raise InvalidInputError(msg)

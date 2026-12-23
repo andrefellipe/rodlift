@@ -58,6 +58,7 @@ plugins:
             A well as data: Um poço como dados
             rodlift from the command line: O rodlift pela linha de comando
             rodlift from an AI assistant: O rodlift por um assistente de IA
+            Two conversations with an assistant: Duas conversas com um assistente
             Scope and limitations: Escopo e limitações
             Theory: Teoria
             Fluid properties: Propriedades dos fluidos
@@ -134,6 +135,7 @@ nav:
   - A well as data: case.md
   - rodlift from the command line: cli.md
   - rodlift from an AI assistant: mcp.md
+  - Two conversations with an assistant: conversations.md
   - Scope and limitations: scope.md
   - Theory:
       - Fluid properties: theory/fluid-properties.md

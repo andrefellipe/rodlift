@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import warnings
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
@@ -522,6 +523,62 @@ def test_compression_of_a_diagnosed_card_allows_for_3_percent_of_its_fluid_load(
     assert rod_string_loading(simulated, rods).in_compression == (True,)
 
 
+def _a_sound_well_and_its_diagnosed_card(
+    *,
+    tapers: Sequence[float],
+    top: float,
+    bars: tuple[float, float] | None,
+    plunger: float,
+    stroke: float,
+    spm: float,
+    api: float,
+    water_cut: float,
+    wellhead: float,
+    drawdown: float,
+    damping: float,
+) -> tuple[RodString, RodPumpResult, DiagnosticResult] | None:
+    """A string of tapers, with or without sinker bars, whose pump lifts more than 100 kPa.
+
+    None where the pump does not work as it should (its status), or where the simulated
+    envelope has compression.
+    """
+    sections = [(x, max(top - 0.125 * k, 0.625)) for k, x in enumerate(tapers)]
+    if bars is not None:
+        sections.append(bars)
+    rods = RodString(
+        tuple(RodSection(length=x, diameter=d * IN) for x, d in sections),
+        polished_rod_diameter=1.5 * IN,
+    )
+    # The hydrostatic gradient of the liquid is above 7.8 kPa/m.
+    column = wellhead + 7.8e3 * rods.length
+    intake = 0.2e6 + drawdown * max(column - 0.4e6, 0.0)
+    r, d = _simulated_and_diagnosed(
+        rods,
+        plunger=plunger * IN,
+        motion=SurfaceMotion(stroke_length=stroke, strokes_per_minute=spm),
+        fluid=BlackOil(api=api, gas_sg=0.7, gor=0.0, water_cut=water_cut),
+        intake_pressure=intake,
+        wellhead_pressure=wellhead,
+        damping_factor=damping,
+    )
+    if r.status != "ok" or any(rod_string_loading(r).in_compression):
+        return None
+    assert r.discharge_pressure - intake > 1e5
+    assert np.count_nonzero(np.diff(d.depth) == 0.0) == len(sections) - 1
+    return rods, r, d
+
+
+def _depth_of_compression(d: DiagnosticResult) -> tuple[float, float, float]:
+    """The largest effective compression of a diagnosed card, N, its fluid load, and the
+    range of its surface load."""
+    assert d.min_effective_load is not None
+    return (
+        -float(np.min(d.min_effective_load)),
+        float(np.ptp(d.pump_load)),
+        float(d.max_load[0] - d.min_load[0]),
+    )
+
+
 @pytest.mark.slow
 @settings(max_examples=40, deadline=None)
 @given(
@@ -543,7 +600,16 @@ def test_compression_of_a_diagnosed_card_allows_for_3_percent_of_its_fluid_load(
     tapers=[1400.0], top=0.875, bars=(100.0, 1.5), plunger=1.75, stroke=2.5, spm=8.0,
     api=30.0, water_cut=0.4, wellhead=1.0e6, drawdown=0.106, damping=0.05,
 )  # fmt: skip
-def test_a_diagnosed_card_of_a_sound_design_passes_like_the_simulated_one(
+@example(  # 3.03 % of the fluid load: a draw that contradicted this test (issue #438)
+    tapers=[100.0, 100.0], top=0.75, bars=(99.0, 1.625), plunger=1.5, stroke=2.0, spm=13.75,
+    api=15.0, water_cut=0.0, wellhead=1.0e5, drawdown=0.75, damping=0.0625,
+)  # fmt: skip
+@example(  # 7.7 %: the worst that a search found, in a well with light fluid and heavy rods
+    tapers=[307.752], top=0.75, bars=(200.365, 1.625), plunger=1.92285, stroke=4.3,
+    spm=13.9663, api=41.1339, water_cut=0.931329, wellhead=1360140.0, drawdown=0.898097,
+    damping=0.02,
+)  # fmt: skip
+def test_a_diagnosed_card_is_near_the_simulated_one_at_the_pump_end(
     tapers: list[float],
     top: float,
     bars: tuple[float, float] | None,
@@ -556,39 +622,82 @@ def test_a_diagnosed_card_of_a_sound_design_passes_like_the_simulated_one(
     drawdown: float,
     damping: float,
 ) -> None:
-    """Random strings of tapers, with or without sinker bars, simulated and then diagnosed.
+    """Random wells without compression, simulated and then diagnosed.
 
-    Where the simulated envelope has no compression, the diagnosed card has none either,
-    and the loading of each section agrees within 1.5 points. Over 5,334 such wells the
+    The loading of each section agrees within 1.5 points. Over 5,334 such wells the
     largest difference was 1.2 points, the same with both methods of diagnose(): it is
     the error of the simulated card on its default grid.
+
+    The effective load of the diagnosed card is above minus 3 % of the fluid load and 2 %
+    of the range of the surface load together: a search for the largest error, over 6,731
+    wells, came to 0.45 of that. The allowance for the error is 3 % of the
+    fluid load alone, so a flag can come from the error, and does so where it is larger.
     """
-    sections = [(x, max(top - 0.125 * k, 0.625)) for k, x in enumerate(tapers)]
-    if bars is not None:
-        sections.append(bars)
-    rods = RodString(
-        tuple(RodSection(length=x, diameter=d * IN) for x, d in sections),
-        polished_rod_diameter=1.5 * IN,
-    )
-    # The pump lifts more than 100 kPa: hydrostatic gradient of the liquid above 7.8 kPa/m.
-    column = wellhead + 7.8e3 * rods.length
-    intake = 0.2e6 + drawdown * max(column - 0.4e6, 0.0)
-    r, d = _simulated_and_diagnosed(
-        rods,
-        plunger=plunger * IN,
-        motion=SurfaceMotion(stroke_length=stroke, strokes_per_minute=spm),
-        fluid=BlackOil(api=api, gas_sg=0.7, gor=0.0, water_cut=water_cut),
-        intake_pressure=intake,
-        wellhead_pressure=wellhead,
-        damping_factor=damping,
-    )
-    assume(r.status == "ok")
-    assert r.discharge_pressure - intake > 1e5
-    assert np.count_nonzero(np.diff(d.depth) == 0.0) == len(sections) - 1
+    well = _a_sound_well_and_its_diagnosed_card(
+        tapers=tapers, top=top, bars=bars, plunger=plunger, stroke=stroke, spm=spm, api=api,
+        water_cut=water_cut, wellhead=wellhead, drawdown=drawdown, damping=damping,
+    )  # fmt: skip
+    assume(well is not None)
+    assert well is not None
+    rods, r, d = well
     simulated, diagnosed = rod_string_loading(r), rod_string_loading(d, rods)
-    if not any(simulated.in_compression):
-        assert not any(diagnosed.in_compression)
     np.testing.assert_allclose(diagnosed.loading_percent, simulated.loading_percent, atol=1.5)
+    deepest, fluid_load, surface_range = _depth_of_compression(d)
+    assert deepest < 0.03 * fluid_load + 0.02 * surface_range
+    assert any(diagnosed.in_compression) == (deepest > 0.03 * fluid_load)
+
+
+def test_the_error_of_a_diagnosed_card_can_flag_a_sound_well() -> None:
+    """The well of the 7.7 % that the docstring of rod_string_loading gives (issue #438)."""
+    well = _a_sound_well_and_its_diagnosed_card(
+        tapers=[307.752], top=0.75, bars=(200.365, 1.625), plunger=1.92285, stroke=4.3,
+        spm=13.9663, api=41.1339, water_cut=0.931329, wellhead=1360140.0, drawdown=0.898097,
+        damping=0.02,
+    )  # fmt: skip
+    assert well is not None
+    rods, simulated, diagnosed = well
+    assert rod_string_loading(simulated).in_compression == (False, False)
+    assert rod_string_loading(diagnosed, rods).in_compression == (False, True)
+    deepest, fluid_load, surface_range = _depth_of_compression(diagnosed)
+    assert deepest / fluid_load == pytest.approx(0.077, abs=0.001)
+    assert surface_range / fluid_load == pytest.approx(9.0, abs=0.3)
+
+
+@pytest.mark.slow
+def test_the_error_of_a_diagnosed_card_flags_no_well_of_a_random_sample() -> None:
+    """The allowance of 3 % is for the usual error, not for the worst (issue #438).
+
+    Of 9,572 sound wells drawn as these are, evenly over their ranges, the error passed
+    0.8 % of the fluid load in one of a hundred, and was 2.3 % at most.
+    """
+    draw = np.random.default_rng(438)
+    errors: list[float] = []
+    while len(errors) < 60:
+        well = _a_sound_well_and_its_diagnosed_card(
+            tapers=draw.uniform(100.0, 1000.0, draw.integers(1, 4)).tolist(),
+            top=float(draw.choice([1.125, 1.0, 0.875, 0.75])),
+            bars=(
+                (draw.uniform(30.0, 300.0), float(draw.choice([1.25, 1.375, 1.5, 1.625])))
+                if draw.random() < 0.6
+                else None
+            ),
+            plunger=draw.uniform(1.06, 2.25),
+            stroke=draw.uniform(0.6, 4.3),
+            spm=draw.uniform(3.0, 14.0),
+            api=draw.uniform(15.0, 45.0),
+            water_cut=draw.uniform(0.0, 0.95),
+            wellhead=draw.uniform(0.1e6, 2.5e6),
+            drawdown=draw.uniform(0.0, 0.9),
+            damping=draw.uniform(0.02, 0.3),
+        )
+        if well is None:
+            continue
+        rods, _, d = well
+        assert not any(rod_string_loading(d, rods).in_compression)
+        deepest, fluid_load, _ = _depth_of_compression(d)
+        errors.append(deepest / fluid_load)
+    assert np.median(errors) < 0.003
+    assert max(errors) < 0.024
 
 
 def test_effective_load_must_match_the_nodes() -> None:

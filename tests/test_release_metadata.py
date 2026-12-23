@@ -150,6 +150,28 @@ def test_the_page_of_the_server_on_pypi_has_the_name_that_the_registry_checks() 
     assert text.endswith(f"\n<!-- mcp-name: {REGISTRY_NAME} -->\n")
 
 
+def test_the_entry_of_the_registry_is_the_server_of_its_version() -> None:
+    """``server.json``, which a release publishes with its bundle (release.yml). The registry
+    refuses a longer description, and never takes a version twice."""
+    entry = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    server = _toml(SERVER / "pyproject.toml")["project"]
+    version = _version()
+    assert (entry["name"], entry["title"], entry["version"]) == (REGISTRY_NAME, "rodlift", version)
+    assert 1 <= len(entry["description"]) <= 100
+    assert entry["websiteUrl"] == server["urls"]["Documentation"]
+    assert entry["repository"] == {"url": server["urls"]["Repository"], "source": "github"}
+    assert entry["packages"] == [
+        {
+            "registryType": "pypi",
+            "registryBaseUrl": "https://pypi.org",
+            "identifier": server["name"],
+            "version": version,
+            "runtimeHint": "uvx",
+            "transport": {"type": "stdio"},
+        }
+    ]
+
+
 def test_the_bundle_installs_the_server_of_its_version() -> None:
     """A host installs what ``pyproject.toml`` of the bundle asks for: the server of the
     version that the manifest has, which is that of rodlift, under the same Python."""

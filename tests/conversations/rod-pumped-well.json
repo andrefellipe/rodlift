@@ -1,0 +1,2216 @@
+{
+ "client": "Claude Code 2.1.356",
+ "model": "claude-opus-5-6",
+ "date": "2026-12-23",
+ "question": "I have a rod-pumped well with the pump at 1500 m: a 1 3/4 in plunger, anchored 2 7/8 in tubing (2.441 in inside), 600 m of 7/8 in rods over 900 m of 3/4 in rods, grade D, and a 1 1/4 in polished rod. The surface stroke is 86 in at 8 strokes/min. The oil is 30 °API with a gas gravity of 0.7 and a GOR of 60 m3/m3, the water cut is 40 %, and the wellhead pressure 5 bar. The reservoir has 90 bar at 70 °C, the surface is at 25 °C, and a test gave 20 m3/d of liquid at 50 bar flowing. What rate should I get, do the rods hold, and is it worth going to 10 strokes/min?",
+ "calls": [
+  {
+   "name": "fluid_properties",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "pressure": {
+     "value": 90,
+     "unit": "bar"
+    },
+    "temperature": {
+     "value": 70,
+     "unit": "degC"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "temperature": "degC",
+     "viscosity": "cP"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "fluid",
+    "status": "ok",
+    "inputs": {
+     "pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "temperature": {
+      "value": 70,
+      "unit": "degC"
+     }
+    },
+    "methods": {
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "bubble_point": {
+      "value": 122.33358803417366,
+      "unit": "bar"
+     },
+     "rs": {
+      "value": 41.70609806903642,
+      "unit": "m3/m3"
+     },
+     "bo": 1.1431366092557986,
+     "oil_compressibility": {
+      "value": null,
+      "unit": "1/Pa"
+     },
+     "dead_oil_viscosity": {
+      "value": 4.47884859790194,
+      "unit": "cP"
+     },
+     "oil_viscosity": {
+      "value": 1.5999104744014836,
+      "unit": "cP"
+     },
+     "oil_density": {
+      "value": 799.5282580680282,
+      "unit": "kg/m3"
+     },
+     "rw": {
+      "value": 0.9971971986233441,
+      "unit": "m3/m3"
+     },
+     "bw": 1.0170172190002256,
+     "water_viscosity": {
+      "value": 0.5213642455343526,
+      "unit": "cP"
+     },
+     "water_density": {
+      "value": 1051.9701454881972,
+      "unit": "kg/m3"
+     },
+     "free_gas_sg": 0.56,
+     "dissolved_gas_sg": 0.7582492879089054,
+     "z": 0.9128728276795101,
+     "bg": 0.012215556177442041,
+     "gas_viscosity": {
+      "value": 0.014654491901934293,
+      "unit": "cP"
+     },
+     "gas_density": {
+      "value": 56.059673390490474,
+      "unit": "kg/m3"
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "fluid_properties",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "pressure": {
+     "value": 50,
+     "unit": "bar"
+    },
+    "temperature": {
+     "value": 47.5,
+     "unit": "degC"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "temperature": "degC",
+     "viscosity": "cP"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "fluid",
+    "status": "ok",
+    "inputs": {
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     },
+     "temperature": {
+      "value": 47.5,
+      "unit": "degC"
+     }
+    },
+    "methods": {
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "bubble_point": {
+      "value": 112.23750300714202,
+      "unit": "bar"
+     },
+     "rs": {
+      "value": 23.173929450965755,
+      "unit": "m3/m3"
+     },
+     "bo": 1.0745892731637885,
+     "oil_compressibility": {
+      "value": null,
+      "unit": "1/Pa"
+     },
+     "dead_oil_viscosity": {
+      "value": 10.026247664184185,
+      "unit": "cP"
+     },
+     "oil_viscosity": {
+      "value": 4.210739601690997,
+      "unit": "cP"
+     },
+     "oil_density": {
+      "value": 836.5907392679031,
+      "unit": "kg/m3"
+     },
+     "rw": {
+      "value": 0.6780779326527653,
+      "unit": "m3/m3"
+     },
+     "bw": 1.007791371666792,
+     "water_viscosity": {
+      "value": 0.7607443182879138,
+      "unit": "cP"
+     },
+     "water_density": {
+      "value": 1061.3708393380266,
+      "unit": "kg/m3"
+     },
+     "free_gas_sg": 0.6116256280506132,
+     "dissolved_gas_sg": 0.8360591542533147,
+     "z": 0.9167883526483834,
+     "bg": 0.020634397780011037,
+     "gas_viscosity": {
+      "value": 0.012879161557636803,
+      "unit": "cP"
+     },
+     "gas_density": {
+      "value": 36.246798856932784,
+      "unit": "kg/m3"
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "inflow",
+   "arguments": {
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "curve_points": 10,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "inflow",
+    "status": "ok",
+    "inputs": {},
+    "methods": {},
+    "result": {
+     "relationship": "WigginsIPR",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "max_rate": {
+      "value": 36.892712550607285,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": null,
+      "unit": "m3/d"
+     },
+     "curve": {
+      "pressure": {
+       "value": [
+        90,
+        80,
+        70,
+        60,
+        50,
+        40,
+        30,
+        20,
+        10,
+        0
+       ],
+       "unit": "bar"
+      },
+      "rate": {
+       "value": [
+        0,
+        5.540485829959517,
+        10.720647773279355,
+        15.540485829959515,
+        19.999999999999996,
+        24.099190283400812,
+        27.838056680161948,
+        31.216599190283404,
+        34.23481781376519,
+        36.892712550607285
+       ],
+       "unit": "m3/d"
+      }
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.5
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "spm"
+      }
+     }
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d",
+     "force": "kN"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "pump",
+    "status": "ok",
+    "inputs": {
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     }
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "WigginsIPR",
+     "rate": {
+      "value": 24.086704685225204,
+      "unit": "m3/d"
+     },
+     "intake_pressure": {
+      "value": 40.031854248046876,
+      "unit": "bar"
+     },
+     "bottomhole_pressure": {
+      "value": 40.031854248046876,
+      "unit": "bar"
+     },
+     "slippage": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "last_intake_pressure": {
+      "value": 40.031854248046876,
+      "unit": "bar"
+     },
+     "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+       "value": 57.02361151606007,
+       "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+       "value": 28.37439598146623,
+       "unit": "kN"
+      },
+      "stroke_length": {
+       "value": 2.1844,
+       "unit": "m"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "1/min"
+      },
+      "pump_stroke": {
+       "value": 1.9895876706920868,
+       "unit": "m"
+      },
+      "effective_pump_stroke": {
+       "value": 1.9282874975348654,
+       "unit": "m"
+      },
+      "pump_displacement": {
+       "value": 35.56714226395149,
+       "unit": "m3/d"
+      },
+      "liquid_rate": {
+       "value": 24.108681435704543,
+       "unit": "m3/d"
+      },
+      "discharge_pressure": {
+       "value": 127.42352476914859,
+       "unit": "bar"
+      },
+      "min_valve_spacing": {
+       "value": 0.25633121901189543,
+       "unit": "m"
+      },
+      "respaced_pump_stroke": {
+       "value": 1.9895876706920868,
+       "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+       "value": 1.9282874975348654,
+       "unit": "m"
+      },
+      "respaced_liquid_rate": {
+       "value": 24.108681435704543,
+       "unit": "m3/d"
+      },
+      "points_per_cycle": 1500
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.5
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "spm"
+      }
+     }
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d",
+     "force": "kN"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "pump",
+    "status": "ok",
+    "inputs": {
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     }
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "WigginsIPR",
+     "rate": {
+      "value": 27.607221622426863,
+      "unit": "m3/d"
+     },
+     "intake_pressure": {
+      "value": 30.646532958984373,
+      "unit": "bar"
+     },
+     "bottomhole_pressure": {
+      "value": 30.646532958984373,
+      "unit": "bar"
+     },
+     "slippage": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "last_intake_pressure": {
+      "value": 30.646532958984373,
+      "unit": "bar"
+     },
+     "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+       "value": 63.72598598469536,
+       "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+       "value": 24.31959813288086,
+       "unit": "kN"
+      },
+      "stroke_length": {
+       "value": 2.1844,
+       "unit": "m"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "1/min"
+      },
+      "pump_stroke": {
+       "value": 2.025161520712625,
+       "unit": "m"
+      },
+      "effective_pump_stroke": {
+       "value": 1.963716149696702,
+       "unit": "m"
+      },
+      "pump_displacement": {
+       "value": 45.253853961616706,
+       "unit": "m3/d"
+      },
+      "liquid_rate": {
+       "value": 27.584130167814262,
+       "unit": "m3/d"
+      },
+      "discharge_pressure": {
+       "value": 127.91651348828098,
+       "unit": "bar"
+      },
+      "min_valve_spacing": {
+       "value": 0.16295245141513826,
+       "unit": "m"
+      },
+      "respaced_pump_stroke": {
+       "value": 2.025161520712625,
+       "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+       "value": 1.963716149696702,
+       "unit": "m"
+      },
+      "respaced_liquid_rate": {
+       "value": 27.584130167814262,
+       "unit": "m3/d"
+      },
+      "points_per_cycle": 1200
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.8
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "spm"
+      }
+     }
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d",
+     "force": "kN"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "pump",
+    "status": "ok",
+    "inputs": {
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     }
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "WigginsIPR",
+     "rate": {
+      "value": 26.693067782373948,
+      "unit": "m3/d"
+     },
+     "intake_pressure": {
+      "value": 33.16666552734375,
+      "unit": "bar"
+     },
+     "bottomhole_pressure": {
+      "value": 33.16666552734375,
+      "unit": "bar"
+     },
+     "slippage": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "last_intake_pressure": {
+      "value": 33.16666552734375,
+      "unit": "bar"
+     },
+     "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+       "value": 59.814931551684374,
+       "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+       "value": 26.90759297717149,
+       "unit": "kN"
+      },
+      "stroke_length": {
+       "value": 2.1844,
+       "unit": "m"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "1/min"
+      },
+      "pump_stroke": {
+       "value": 1.9062667433803253,
+       "unit": "m"
+      },
+      "effective_pump_stroke": {
+       "value": 1.8651119288245603,
+       "unit": "m"
+      },
+      "pump_displacement": {
+       "value": 34.07764405338462,
+       "unit": "m3/d"
+      },
+      "liquid_rate": {
+       "value": 26.706886441728166,
+       "unit": "m3/d"
+      },
+      "discharge_pressure": {
+       "value": 135.00654583228243,
+       "unit": "bar"
+      },
+      "min_valve_spacing": {
+       "value": 0.2719805711553871,
+       "unit": "m"
+      },
+      "respaced_pump_stroke": {
+       "value": 1.9062667433803253,
+       "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+       "value": 1.8651119288245603,
+       "unit": "m"
+      },
+      "respaced_liquid_rate": {
+       "value": 26.706886441728166,
+       "unit": "m3/d"
+      },
+      "points_per_cycle": 1500
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "spm"
+      }
+     }
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d",
+     "force": "kN"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "pump",
+    "status": "ok",
+    "inputs": {
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     }
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "WigginsIPR",
+     "rate": {
+      "value": 21.563366386172973,
+      "unit": "m3/d"
+     },
+     "intake_pressure": {
+      "value": 46.28873510742188,
+      "unit": "bar"
+     },
+     "bottomhole_pressure": {
+      "value": 46.28873510742188,
+      "unit": "bar"
+     },
+     "slippage": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "last_intake_pressure": {
+      "value": 46.28873510742188,
+      "unit": "bar"
+     },
+     "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+       "value": 56.651098198473306,
+       "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+       "value": 31.435534198288572,
+       "unit": "kN"
+      },
+      "stroke_length": {
+       "value": 2.1844,
+       "unit": "m"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "1/min"
+      },
+      "pump_stroke": {
+       "value": 2.0658004691562066,
+       "unit": "m"
+      },
+      "effective_pump_stroke": {
+       "value": 1.991343164928885,
+       "unit": "m"
+      },
+      "pump_displacement": {
+       "value": 36.929571015012414,
+       "unit": "m3/d"
+      },
+      "liquid_rate": {
+       "value": 21.547639614546064,
+       "unit": "m3/d"
+      },
+      "discharge_pressure": {
+       "value": 118.04246476376049,
+       "unit": "bar"
+      },
+      "min_valve_spacing": {
+       "value": 0.2439650460049092,
+       "unit": "m"
+      },
+      "respaced_pump_stroke": {
+       "value": 2.0658004691562066,
+       "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+       "value": 1.991343164928885,
+       "unit": "m"
+      },
+      "respaced_liquid_rate": {
+       "value": 21.547639614546064,
+       "unit": "m3/d"
+      },
+      "points_per_cycle": 1500
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_design_checks",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.5
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 8,
+       "unit": "spm"
+      }
+     }
+    },
+    "intake_pressure": {
+     "value": 40.03,
+     "unit": "bar"
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "tensile_strength": {
+     "value": 115000,
+     "unit": "psi"
+    },
+    "service_factor": 0.9,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "force": "kN",
+     "stress": "MPa"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "checks",
+    "status": "ok",
+    "inputs": {
+     "intake_pressure": {
+      "value": 40.03,
+      "unit": "bar"
+     },
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     },
+     "tensile_strength": {
+      "value": 792.8970887143615,
+      "unit": "MPa"
+     },
+     "service_factor": 0.9
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "allowable_rod_stress": "api",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "peak_polished_rod_load": {
+      "value": 57.02351162738602,
+      "unit": "kN"
+     },
+     "minimum_polished_rod_load": {
+      "value": 28.37401634773005,
+      "unit": "kN"
+     },
+     "stroke_length": {
+      "value": 2.1844,
+      "unit": "m"
+     },
+     "strokes_per_minute": {
+      "value": 8,
+      "unit": "1/min"
+     },
+     "rod_string": {
+      "tensile_strength": {
+       "value": 792.8970887143615,
+       "unit": "MPa"
+      },
+      "service_factor": 0.9,
+      "derating": 1,
+      "top_depth": {
+       "value": [
+        0,
+        600
+       ],
+       "unit": "m"
+      },
+      "max_stress": {
+       "value": [
+        147.40249298281353,
+        128.71916984677833
+       ],
+       "unit": "MPa"
+      },
+      "min_stress": {
+       "value": [
+        73.55367392977283,
+        42.23585635093759
+       ],
+       "unit": "MPa"
+      },
+      "allowable_stress": {
+       "value": [
+        215.63839238767886,
+        199.78374723839352
+       ],
+       "unit": "MPa"
+      },
+      "loading_percent": [
+       68.35633086978802,
+       64.42924993952745
+      ],
+      "actual_service_factor": [
+       0.6152069778280922,
+       0.5798632494557471
+      ],
+      "in_compression": [
+       false,
+       false
+      ],
+      "ok": true
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_design_checks",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.5
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "spm"
+      }
+     }
+    },
+    "intake_pressure": {
+     "value": 30.65,
+     "unit": "bar"
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "tensile_strength": {
+     "value": 115000,
+     "unit": "psi"
+    },
+    "service_factor": 0.9,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "force": "kN",
+     "stress": "MPa"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "checks",
+    "status": "ok",
+    "inputs": {
+     "intake_pressure": {
+      "value": 30.65,
+      "unit": "bar"
+     },
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     },
+     "tensile_strength": {
+      "value": 792.8970887143615,
+      "unit": "MPa"
+     },
+     "service_factor": 0.9
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "allowable_rod_stress": "api",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "peak_polished_rod_load": {
+      "value": 63.72517265046926,
+      "unit": "kN"
+     },
+     "minimum_polished_rod_load": {
+      "value": 24.31944401626042,
+      "unit": "kN"
+     },
+     "stroke_length": {
+      "value": 2.1844,
+      "unit": "m"
+     },
+     "strokes_per_minute": {
+      "value": 10,
+      "unit": "1/min"
+     },
+     "rod_string": {
+      "tensile_strength": {
+       "value": 792.8970887143615,
+       "unit": "MPa"
+      },
+      "service_factor": 0.9,
+      "derating": 1,
+      "top_depth": {
+       "value": [
+        0,
+        600
+       ],
+       "unit": "m"
+      },
+      "max_stress": {
+       "value": [
+        164.67713420834068,
+        148.08953416933628
+       ],
+       "unit": "MPa"
+      },
+      "min_stress": {
+       "value": [
+        63.10234222143421,
+        24.05938976304954
+       ],
+       "unit": "MPa"
+      },
+      "allowable_stress": {
+       "value": [
+        210.34740571033242,
+        190.5819110282752
+       ],
+       "unit": "MPa"
+      },
+      "loading_percent": [
+       78.28816982659444,
+       77.7038772307018
+      ],
+      "actual_service_factor": [
+       0.70459352843935,
+       0.6993348950763162
+      ],
+      "in_compression": [
+       false,
+       false
+      ],
+      "ok": true
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_design_checks",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.8
+     },
+     "motion": {
+      "type": "SurfaceMotion",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "spm"
+      }
+     }
+    },
+    "intake_pressure": {
+     "value": 20,
+     "unit": "bar"
+    },
+    "discharge_pressure": {
+     "value": 150,
+     "unit": "bar"
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "tensile_strength": {
+     "value": 115000,
+     "unit": "psi"
+    },
+    "service_factor": 0.9,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "force": "kN",
+     "stress": "MPa"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "checks",
+    "status": "ok",
+    "inputs": {
+     "intake_pressure": {
+      "value": 20,
+      "unit": "bar"
+     },
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     },
+     "discharge_pressure": {
+      "value": 150,
+      "unit": "bar"
+     },
+     "tensile_strength": {
+      "value": 792.8970887143615,
+      "unit": "MPa"
+     },
+     "service_factor": 0.9
+    },
+    "methods": {
+     "allowable_rod_stress": "api",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "peak_polished_rod_load": {
+      "value": 70.55194096503594,
+      "unit": "kN"
+     },
+     "minimum_polished_rod_load": {
+      "value": 24.319406831033124,
+      "unit": "kN"
+     },
+     "stroke_length": {
+      "value": 2.1844,
+      "unit": "m"
+     },
+     "strokes_per_minute": {
+      "value": 10,
+      "unit": "1/min"
+     },
+     "rod_string": {
+      "tensile_strength": {
+       "value": 792.8970887143615,
+       "unit": "MPa"
+      },
+      "service_factor": 0.9,
+      "derating": 1,
+      "top_depth": {
+       "value": [
+        0,
+        600
+       ],
+       "unit": "m"
+      },
+      "max_stress": {
+       "value": [
+        182.27426019811207,
+        167.52195868943963
+       ],
+       "unit": "MPa"
+      },
+      "min_stress": {
+       "value": [
+        63.102246370352184,
+        30.032723424026084
+       ],
+       "unit": "MPa"
+      },
+      "allowable_stress": {
+       "value": [
+        210.34735718572213,
+        193.60591119414454
+       ],
+       "unit": "MPa"
+      },
+      "loading_percent": [
+       86.65393406258798,
+       86.52729539928747
+      ],
+      "actual_service_factor": [
+       0.7798854065632919,
+       0.7787456585935872
+      ],
+      "in_compression": [
+       false,
+       true
+      ],
+      "ok": false
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "rod_pump_operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": {
+      "value": 40,
+      "unit": "%"
+     }
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 1500,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 2.441,
+       "unit": "in"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 5,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "WigginsIPR.from_test",
+     "reservoir_pressure": {
+      "value": 90,
+      "unit": "bar"
+     },
+     "oil_rate": {
+      "value": 12,
+      "unit": "m3/d"
+     },
+     "water_rate": {
+      "value": 8,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 50,
+      "unit": "bar"
+     }
+    },
+    "rod_pump": {
+     "type": "RodPumpSystem",
+     "rods": {
+      "type": "RodString",
+      "sections": [
+       {
+        "length": {
+         "value": 600,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.875,
+         "unit": "in"
+        }
+       },
+       {
+        "length": {
+         "value": 900,
+         "unit": "m"
+        },
+        "diameter": {
+         "value": 0.75,
+         "unit": "in"
+        }
+       }
+      ],
+      "polished_rod_diameter": {
+       "value": 1.25,
+       "unit": "in"
+      }
+     },
+     "tubing": {
+      "type": "Tubing",
+      "inner_diameter": {
+       "value": 2.441,
+       "unit": "in"
+      },
+      "outer_diameter": {
+       "value": 2.875,
+       "unit": "in"
+      },
+      "anchored": true
+     },
+     "pump": {
+      "type": "Pump",
+      "plunger_diameter": {
+       "value": 1.75,
+       "unit": "in"
+      },
+      "dead_space": {
+       "value": 0.3,
+       "unit": "m"
+      },
+      "gas_separation_efficiency": 0.8
+     },
+     "motion": {
+      "type": "SurfaceMotion.harmonic",
+      "stroke_length": {
+       "value": 86,
+       "unit": "in"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "spm"
+      }
+     }
+    },
+    "damping_viscosity": {
+     "value": 4,
+     "unit": "cP"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d",
+     "force": "kN"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "pump",
+    "status": "ok",
+    "inputs": {
+     "damping_viscosity": {
+      "value": 0.004,
+      "unit": "Pa.s"
+     }
+    },
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "WigginsIPR",
+     "rate": {
+      "value": 30.796251942677493,
+      "unit": "m3/d"
+     },
+     "intake_pressure": {
+      "value": 21.304662231445313,
+      "unit": "bar"
+     },
+     "bottomhole_pressure": {
+      "value": 21.304662231445313,
+      "unit": "bar"
+     },
+     "slippage": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "last_intake_pressure": {
+      "value": 21.304662231445313,
+      "unit": "bar"
+     },
+     "pump": {
+      "status": "ok",
+      "peak_polished_rod_load": {
+       "value": 63.30853284038497,
+       "unit": "kN"
+      },
+      "minimum_polished_rod_load": {
+       "value": 22.66414475304626,
+       "unit": "kN"
+      },
+      "stroke_length": {
+       "value": 2.1844,
+       "unit": "m"
+      },
+      "strokes_per_minute": {
+       "value": 10,
+       "unit": "1/min"
+      },
+      "pump_stroke": {
+       "value": 1.958113738616611,
+       "unit": "m"
+      },
+      "effective_pump_stroke": {
+       "value": 1.913387079838582,
+       "unit": "m"
+      },
+      "pump_displacement": {
+       "value": 43.75561764397443,
+       "unit": "m3/d"
+      },
+      "liquid_rate": {
+       "value": 30.791687810544033,
+       "unit": "m3/d"
+      },
+      "discharge_pressure": {
+       "value": 136.94021901619752,
+       "unit": "bar"
+      },
+      "min_valve_spacing": {
+       "value": 0.15600108088722162,
+       "unit": "m"
+      },
+      "respaced_pump_stroke": {
+       "value": 1.958113738616611,
+       "unit": "m"
+      },
+      "respaced_effective_pump_stroke": {
+       "value": 1.913387079838582,
+       "unit": "m"
+      },
+      "respaced_liquid_rate": {
+       "value": 30.791687810544033,
+       "unit": "m3/d"
+      },
+      "points_per_cycle": 1200
+     }
+    },
+    "warnings": []
+   }
+  }
+ ],
+ "reply": "**Expect about 24 m³/d of liquid (roughly 14 m³/d of oil) at 8 strokes/min. The grade D rods hold with margin. Going to 10 strokes/min adds about 3.5 m³/d and the rods still pass, so it is worth doing if your gearbox and unit structure have room.** I couldn't check those without the pumping unit's data.\n\n| | 8 strokes/min | 10 strokes/min |\n|---|---|---|\n| Liquid rate | 24.1 m³/d | 27.6 m³/d (+15 %) |\n| Oil at 40 % water cut | about 14.5 m³/d | about 16.6 m³/d |\n| Pump intake pressure | 40 bar | 31 bar |\n| Peak / minimum polished-rod load | 57.0 / 28.4 kN | 63.7 / 24.3 kN |\n| Goodman loading, 7/8 in rods | 68 % | 78 % |\n| Goodman loading, 3/4 in rods | 64 % | 78 % |\n\nThe Goodman loadings already include a 0.9 service factor for salt water. With H₂S the usual factor for grade D is 0.7, and the margin would be much thinner.\n\n**Is 10 strokes/min worth it?**\n- **Cost:** the 15 % more liquid comes with 12 % more peak load and a load range about 38 % wider. There are also 25 % more cycles, so expect more rod and tubing wear.\n- **Rod buckling:** I ran a harsh case at 10 strokes/min, with 150 bar above the pump, 20 bar intake and a different rod motion. Stress stayed at 87 %, but the bottom of the 3/4 in rods went into compression, so the check failed. Consider sinker bars if you speed up.\n- **Gas first:** the bubble point is about 122 bar, above your 90 bar reservoir pressure, so free gas reaches the pump. Better gas separation gains nearly as much as the extra speed:\n\n| Gas separated at the pump | 8 strokes/min | 10 strokes/min |\n|---|---|---|\n| 0 % | 21.6 m³/d | not run |\n| 50 % (assumed above) | 24.1 m³/d | 27.6 m³/d |\n| 80 % | 26.7 m³/d | 30.8 m³/d |\n\nI would improve the gas anchor or set the pump below the perforations first, if possible, then speed up. The reservoir's maximum is about 37 m³/d, so gains shrink as you draw it down.\n\n**What I assumed**\n- **Pump:** at the perforations, with 0.3 m valve spacing and no plunger leakage. A worn pump would deliver less.\n- **Motion and damping:** simple harmonic rod motion and 4 cP fluid around the rods.\n- **Inflow:** a Wiggins oil-and-water curve fitted to your single test, with 50 and 90 bar taken as absolute.\n\n**To firm this up,** send me the unit's API designation, its linkage dimensions, and the counterbalance if you know it. I can then check gearbox torque and structure load. A fluid level or dynamometer card at 8 strokes/min would show whether 50 % gas separation is realistic."
+}

@@ -78,6 +78,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/_cli.py`, `src/rodlift/_calculations.py`, `src/rodlift/_catalogue.py` | The command-line program `rodlift`, the calculations that it writes as data, and the methods that are chosen by a name, with their sources |
 | `src/rodlift/mcp.py`, `src/rodlift/_tools.py` | The server for AI assistants `rodlift-mcp`, which needs the SDK of the protocol, and its tools as data that need no SDK: their descriptions, their schemas and their calls |
 | `packages/rodlift-mcp/` | The distribution `rodlift-mcp`, which the extra `mcp` installs: the command of the server, with rodlift and the SDK as its requirements and no code of its own |
+| `server.json` | The entry of the server in the official registry of MCP servers, which the release publishes |
 | `bundle/` | The server as a bundle for Claude Desktop (MCPB): its manifest, the version of `rodlift-mcp` that it installs with uv, and the script that starts it |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
@@ -576,7 +577,8 @@ They skip themselves where griffe, Markdown, Matplotlib, MkDocs or Pillow is not
 installed. The `test` jobs are where they run: those install every development tool, as
 `uv sync` does on your machine, and fail where one of these packages is missing.
 `test-macos` and `lowest-deps` install the dependency group `test` alone, and skip them.
-The tests of the server for AI assistants (`tests/test_mcp.py`) skip themselves where the
+The tests of the server for AI assistants (`tests/test_mcp.py`, and
+`tests/test_mcp_http.py` for HTTP) skip themselves where the
 SDK of the Model Context Protocol is not installed, as for someone who runs the tests of
 a source distribution without the extra `mcp`. In CI they run in every job that runs the
 tests: the group `test` names `rodlift-mcp`, the distribution of the server in the
@@ -609,7 +611,7 @@ So is the workflow *Inspector*. The tests call the server for AI assistants with
 client of the SDK that the server is written with. In this workflow another client, the
 [Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector/cli) of the
 Model Context Protocol, starts `rodlift-mcp`, lists its tools and checks their schemas
-for what clients refuse. It is a program of Node.js, which the workflow installs for the
+for what clients refuse, and does the same over HTTP. It is a program of Node.js, which the workflow installs for the
 run at the version that it names. It runs on demand, and on a pull request that changes
 what the server lists (`tests/mcp.json`), the server, its requirement or the workflow.
 
@@ -689,7 +691,9 @@ The pull request:
    server for AI assistants show (`docs/cli.md`, `docs/mcp.md` and their translations),
    which begins with the version of rodlift that wrote it;
 5. sets the version in the bundle of the server: `version` in `bundle/manifest.json`,
-   and the `rodlift-mcp` that `bundle/pyproject.toml` requires.
+   and the `rodlift-mcp` that `bundle/pyproject.toml` requires;
+6. sets the version in `server.json`, the entry of the server in the official registry of
+   MCP servers: that of the entry, and that of its package.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
 
@@ -727,11 +731,29 @@ Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the two
 distributions, checks the tag against those files, tests the built wheels and, after a
 maintainer's approval, publishes both to PyPI with trusted publishing: each of the two
 projects on PyPI names the workflow *Release* as its publisher. The bundle of the server
-is then added to the files of the release, where GitHub shows its SHA-256. The same
+is then added to the files of the release, where GitHub shows its SHA-256. The entry of
+the server in the official registry (`server.json`) follows, with the bundle and its
+SHA-256: clients read the registry to find servers, and a version cannot be changed there
+once it is published. The same
 release publishes the versioned
 documentation and is archived by Zenodo under the project's DOI. The alias `latest` of
 the documentation moves to the release when it is the newest version, and stays where it
 is for a patch of an older one.
+
+The package of conda-forge follows from a repository of its own,
+[conda-forge/rodlift-feedstock](https://github.com/conda-forge/rodlift-feedstock). A bot
+of conda-forge opens a pull request there when PyPI has a new version, which can take
+several hours, with the version and the hash of its source
+([Updating packages](https://conda-forge.org/docs/maintainer/updating_pkgs/)). The rest
+of the recipe is left to its maintainer, who compares `recipe/recipe.yaml` with
+`pyproject.toml` before merging:
+
+- the lowest Python, the requirement of NumPy and that of hatchling;
+- the programs of `[project.scripts]`. The package is built once for every system
+  (`noarch: python`), and such a recipe lists its programs under
+  `build.python.entry_points`, from which the
+  [command is made](https://rattler-build.prefix.dev/latest/reference/recipe_file/)
+  when the package is installed. The tests of the recipe run each of them once.
 
 ## License
 

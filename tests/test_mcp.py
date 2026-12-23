@@ -634,11 +634,13 @@ def test_the_help_says_what_the_command_is_and_its_exit_statuses(
     assert rodlift_mcp.main(["--help"]) == 0
     out, err = capsys.readouterr()
     assert err == ""
-    assert out.startswith("usage: rodlift-mcp [-h] [--version]\n")
+    assert out.startswith(
+        "usage: rodlift-mcp [-h] [--version] [--http] [--host HOST] [--port PORT]\n"
+    )
     for said in (
         "The server of rodlift for AI assistants, over the Model Context Protocol",
         "https://rodlift.andrefellipelabs.com/latest/mcp/",
-        "The command takes no argument.",
+        "Without --http, the command speaks the protocol on its standard input and\noutput",
         'pip install "rodlift[mcp]"',
     ):
         assert said in out, said
@@ -652,7 +654,8 @@ def test_a_command_line_that_is_not_the_one_of_the_command_is_refused(
     assert rodlift_mcp.main(argv) == 2
     out, err = capsys.readouterr()
     assert out == ""
-    assert err.startswith("usage: rodlift-mcp [-h] [--version]\nrodlift-mcp: error: ")
+    assert err.startswith("usage: rodlift-mcp [-h] [--version] [--http]")
+    assert "\nrodlift-mcp: error: " in err
 
 
 def test_the_command_serves_until_its_input_ends_and_writes_nothing_of_its_own(

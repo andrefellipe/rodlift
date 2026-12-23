@@ -274,6 +274,12 @@ erro, e o diz com um aviso; o status é `"not_converged"` e `pressure_error` é 
 5.643 perfis de pressão aleatórios com passos escolhidos, com todas as correlações, o
 máximo foi de 11.654 avaliações.
 
+Ele faz o mesmo depois de 20 passos mantidos, no menor passo, com uma estimativa de erro
+acima da que `error_tolerance` permite. O resultado é `"not_converged"` desde o primeiro
+deles, e onde o menor passo é longo demais em toda parte, como em uma vazão que nenhum
+tubo conduz, outros milhares não mudam nada disso. Em 3.800 perfis de pressão aleatórios
+de poços comuns, nenhum manteve mais de dois.
+
 `segments=n` pede segmentos iguais, para nós em posições fixas: exatamente `n`, ao
 menos um em cada seção do tubo, o restante repartido entre as seções na proporção dos
 seus comprimentos (pelos maiores restos), e iguais dentro de uma seção.

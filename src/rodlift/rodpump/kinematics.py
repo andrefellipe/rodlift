@@ -220,7 +220,7 @@ class PumpingUnit(Input):
             msg = f"unknown geometry {name!r}; valid: class_i, class_iii, air_balanced"
             raise InvalidInputError(msg)
         for label in ("a", "c", "p", "r", "k", "i", "strokes_per_minute"):
-            number_field(self, label, positive=True)
+            number_field(self, label, positive=True, scaled=True)
         if self.i >= self.k:
             msg = "the horizontal offset i must be smaller than k"
             raise InvalidInputError(msg)

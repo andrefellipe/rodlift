@@ -263,6 +263,12 @@ sixteenth of a section at most, without an estimate of their error, and says so 
 warning; the status is `"not_converged"` and `pressure_error` is NaN. In 5,643 random
 traverses with chosen steps over all the correlations the most was 11,654 evaluations.
 
+It does the same after 20 steps kept, at the smallest step, with an error estimate above
+the one that `error_tolerance` allows. The result is `"not_converged"` from the first of
+them, and where the smallest step is too long everywhere, as at a rate that no pipe
+carries, thousands more change nothing of that. In 3,800 random traverses of ordinary
+wells none kept more than two.
+
 `segments=n` asks for equal segments instead, for nodes at fixed places: exactly `n`,
 at least one in each section of the pipe, the rest shared by the sections in proportion
 to their lengths (by the largest remainders), and equal within a section.

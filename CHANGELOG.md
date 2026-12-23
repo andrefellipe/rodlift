@@ -172,6 +172,21 @@ All notable changes to this project are documented here. The format follows
   `rodlift-mcp` of that version with uv; the format calls its servers of this type
   experimental. *rodlift from an AI assistant* says how to install the bundle.
 
+- **The server for AI assistants over HTTP** (#187). `rodlift-mcp --http` serves the same
+  tools at an address, with the transport *Streamable HTTP* of the protocol, for a client
+  that calls a server instead of starting it, and for a team behind a gateway. It listens
+  at this machine alone, asks for a token, which it makes for the run or takes from the
+  environment variable `RODLIFT_MCP_TOKEN`, and refuses a web page and a name of the
+  server that it was not given: `--host`, `--port`, `--allow-host`, `--allow-origin` and
+  `--no-token` say otherwise. `rodlift.mcp.application()` is the same server as an ASGI
+  application, for a service that somebody else runs. The guide has a section for it, and
+  a new page, *Two conversations with an assistant*, shows what an assistant asked of the
+  tools and what it replied. A release now publishes the server in the official registry
+  of MCP servers, as `io.github.andrefellipe/rodlift`.
+- **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
+  library in a conda environment, from version 1.0.0 on. The server for AI
+  assistants comes from PyPI.
+
 ### Changed
 
 - **A rod-pump result writes the class of its motion** (#381). An input object inside a
@@ -196,9 +211,42 @@ All notable changes to this project are documented here. The format follows
   of *Getting started*, to 2.3 GB, with 3,000 m of rods at 12 strokes/min. They now keep
   those of a node until the next ones are computed, and the same cards take 6 MB. The
   results are the same to the last bit, and finite differences take about half the time.
+- **A traverse that cannot meet its tolerance says so sooner** (#428). A march that has
+  kept 20 steps, at the smallest step, with an error estimate above the one that
+  `error_tolerance` allows marches the rest of the pipe in equal segments, as it does at
+  its bound of evaluations, and says it with a `ConvergenceWarning`. Its status was
+  `"not_converged"` already. With numbers far from any well it went on for tens of
+  thousands of steps: a traverse at a liquid velocity of 383 km/s took 37 s and takes 5 s,
+  and an operating point that took forty minutes takes 6 s. The numbers of such a result
+  can differ from those of 1.0.0. Every other traverse is the same.
+- **A number far from any well ends in a refusal or in a status** (#429), where the
+  arithmetic of Python failed with an `OverflowError`, a `ZeroDivisionError` or a
+  `ValueError` that is not a `RodliftError`. A correlation of the package that has no
+  value at a state raises `CorrelationDomainError`, and a traverse stops there with status
+  `"out_of_correlation_domain"`, as at a rate of 1e160 m³/d. The map of flow patterns
+  raises it too, as for a gas that is not lighter than the liquid. The lengths and the
+  diameters of a pipe, and the numbers of a rod pump, of its motion and of a surface card,
+  are refused below 1e-30 or above 1e30, by name. An inflow relationship whose maximum
+  rate is zero or infinite is refused when it is built, and a `CompositeIPR` with a bubble
+  point below the rounding of the reservoir pressure is its straight line. A `WigginsIPR`
+  and a `CompositeIPR` have the same curve at rates of any size, where the square or a
+  multiple of a rate was no number that a float holds (from 1e154 m³/s). `diagnose`
+  refuses a damping with which the numbers at the pump are not finite, where it gave NaN,
+  and its Fourier method takes a rod section of any length.
+- **The server for AI assistants runs four calls at a time** (#187), and others wait for
+  their turn, where forty could run. Python runs one of them at a time, and the heaviest
+  simulations hold each other up: eight at once, on the finest grid, took seven times as
+  long as one after another.
 
 ### Documentation
 
+- **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the
+  compression of a card of `diagnose` with an allowance of 3 % of its fluid load, for the
+  error of the diagnosis. Its docstring and *Scope and limitations* read as if that error
+  were 2.4 % at most. It is so in random wells, on the default grid too, and a search for
+  the largest found 7.7 %, where the fluid load is a small part of the loads of the rods:
+  a flag on the bottom section can then come from the error alone. The check is not
+  changed.
 - **The paper, revised by its author** (#453). The library is not changed. The paper for
   the Journal of Open Source Software spells *license*, its summary and its research
   impact statement are shorter, and its AI usage disclosure names the uses of the

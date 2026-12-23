@@ -25,9 +25,9 @@ import rodlift.nodal
 import rodlift.traverse.march as march
 from rodlift import units
 from rodlift._typing import to_output
-from rodlift.exceptions import InvalidInputError, RodliftWarning
+from rodlift.exceptions import ConvergenceWarning, InvalidInputError, RodliftWarning
 from rodlift.flow import CorrelationName
-from rodlift.inflow import LinearIPR, VogelIPR
+from rodlift.inflow import CompositeIPR, LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
@@ -39,7 +39,7 @@ from rodlift.rodpump import (
     diagnose,
     simulate,
 )
-from rodlift.traverse import Pipe, pressure_traverse
+from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 
 IN = units.INCH
 PSI = units.PSI
@@ -179,7 +179,7 @@ def test_a_rod_pump_far_from_any_well_is_refused_before_any_work(
         for rods in (RODS, of(10.0)):
             with pytest.raises(InvalidInputError, match="strokes/min"):
                 simulated(rods, speed)
-    for length in (1.0e5, 1.0e6, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e15, 1.0e300):  # m
+    for length in (1.0e5, 1.0e6, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e15, 1.0e30):  # m
         with pytest.raises(InvalidInputError, match="a stress wave takes"):
             simulated(of(length), 8.0)
         with pytest.raises(InvalidInputError, match="a stress wave takes"):
@@ -285,12 +285,7 @@ def test_traverse_gradients_along_a_jump(monkeypatch: pytest.MonkeyPatch, case: 
     # solved three times. The march with chosen steps took 125,000 evaluations and about 6 s
     # in the first well, 950,000 and about a minute in the second, and 177,000 and 9 s in
     # the third.
-    counter = _Counter(march._Marcher.gradient)
-
-    def gradient(self: Any, *args: Any) -> Any:  # a bound method
-        return counter(self, *args)
-
-    monkeypatch.setattr(march._Marcher, "gradient", gradient)
+    counter = _count_gradients(monkeypatch)
     pipe, fluid, kw = ALONG_A_JUMP[case]
     inlet, outlet = TEMPERATURES[case]
     with warnings.catch_warnings():
@@ -299,6 +294,62 @@ def test_traverse_gradients_along_a_jump(monkeypatch: pytest.MonkeyPatch, case: 
     assert r.status == "ok"
     print(f"traverse along a jump, {case}: {counter.calls} evaluations of the gradient")
     assert counter.calls <= BUDGETS[f"jump_{case}"]
+
+
+def _count_gradients(monkeypatch: pytest.MonkeyPatch) -> _Counter:
+    counter = _Counter(march._Marcher.gradient)
+
+    def gradient(self: Any, *args: Any) -> Any:  # a bound method
+        return counter(self, *args)
+
+    monkeypatch.setattr(march._Marcher, "gradient", gradient)
+    return counter
+
+
+@pytest.mark.slow
+def test_traverse_gradients_far_from_any_well(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The slow traverses of #428, and the search of an operating point over such ones.
+
+    A liquid velocity of 383 km/s in 50 sections of tubing took 37 s to run out of
+    pressure, and a pressure next to zero in a pipe of 2.54e28 m took 42 s; the search over
+    the second took forty minutes, and nothing of it converged.
+    """
+    counter = _count_gradients(monkeypatch)
+    n = 50
+    deviated = Pipe(
+        tuple(
+            PipeSection(
+                length=60.0, diameter=0.062, inclination=math.radians(30.0 + 60.0 * (i + 1) / n)
+            )
+            for i in range(n)
+        )
+    )
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.4)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = pressure_traverse(
+            deviated, fluid, liquid_rate=1.0e8 / 86_400.0, pressure=5.0e6, start="inlet",
+            method="dukler", inlet_temperature=343.15, outlet_temperature=298.15,
+        )  # fmt: skip
+        assert r.status == "below_atmospheric"
+        velocity, counter.calls = counter.calls, 0
+        outflow = tubing_outflow(
+            Pipe.vertical_well(depth=1500.0, diameter=2.54e28), fluid, wellhead_pressure=1e-294,
+            bottomhole_temperature=343.15, surface_temperature=298.15,
+        )  # fmt: skip
+        inflow = CompositeIPR.from_test(
+            9.0e6, 20.0 / 86_400.0, pressure=5.0e6, bubble_point=12.233e6, water_cut=0.4
+        )
+        outflow(inflow.max_rate / 40.0)
+        diameter, counter.calls = counter.calls, 0
+        point = operating_point(inflow, outflow)
+        search = counter.calls
+    print(f"far from any well: {velocity}, {diameter} and {search} evaluations of the gradient")
+    assert velocity <= BUDGETS["far_velocity"]
+    assert diameter <= BUDGETS["far_diameter"]
+    assert search <= BUDGETS["far_search"]
+    # What the search says of its traverses: that they did not converge.
+    assert any(note.category is ConvergenceWarning for note in point.diagnostics)
 
 
 def test_operating_point_outflow_evaluations() -> None:
@@ -349,6 +400,10 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "jump_chierici": 9_800,  # 8,054
     "jump_error_tolerance": 30_500,  # 24,419
     "operating_point": 70,  # 56: 40 scanned rates and 16 bisection steps
+    # Far from any well, where the steps do not meet their tolerance (issue #428).
+    "far_velocity": 22_000,  # 18,166; 150,046 until 1.1
+    "far_diameter": 280,  # 234; 91,566 until 1.1
+    "far_search": 11_500,  # 9,360
     # 12 on the default grid, about 0.04 s each.
     "rod_pump_operating_point": 15,
 }

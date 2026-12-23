@@ -1,0 +1,1463 @@
+{
+ "client": "Claude Code 2.1.356",
+ "model": "claude-opus-5-6",
+ "date": "2026-12-23",
+ "question": "A vertical well, 2000 m deep, flows through 2 7/8 in tubing (inside diameter 62 mm). The oil is 30 °API, the gas gravity 0.7, the GOR 60 m3/m3 and the water cut 40 %. The reservoir pressure is 200 bar at 70 °C, the surface is at 25 °C. In a test it made 60 m3/d of liquid at a flowing bottomhole pressure of 160 bar. What will it flow against a wellhead pressure of 10 bar, and what if the water cut goes to 70 %?",
+ "calls": [
+  {
+   "name": "fluid_properties",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.4
+    },
+    "pressure": {
+     "value": 200,
+     "unit": "bar"
+    },
+    "temperature": {
+     "value": 70,
+     "unit": "degC"
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "temperature": "degC"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "fluid",
+    "status": "ok",
+    "inputs": {
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "temperature": {
+      "value": 70,
+      "unit": "degC"
+     }
+    },
+    "methods": {
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "bubble_point": {
+      "value": 122.33358803417366,
+      "unit": "bar"
+     },
+     "rs": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "bo": 1.1747139980232109,
+     "oil_compressibility": {
+      "value": 1.2606374999999993e-09,
+      "unit": "1/Pa"
+     },
+     "dead_oil_viscosity": {
+      "value": 0.0044788485979019394,
+      "unit": "Pa.s"
+     },
+     "oil_viscosity": {
+      "value": 0.0014547257801416481,
+      "unit": "Pa.s"
+     },
+     "oil_density": {
+      "value": 788.8378418711906,
+      "unit": "kg/m3"
+     },
+     "rw": {
+      "value": 0,
+      "unit": "m3/m3"
+     },
+     "bw": 1.011704486667168,
+     "water_viscosity": {
+      "value": 0.0005213642455343526,
+      "unit": "Pa.s"
+     },
+     "water_density": {
+      "value": 1056.5803889250358,
+      "unit": "kg/m3"
+     },
+     "free_gas_sg": 0.7,
+     "dissolved_gas_sg": 0.7,
+     "z": 0.8246465798011832,
+     "bg": 0.004965732731323037,
+     "gas_viscosity": {
+      "value": 2.0524032136517838e-05,
+      "unit": "Pa.s"
+     },
+     "gas_density": {
+      "value": 172.38143055680916,
+      "unit": "kg/m3"
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.4
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.4
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "ok",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 44.468177399273586,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 170.35454840048428,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 44.468177399273586,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": 170.35454474707745,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 57
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "no_flow",
+    "message": "the well does not flow",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 60
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.4
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.4
+    },
+    "method": "hagedorn_brown_modified",
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "ok",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "hagedorn_brown_modified",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 83.12693559521642,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 144.58204293652238,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 83.12693559521642,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": 144.58204936632595,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 57
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "method": "hagedorn_brown_modified",
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "no_flow",
+    "message": "the well does not flow",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "hagedorn_brown_modified",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 60
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.4
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.4
+    },
+    "method": "beggs_brill",
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "ok",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "beggs_brill",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 61.543481930371,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 158.97101204641933,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 61.543481930371,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": 158.9710183627826,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 57
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "method": "beggs_brill",
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "no_flow",
+    "message": "the well does not flow",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "beggs_brill",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 60
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "method": "hagedorn_brown_modified",
+    "curves": true,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "no_flow",
+    "message": "the well does not flow",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "hagedorn_brown_modified",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 60,
+     "curves": {
+      "rate": {
+       "value": [
+        5.880926470588235,
+        11.76185294117647,
+        17.642779411764703,
+        23.52370588235294,
+        29.404632352941174,
+        35.285558823529406,
+        41.16648529411764,
+        47.04741176470588,
+        52.92833823529411,
+        58.80926470588235,
+        64.69019117647058,
+        70.57111764705881,
+        76.45204411764706,
+        82.33297058823528,
+        88.21389705882353,
+        94.09482352941176,
+        99.97574999999999,
+        105.85667647058823,
+        111.73760294117646,
+        117.6185294117647,
+        123.49945588235293,
+        129.38038235294115,
+        135.2613088235294,
+        141.14223529411763,
+        147.0231617647059,
+        152.90408823529413,
+        158.78501470588233,
+        164.66594117647057,
+        170.54686764705878,
+        176.42779411764707,
+        182.3087205882353,
+        188.1896470588235,
+        194.07057352941175,
+        199.95149999999998,
+        205.83242647058825,
+        211.71335294117645,
+        217.5942794117647,
+        223.47520588235292,
+        229.35613235294116,
+        235.2370588235294
+       ],
+       "unit": "m3/d"
+      },
+      "inflow_pressure": {
+       "value": [
+        196.0793823529412,
+        192.15876470588236,
+        188.23814705882353,
+        184.3175294117647,
+        180.3969117647059,
+        176.4762941176471,
+        172.55567647058822,
+        168.63505882352942,
+        164.7144411764706,
+        160.79382352941178,
+        156.87320588235295,
+        152.95258823529414,
+        149.0319705882353,
+        145.11135294117648,
+        141.19073529411764,
+        137.27011764705884,
+        133.3495,
+        129.42888235294117,
+        125.50826470588237,
+        121.58704313964367,
+        117.64249165659199,
+        113.66066973618949,
+        109.63787302257961,
+        105.56973956670791,
+        101.45107377702102,
+        97.2756046973879,
+        93.035645930227,
+        88.72160336345424,
+        84.32123811865512,
+        79.81851715955256,
+        75.19172878845438,
+        70.41019093718842,
+        65.42800496217012,
+        60.17077565701817,
+        54.502211522652786,
+        48.1126974873477,
+        39.79490850583647,
+        26.660200000000046,
+        13.330100000000042,
+        4.1909515857696536e-14
+       ],
+       "unit": "bar"
+      },
+      "outflow_pressure": {
+       "value": [
+        200.41771928731717,
+        198.26784770885104,
+        196.34682561408553,
+        192.2568000850713,
+        188.6630221572322,
+        185.88461944199244,
+        183.6679993136474,
+        181.85324115350772,
+        180.3499611688259,
+        179.08058058497875,
+        178.39365637905732,
+        178.41950451794912,
+        178.4730259611531,
+        178.5362542433381,
+        178.63171865227417,
+        178.7357623446235,
+        178.85214472453356,
+        178.98439212483544,
+        179.12092537906128,
+        179.2746603736567,
+        179.4372208990478,
+        179.61128711372606,
+        179.78570280711148,
+        179.97369246707487,
+        180.15647187445114,
+        180.35703194217103,
+        180.55350855106852,
+        180.7624337048931,
+        180.97630298394964,
+        181.1944000538309,
+        181.4192675165017,
+        181.65169998185905,
+        181.89588461383065,
+        182.14085842129091,
+        182.38749109653324,
+        182.64589080466638,
+        182.90047300257257,
+        183.15615746118445,
+        183.42808870887964,
+        183.6963861660532
+       ],
+       "unit": "bar"
+      }
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "curves": true,
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "no_flow",
+    "message": "the well does not flow",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 0,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": null,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 60,
+     "curves": {
+      "rate": {
+       "value": [
+        5.880926470588235,
+        11.76185294117647,
+        17.642779411764703,
+        23.52370588235294,
+        29.404632352941174,
+        35.285558823529406,
+        41.16648529411764,
+        47.04741176470588,
+        52.92833823529411,
+        58.80926470588235,
+        64.69019117647058,
+        70.57111764705881,
+        76.45204411764706,
+        82.33297058823528,
+        88.21389705882353,
+        94.09482352941176,
+        99.97574999999999,
+        105.85667647058823,
+        111.73760294117646,
+        117.6185294117647,
+        123.49945588235293,
+        129.38038235294115,
+        135.2613088235294,
+        141.14223529411763,
+        147.0231617647059,
+        152.90408823529413,
+        158.78501470588233,
+        164.66594117647057,
+        170.54686764705878,
+        176.42779411764707,
+        182.3087205882353,
+        188.1896470588235,
+        194.07057352941175,
+        199.95149999999998,
+        205.83242647058825,
+        211.71335294117645,
+        217.5942794117647,
+        223.47520588235292,
+        229.35613235294116,
+        235.2370588235294
+       ],
+       "unit": "m3/d"
+      },
+      "inflow_pressure": {
+       "value": [
+        196.0793823529412,
+        192.15876470588236,
+        188.23814705882353,
+        184.3175294117647,
+        180.3969117647059,
+        176.4762941176471,
+        172.55567647058822,
+        168.63505882352942,
+        164.7144411764706,
+        160.79382352941178,
+        156.87320588235295,
+        152.95258823529414,
+        149.0319705882353,
+        145.11135294117648,
+        141.19073529411764,
+        137.27011764705884,
+        133.3495,
+        129.42888235294117,
+        125.50826470588237,
+        121.58704313964367,
+        117.64249165659199,
+        113.66066973618949,
+        109.63787302257961,
+        105.56973956670791,
+        101.45107377702102,
+        97.2756046973879,
+        93.035645930227,
+        88.72160336345424,
+        84.32123811865512,
+        79.81851715955256,
+        75.19172878845438,
+        70.41019093718842,
+        65.42800496217012,
+        60.17077565701817,
+        54.502211522652786,
+        48.1126974873477,
+        39.79490850583647,
+        26.660200000000046,
+        13.330100000000042,
+        4.1909515857696536e-14
+       ],
+       "unit": "bar"
+      },
+      "outflow_pressure": {
+       "value": [
+        200.33198458953373,
+        198.45645907166355,
+        196.96284123351217,
+        195.79615689003657,
+        194.92384535830226,
+        194.2049567777085,
+        193.61438552415873,
+        193.09777856921158,
+        192.6494949245419,
+        192.26882200713192,
+        191.93406797873732,
+        191.64818465632956,
+        191.40291899809407,
+        191.1940311051983,
+        191.01284355839186,
+        190.8620936757949,
+        190.73698397797372,
+        190.63016333719455,
+        190.5532925887146,
+        190.4896373040495,
+        190.4445512498204,
+        190.4196839984569,
+        190.41389746091943,
+        190.41744841542314,
+        190.43406500203557,
+        190.46777256814482,
+        190.50831686060616,
+        190.5666829991199,
+        190.63176483723637,
+        190.7163742090298,
+        190.8084914796117,
+        190.90340238263033,
+        191.013038613384,
+        191.12823560480993,
+        191.25510573654748,
+        191.3910412240611,
+        191.53320033338562,
+        191.6867220144137,
+        191.8458745902073,
+        192.0140985069932
+       ],
+       "unit": "bar"
+      }
+     }
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7,
+     "water_sg": 1.02
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "method": "hagedorn_brown_modified",
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "ok",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "hagedorn_brown_modified",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 12.9247898636846,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 191.38347342421025,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 12.9247898636846,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": 191.38347205985545,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 59
+    },
+    "warnings": []
+   }
+  },
+  {
+   "name": "operating_point",
+   "arguments": {
+    "fluid": {
+     "type": "BlackOil",
+     "api": 30,
+     "gas_sg": 0.7,
+     "gor": {
+      "value": 60,
+      "unit": "m3/m3"
+     },
+     "water_cut": 0.7,
+     "water_sg": 1.02
+    },
+    "well": {
+     "type": "Well",
+     "pipe": {
+      "type": "Pipe.vertical_well",
+      "depth": {
+       "value": 2000,
+       "unit": "m"
+      },
+      "diameter": {
+       "value": 62,
+       "unit": "mm"
+      }
+     },
+     "bottomhole_temperature": {
+      "value": 70,
+      "unit": "degC"
+     },
+     "surface_temperature": {
+      "value": 25,
+      "unit": "degC"
+     },
+     "wellhead_pressure": {
+      "value": 10,
+      "unit": "bar"
+     }
+    },
+    "inflow": {
+     "type": "CompositeIPR.from_test",
+     "reservoir_pressure": {
+      "value": 200,
+      "unit": "bar"
+     },
+     "rate": {
+      "value": 60,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 160,
+      "unit": "bar"
+     },
+     "bubble_point": {
+      "value": 122.33,
+      "unit": "bar"
+     },
+     "water_cut": 0.7
+    },
+    "units": {
+     "system": "si",
+     "pressure": "bar",
+     "liquid_rate": "m3/d"
+    }
+   },
+   "answer": {
+    "rodlift": "1.0.0",
+    "format_version": 1,
+    "command": "nodal",
+    "status": "ok",
+    "inputs": {},
+    "methods": {
+     "pressure_gradient": "aziz_govier_fogarasi",
+     "temperature_profile": "linear",
+     "liquid_viscosity": "volumetric",
+     "liquid_density": "no_slip",
+     "solution_gor": "standing",
+     "oil_fvf": "standing",
+     "oil_compressibility": "vazquez_beggs",
+     "dead_oil_viscosity": "beggs_robinson",
+     "live_oil_viscosity": "beggs_robinson",
+     "undersaturated_oil_viscosity": "vazquez_beggs"
+    },
+    "result": {
+     "relationship": "CompositeIPR",
+     "rate": {
+      "value": 12.188855215535446,
+      "unit": "m3/d"
+     },
+     "pressure": {
+      "value": 191.87409652297637,
+      "unit": "bar"
+     },
+     "last_rate": {
+      "value": 12.188855215535446,
+      "unit": "m3/d"
+     },
+     "outflow_pressure": {
+      "value": 191.87409638513796,
+      "unit": "bar"
+     },
+     "outflow_evaluations": 59
+    },
+    "warnings": []
+   }
+  }
+ ],
+ "reply": "**At 40 % water cut the well should flow about 60 m³/d of liquid (roughly 45 to 85), about 36 m³/d of it oil. At 70 % it probably won't flow by itself, or will only trickle.**\n\n| Correlation | 40 % water: liquid rate | Flowing bottomhole pressure | 70 % water |\n|---|---|---|---|\n| Aziz-Govier-Fogarasi | 44 m³/d | 170 bar | no flow |\n| Beggs-Brill | 62 m³/d | 159 bar | no flow |\n| Hagedorn-Brown (modified) | 83 m³/d | 145 bar | no flow |\n\n**Inflow:** The calculated bubble point is 122 bar (Standing), below the 160 bar test pressure. The test therefore gives a productivity index of 60 / (200 − 160) = 1.5 m³/d per bar. I used the composite curve, which bends below the bubble point.\n\n**40 % water cut:** The spread comes from the tubing correlations, which differ at rates this low. The middle result is close to your test point.\n\n**70 % water cut:** There is less gas per m³ of liquid and the column is heavier, so the tubing needs more pressure than the reservoir gives at every rate.\n- **At 59 m³/d:** the tubing needs 179 to 192 bar (Hagedorn-Brown and Aziz), but the reservoir gives only 161.\n- **At about 6 m³/d:** the shortfall is only about 4 bar, so this end is sensitive to the inputs.\n- **With lighter water:** I assumed a water gravity of 1.07. At 1.02, the same two correlations give 12 to 13 m³/d of liquid, about 4 m³/d of oil. I wouldn't count on that being stable. Plan for artificial lift before the water cut gets that high.\n\n**Assumptions**\n- The GOR stays at 60 m³ per m³ of oil, and the productivity index and reservoir pressure don't change as the water cut rises.\n- The tubing runs to the full 2000 m, and the 10 bar wellhead pressure is absolute.\n- The fluid temperature is linear from 70 to 25 °C.\n\n**To narrow it down:** The wellhead pressure during the test would show which correlation fits this well, if the well was flowing up this tubing. The measured water gravity matters most for the 70 % case. If you send me both, I can rerun it."
+}

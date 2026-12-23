@@ -19,9 +19,10 @@ rodlift-mcp --version
 O extra `mcp` instala o `rodlift-mcp`, uma distribuição da mesma versão que tem o
 comando e o SDK do protocolo, de que o servidor precisa, e nenhum código próprio:
 `pip install rodlift-mcp` instala o mesmo. A biblioteca sozinha continua a precisar do
-NumPy e de nada mais. Um assistente que tem um shell
-também pode executar o [programa de linha de comando](cli.md), que dá as mesmas
-respostas; o servidor é para os assistentes que não têm um.
+NumPy e de nada mais. O pacote do conda-forge é a biblioteca sem o servidor, que vem do
+PyPI. Um assistente que tem um shell também pode executar o
+[programa de linha de comando](cli.md), que dá as mesmas respostas; o servidor é para os
+assistentes que não têm um.
 
 ## Iniciar o servidor
 
@@ -59,6 +60,9 @@ Este comando foi testado em 18 de dezembro de 2026 com o Claude Code 2.1.351: o
   iniciado de um terminal muitas vezes não procura nas pastas em que o terminal procura.
 - **Sem instalar nada antes**, o [uv](https://docs.astral.sh/uv/) executa o servidor de
   um ambiente temporário: o comando é `uvx`, com o argumento `rodlift-mcp`.
+- **Diga qual versão**, onde o assistente guarda o comando: `uvx rodlift-mcp@X.Y.Z`, ou
+  `pip install rodlift-mcp==X.Y.Z`. Uma versão nova vem então quando você a pede, e um
+  cálculo que se repete é feito pelo mesmo código.
 - **`rodlift mcp`**, do [programa de linha de comando](cli.md), e
   **`python -m rodlift.mcp`** iniciam o mesmo servidor com o Python em que o rodlift
   está instalado. Onde o SDK não está instalado, eles dizem como instalá-lo.
@@ -86,6 +90,121 @@ um chat. Instale o bundle ou escreva o arquivo de configuração, não os dois: 
 bundle instalado, mesmo desligado, essa versão do aplicativo tomou o servidor `rodlift`
 do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.
 
+## Por HTTP
+
+Um servidor na entrada e na saída padrão pertence ao único assistente que o iniciou, na
+mesma máquina. Com `--http`, o comando serve as mesmas ferramentas em um endereço, pelo
+transporte *Streamable HTTP* do protocolo, para clientes que chamam um servidor em vez de
+iniciá-lo:
+
+```bash
+rodlift-mcp --http
+```
+
+```text
+rodlift-mcp: the server answers at http://127.0.0.1:8000/mcp. Ctrl-C stops it, twice at once.
+rodlift-mcp: a client sends the header Authorization: Bearer <the token>
+rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
+```
+
+- **Na sua própria máquina, prefira a entrada e a saída padrão.** Nada mais na máquina
+  alcança um servidor que não tem endereço. O HTTP é para um assistente que não pode
+  iniciar um processo, e para vários que dividem um servidor.
+- **Ele pede um token.** O comando faz um a cada execução e o mostra, ou usa o da variável
+  de ambiente `RODLIFT_MCP_TOKEN`, que ele não mostra: ao menos 16 letras, algarismos e
+  `- . _ ~ + /`. Um pedido sem ele tem o status 401.
+- **Ele escuta só em `127.0.0.1`**, que nenhuma outra máquina alcança. `--host` e
+  `--port` dizem outro endereço.
+- **Ele atende pelos nomes que conhece.** Um pedido que chama o servidor por um nome que
+  `--allow-host` não deu tem o status 421, exceto os nomes da máquina para si mesma.
+- **Nenhuma página da web pode chamá-lo.** Um navegador diz no cabeçalho `Origin` de que
+  página vem um pedido, e um pedido assim tem o status 403, a menos que `--allow-origin`
+  dê essa página. De outro modo, uma página que você visita poderia usar um servidor da
+  sua máquina.
+
+O Claude Code recebe o endereço e o token em uma linha de comando:
+
+```bash
+claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
+  --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
+```
+
+Este comando foi testado em 23 de dezembro de 2026 com o Claude Code 2.1.356: o
+`claude mcp list` encontrou então o servidor conectado, e com outro token disse que o
+servidor tinha rejeitado o cabeçalho. As
+[duas conversas com um assistente](conversations.md) foram por HTTP.
+
+### Para uma equipe
+
+Um servidor pode atender uma equipe, atrás de um gateway que a equipe já tem: um proxy
+reverso, um gateway de API, ou a plataforma que executa os seus serviços. O trabalho se
+divide entre os dois.
+
+- **O gateway pergunta quem chama**, cifra a conexão e limita com que frequência uma
+  pessoa pode chamar. O servidor não faz nenhuma das três coisas. Ele conhece um token no
+  máximo, que é o mesmo para todos.
+- **O servidor limita o que uma chamada pode custar**: os
+  [limites de uma chamada](#as-regras-que-toda-ferramenta-segue), um pedido de 1 MiB no
+  máximo, e quatro chamadas por vez, enquanto as outras esperam a sua. Mais ao mesmo tempo
+  não seria mais rápido: o Python executa uma de cada vez.
+
+Atrás de um gateway assim, em uma máquina ou em um contêiner próprio:
+
+```bash
+rodlift-mcp --http --host 0.0.0.0 --allow-host wells.example.com --no-token
+```
+
+- `--allow-host` é o nome pelo qual os clientes chamam o servidor, se o gateway o passa
+  adiante, ou o que o gateway usa. O servidor não inicia em todos os endereços de uma
+  máquina sem ele.
+- `--no-token` é certo onde ninguém alcança o servidor senão pelo gateway. Nos outros
+  casos, dê aos dois o mesmo `RODLIFT_MCP_TOKEN`.
+- **Deixe uma chamada levar alguns minutos** antes que o gateway desista dela, e deixe-o
+  passar um fluxo de dados adiante assim que ele chega: o servidor manda um sinal de vida a
+  cada 15 s enquanto um cliente do protocolo espera. Um cálculo cujo cliente foi embora
+  ainda roda até o fim.
+- **Execute quantos precisar.** O servidor não guarda nada entre dois pedidos, e por isso
+  qualquer número dos seus processos pode responder atrás de um endereço, em qualquer
+  ordem.
+- **Para pará-lo**, mande o sinal `SIGTERM`, como se para um contêiner. O servidor não
+  aceita mais pedidos, responde as chamadas que rodam, e termina. Um segundo sinal o
+  encerra na hora.
+- **O que uma chamada tem não é guardado nem vai para o log.** O log tem os nomes de
+  servidores e de páginas que foram recusados, e o traceback de um defeito, que pode
+  mostrar um argumento.
+
+### Em um serviço seu
+
+`rodlift.mcp.application()` é o mesmo servidor como uma aplicação
+[ASGI](https://asgi.readthedocs.io). Um servidor ASGI a executa sozinha, como em
+`uvicorn --factory rodlift.mcp:application`, e um serviço pode tê-la ao lado das suas
+próprias páginas. O serviço executa então também o *lifespan* da aplicação, o que uma
+aplicação montada não faz sozinha:
+
+```python
+from contextlib import asynccontextmanager
+
+from starlette.applications import Starlette
+from starlette.routing import Mount
+
+from rodlift.mcp import application
+
+tools = application(allowed_hosts=["wells.example.com"])
+
+
+@asynccontextmanager
+async def lifespan(service):
+    async with tools.router.lifespan_context(tools):
+        yield
+
+
+# as ferramentas ficam em /rodlift/mcp
+service = Starlette(routes=[Mount("/rodlift", app=tools)], lifespan=lifespan)
+```
+
+Ela pede um token só se você der um, como `application(token=...)`: é o serviço que
+pergunta quem chama.
+
 ## As ferramentas
 
 | Ferramenta | O que ela dá |
@@ -103,7 +222,9 @@ do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.
 | `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade, com as suas fontes |
 
 A [referência das ferramentas](api/mcp.md) (em inglês) lista cada uma com a descrição que
-um modelo lê e com os seus argumentos.
+um modelo lê e com os seus argumentos. As
+[duas conversas com um assistente](conversations.md) as mostram em ação, com as chamadas
+que o assistente fez.
 
 ## Uma chamada e a sua resposta
 
@@ -920,8 +1041,8 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
   demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que a
   biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
-  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
-  de operação mais lento quarenta minutos. O ponto de operação do bombeio mecânico desta
+  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 20 s, e o ponto
+  de operação mais lento 73 s. O ponto de operação do bombeio mecânico desta
   página são dez simulações do seu ciclo, em menos de um segundo. As opções de uma
   simulação podem pedir uma malha de 25.000 pontos em um ciclo e 100 ciclos: uma
   simulação assim levou 13 s, e o ponto de operação desta página dois minutos com elas,
@@ -930,7 +1051,8 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que uma onda
   de tensão percorre em um ciclo, levou dois minutos. O servidor não interrompe um
   cálculo que começou. Quando o assistente fecha o servidor durante um cálculo, o
-  servidor termina quando o cálculo termina; um sinal o encerra na hora.
+  servidor termina quando o cálculo termina; um sinal o encerra na hora. Por HTTP, o
+  cálculo continua quando o seu cliente vai embora, e também os que esperam atrás dele.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.
@@ -938,8 +1060,9 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   nela vale o que vale quando é o número da resposta.
 - **Nenhum poço é guardado.** Não há arquivo nem memória de uma chamada anterior: toda
   chamada leva o seu fluido e o seu poço.
-- **Só a entrada e a saída padrão.** O assistente inicia o servidor na sua própria
-  máquina. Esta versão não tem um servidor que escute em uma rede.
+- **Ele não sabe quem chama.** Por HTTP ele pede um token, o mesmo para todos, e a conexão
+  não é cifrada. Os usuários, os seus direitos e a cifra são trabalho
+  [do que está na frente dele](#para-uma-equipe).
 - **Só ferramentas.** O servidor não oferece prompts nem recursos do protocolo.
 - **Inglês.** As descrições, as mensagens e os avisos estão em inglês, como os da
   biblioteca.
@@ -985,5 +1108,5 @@ answer["result"]["bo"]                       # fator volume de formação do ól
 answer["result"]["oil_viscosity"]["value"]   # mPa·s (cerca de 1.33)
 ```
 
-[`rodlift.mcp`](api/mcp.md#the-python-module) (em inglês) descreve as duas funções do
+[`rodlift.mcp`](api/mcp.md#the-python-module) (em inglês) descreve as três funções do
 módulo.

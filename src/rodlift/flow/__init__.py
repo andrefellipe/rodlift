@@ -14,11 +14,14 @@ Examples
 4622
 """
 
+import math
+
 from rodlift._report import report
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, RodliftError
 from rodlift.flow import friction, holdup, oil_water, patterns
 from rodlift.flow._field import is_two_phase
 from rodlift.flow.correlations import (
+    CorrelationFunction,
     CorrelationLimits,
     CorrelationMethod,
     CorrelationName,
@@ -32,7 +35,7 @@ from rodlift.flow.correlations import (
     unregister_correlation,
 )
 from rodlift.flow.single_phase import single_phase_gradient
-from rodlift.flow.state import FlowRegime, FlowState, GradientResult
+from rodlift.flow.state import FlowRegime, FlowState, GradientResult, _no_number
 
 __all__ = [
     "CorrelationLimits",
@@ -138,5 +141,29 @@ def _gradient(state: FlowState, correlation: _Entry) -> tuple[GradientResult, st
     unknown name is refused even for one phase.
     """
     if not is_two_phase(state.no_slip_holdup):
-        return single_phase_gradient(state), None
-    return correlation.evaluate(state), correlation.inclination_message(state.inclination)
+        return _with_a_number(
+            single_phase_gradient, state, "the pressure gradient of one phase"
+        ), None
+    if correlation.builtin:
+        result = _with_a_number(correlation.evaluate, state, correlation.name)
+    else:  # what a function of the user's raises is theirs
+        result = correlation.evaluate(state)
+    return result, correlation.inclination_message(state.inclination)
+
+
+def _with_a_number(function: CorrelationFunction, state: FlowState, name: str) -> GradientResult:
+    """The gradient of a method of the package; a domain error where its arithmetic fails.
+
+    The methods compute with the floats of Python, which raise on an overflow of a power, a
+    division by zero and the logarithm of zero, and give infinity for that of a product. A
+    state far from any pipe does that, and it is one at which the method has no value.
+    """
+    try:
+        result = function(state)
+    except RodliftError:
+        raise
+    except (ArithmeticError, ValueError) as error:
+        raise _no_number(name, state) from error
+    if not math.isfinite(result.friction + result.elevation + result.acceleration):
+        raise _no_number(name, state)
+    return result

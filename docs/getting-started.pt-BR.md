@@ -12,6 +12,13 @@ documentação é gerada.
 pip install rodlift
 ```
 
+Em um ambiente do conda, o pacote do
+[conda-forge](https://anaconda.org/conda-forge/rodlift) é a mesma biblioteca:
+
+```bash
+conda install -c conda-forge rodlift
+```
+
 O rodlift requer Python 3.11 ou mais recente, e o NumPy é a sua única dependência.
 
 ## O poço
