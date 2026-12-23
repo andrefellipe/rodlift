@@ -57,7 +57,7 @@ import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, NoReturn, TextIO
+from typing import Any, Final, NamedTuple, NoReturn, TextIO
 
 import numpy as np
 
@@ -81,7 +81,7 @@ from rodlift._calculations import (
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
-from rodlift._data import bounded, listed, short
+from rodlift._data import Given, bounded, listed, short
 from rodlift._report import collect, distinct
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
 from rodlift.exceptions import Diagnostic, InvalidInputError
@@ -190,10 +190,27 @@ _NOT_A_QUANTITY: Final = (
 )
 
 
-def _quantity(kind: str) -> Callable[[str], float]:
-    """The reader of an option that is a quantity of ``kind``, with its unit."""
+class _Read(NamedTuple):
+    """An option that is a quantity, as its reader leaves it: in SI, and as it was given."""
 
-    def read(text: str) -> float:
+    in_si: float
+    given: Given
+
+
+class _Quantity(argparse.Action):
+    """Keep a quantity in SI under the name of its option, and in ``given`` as it was given."""
+
+    def __call__(
+        self, parser: Any, namespace: argparse.Namespace, values: Any, option_string: Any = None
+    ) -> None:
+        setattr(namespace, self.dest, values.in_si)
+        namespace.given = {**getattr(namespace, "given", {}), self.dest: values.given}
+
+
+def _quantity(kind: str) -> dict[str, Any]:
+    """What an option is that is a quantity of ``kind``, with its unit, for :meth:`_Parser.take`."""
+
+    def read(text: str) -> _Read:
         try:
             with np.errstate(over="ignore", invalid="ignore"):  # refused below
                 value = units.parse_quantity(text, kind=kind)
@@ -201,9 +218,9 @@ def _quantity(kind: str) -> Callable[[str], float]:
             raise argparse.ArgumentTypeError(_line(str(error))) from None
         if not math.isfinite(value):
             raise argparse.ArgumentTypeError(_NOT_A_QUANTITY.format(short(text)))
-        return value
+        return _Read(value, Given(*_number_and_unit(text)))
 
-    return read
+    return {"action": _Quantity, "type": read, "metavar": "QUANTITY"}
 
 
 def _number_and_unit(text: str) -> tuple[float, str]:
@@ -1073,11 +1090,11 @@ def _of_the_fluid(program: _Parser, commands: Any) -> None:
     )
     fluid.take("case", metavar="CASE", help=_CASE_HELP)
     fluid.take(
-        "--pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        "--pressure", **_quantity("pressure"), required=True,
         help='the absolute pressure with its unit, as in "150 bar", or a gauge one, "2000 psig"',
     )  # fmt: skip
     fluid.take(
-        "--temperature", type=_quantity("temperature"), required=True, metavar="QUANTITY",
+        "--temperature", **_quantity("temperature"), required=True,
         help='the temperature with its unit, as in "80 degC"',
     )  # fmt: skip
     _for_every_command(fluid, with_units=True)
@@ -1101,11 +1118,11 @@ def _of_flow(program: _Parser, commands: Any) -> None:
     )
     traverse.take("case", metavar="CASE", help=_CASE_HELP)
     traverse.take(
-        "--liquid-rate", type=_quantity("liquid_rate"), required=True, metavar="QUANTITY",
+        "--liquid-rate", **_quantity("liquid_rate"), required=True,
         help='the stock-tank liquid rate, oil and water together, with its unit, as in "50 m3/d"',
     )  # fmt: skip
     traverse.take(
-        "--pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        "--pressure", **_quantity("pressure"), required=True,
         help=(
             "the pressure that is known, at the end of the pipe that --start names: absolute "
             'with its unit, as in "0.5 MPa", or a gauge one, "60 psig"'
@@ -1176,7 +1193,7 @@ def _of_flow(program: _Parser, commands: Any) -> None:
     )
     temperature.take("case", metavar="CASE", help=_CASE_HELP)
     temperature.take(
-        "--liquid-rate", type=_quantity("liquid_rate"), metavar="QUANTITY",
+        "--liquid-rate", **_quantity("liquid_rate"),
         help=(
             "the stock-tank liquid rate, oil and water together, with its unit: with the "
             "model shiu_beggs, and with no other"
@@ -1218,14 +1235,14 @@ def _of_flow(program: _Parser, commands: Any) -> None:
     relationship.take("case", metavar="CASE", help=_CASE_HELP)
     asked = relationship.add_mutually_exclusive_group()
     relationship.take(
-        "--pressure", within=asked, type=_quantity("pressure"), metavar="QUANTITY",
+        "--pressure", within=asked, **_quantity("pressure"),
         help=(
             "the flowing bottomhole pressure at which the rate is wanted: absolute with its "
             'unit, as in "12 MPa", or a gauge one; not with --rate'
         ),
     )  # fmt: skip
     relationship.take(
-        "--rate", within=asked, type=_quantity("liquid_rate"), metavar="QUANTITY",
+        "--rate", within=asked, **_quantity("liquid_rate"),
         help=(
             "the stock-tank rate for which the flowing bottomhole pressure is wanted, with "
             'its unit, as in "30 m3/d"; not with --pressure'
@@ -1296,11 +1313,11 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
     )
     point.take("case", metavar="CASE", help=_CASE_HELP)
     point.take(
-        "--damping-viscosity", type=_quantity("viscosity"), required=True, metavar="QUANTITY",
+        "--damping-viscosity", **_quantity("viscosity"), required=True,
         help=_DAMPING_HELP,
     )  # fmt: skip
     point.take(
-        "--pressure-below-pump", type=_quantity("pressure_difference"), metavar="QUANTITY",
+        "--pressure-below-pump", **_quantity("pressure_difference"),
         help=(
             "the flowing bottomhole pressure less the pump intake pressure, with its unit, as "
             'in "30 psi": that of the fluid between the pump and the perforations, negative '
@@ -1308,7 +1325,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     point.take(
-        "--minimum-intake-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        "--minimum-intake-pressure", **_quantity("pressure"),
         help=(
             "the lowest pump intake pressure that the search considers: "
             + _ABSOLUTE_HELP.format(example="0.2 MPa")
@@ -1316,14 +1333,14 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     point.take(
-        "--plunger-clearance", type=_quantity("length"), metavar="QUANTITY",
+        "--plunger-clearance", **_quantity("length"),
         help=(
             "the diametral clearance between the plunger and the barrel, with its unit, as in "
             '"0.004 in", for the slippage past the plunger: with --plunger-length'
         ),
     )  # fmt: skip
     point.take(
-        "--plunger-length", type=_quantity("length"), metavar="QUANTITY",
+        "--plunger-length", **_quantity("length"),
         help='the length of the plunger, with its unit, as in "48 in": with --plunger-clearance',
     )  # fmt: skip
     point.take(
@@ -1334,7 +1351,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     point.take(
-        "--slippage-viscosity", type=_quantity("viscosity"), metavar="QUANTITY",
+        "--slippage-viscosity", **_quantity("viscosity"),
         help=(
             "the viscosity of the liquid that slips past the plunger, with its unit, with "
             "--plunger-clearance and --plunger-length; that of --damping-viscosity without it"
@@ -1387,7 +1404,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     checks.take(
-        "--counterbalance-moment", type=_quantity("torque"), metavar="QUANTITY",
+        "--counterbalance-moment", **_quantity("torque"),
         help=(
             "the moment of the crank counterweights of the unit about its crankshaft, with its "
             'unit, as in "50 kN.m"; without it, the moment that makes the two peaks of the net '
@@ -1395,7 +1412,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     checks.take(
-        "--counterbalance-phase", type=_quantity("angle"), metavar="QUANTITY",
+        "--counterbalance-phase", **_quantity("angle"),
         help=(
             'the phase angle of the crank counterweights, with its unit, as in "-15 deg": '
             "negative where the weights lag the crank pin, positive for a Class III unit; 0 "
@@ -1418,21 +1435,21 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     ):  # fmt: skip
         checks.take(
-            f"--air-{name.replace('_', '-')}", type=_quantity(kind), metavar="QUANTITY",
+            f"--air-{name.replace('_', '-')}", **_quantity(kind),
             help=(
                 f"the air counterbalance of an air-balanced unit, with the three other options "
                 f"--air-: {what}, with its unit"
             ),
         )  # fmt: skip
     checks.take(
-        "--structural-unbalance", type=_quantity("force"), metavar="QUANTITY",
+        "--structural-unbalance", **_quantity("force"),
         help=(
             'the structural unbalance of the unit, positive downward, with its unit, as in "500 '
             'lbf"; 0 without it, and not for an air-balanced unit'
         ),
     )  # fmt: skip
     checks.take(
-        "--tensile-strength", type=_quantity("stress"), metavar="QUANTITY",
+        "--tensile-strength", **_quantity("stress"),
         help=(
             "the minimum tensile strength of the rods, one for the string, with its unit "
             f"(API grades {_GRADES}); that of Grade D rods without it"
@@ -1504,15 +1521,15 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     diagnosis.take(
-        "--strokes-per-minute", type=_quantity("pumping_speed"), required=True, metavar="QUANTITY",
+        "--strokes-per-minute", **_quantity("pumping_speed"), required=True,
         help='the pumping speed at which the card was measured, with its unit, as in "8 spm"',
     )  # fmt: skip
     diagnosis.take(
-        "--discharge-pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        "--discharge-pressure", **_quantity("pressure"), required=True,
         help="the pressure in the tubing at the pump: " + _ABSOLUTE_HELP.format(example="11.8 MPa"),
     )  # fmt: skip
     diagnosis.take(
-        "--wellhead-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        "--wellhead-pressure", **_quantity("pressure"),
         help=(
             "the tubing-head pressure: "
             + _ABSOLUTE_HELP.format(example="0.5 MPa")
@@ -1528,8 +1545,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         ),
     )  # fmt: skip
     diagnosis.take(
-        "--damping-coefficient", within=damping, type=_quantity("damping_coefficient"),
-        metavar="QUANTITY",
+        "--damping-coefficient", within=damping, **_quantity("damping_coefficient"),
         help=(
             'the damping coefficient of the rod string, with its unit, as in "0.3 1/s", in the '
             "place of --damping-factor"
@@ -1591,15 +1607,15 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
 def _at_an_intake_pressure(command: _Parser) -> None:
     """The options of a simulation at a pump intake pressure: that pressure, and the damping."""
     command.take(
-        "--intake-pressure", type=_quantity("pressure"), required=True, metavar="QUANTITY",
+        "--intake-pressure", **_quantity("pressure"), required=True,
         help="the pressure at the intake of the pump: " + _ABSOLUTE_HELP.format(example="4.6 MPa"),
     )  # fmt: skip
     command.take(
-        "--damping-viscosity", type=_quantity("viscosity"), required=True, metavar="QUANTITY",
+        "--damping-viscosity", **_quantity("viscosity"), required=True,
         help=_DAMPING_HELP,
     )  # fmt: skip
     command.take(
-        "--discharge-pressure", type=_quantity("pressure"), metavar="QUANTITY",
+        "--discharge-pressure", **_quantity("pressure"),
         help=(
             "the pressure above the pump, in the tubing: "
             + _ABSOLUTE_HELP.format(example="11.8 MPa")
@@ -1861,7 +1877,9 @@ def _answered(arguments: argparse.Namespace) -> dict[str, Any]:
         answer: Answer = arguments.run(arguments)
     others = (Diagnostic(each.category, str(each.message)) for each in caught)
     answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings, *others]))
-    return answer.written(getattr(arguments, "units", None))
+    return answer.written(
+        getattr(arguments, "units", None), given=getattr(arguments, "given", None)
+    )
 
 
 def _lines(arguments: argparse.Namespace, written: dict[str, Any]) -> tuple[list[str], list[str]]:

@@ -35,6 +35,7 @@ from rodlift._calculations import (
     methods,
 )
 from rodlift._catalogue import CITATIONS, KINDS, with_what_they_cite
+from rodlift._data import Given
 from rodlift._validate import require_number
 from rodlift.case import FORMAT_VERSION, Case, Well, schema
 from rodlift.exceptions import (
@@ -50,6 +51,7 @@ from rodlift.flow import correlation_limits
 from rodlift.inflow import VogelIPR
 from rodlift.pvt import BlackOil, Correlations, FluidProperties, PVTTable
 from rodlift.traverse import Pipe
+from tool_arguments import one_unit, unit_names
 
 FLUID = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.4)
 CASE = Case(fluid=FLUID)
@@ -331,6 +333,37 @@ def test_the_fluid_in_oilfield_units_has_every_quantity_in_the_unit_of_its_kind(
         "unit": "psi",
     }
     assert written["inputs"]["temperature"]["unit"] == "degF"
+
+
+@pytest.mark.parametrize("kind", units.UNITS_BY_KIND)
+def test_an_input_in_the_unit_in_which_it_was_given_has_the_number_that_was_given(
+    kind: str,
+) -> None:
+    """In every unit, by every name of it: elsewhere the input is a conversion (issue #425)."""
+    names = unit_names(kind)
+    for unit in names:
+        for number in (0.1, 0.3, 0.7, 1.0, 1.5, 7.0, 15.0, 30.0, 158.0, 2175.0):
+            in_si = float(units.to_si(number, unit, kind=kind))
+            answer = Answer("a", inputs={"it": Quantity(in_si, kind), "start": "inlet"})
+            for shown in names:
+                units_ = Units("si", {kind: shown})
+                converted = answer.written(units_)["inputs"]
+                found = answer.written(units_, given={"it": Given(number, unit)})["inputs"]
+                if not one_unit(unit, shown, kind):
+                    assert found == converted
+                    continue
+                as_given = number if shown == "1" else {"value": number, "unit": shown}
+                assert found == {"it": as_given, "start": "inlet"}
+
+
+def test_what_was_given_changes_an_input_that_is_a_quantity_and_nothing_else() -> None:
+    answer = Answer(
+        "a", {"pressure": Quantity(1.0e6, "pressure")}, inputs={"factor": 0.5, "file": "a.csv"}
+    )
+    given_ = {name: Given(2.0, "bar") for name in ("factor", "file", "pressure")}
+    assert answer.written(Units("si", {"pressure": "bar"}), given=given_) == answer.written(
+        Units("si", {"pressure": "bar"})
+    )
 
 
 WITH_A_POUR_POINT = BlackOil(

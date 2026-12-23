@@ -368,7 +368,9 @@ fator volume de formação do óleo de 1,18 e uma viscosidade do óleo de 1,33 m
   um cliente pode conferir com o esquema da ferramenta, e como texto, que é o mesmo JSON
   em uma linha. Nenhuma frase é escrita ao lado dele.
 - **`inputs` está ali para ser conferido.** É o que o rodlift entendeu da chamada: o
-  lugar em que se vê que o estado é o que se queria.
+  lugar em que se vê que o estado é o que se queria. Uma grandeza escrita na unidade em
+  que foi dada tem o número que foi dado. Em outra unidade ela é uma conversão, com
+  todos os dígitos.
 
 ## Uma grandeza leva a sua unidade
 

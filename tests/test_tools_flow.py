@@ -82,6 +82,7 @@ from tool_arguments import (
     quantity_in,
     shown_units,
     with_units,
+    written_as_given,
 )
 
 FLOW: Final = ("pressure_traverse", "temperature_profile", "inflow", "operating_point")
@@ -1799,7 +1800,7 @@ def test_any_traverse_in_any_units_is_what_the_calculation_gives(
         methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
-    assert written == expected.written(units_[1])
+    assert written == written_as_given(expected, units_[1], arguments)
     assert wrong_answer("pressure_traverse", written) == []
     assert written["status"] in TOOLS["pressure_traverse"].statuses
     assert json.loads(text_of(written)) == written
@@ -1860,7 +1861,7 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
         warnings=distinct([*said, *direct.warnings]),
     )
     written = call("inflow", arguments)
-    assert written == expected.written(units_[1])
+    assert written == written_as_given(expected, units_[1], arguments)
     assert wrong_answer("inflow", written) == []
     assert written["result"]["relationship"] == name
     assert len(text_of(written).encode()) < MOST_TOKENS

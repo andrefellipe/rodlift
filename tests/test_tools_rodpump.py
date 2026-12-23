@@ -123,6 +123,7 @@ from tool_arguments import (
     quantity_in,
     shown_units,
     with_units,
+    written_as_given,
 )
 
 ROD_PUMP_TOOLS: Final = (
@@ -3407,7 +3408,7 @@ def the_same(
         methods=found.methods,
         warnings=distinct([*said, *found.warnings]),
     )
-    assert written == expected.written(shown)
+    assert written == written_as_given(expected, shown, arguments)
     assert wrong_answer(name, written) == []
     assert written["status"] in TOOLS[name].statuses
     assert json.loads(text_of(written)) == written

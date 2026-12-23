@@ -216,7 +216,7 @@ Todo comando escreve as mesmas chaves:
 | `format_version` | A versão do formato dos dados, que é a de um [caso](case.md#a-versao-do-formato) |
 | `command` | O comando |
 | `status` | `"ok"`, ou o motivo pelo qual o cálculo não dá um resultado, ou dá só uma parte dele. Com um status que não é `"ok"`, uma chave `message` vem depois dele e diz o motivo em palavras |
-| `inputs` | O que foi pedido ao comando, nas unidades do resultado |
+| `inputs` | O que foi pedido ao comando, nas unidades do resultado. Uma grandeza que foi dada nessa mesma unidade tem o número que foi dado |
 | `methods` | Os métodos que o cálculo usou, pelos seus nomes |
 | `result` | O resultado. Uma grandeza é o seu `value` e a sua `unit`; um número sem unidade, como um fator volume de formação, é o número sozinho; um número sem valor é `null` |
 | `warnings` | O que a biblioteca disse sobre o resultado: a `category` e a `message` de cada aviso |

@@ -194,6 +194,10 @@ All notable changes to this project are documented here. The format follows
   the well, as with the points in the reverse order of time. `estimate_damping`,
   `rodlift diagnose` and the tool `rod_pump_diagnose` give them too. No number of a
   result has changed.
+- **An answer repeats an input as it was given** (#425). The `inputs` of an answer of the
+  command line and of the server have, for a quantity that is written in the unit in which
+  it was given, the number that was given: 158 °F was written as 158.00000000000006, by its
+  conversion to SI and back. No number of a result has changed.
 
 ### Changed
 

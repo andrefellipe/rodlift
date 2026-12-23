@@ -75,6 +75,7 @@ from rodlift._calculations import (
 from rodlift._catalogue import KINDS, Use, default_of
 from rodlift._data import (
     SchemaBuilder,
+    as_given,
     documented,
     listed,
     nearest,
@@ -2605,7 +2606,10 @@ def call(name: str, arguments: object = None) -> dict[str, Any]:
     with collect() as said:
         answer = tool.run(given)
     answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings]))
-    return answer.written(written_in)
+    asked = {name: as_given(given.get(name)) for name in answer.inputs}
+    return answer.written(
+        written_in, given={name: each for name, each in asked.items() if each is not None}
+    )
 
 
 def text_of(written: Mapping[str, Any]) -> str:

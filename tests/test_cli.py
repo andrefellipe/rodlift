@@ -479,6 +479,17 @@ def test_a_result_is_written_in_the_units_asked_for(
             assert shown[name] == f"{value:.6g}", name
 
 
+@pytest.mark.usefixtures("well")
+def test_the_answer_repeats_an_input_as_it_was_given(run: Callable[..., Ran]) -> None:
+    """158 °F was written as 158.00000000000006 (issue #425); the last of two options counts."""
+    words = ("--pressure", "3 bar", "--pressure", " 230psig", "--temperature", "158 °F")
+    ran = run(*FLUID[:2], *words, "--units", "field,pressure=psig", "--json")
+    assert strict(ran.out)["inputs"] == {
+        "pressure": {"value": 230.0, "unit": "psig"},
+        "temperature": {"value": 158.0, "unit": "degF"},
+    }
+
+
 def test_oilfield_units_are_those_of_the_library(well: Case, run: Callable[..., Ran]) -> None:
     assert well.fluid is not None
     direct = well.fluid.properties(PRESSURE, TEMPERATURE)

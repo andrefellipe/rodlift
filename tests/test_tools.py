@@ -92,10 +92,12 @@ from tool_arguments import (
     VALID_ROD_PUMP,
     at,
     put,
+    quantity,
     quantity_in,
     shown_units,
     unit_names,
     with_units,
+    written_as_given,
 )
 
 SNAPSHOT: Final = FilePath(__file__).with_name("mcp.json")
@@ -584,6 +586,61 @@ def test_units_names_the_system_and_the_unit_of_a_kind(given_: Any, expected: Un
     assert call("fluid_properties", arguments) == direct.written(expected)
 
 
+def test_an_answer_repeats_an_input_as_it_was_given() -> None:
+    """158 °F was written as 158.00000000000006 (issue #425)."""
+    asked = {"pressure": quantity(230, "psig"), "temperature": quantity(158, "°F")}
+    shown = {"pressure": "psig", "temperature": "degF"}
+    written = call("fluid_properties", {"fluid": ARGUMENTS["fluid"], **asked, "units": shown})
+    assert written["inputs"] == {
+        "pressure": {"value": 230.0, "unit": "psig"},
+        "temperature": {"value": 158.0, "unit": "degF"},
+    }
+    direct = fluid_properties(
+        Case(fluid=FLUID),
+        pressure=units.to_si(230.0, "psig", kind="pressure"),
+        temperature=units.to_si(158.0, "degF", kind="temperature"),
+    ).written(Units("si", shown))
+    assert direct["inputs"] != written["inputs"]  # what a conversion of the state gives
+    assert {**written, "inputs": direct["inputs"]} == direct
+
+
+def _is_a_quantity(value: object) -> bool:
+    return isinstance(value, dict) and set(value) == {"value", "unit"}
+
+
+def _changed_on_its_way(value: float, unit: str, kind: str) -> float:
+    """A number near ``value`` that a conversion to SI and back changes in a last digit."""
+    near = (float(f"{value * (1.0 + step / 1000.0):.6g}") for step in range(500))
+    return next(
+        n for n in near if units.from_si(units.to_si(n, unit, kind=kind), unit, kind=kind) != n
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments", "asked"),
+    [
+        (name, arguments, asked)
+        for name, several in {**VALID_FLOW, **VALID_ROD_PUMP}.items()
+        for arguments in several
+        for asked, value in arguments.items()
+        if _is_a_quantity(value)
+    ],
+)
+def test_every_tool_repeats_every_input_as_it_was_given(
+    name: str, arguments: dict[str, Any], asked: str
+) -> None:
+    unit = arguments[asked]["unit"]
+    kinds = [kind for kind in TOOLS[name].kinds if unit in unit_names(kind)]
+    try:
+        number = _changed_on_its_way(arguments[asked]["value"], unit, kinds[0])
+    except StopIteration:  # as with cP: every number comes back as it went
+        number = arguments[asked]["value"]
+    given_ = {**arguments, asked: quantity(number, unit), "units": dict.fromkeys(kinds, unit)}
+    written = call(name, given_)
+    assert written["inputs"][asked] == {"value": number, "unit": unit}
+    assert wrong_answer(name, written) == []
+
+
 def test_in_oilfield_units_every_kind_of_the_answer_has_its_unit() -> None:
     written = call("fluid_properties", {**ARGUMENTS, "units": {"system": "field"}})
     found = {
@@ -636,7 +693,7 @@ def test_any_fluid_in_any_units_is_what_the_library_gives(
         return
     direct = dataclasses.replace(direct, warnings=distinct([*said, *direct.warnings]))
     written = call("fluid_properties", arguments)
-    assert written == direct.written(units_[1])
+    assert written == written_as_given(direct, units_[1], arguments)
     assert wrong_answer("fluid_properties", written) == []
     assert written["status"] in TOOLS["fluid_properties"].statuses
     assert json.loads(text_of(written)) == written

@@ -48,8 +48,10 @@ from rodlift.exceptions import InvalidInputError
 
 __all__ = [
     "TYPE",
+    "Given",
     "Input",
     "SchemaBuilder",
+    "as_given",
     "bounded",
     "describable",
     "described",
@@ -610,6 +612,22 @@ def whole(value: object) -> int | None:
 def _is_quantity(value: object) -> bool:
     """Whether ``value`` is a mapping written as a value with its unit."""
     return isinstance(value, Mapping) and (_VALUE in value or _UNIT in value)
+
+
+class Given(typing.NamedTuple):
+    """A quantity as it was given, before its conversion to SI."""
+
+    value: float
+    unit: str
+    """The name of the unit, or another spelling of it."""
+
+
+def as_given(value: object) -> Given | None:
+    """The quantity that was read from ``value``, as it was given; ``None`` for what is not one."""
+    if not isinstance(value, Mapping) or set(value) != {_VALUE, _UNIT}:
+        return None
+    number = value[_VALUE]  # a list, where it is a column of quantities
+    return Given(float(number), value[_UNIT]) if _is_number(number) else None
 
 
 def unit_name(unit: object, path: str) -> str:

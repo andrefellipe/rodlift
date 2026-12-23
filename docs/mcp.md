@@ -360,7 +360,9 @@ These are the numbers of the first step of *Getting started*: a bubble point of
   client can check against the schema of the tool, and as text, which is the same JSON
   on one line. No sentence is written beside it.
 - **`inputs` is there to be checked.** It is what rodlift understood of the call: the
-  place to see that the state is the one that was meant.
+  place to see that the state is the one that was meant. A quantity that is written in
+  the unit in which it was given has the number that was given. In another unit it is a
+  conversion, with every digit.
 
 ## A quantity carries its unit
 

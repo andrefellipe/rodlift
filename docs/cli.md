@@ -216,7 +216,7 @@ Every command writes the same keys:
 | `format_version` | The version of the format of the data, which is that of a [case](case.md#the-version-of-the-format) |
 | `command` | The command |
 | `status` | `"ok"`, or the reason why the calculation gives no result, or a part of one. With another status than `"ok"`, a key `message` comes after it and says the reason in words |
-| `inputs` | What the command was asked, in the units of the result |
+| `inputs` | What the command was asked, in the units of the result. A quantity that was given in that same unit has the number that was given |
 | `methods` | The methods that the calculation used, by their names |
 | `result` | The result. A quantity is its `value` and its `unit`; a number without a unit, such as a volume factor, is the number alone; a number without a value is `null` |
 | `warnings` | What the library said about the result: the `category` and the `message` of each warning |

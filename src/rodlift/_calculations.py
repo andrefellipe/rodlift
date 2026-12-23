@@ -13,7 +13,8 @@ What an answer has, whatever the calculation:
   ``"ok"`` for a calculation that succeeded; another one for a calculation that ran and
   has something else to say, with a ``message``. An input that the library refuses is
   no answer: the :class:`~rodlift.exceptions.InvalidInputError` leaves the function.
-- ``inputs``: what was asked, beside the case.
+- ``inputs``: what was asked, beside the case. A quantity that is written in the unit in
+  which it was given has the number that was given.
 - ``methods``: the method used for each choice that the calculation made, by the kinds
   of ``rodlift._catalogue``.
 - ``result``: the numbers. A quantity is a :class:`Quantity`, a number in the SI unit of
@@ -39,7 +40,7 @@ import numpy as np
 
 from rodlift import __version__, nodal, rodpump, traverse, units
 from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
-from rodlift._data import listed, nearest, short
+from rodlift._data import Given, listed, nearest, short
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
 from rodlift._results import Result
@@ -222,17 +223,38 @@ def _in_unit(value: Any, kind: str, unit: str) -> Any:
         return _number(float(units.from_si(float(value), unit, kind=kind)))
 
 
+def _with_its_unit(number: Any, unit: str) -> Any:
+    """A number of an answer, or a list of them, with its unit; a fraction is a number alone."""
+    return number if unit == _NO_UNIT else {"value": number, "unit": unit}
+
+
 def _written(value: Any, shown: Units) -> Any:
     """Plain data for ``json.dumps``: every :class:`Quantity` in its unit, with the unit."""
     if isinstance(value, Quantity):
         unit = shown.of(value.kind)
-        number = _in_unit(value.value, value.kind, unit)
-        return number if unit == _NO_UNIT else {"value": number, "unit": unit}
+        return _with_its_unit(_in_unit(value.value, value.kind, unit), unit)
     if isinstance(value, Mapping):
         return {str(key): _written(item, shown) for key, item in value.items()}
     if isinstance(value, list | tuple):
         return [_written(item, shown) for item in value]
     return _number(value)
+
+
+def _inputs(inputs: Mapping[str, Any], shown: Units, given: Mapping[str, Given]) -> dict[str, Any]:
+    """The inputs as plain data, each quantity of ``given`` with the number that was given.
+
+    The number of a conversion to SI and back can differ from it in the last digits, and
+    158 °F was written as 158.00000000000006. A quantity that is written in another unit
+    than its own is a conversion of its value in SI, with every digit.
+    """
+    written: dict[str, Any] = _written(inputs, shown)
+    for name, each in given.items():
+        asked = inputs.get(name)
+        if isinstance(asked, Quantity):
+            unit = shown.of(asked.kind)
+            if units._find_unit(unit, asked.kind) is units._find_unit(each.unit, asked.kind):
+                written[name] = _with_its_unit(each.value, unit)
+    return written
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,13 +269,18 @@ class Answer:
     methods: Mapping[str, str] = field(default_factory=dict)
     warnings: tuple[Diagnostic, ...] = ()
 
-    def written(self, shown: Units | None = None) -> dict[str, Any]:
+    def written(
+        self, shown: Units | None = None, *, given: Mapping[str, Given] | None = None
+    ) -> dict[str, Any]:
         """The answer as plain data, ready for ``json.dumps(..., allow_nan=False)``.
 
         Parameters
         ----------
         shown
             The unit of each kind of quantity. SI by default.
+        given
+            The quantities of ``inputs`` as the caller gave them, by their names. One that
+            is written in its own unit has the number that was given.
 
         Returns
         -------
@@ -274,7 +301,7 @@ class Answer:
         }
         if self.status != "ok":
             written["message"] = self.message if self.message else MEANINGS[self.status]
-        written["inputs"] = _written(self.inputs, shown)
+        written["inputs"] = _inputs(self.inputs, shown, given or {})
         written["methods"] = dict(self.methods)
         written["result"] = _written(self.result, shown)
         written["warnings"] = [
