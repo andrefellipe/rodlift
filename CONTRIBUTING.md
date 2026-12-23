@@ -740,6 +740,21 @@ documentation and is archived by Zenodo under the project's DOI. The alias `late
 the documentation moves to the release when it is the newest version, and stays where it
 is for a patch of an older one.
 
+The package of conda-forge follows from a repository of its own,
+[conda-forge/rodlift-feedstock](https://github.com/conda-forge/rodlift-feedstock). A bot
+of conda-forge opens a pull request there when PyPI has a new version, which can take
+several hours, with the version and the hash of its source
+([Updating packages](https://conda-forge.org/docs/maintainer/updating_pkgs/)). The rest
+of the recipe is left to its maintainer, who compares `recipe/recipe.yaml` with
+`pyproject.toml` before merging:
+
+- the lowest Python, the requirement of NumPy and that of hatchling;
+- the programs of `[project.scripts]`. The package is built once for every system
+  (`noarch: python`), and such a recipe lists its programs under
+  `build.python.entry_points`, from which the
+  [command is made](https://rattler-build.prefix.dev/latest/reference/recipe_file/)
+  when the package is installed. The tests of the recipe run each of them once.
+
 ## License
 
 rodlift is distributed under the [Apache License 2.0](LICENSE). By submitting a

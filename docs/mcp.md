@@ -18,7 +18,8 @@ rodlift-mcp --version
 The extra `mcp` installs `rodlift-mcp`, a distribution of the same version that has the
 command and the SDK of the protocol, which the server needs, and no code of its own:
 `pip install rodlift-mcp` installs the same. The library alone still needs NumPy and
-nothing else. An assistant that has a shell can also run the
+nothing else. The package of conda-forge is the library without the server, which comes
+from PyPI. An assistant that has a shell can also run the
 [command-line program](cli.md), which gives the same answers; the server is for the
 assistants that have none.
 

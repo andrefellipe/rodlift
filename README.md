@@ -5,6 +5,7 @@
 [![CI](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml/badge.svg)](https://github.com/andrefellipe/rodlift/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/andrefellipe/rodlift/graph/badge.svg)](https://codecov.io/gh/andrefellipe/rodlift)
 [![PyPI](https://img.shields.io/pypi/v/rodlift.svg)](https://pypi.org/project/rodlift/)
+[![conda-forge](https://img.shields.io/conda/vn/conda-forge/rodlift.svg)](https://anaconda.org/conda-forge/rodlift)
 [![Python](https://img.shields.io/pypi/pyversions/rodlift.svg)](https://pypi.org/project/rodlift/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/andrefellipe/rodlift/blob/main/LICENSE)
 [![Docs](https://img.shields.io/badge/docs-rodlift.andrefellipelabs.com-blue.svg)](https://rodlift.andrefellipelabs.com)
@@ -71,6 +72,8 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
 ```bash
 pip install rodlift            # Python 3.11 or later
 pip install "rodlift[mcp]"     # with the server for AI assistants, from version 1.1 on
+
+conda install -c conda-forge rodlift    # the library, in a conda environment
 ```
 
 ## Quick start

@@ -11,6 +11,13 @@ drawn from the variables of the examples when the documentation is built.
 pip install rodlift
 ```
 
+In a conda environment, the package of
+[conda-forge](https://anaconda.org/conda-forge/rodlift) is the same library:
+
+```bash
+conda install -c conda-forge rodlift
+```
+
 rodlift needs Python 3.11 or later, and NumPy is its only dependency.
 
 ## The well

@@ -183,6 +183,9 @@ All notable changes to this project are documented here. The format follows
   a new page, *Two conversations with an assistant*, shows what an assistant asked of the
   tools and what it replied. A release now publishes the server in the official registry
   of MCP servers, as `io.github.andrefellipe/rodlift`.
+- **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
+  library in a conda environment, from version 1.0.0 on. The server for AI
+  assistants comes from PyPI.
 
 ### Changed
 
