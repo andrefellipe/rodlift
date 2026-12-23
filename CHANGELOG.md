@@ -186,6 +186,14 @@ All notable changes to this project are documented here. The format follows
 - **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
   library in a conda environment, from version 1.0.0 on. The server for AI
   assistants comes from PyPI.
+- **`diagnose` reports a surface card that is probably a mistake** (#434). A
+  `UnitsWarning` for a pressure outside 5 kPa to 1 GPa, for a mean load below half of
+  the weight of the rods in the fluid, as with loads in kN or lbf, and for a stroke that
+  takes more than the acceleration of gravity, as with most positions in inches; a
+  `SimulationWarning` for a polished rod that does not move, or that takes power out of
+  the well, as with the points in the reverse order of time. `estimate_damping`,
+  `rodlift diagnose` and the tool `rod_pump_diagnose` give them too. No number of a
+  result has changed.
 
 ### Changed
 

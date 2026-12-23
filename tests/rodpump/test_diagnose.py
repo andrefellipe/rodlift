@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from rodlift.exceptions import CorrelationRangeWarning
+from rodlift.exceptions import CorrelationRangeWarning, SimulationWarning, UnitsWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     DiagnosticMethod,
@@ -213,16 +213,17 @@ def test_exact_damped_solution(method: DiagnosticMethod, resample: int, tol: flo
     weight = rods.density * rods.weight_factor * G * area * rods.length
     u0, f0 = exact_card(rods, c, period, n, 0.0)
     u_l, f_l = exact_card(rods, c, period, n, rods.length)
-    d = diagnose(
-        rods,
-        -u0,
-        f0 + weight - (pd - P_ATM) * area,
-        strokes_per_minute=spm,
-        discharge_pressure=pd,
-        damping_coefficient=c,
-        method=method,
-        resample=resample,
-    )
+    with pytest.warns(SimulationWarning, match=r"takes 755\.9 W out of the well"):  # no pump
+        d = diagnose(
+            rods,
+            -u0,
+            f0 + weight - (pd - P_ATM) * area,
+            strokes_per_minute=spm,
+            discharge_pressure=pd,
+            damping_coefficient=c,
+            method=method,
+            resample=resample,
+        )
     scale = float(np.ptp(f_l))
     assert np.max(np.abs(d.pump_load - (f_l - (pd - P_ATM) * area))) < tol * scale
     position = -u_l - np.min(-u_l)
@@ -251,14 +252,15 @@ def test_static_string_hangs_on_the_pump_pressure() -> None:
         top_rod -= gauge(z) * (upper.area - lower.area)
     shoulder = (pwh - P_ATM) * (math.pi * rods.polished_rod_diameter**2 / 4 - secs[0].area)
     hanging = top_rod - shoulder
-    d = diagnose(
-        rods,
-        np.zeros(64),
-        np.full(64, hanging),
-        strokes_per_minute=10.0,
-        discharge_pressure=pd,
-        wellhead_pressure=pwh,
-    )
+    with pytest.warns(SimulationWarning, match="polished rod does not move"):
+        d = diagnose(
+            rods,
+            np.zeros(64),
+            np.full(64, hanging),
+            strokes_per_minute=10.0,
+            discharge_pressure=pd,
+            wellhead_pressure=pwh,
+        )
     assert d.pump_load == pytest.approx(np.full(64, -(pd - P_ATM) * secs[-1].area), abs=1e-6)
     assert d.pump_stroke == pytest.approx(0.0, abs=1e-12)
     # At the surface the load of the top rod, which the wellhead pressure on the shoulder
@@ -379,10 +381,145 @@ def test_invalid_inputs() -> None:
         )
     with pytest.raises(ValueError, match="position_harmonics must be at least 1"):
         diagnose(rods, y, f, position_harmonics=0, strokes_per_minute=10.0, discharge_pressure=1e7)
-    with pytest.raises(ValueError, match="hydraulic power"):
+    with (
+        pytest.warns(UnitsWarning, match="mean load of the surface card, 0 N"),
+        pytest.warns(SimulationWarning, match="polished rod does not move"),
+        pytest.raises(ValueError, match="hydraulic power"),
+    ):
         estimate_damping(
             rods, y, f, hydraulic_power=1.0, strokes_per_minute=10.0, discharge_pressure=1e7
         )
+
+
+#: The well and the card of issue #434: eight points, of no well.
+SHORT_CARD: dict[str, Any] = {
+    "surface_position": np.array([0.0, 0.4, 1.2, 2.0, 2.4, 2.0, 1.2, 0.4]),
+    "surface_load": np.array([30.0, 45.0, 50.0, 52.0, 50.0, 35.0, 30.0, 29.0]) * 1e3,
+    "strokes_per_minute": 8.0,
+    "discharge_pressure": 11.77e6,
+}
+TWO_SECTIONS = RodString(
+    (RodSection(length=600.0, diameter=0.022225), RodSection(length=900.0, diameter=0.01905)),
+    polished_rod_diameter=0.03175,
+)
+PRESSURE = (
+    " Pa is outside 5000-1e+09 Pa; rodlift expects absolute pressure in pascal (did you pass "
+    "psi or bar?)"
+)
+LOADS = (
+    " N, is less than half of the weight of the rods in the fluid, 3.713e+04 N, which hangs on "
+    "the polished rod; rodlift expects loads in newtons (did you pass kN, lbf or kgf?)"
+)
+BACKWARDS = (
+    "the polished rod takes 4773 W out of the well in the surface card, and in a pumped well it "
+    "brings power in: the points are not in their order in time, or the position is not "
+    "positive upward"
+)
+STILL = (
+    "the polished rod does not move in the surface card: the pump card is the stretch of the "
+    "rods under the loads alone. Check surface_position"
+)
+_POSITION, _LOAD = SHORT_CARD["surface_position"], SHORT_CARD["surface_load"]
+MISTAKES: dict[str, tuple[dict[str, Any], type[Warning], str]] = {
+    "no motion": ({"surface_position": 0.0 * _POSITION}, SimulationWarning, STILL),
+    "no motion, off zero": ({"surface_position": 0.0 * _POSITION + 1.7}, SimulationWarning, STILL),
+    "discharge in psi": (
+        {"discharge_pressure": 1700.0}, UnitsWarning, f"discharge_pressure = 1700{PRESSURE}",
+    ),
+    "wellhead in psi": (
+        {"wellhead_pressure": 50.0}, UnitsWarning, f"wellhead_pressure = 50{PRESSURE}",
+    ),
+    "loads in kN": (
+        {"surface_load": _LOAD / 1e3}, UnitsWarning,
+        f"the mean load of the surface card, 40.12{LOADS}",
+    ),
+    "loads in lbf": (
+        {"surface_load": _LOAD / LBF}, UnitsWarning,
+        f"the mean load of the surface card, 9020{LOADS}",
+    ),
+    "position in inches": (
+        {"surface_position": _POSITION / IN}, UnitsWarning,
+        "a stroke of 94.49 m in the surface card, at 8 strokes a minute, takes an acceleration "
+        "of 33.2 m/s², above that of gravity, which the rods do not follow downward; rodlift "
+        "expects the position in metres (did you pass inches or feet?)",
+    ),
+    "backwards in time": (
+        {"surface_position": _POSITION[::-1], "surface_load": _LOAD[::-1]},
+        SimulationWarning, BACKWARDS,
+    ),
+    "positive downward": ({"surface_position": -_POSITION}, SimulationWarning, BACKWARDS),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("method", ["finite_difference", "fourier"])
+@pytest.mark.parametrize("mistake", [None, *MISTAKES])
+def test_a_card_that_is_probably_a_mistake_is_reported(
+    mistake: str | None, method: DiagnosticMethod
+) -> None:
+    """One warning for each mistake, and none for the card as it is (issue #434)."""
+    change, category, said = MISTAKES[mistake] if mistake else ({}, None, None)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        diagnose(TWO_SECTIONS, **{**SHORT_CARD, **change}, method=method)
+    assert [(each.category, str(each.message)) for each in caught] == (
+        [(category, said)] if mistake else []
+    )
+
+
+def test_a_refused_card_is_refused_without_a_warning() -> None:
+    wrong = {**SHORT_CARD, **MISTAKES["loads in kN"][0], "discharge_pressure": 1700.0}
+    with pytest.raises(ValueError, match="non-negative"):
+        diagnose(TWO_SECTIONS, **wrong, damping_coefficient=-1.0)
+
+
+def test_a_damping_estimate_reports_a_mistake_once() -> None:
+    """The card is diagnosed at every damping that is tried."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        estimate_damping(
+            TWO_SECTIONS, **{**SHORT_CARD, "wellhead_pressure": 50.0}, hydraulic_power=3000.0
+        )
+    assert [str(each.message) for each in caught] == [f"wellhead_pressure = 50{PRESSURE}"]
+
+
+@pytest.mark.parametrize(
+    ("mean", "gravities", "work", "said"),
+    [
+        (0.51, 0.99, -0.009, None),
+        (0.49, 0.99, -0.009, "the mean load of the surface card"),
+        (0.51, 1.01, -0.009, "above that of gravity"),
+        (0.51, 0.99, -0.011, "out of the well"),
+    ],
+)
+def test_where_a_card_begins_to_be_reported(
+    mean: float, gravities: float, work: float, said: str | None
+) -> None:
+    """Rods in a fluid of no weight, at the pressure of the atmosphere, in a harmonic motion.
+
+    ``mean`` is the mean load, as a part of the weight of the rods; ``gravities`` the
+    largest acceleration of the polished rod, in that of gravity; and ``work`` the work of
+    a cycle, as a part of the range of the load times the stroke.
+    """
+    rods = rods_of((4000.0, 0.875))
+    weight = rods.density * rods.weight_factor * G * rods.sections[0].area * rods.length
+    turn = np.linspace(0.0, 2.0 * math.pi, 720, endpoint=False)
+    stroke, omega = 2.4, math.sqrt(2.0 * gravities * G / 2.4)
+    lead = math.asin(4.0 * work / math.pi)  # the load's, before the position
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = diagnose(
+            rods,
+            0.5 * stroke * (1.0 - np.cos(turn)),
+            mean * weight - 1e3 * np.cos(turn + lead),
+            strokes_per_minute=60.0 * omega / (2.0 * math.pi),
+            discharge_pressure=P_ATM,
+            wellhead_pressure=P_ATM,
+        )
+    assert found.polished_rod_power * 2.0 * math.pi / omega == pytest.approx(
+        work * 2e3 * stroke, rel=1e-3
+    )
+    assert len(caught) == (said is not None)
+    assert said is None or said in str(caught[0].message)
 
 
 @pytest.mark.slow

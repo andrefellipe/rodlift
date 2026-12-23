@@ -803,6 +803,14 @@ mostra, método por método, como cada um foi conferido.
   posição, e um salto precisa se destacar do ruído da posição e das reversões do
   movimento para ser relatado. Não se verifica se os pontos estão igualmente espaçados
   no tempo, e uma carta de menos de 24 pontos não tem o seu ciclo verificado.
+- **As unidades e a ordem de uma carta de superfície.** `diagnose` também relata uma
+  carta cuja carga média fica abaixo da metade do peso das hastes no fluido, como uma em
+  kN ou lbf; um curso que aceleraria a haste polida mais que a gravidade, como a maioria
+  dos cursos em polegadas; e uma haste polida que não se move, ou que tira potência do
+  poço, como com os pontos na ordem inversa do tempo. A função não vê uma posição em
+  pés, cargas grandes demais, nem a ordem inversa na carta de um poço que não bombeia.
+  Uma bomba que dá potência às hastes não é relatada: com um amortecimento suposto, isso
+  é comum em poços que quase não bombeiam.
 - **O que uma simulação e um diagnóstico aceitam.** Os dois dividem a coluna de hastes em
   células que uma onda de tensão atravessa em um passo de tempo. As células são tantas
   quantos os passos que uma onda leva ao longo da coluna: mais com uma coluna mais longa e
@@ -1001,12 +1009,13 @@ mostra, método por método, como cada um foi conferido.
   escoaria a 100 m/s ou mais na seção mais larga do tubo, como uma em m³/d, e nada diz
   das unidades dos estados que experimenta no caminho. Simulações de bombeio mecânico
   que pedem atenção emitem `SimulationWarning`, e também o diagnóstico de uma carta de
-  superfície que não é um ciclo inteiro. As funções de uma correlação em `rodlift.pvt`
-  verificam o estado como o modelo de fluido: uma pressão fora de 5 kPa a 1 GPa ou uma
-  temperatura fora de 200 a 700 K é relatada, e uma pressão, uma temperatura ou uma
-  densidade do óleo ou do gás que não seja positiva é recusada. NaN, um valor que não se
-  conhece, é aceito e dá NaN. Quando o modelo de fluido, um perfil de pressão ou um
-  cálculo de bombeio as avalia, o estado é verificado uma vez, pelo cálculo.
+  superfície que não é um ciclo inteiro ou não está na ordem do tempo. As funções de uma
+  correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma pressão
+  fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e uma
+  pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva é
+  recusada. NaN, um valor que não se conhece, é aceito e dá NaN. Quando o modelo de
+  fluido, um perfil de pressão ou um cálculo de bombeio as avalia, o estado é verificado
+  uma vez, pelo cálculo.
 - No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
   da bomba (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`,
   `pump_intake_pressure`, `discharge_pressure`), um ângulo da manivela (de
