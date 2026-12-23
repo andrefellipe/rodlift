@@ -81,8 +81,8 @@ class PipeSection(Input):
     inner_string_eccentricity: float = field(default=0.0, metadata=of_kind(None))
 
     def __post_init__(self) -> None:
-        number_field(self, "length", "section length", positive=True)
-        number_field(self, "diameter", "section diameter", positive=True)
+        number_field(self, "length", "section length", positive=True, scaled=True)
+        number_field(self, "diameter", "section diameter", positive=True, scaled=True)
         number_field(self, "inclination")
         number_field(self, "roughness")
         number_field(self, "inner_string_diameter")

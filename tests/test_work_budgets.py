@@ -179,7 +179,7 @@ def test_a_rod_pump_far_from_any_well_is_refused_before_any_work(
         for rods in (RODS, of(10.0)):
             with pytest.raises(InvalidInputError, match="strokes/min"):
                 simulated(rods, speed)
-    for length in (1.0e5, 1.0e6, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e15, 1.0e300):  # m
+    for length in (1.0e5, 1.0e6, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e15, 1.0e30):  # m
         with pytest.raises(InvalidInputError, match="a stress wave takes"):
             simulated(of(length), 8.0)
         with pytest.raises(InvalidInputError, match="a stress wave takes"):

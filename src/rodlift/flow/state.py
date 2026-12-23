@@ -17,7 +17,7 @@ from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift._kinds import of_kind
 from rodlift._results import Result
 from rodlift._validate import number_field, require_inclination, require_instance
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import CorrelationDomainError, InvalidInputError
 
 __all__ = ["FlowRegime", "FlowState", "GradientResult"]
 
@@ -312,3 +312,13 @@ class GradientResult(Result):
     def total(self) -> float:
         """Total pressure loss per unit length, Pa/m."""
         return self.friction + self.elevation + self.acceleration
+
+
+def _no_number(name: str, state: FlowState) -> CorrelationDomainError:
+    """The error of a method, ``name``, whose arithmetic has no number at a state (internal)."""
+    return CorrelationDomainError(
+        f"{name} has no value at superficial velocities of {state.vsl:.4g} m/s of a liquid of "
+        f"{state.rho_l:.4g} kg/m³ and {state.vsg:.4g} m/s of a gas of {state.rho_g:.4g} kg/m³, in "
+        f"a diameter of {state.diameter:.4g} m at {state.pressure:.4g} Pa: its arithmetic fails "
+        "there. Check the rate, the fluid and the diameter, with their units"
+    )

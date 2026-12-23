@@ -64,9 +64,9 @@ from typing import Final, NamedTuple
 from rodlift._deprecate import FormerIntEnum, keyword_only_fields
 from rodlift._kinds import of_kind
 from rodlift._results import Result
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import InvalidInputError, RodliftError
 from rodlift.flow.friction import fanning_friction_factor, smooth_pipe_fanning
-from rodlift.flow.state import FlowState
+from rodlift.flow.state import FlowState, _no_number
 
 __all__ = [
     "FlowPattern",
@@ -578,11 +578,22 @@ def flow_pattern(state: FlowState, *, rough_wall: bool = False) -> FlowPattern:
     -------
     FlowPattern
         ``SINGLE_PHASE`` when the no-slip liquid holdup is ≤ 0.001 or ≥ 0.999.
+
+    Raises
+    ------
+    CorrelationDomainError
+        If a transition of the map has no value at these conditions, far from those of any
+        pipe.
     """
     lam = state.no_slip_holdup
     if lam <= _SINGLE_PHASE_LIMIT or lam >= 1.0 - _SINGLE_PHASE_LIMIT:
         return FlowPattern.SINGLE_PHASE
-    return _two_phase_pattern(_fluid(state, rough_wall), state.vsl, state.vsg)
+    try:
+        return _two_phase_pattern(_fluid(state, rough_wall), state.vsl, state.vsg)
+    except (ArithmeticError, ValueError) as error:
+        if isinstance(error, RodliftError):
+            raise
+        raise _no_number("the map of flow patterns", state) from error
 
 
 def upward_transitions(state: FlowState, *, rough_wall: bool = False) -> UpwardTransitions:

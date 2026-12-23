@@ -648,7 +648,7 @@ class _Marcher:
                 liquid_viscosity_method=self.liquid_viscosity_method,
                 liquid_density_method=self.liquid_density_method,
             )
-        except InvalidInputError as exc:
+        except (InvalidInputError, ArithmeticError) as exc:
             msg = (
                 f"the fluid properties cannot be evaluated at {p:.4g} Pa and {t:.4g} K, "
                 f"outside the range of the fluid model ({exc})"

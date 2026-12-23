@@ -112,23 +112,37 @@ def shiu_beggs_relaxation_distance(
     w = mass_rate / units.LBM
     d_in = diameter / units.INCH
     rho = liquid_density / units.LBM_PER_FT3
-    if wellhead_pressure is None:
-        a_ft = 0.0149 * w**0.5253 * d_in**-0.2904 * api**0.2608 * gas_sg**4.4146 * rho**2.9303
-    else:
+    p_g = 0.0
+    if wellhead_pressure is not None:
         p_g = wellhead_pressure / units.PSI - 14.696
         if p_g <= 0.0:
             msg = "wellhead_pressure must be above atmospheric pressure"
             raise InvalidInputError(msg)
-        a_ft = (
-            0.0063
-            * w**0.4882
-            * d_in**-0.3476
-            * p_g**0.2219
-            * api**0.2519
-            * gas_sg**4.7240
-            * rho**2.9150
+    try:
+        if wellhead_pressure is None:
+            a_ft = 0.0149 * w**0.5253 * d_in**-0.2904 * api**0.2608 * gas_sg**4.4146 * rho**2.9303
+        else:
+            a_ft = (
+                0.0063
+                * w**0.4882
+                * d_in**-0.3476
+                * p_g**0.2219
+                * api**0.2519
+                * gas_sg**4.7240
+                * rho**2.9150
+            )
+    except OverflowError:
+        a_ft = math.inf
+    distance = float(a_ft * units.FT)
+    if not 0.0 < distance < math.inf:
+        msg = (
+            "the relaxation distance of Shiu and Beggs has no value that a number of the "
+            f"computer can hold at a mass rate of {mass_rate:.4g} kg/s, a diameter of "
+            f"{diameter:.4g} m, {api:.4g} °API, a gas gravity of {gas_sg:.4g} and a liquid of "
+            f"{liquid_density:.4g} kg/m³: check them, with their units"
         )
-    return float(a_ft * units.FT)
+        raise InvalidInputError(msg)
+    return distance
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")

@@ -2389,11 +2389,11 @@ def test_the_rod_string_of_a_diagnosis_is_one_that_a_wave_travels_in_a_cycle_of_
     assert refusal("rod_pump_diagnose", {**A_DIAGNOSIS, "card": fast}) == refused_for_its_travel(
         "rods", "0.2922", "1500", "the card", "6e-07 s at 1e+08"
     )
-    # Rods in which a wave does not move are refused, and nothing is divided by its speed.
-    still = {**RODS, "density": quantity(1e300, "kg/m3"), "elastic_modulus": quantity(5e-324, "Pa")}
-    assert read((RodString,), still, "rods", units_required=True).sound_speed == 0.0
+    # Rods in which a wave hardly moves: the largest density and the smallest modulus.
+    still = {**RODS, "density": quantity(1e30, "kg/m3"), "elastic_modulus": quantity(1e-30, "Pa")}
+    assert read((RodString,), still, "rods", units_required=True).sound_speed < 1.1e-30
     assert refusal("rod_pump_diagnose", {**A_DIAGNOSIS, "rods": still}) == refused_for_its_travel(
-        "rods", "inf", "1500", "the card", "7.5 s at 8"
+        "rods", "1.5e+33", "1500", "the card", "7.5 s at 8"
     )
 
 

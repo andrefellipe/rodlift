@@ -204,6 +204,18 @@ All notable changes to this project are documented here. The format follows
   thousands of steps: a traverse at a liquid velocity of 383 km/s took 37 s and takes 5 s,
   and an operating point that took forty minutes takes 6 s. The numbers of such a result
   can differ from those of 1.0.0. Every other traverse is the same.
+- **A number far from any well ends in a refusal or in a status** (#429), where the
+  arithmetic of Python failed with an `OverflowError`, a `ZeroDivisionError` or a
+  `ValueError` that is not a `RodliftError`. A correlation of the package that has no
+  value at a state raises `CorrelationDomainError`, and a traverse stops there with status
+  `"out_of_correlation_domain"`, as at a rate of 1e160 m³/d. The map of flow patterns
+  raises it too, as for a gas that is not lighter than the liquid. The lengths and the
+  diameters of a pipe, and the numbers of a rod pump, of its motion and of a surface card,
+  are refused below 1e-30 or above 1e30, by name. An inflow relationship whose maximum
+  rate is zero or infinite is refused when it is built, and a `CompositeIPR` with a bubble
+  point below the rounding of the reservoir pressure is its straight line. `diagnose`
+  refuses a damping with which the numbers at the pump are not finite, where it gave NaN,
+  and its Fourier method takes a rod section of any length.
 
 ### Documentation
 

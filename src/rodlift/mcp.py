@@ -70,9 +70,9 @@ _DEFECT: Final = (
 )
 """What a model reads where a tool raised what is no refusal of the library.
 
-The arithmetic of a flow correlation fails on a number far from any well, such as a rate
-of 1e300 m³/d, where the library would refuse the number or answer with a status: the
-arguments can be the reason, and the text says what to look at.
+The library refuses a number far from any well, or answers with a status, and until 1.1 its
+arithmetic failed on some (issue #429). Should a place be left where it does, the arguments
+can be the reason, and the text says what to look at.
 """
 _AT_A_TERMINAL: Final = (
     "the server reads the messages of the Model Context Protocol on its standard input, "

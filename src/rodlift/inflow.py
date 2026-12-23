@@ -151,6 +151,23 @@ def _check_test(
     return reservoir_pressure, rate, pressure
 
 
+def _check_max_rate(max_rate: float) -> None:
+    """Refuse a relationship whose maximum rate is not a positive number that a float holds."""
+    if not 0.0 < max_rate < math.inf:
+        msg = (
+            f"the maximum rate of this inflow would be {max_rate!r} m³/s, which is no rate: "
+            "check its pressures and rates, or its productivity index, with their units"
+        )
+        raise InvalidInputError(msg)
+
+
+def _max_rate_of_test(rate: float, share: float) -> float:
+    """The maximum rate of which the rate of a test is ``share``, which can round to zero."""
+    max_rate = rate / share if share > 0.0 else math.inf
+    _check_max_rate(max_rate)
+    return max_rate
+
+
 def _vogel(x: float) -> float:
     """Vogel's dimensionless rate q/q_max at x = p_wf/p_r."""
     return 1.0 - 0.2 * x - 0.8 * x * x
@@ -296,6 +313,7 @@ class LinearIPR(Input):
     def __post_init__(self) -> None:
         number_field(self, "reservoir_pressure", positive=True)
         number_field(self, "productivity_index", positive=True)
+        _check_max_rate(self.max_rate)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -430,6 +448,7 @@ class VogelIPR(Input):
         number_field(self, "reservoir_pressure", positive=True)
         number_field(self, "max_rate_undamaged", positive=True)
         number_field(self, "flow_efficiency", positive=True)
+        _check_max_rate(self.max_rate)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -490,7 +509,7 @@ class VogelIPR(Input):
                 CorrelationRangeWarning,
             )
         u = _vogel(max(equivalent, 0.0))
-        return cls(reservoir_pressure, rate / u, flow_efficiency=flow_efficiency)
+        return cls(reservoir_pressure, _max_rate_of_test(rate, u), flow_efficiency=flow_efficiency)
 
     def _equivalent(self, x: float) -> float:
         return max(1.0 - self.flow_efficiency * (1.0 - x), 0.0)
@@ -615,7 +634,8 @@ class FetkovichIPR(Input):
         reservoir_pressure, rate, pressure = _check_test(reservoir_pressure, rate, pressure)
         exponent = require_number("exponent", exponent, positive=True)
         x = pressure / reservoir_pressure
-        return cls(reservoir_pressure, rate / (1.0 - x * x) ** exponent, exponent=exponent)
+        max_rate = _max_rate_of_test(rate, (1.0 - x * x) ** exponent)
+        return cls(reservoir_pressure, max_rate, exponent=exponent)
 
     @classmethod
     @keyword_only_after(3, "pressures", since="0.6.0", removal="2.0")
@@ -759,6 +779,7 @@ class CompositeIPR(Input):
         if not 0.0 <= self.water_cut <= 1.0:
             msg = f"water_cut must be in [0, 1], got {self.water_cut!r}"
             raise InvalidInputError(msg)
+        _check_max_rate(self.max_rate)
 
     @classmethod
     @keyword_only_after(3, "pressure", since="0.6.0", removal="2.0")
@@ -839,7 +860,10 @@ class CompositeIPR(Input):
         """Eq. 2.54 between q_b and q_o,max."""
         qb, qmax = self.bubble_point_rate, self.max_oil_rate
         fw = self.water_cut
-        oil = 0.125 * self._pb * (-1.0 + math.sqrt(max(81.0 - 80.0 * (q - qb) / (qmax - qb), 1.0)))
+        # Vogel's part of the curve has no width where the bubble point is below the rounding
+        # of the reservoir pressure: it is at its end.
+        along = 80.0 * (q - qb) / (qmax - qb) if qmax > qb else 80.0
+        oil = 0.125 * self._pb * (-1.0 + math.sqrt(max(81.0 - along, 1.0)))
         return fw * (self.reservoir_pressure - q / self.productivity_index) + (1.0 - fw) * oil
 
     @property
@@ -919,6 +943,8 @@ class CompositeIPR(Input):
         lo, hi = 0.0, self.max_rate
         while hi - lo > 1e-14 * self.max_rate:
             mid = 0.5 * (lo + hi)
+            if mid in (lo, hi):  # no number between them, near the smallest that there are
+                break
             if self._p(mid) > pressure:
                 lo = mid
             else:
@@ -955,6 +981,7 @@ class WigginsIPR(Input):
         if self.max_oil_rate < 0.0 or self.max_water_rate < 0.0 or self.max_rate == 0.0:
             msg = "the maximum rates must be >= 0 and not both zero"
             raise InvalidInputError(msg)
+        _check_max_rate(self.max_rate)
 
     @classmethod
     @keyword_only_after(3, "water_rate", "pressure", since="0.6.0", removal="2.0")

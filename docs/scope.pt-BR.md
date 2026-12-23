@@ -341,6 +341,17 @@ mostra, método por método, como cada um foi conferido.
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
   interrompido com o mesmo status onde o próprio modelo de fluido não fornece
   propriedades finitas, como o fator z do gás perto de 1 GPa.
+- **Números longe de qualquer poço.** Os métodos calculam com números de ponto flutuante,
+  e uma vazão em outra unidade ou um arquivo escrito errado pode levá-los para onde um
+  quadrado é grande demais para um deles ou uma diferença é zero. Uma correlação do pacote
+  não tem valor ali: `pressure_gradient` levanta `CorrelationDomainError`, e um perfil de
+  pressão para com o status `"out_of_correlation_domain"`. Um erro que uma correlação sua
+  levanta é passado adiante como ele é. Os comprimentos e os diâmetros de um tubo, e os
+  números de um bombeio mecânico e de uma carta de superfície, são recusados abaixo de
+  10⁻³⁰ ou acima de 10³⁰ nas unidades do rodlift, com um `InvalidInputError` que diz o
+  nome do número; um que pode ser zero é recusado apenas acima de 10³⁰. Uma relação de
+  influxo cuja vazão máxima é zero ou infinita em ponto flutuante também é recusada, e
+  assim é um diagnóstico cujo amortecimento faz a onda crescer além deles.
 - **A menor pressão de um perfil** é uma atmosfera padrão, 101.325 Pa, ou a pressão
   inicial onde ela é menor, como na cabeça de um poço muito acima do nível do mar. Um
   perfil cuja pressão cairia abaixo dela para ali com o status `"below_atmospheric"`, e

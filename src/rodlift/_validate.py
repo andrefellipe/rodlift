@@ -20,6 +20,14 @@ _P_MAX = 1.0e9  # Pa
 _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
 _SMALLEST_POSITIVE = math.ulp(0.0)
+SMALLEST_SCALE: Final = 1e-30
+LARGEST_SCALE: Final = 1e30
+"""What a number of a pipe or of a rod pump may be, in SI units.
+
+Their areas, weights and stiffnesses are products of a few of these numbers and of their
+squares. Within these bounds each such product is a number that a float holds; beyond them
+Python raises an ``OverflowError`` or divides by an area of zero (issue #429). No length,
+density, modulus or pressure of a well is within twenty orders of magnitude of either."""
 ANGLE_SLACK: Final = 1e-6
 """How far an inclination, rad, may pass ±π/2 and still be vertical.
 
@@ -98,21 +106,42 @@ def number_field(
     *,
     positive: bool = False,
     finite: bool = True,
+    scaled: bool = False,
 ) -> float:
     """:func:`require_number` for a field of a frozen input class, which then holds the float.
 
-    ``name`` is the name in the message, the attribute's by default. The error of a field
-    that is refused knows the field, for the reading of an object from plain data.
+    ``name`` is the name in the message, the attribute's by default. With ``scaled=True``
+    the number is one that :func:`require_scale` takes too. The error of a field that is
+    refused knows the field, for the reading of an object from plain data.
     """
     value = getattr(instance, attribute)
     try:
         number = require_number(name or attribute, value, positive=positive, finite=finite)
+        if scaled:
+            require_scale(name or attribute, number)
     except InvalidInputError as error:
         error._field = attribute
         raise
     if type(value) is not float:
         object.__setattr__(instance, attribute, number)
     return number
+
+
+def require_scale(name: str, value: float, *, zero: bool = False) -> None:
+    """Refuse a number too small or too large for the arithmetic of a pipe or a rod pump.
+
+    The bounds are :data:`SMALLEST_SCALE` and :data:`LARGEST_SCALE`. With ``zero=True``
+    zero is a value too, and so is every number down to it: what a fit leaves of a
+    coefficient that is zero. The value was seen to be a number, and not a negative one.
+    """
+    low = 0.0 if zero else SMALLEST_SCALE
+    if low <= value <= LARGEST_SCALE:
+        return
+    msg = (
+        f"{name} = {value!r} is beyond the numbers that the calculation holds, from {low:g} "
+        f"to {LARGEST_SCALE:g}: check its value and its unit"
+    )
+    raise InvalidInputError(msg)
 
 
 def require_instance(name: str, value: object, kind: type) -> None:

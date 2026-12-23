@@ -64,7 +64,7 @@ from rodlift._kinds import of_kind
 from rodlift._report import once, report
 from rodlift._results import Result, frozen, read_only
 from rodlift._typing import FloatArray, as_array
-from rodlift._validate import require_count, require_finite, require_number
+from rodlift._validate import require_count, require_finite, require_number, require_scale
 from rodlift.exceptions import InvalidInputError, SimulationWarning
 from rodlift.rodpump.model import RodString, _check_travel
 
@@ -263,7 +263,7 @@ def _transfer(
     period: float,
     c: float,
     terms: int | None,
-    depth: FloatArray,
+    grid: _Grid,
 ) -> Iterator[tuple[FloatArray, FloatArray]]:
     """Displacement (down) and dynamic load at each node below the surface, from the top.
 
@@ -280,10 +280,11 @@ def _transfer(
     lam = np.sqrt((omega**2 - 1j * c * omega) / a2)
     lam[0] = 1.0  # n = 0 is handled separately below
     tops = np.concatenate(([0.0], np.cumsum([s.length for s in rods.sections])))
-    for sec, top in zip(rods.sections, tops[:-1], strict=True):
+    ends = [0, *grid.junctions, grid.dx.size]  # the nodes at the ends of the sections
+    for sec, top, first, last in zip(rods.sections, tops[:-1], ends[:-1], ends[1:], strict=True):
         ea = rods.elastic_modulus * sec.area
-        inside = depth[(depth > top + 1e-9) & (depth <= top + sec.length + 1e-9)]
-        for x in inside - top:
+        u_x, f_x = uh, fh  # a section has a node of its own at least
+        for x in grid.depth[first + 1 : last + 1] - top:
             cs, sn = np.cos(lam * x), np.sin(lam * x)
             u_x = uh * cs + fh * sn / (ea * lam)
             f_x = -ea * lam * sn * uh + fh * cs
@@ -574,14 +575,7 @@ def diagnose(
     square) with 200 points, 2.7 % with 100, 4.4 % with 50 and 15 % with 24 by finite
     differences, and of up to 0.5 %, 2 %, 3.6 % and 13 % by the Fourier method.
     """
-    y = as_array(surface_position, "surface_position")
-    load = as_array(surface_load, "surface_load")
-    if y.ndim != 1 or y.shape != load.shape or y.size < _MIN_CARD_POINTS:
-        msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
-        raise InvalidInputError(msg)
-    if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):
-        msg = "the surface card must be finite (no NaN)"
-        raise InvalidInputError(msg)
+    y, load = _card(surface_position, surface_load)
     strokes_per_minute, discharge_pressure, wellhead_pressure = _speed_and_pressures(
         strokes_per_minute, discharge_pressure, wellhead_pressure
     )
@@ -604,6 +598,7 @@ def diagnose(
     if c < 0.0:
         msg = "damping must be non-negative"
         raise InvalidInputError(msg)
+    require_scale("the damping coefficient", c, zero=True)
 
     period = 60.0 / strokes_per_minute
     _check_travel(rods, period, "the card")
@@ -626,13 +621,14 @@ def diagnose(
     if method == "finite_difference":
         nodes = _march(grid, rods, u0, d0, dt, c)
     else:
-        nodes = _transfer(rods, u0, d0, period, c, fourier_terms, grid.depth)
+        nodes = _transfer(rods, u0, d0, period, c, fourier_terms, grid)
 
     u, pump_load, lowest, highest = _reduce(nodes, static, q)
     pump_position = -u - float(np.min(-u))
     surface = (float(np.min(load)) - shoulder, float(np.max(load)) - shoulder)  # the top rod
     depth, low, high, area, pressure = _envelope(grid, gauge, lowest, highest, surface)
     dt_out = period / n
+    _check_numbers(c, pump_position, pump_load, low, high)
     _check_one_cycle(given, period)  # after every refusal
     return DiagnosticResult(
         pump_position=pump_position,
@@ -649,15 +645,49 @@ def diagnose(
     )
 
 
+def _check_numbers(damping: float, *results: FloatArray) -> None:
+    """Refuse the diagnosis whose numbers a float does not hold: a wave that grows too much.
+
+    Down the string a diagnosis undoes the damping, so that the wave grows with it.
+    """
+    if all(bool(np.all(np.isfinite(values))) for values in results):
+        return
+    msg = (
+        f"with a damping coefficient of {damping:.4g} 1/s this card and this rod string give no "
+        "finite numbers at the pump: check the damping, the card and the sections of the "
+        "string, with their units"
+    )
+    raise InvalidInputError(msg)
+
+
+def _card(surface_position: ArrayLike, surface_load: ArrayLike) -> tuple[FloatArray, FloatArray]:
+    """The positions and the loads of a surface card as arrays, checked."""
+    y = as_array(surface_position, "surface_position")
+    load = as_array(surface_load, "surface_load")
+    if y.ndim != 1 or y.shape != load.shape or y.size < _MIN_CARD_POINTS:
+        msg = "surface_position and surface_load must be 1-D arrays of equal length (>= 8)"
+        raise InvalidInputError(msg)
+    if not (np.all(np.isfinite(y)) and np.all(np.isfinite(load))):
+        msg = "the surface card must be finite (no NaN)"
+        raise InvalidInputError(msg)
+    for name, values in (("surface_position", y), ("surface_load", load)):
+        require_scale(f"the largest {name}", float(np.max(np.abs(values))), zero=True)
+    return y, load
+
+
 def _speed_and_pressures(
     strokes_per_minute: float, discharge_pressure: float, wellhead_pressure: float
 ) -> tuple[float, float, float]:
     """The pumping speed and the two pressures of a diagnosis, as floats, each positive."""
-    return (
+    numbers = (
         require_number("strokes_per_minute", strokes_per_minute, positive=True),
         require_number("discharge_pressure", discharge_pressure, positive=True),
         require_number("wellhead_pressure", wellhead_pressure, positive=True),
     )
+    names = ("strokes_per_minute", "discharge_pressure", "wellhead_pressure")
+    for name, value in zip(names, numbers, strict=True):
+        require_scale(name, value)
+    return numbers
 
 
 @once  # the card is diagnosed at every damping that is tried, and it is one card
@@ -758,12 +788,18 @@ def estimate_damping(
     period = 60.0 / strokes_per_minute
     mass = rods.density * sum(s.area * s.length for s in rods.sections)
     stroke = float(np.ptp(_first_harmonics(y, position_harmonics)))
-    c1 = 2.0 * (undamped - hydraulic_power) * period**2 / (math.pi**2 * mass * stroke**2)
+    moved = math.pi**2 * mass * stroke**2
+    if moved == 0.0:
+        msg = "the polished rod does not move in the surface card: check surface_position"
+        raise InvalidInputError(msg)
+    c1 = 2.0 * (undamped - hydraulic_power) * period**2 / moved
     c0, p0 = 0.0, undamped - hydraulic_power
     p1 = power(c1) - hydraulic_power
     for _ in range(max_iterations):
         if abs(p1) <= tolerance * hydraulic_power:
             return c1
+        if p1 == p0:  # the power does not answer to the damping: no secant
+            break
         c0, c1 = c1, max(c1 - p1 * (c1 - c0) / (p1 - p0), 0.5 * c1)
         p0, p1 = p1, power(c1) - hydraulic_power
     msg = "damping estimate did not converge"

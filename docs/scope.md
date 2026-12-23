@@ -329,6 +329,17 @@ each one has been checked.
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
   no finite properties, as for the gas z-factor near 1 GPa.
+- **Numbers far from any well.** The methods compute with floating-point numbers, and a
+  rate in another unit or a file that was written wrong can put them where a square is
+  too large for one or a difference is zero. A correlation of the package has no value
+  there: `pressure_gradient` raises `CorrelationDomainError`, and a traverse stops with
+  status `"out_of_correlation_domain"`. An error that a correlation of your own raises is
+  passed on as it is. The lengths and the diameters of a pipe, and the numbers of a rod
+  pump and of a surface card, are refused below 10⁻³⁰ or above 10³⁰ in the units of
+  rodlift, with an `InvalidInputError` that names the number; one that may be zero is
+  refused above 10³⁰ alone. An inflow relationship whose maximum rate is zero or infinite
+  in floating-point numbers is refused too, and so is a diagnosis whose damping makes
+  the wave grow beyond them.
 - **The lowest pressure of a traverse** is one standard atmosphere, 101,325 Pa, or the
   start pressure where that is lower, as at a wellhead high above sea level. A traverse
   whose pressure would fall below it stops there with status `"below_atmospheric"`, and

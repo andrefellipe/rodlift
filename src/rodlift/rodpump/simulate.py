@@ -82,6 +82,7 @@ from rodlift._validate import (
     require_finite,
     require_number,
     require_numbers,
+    require_scale,
 )
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -1365,8 +1366,10 @@ def _check_inputs(
         ("water_compressibility", water_compressibility),
     ):
         require_finite(name, value, positive=True)
+        require_scale(name, value)
     if discharge_pressure is not None:
         require_finite("discharge_pressure", discharge_pressure, positive=True)
+        require_scale("discharge_pressure", discharge_pressure)
     for name, value in (
         ("damping_viscosity", damping_viscosity),
         ("damping_factor", damping_factor),
@@ -1375,6 +1378,7 @@ def _check_inputs(
         if value < 0.0:
             msg = f"{name} must be non-negative"
             raise InvalidInputError(msg)
+        require_scale(name, value, zero=True)
     check_pressure("intake_pressure", intake_pressure)
     check_pressure("wellhead_pressure", wellhead_pressure)
     check_temperature("pump_temperature", pump_temperature)
