@@ -228,7 +228,9 @@ All notable changes to this project are documented here. The format follows
   diameters of a pipe, and the numbers of a rod pump, of its motion and of a surface card,
   are refused below 1e-30 or above 1e30, by name. An inflow relationship whose maximum
   rate is zero or infinite is refused when it is built, and a `CompositeIPR` with a bubble
-  point below the rounding of the reservoir pressure is its straight line. `diagnose`
+  point below the rounding of the reservoir pressure is its straight line. A `WigginsIPR`
+  and a `CompositeIPR` have the same curve at rates of any size, where the square or a
+  multiple of a rate was no number that a float holds (from 1e154 m³/s). `diagnose`
   refuses a damping with which the numbers at the pump are not finite, where it gave NaN,
   and its Fourier method takes a rod section of any length.
 - **The server for AI assistants runs four calls at a time** (#187), and others wait for

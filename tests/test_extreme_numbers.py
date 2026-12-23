@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 import rodlift.traverse.march as march
@@ -657,6 +657,7 @@ KINDS = ("linear", "vogel", "fetkovich", "composite", "composite of a test", "wi
 
 
 @settings(max_examples=400, deadline=None)
+@example(change={"index": 1.7e308, "reservoir": 1.0, "share": 0.0}, kind="composite")
 @given(change=anywhere(INFLOW), kind=st.sampled_from(KINDS))
 def test_an_inflow_ends_well_whatever_its_numbers(change: dict[str, float], kind: str) -> None:
     def call() -> str:
@@ -669,6 +670,36 @@ def test_an_inflow_ends_well_whatever_its_numbers(change: dict[str, float], kind
         return "ok"
 
     ends_well(call)
+
+
+SHARES = (0.0, 0.1, 0.5, 0.62, 0.9, 1.0)
+
+
+@pytest.mark.parametrize(
+    ("rates", "pressures"),  # as powers of two, whose quotient a float holds too
+    [(0, 0), (-900, 0), (-550, 0), (-200, 0), (200, 0), (550, 0), (900, 0), (1023, 400),
+     (-550, 400), (-900, -400), (550, -400), (0, 400), (0, -400)],
+)  # fmt: skip
+@pytest.mark.parametrize("kind", KINDS)
+def test_an_inflow_is_the_same_at_every_size_of_its_rates_and_pressures(
+    kind: str, rates: int, pressures: int
+) -> None:
+    """A power of two changes no digit: neither do the curves, whose equations are of ratios.
+
+    A square of a rate beyond 1e154 m³/s, or below 1e-154, is no number that a float holds,
+    and neither is eighty times a rate beyond 2e306 m³/s.
+    """
+
+    def curve(q: float, p: float) -> list[float]:
+        index, bubble_point = 1.0e-10 * q / p, 8.0e6 * p
+        ipr = an_inflow(kind, {
+            "reservoir": 9.0e6 * p, "test_rate": 2.5e-4 * q, "test_pressure": 5.0e6 * p,
+            "index": index, "bubble_point": bubble_point,
+        })  # fmt: skip
+        at = [ipr.rate(share * ipr.reservoir_pressure) / q for share in SHARES]
+        return [*at, *(ipr.pressure(share * ipr.max_rate) / p for share in SHARES)]
+
+    assert curve(2.0**rates, 2.0**pressures) == curve(1.0, 1.0)
 
 
 @settings(max_examples=60, deadline=None)
