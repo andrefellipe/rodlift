@@ -5,6 +5,9 @@ which a stress wave crosses at most one cell per time step, whatever the lengths
 rod sections: a change of diameter may fall inside a cell. These tests establish
 
 * the number of time steps chosen by default, and the smallest number accepted;
+* the bounds of a calculation: the rod string that a stress wave travels within a cycle,
+  which holds the cells of the grids of a simulation and of a diagnosis to the points of
+  the cycle, and the pumping speed at which a run by itself has more cycles than it takes;
 * the lumped cells: the mass, static stretch, first moment and damping of the string are
   exact, and every cell satisfies the stability bound;
 * convergence with the time step, for strings with long and with very short sections
@@ -32,10 +35,17 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
-from rodlift.exceptions import CorrelationDomainError, InvalidInputError, RodliftWarning
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    InvalidInputError,
+    RodliftWarning,
+)
+from rodlift.inflow import LinearIPR
+from rodlift.nodal import rod_pump_operating_point
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     Pump,
@@ -48,10 +58,21 @@ from rodlift.rodpump import (
     damping_coefficients,
     default_points_per_cycle,
     diagnose,
+    estimate_damping,
     rod_string_loading,
     simulate,
 )
-from rodlift.rodpump.simulate import _LOAD_WEIGHTS, _cells, _lumped_grid, _minimum_points
+from rodlift.rodpump.diagnose import _grid
+from rodlift.rodpump.model import _check_travel
+from rodlift.rodpump.simulate import (
+    _LOAD_WEIGHTS,
+    _MAX_CYCLES,
+    _cells,
+    _check_speed,
+    _fewest_and_most_cycles,
+    _lumped_grid,
+    _minimum_points,
+)
 
 IN, FT, PSI = 0.0254, 0.3048, 6894.757
 P_ATM = 101_325.0
@@ -266,6 +287,8 @@ def test_simulate_runs_with_the_minimum_points_and_not_with_one_fewer(
         rods=string(*((x, 0.875) for x in lengths), modulus=modulus),
         motion=SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute),
     )
+    # Soft rods, long and fast, are beyond the bound of the next section.
+    assume(well.rods.length <= well.rods.sound_speed * well.motion.period)
     n = _minimum_points(well.rods, well.motion.period)
     assert 2 <= n <= 25_000
     assert _cells(well.rods, well.motion.period, n) >= 2
@@ -278,6 +301,195 @@ def test_simulate_runs_with_the_minimum_points_and_not_with_one_fewer(
             InvalidInputError, match=rf"points_per_cycle = {n - 1} is too small .* at least {n} to"
         ):
             well.run(points_per_cycle=n - 1, cycles=1, discharge_pressure=1.0e7)
+
+
+# --------------------------------------------------------------------------- #
+# The bounds of a calculation (issue #435)
+# --------------------------------------------------------------------------- #
+A_WAVE = string((1.0, 0.75)).sound_speed  # m/s: steel, as the library has it by default
+CIRCLE = np.linspace(0.0, 2.0 * np.pi, 48, endpoint=False)
+A_CARD = (1.0 - np.cos(CIRCLE), 40_000.0 + 10_000.0 * np.sin(CIRCLE))  # m, N
+
+
+def at(strokes_per_minute: float) -> SurfaceMotion:
+    return SurfaceMotion(stroke_length=2.5, strokes_per_minute=strokes_per_minute)
+
+
+def too_long(travel: str, length: str, cycle: str) -> str:
+    return (
+        f"a stress wave takes {travel} s to travel this rod string ({length} m), which is more "
+        f"than the cycle of {cycle} strokes/min), and the calculation takes a rod string that "
+        "a wave travels within a cycle: check the lengths of its sections and the pumping "
+        "speed, with their units"
+    )
+
+
+def test_a_simulation_takes_the_rod_string_that_a_wave_travels_in_a_cycle_and_no_longer() -> None:
+    edge = 60.0 * A_WAVE / 1300.0  # strokes/min: a wave travels these 1,300 m in one cycle
+    assert 236.0 < edge < 237.0
+    well = replace(WELLS[TWO_TAPERS], rods=string((600.0, 0.875), (700.0, 0.75)))
+    quick: dict[str, Any] = {"cycles": 1, "discharge_pressure": 1.0e7}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)  # a pump at 237 strokes/min tags
+        r = replace(well, motion=at(edge * (1.0 - 1e-9))).run(**quick)
+    assert len(r.depth) - 3 <= len(r.surface_load) == 200  # the ends and the change of diameter
+    # Beyond it, whether the cycles are given or not: before the fluid and the discharge
+    # pressure are computed, so the inputs of the message are what is wrong.
+    for given_too in (quick, {}):
+        with pytest.raises(InvalidInputError) as refused:
+            replace(well, motion=at(edge * (1.0 + 1e-9))).run(**given_too)
+        assert str(refused.value) == too_long("0.2533", "1300", "the pump (0.2533 s at 236.9")
+    # A length in millimetres where metres are meant.
+    long = replace(WELLS[TWO_TAPERS], rods=string((600.0e3, 0.875), (700.0e3, 0.75)))
+    with pytest.raises(InvalidInputError) as refused:
+        long.run()
+    assert str(refused.value) == too_long("253.3", "1.3e+06", "the pump (7.5 s at 8")
+
+
+@pytest.mark.parametrize("method", ["finite_difference", "fourier"])
+def test_a_diagnosis_takes_the_rod_string_that_a_wave_travels_in_a_cycle_and_no_longer(
+    method: Any,
+) -> None:
+    edge = 7.5 * A_WAVE  # m, at the 8 strokes/min of the card
+    assert 38_498.0 < edge < 38_499.0
+    card: dict[str, Any] = {
+        "strokes_per_minute": 8.0, "discharge_pressure": 1.0e7, "method": method,
+    }  # fmt: skip
+    at_the_bound = diagnose(string((edge, 0.75)), *A_CARD, **card)
+    assert len(at_the_bound.depth) == len(A_CARD[0]) + 1  # a cell for each point of the card
+    for length, travel, shown in (
+        (edge * (1.0 + 1e-9), "7.5", "3.85e+04"),
+        (1.0e12, "1.948e+08", "1e+12"),
+        (1.0e300, "1.948e+296", "1e+300"),
+    ):
+        with pytest.raises(InvalidInputError) as refused:
+            diagnose(string((length, 0.75)), *A_CARD, **card)
+        assert str(refused.value) == too_long(travel, shown, "the card (7.5 s at 8")
+    # A speed of no pump shortens the cycle, and a string of a well is refused.
+    with pytest.raises(InvalidInputError) as refused:
+        diagnose(string((1500.0, 0.75)), *A_CARD, **{**card, "strokes_per_minute": 1.0e8})
+    assert str(refused.value) == too_long("0.2922", "1500", "the card (6e-07 s at 1e+08")
+
+
+def test_rods_in_which_a_wave_does_not_move_are_refused() -> None:
+    """Nothing is divided by the speed of a wave that is zero in double precision."""
+    still = replace(string((1500.0, 0.75)), density=1.0e300, elastic_modulus=5e-324)
+    assert still.sound_speed == 0.0
+    said = too_long("inf", "1500", "the pump (7.5 s at 8")
+    with pytest.raises(InvalidInputError) as refused:
+        replace(WELLS[TWO_TAPERS], rods=still).run()
+    assert str(refused.value) == said
+
+
+def test_what_simulates_and_what_diagnoses_make_the_same_refusals() -> None:
+    long = string((1.0e6, 0.75))
+    state: dict[str, Any] = {**CONDITIONS}
+    del state["intake_pressure"]
+    inflow = LinearIPR(6.0e6, 40.0 / 86_400.0 / 2.0e6)
+    with pytest.raises(InvalidInputError, match=r"^a stress wave takes 194\.8 s to travel"):
+        rod_pump_operating_point(inflow, long, TUBING, PUMP, MOTION, DEAD_OIL, **state)
+    short = string((300.0, 0.75))
+    with pytest.raises(InvalidInputError, match=r"^at 400 strokes/min a simulation would run 101"):
+        rod_pump_operating_point(inflow, short, TUBING, PUMP, at(400.0), DEAD_OIL, **state)
+    with pytest.raises(InvalidInputError, match=r"^a stress wave takes 194\.8 s to travel"):
+        estimate_damping(
+            long, *A_CARD, strokes_per_minute=8.0, hydraulic_power=1.0e3, discharge_pressure=1.0e7
+        )
+
+
+def test_a_run_by_itself_has_so_many_cycles_and_a_run_of_given_cycles_as_many_as_are_given() -> (
+    None
+):
+    """From 400 strokes/min the 15 s that a run covers at least are more than 100 cycles."""
+    well = replace(WELLS[TWO_TAPERS], rods=string((300.0, 0.75)))
+    here: dict[str, Any] = {"discharge_pressure": 1.0e7}
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        replace(well, motion=at(399.99)).run(**here)
+    (said,) = [str(each.message) for each in caught if each.category is ConvergenceWarning]
+    assert said.startswith("the run did not become periodic in 100 cycles: ")
+    assert _MAX_CYCLES == 100
+    with pytest.raises(InvalidInputError) as refused:
+        replace(well, motion=at(400.0)).run(**here)
+    assert str(refused.value) == (
+        "at 400 strokes/min a simulation would run 101 cycles, for the 15 s of the well that it "
+        "covers at least, and it runs 100 at most by itself: check the pumping speed and its "
+        "unit, or give the number of cycles to simulate (cycles)"
+    )
+    # The number that is given is the number that runs, above the bound of a run by itself too.
+    simulator = sys.modules["rodlift.rodpump.simulate"]
+    ran = []
+    run_cycles = simulator._run_cycles
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        ran.append(run_cycles(*args, **kwargs))
+        return ran[-1]
+
+    with pytest.MonkeyPatch.context() as patch, warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        patch.setattr(simulator, "_run_cycles", counted)
+        for cycles in (1, 101):
+            replace(well, motion=at(400.0)).run(cycles=cycles, **here)
+    assert [run.cycle for run in ran] == [1, 101]
+
+
+def test_the_cycles_of_a_refusal_are_whole_and_short_at_any_speed() -> None:
+    """A whole number where it has few digits, and a few figures where it would have many."""
+    said = {}
+    for speed in (400.0, 5000.0, 1.0e10, 1.0e300):
+        with pytest.raises(InvalidInputError) as refused:
+            _check_speed(60.0 / speed)
+        said[speed] = str(refused.value).partition(", for the 15 s")[0]
+    assert said == {
+        400.0: "at 400 strokes/min a simulation would run 101 cycles",
+        5000.0: "at 5000 strokes/min a simulation would run 1251 cycles",
+        1.0e10: "at 1e+10 strokes/min a simulation would run 2.5e+09 cycles",
+        1.0e300: "at 1e+300 strokes/min a simulation would run 2.5e+299 cycles",
+    }
+
+
+@settings(deadline=None)
+@given(
+    travel=_log_uniform(1e-4, 1e4),
+    strokes_per_minute=_log_uniform(0.5, 2000.0),
+    points=st.integers(2, 25_000),
+    shares=st.lists(st.floats(0.05, 1.0), min_size=1, max_size=5),
+    modulus=st.floats(5.0e10, 2.2e11),
+)
+def test_no_grid_has_more_cells_than_the_cycle_has_points(
+    travel: float, strokes_per_minute: float, points: int, shares: list[float], modulus: float
+) -> None:
+    """What the bound keeps, for both grids, and that it refuses nothing else.
+
+    A simulation has as many cells as the steps of time that a wave takes along the rod
+    string, and a diagnosis as many in each section, rounded up.
+    """
+    period = 60.0 / strokes_per_minute
+    length = travel * string((1.0, 0.75), modulus=modulus).sound_speed * period
+    rods = string(*((length * share / sum(shares), 0.75) for share in shares), modulus=modulus)
+    try:
+        _check_travel(rods, period, "the pump")
+    except InvalidInputError:
+        assert travel > 1.0 - 1e-9  # at the bound, the sum of the lengths may be rounded up
+        return
+    assert travel < 1.0 + 1e-9
+    assert _cells(rods, period, points) <= points
+    assert _grid(rods, period / points).dx.size <= points + len(shares)
+
+
+@given(strokes_per_minute=_log_uniform(1e-3, 1e6), cycles=st.integers(1, 10**9))
+def test_no_run_by_itself_has_more_cycles_than_the_most(
+    strokes_per_minute: float, cycles: int
+) -> None:
+    period = 60.0 / strokes_per_minute
+    assert _fewest_and_most_cycles(cycles, period) == (cycles, cycles)
+    if strokes_per_minute >= 400.0 * (1.0 + 1e-12):
+        with pytest.raises(InvalidInputError, match="or give the number of cycles to simulate"):
+            _fewest_and_most_cycles(None, period)
+    elif strokes_per_minute <= 400.0 * (1.0 - 1e-12):
+        fewest, most = _fewest_and_most_cycles(None, period)
+        assert 1 <= fewest <= most == 100
+        assert (fewest - 1) * period <= 15.0 * (1.0 + 1e-12) < fewest * period * (1.0 + 1e-9)
 
 
 # --------------------------------------------------------------------------- #

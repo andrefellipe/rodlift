@@ -716,10 +716,12 @@ surface_temperature, damping_viscosity, points_per_cycle
         ``reservoir_pressure``; if ``tolerance`` is not positive and finite; if the
         reservoir pressure is too low for the well to produce above the minimum
         intake pressure; if ``points_per_cycle`` is too small to divide the rod string
-        into two grid cells; if the tubing traverse for the discharge pressure cannot
-        reach the pump; or if the inflow curve was made for another water cut than that
-        of the fluid (a curve that has a ``water_cut``, as
-        :class:`~rodlift.inflow.CompositeIPR`).
+        into two grid cells; if a stress wave takes longer than one pumping cycle to
+        travel the rod string, or the pumping speed is 400 strokes/min or more and the
+        ``options`` do not give the cycles (:func:`~rodlift.rodpump.simulate`); if the
+        tubing traverse for the discharge pressure cannot reach the pump; or if the
+        inflow curve was made for another water cut than that of the fluid (a curve that
+        has a ``water_cut``, as :class:`~rodlift.inflow.CompositeIPR`).
     CorrelationDomainError
         From :func:`~rodlift.rodpump.simulate`, if the fluid model has no value at a
         pressure of the pump chamber.

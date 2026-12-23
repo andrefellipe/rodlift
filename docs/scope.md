@@ -767,6 +767,20 @@ each one has been checked.
   position alone, and a jump has to stand out from the noise of the position and from
   the reversals of the motion to be reported. Whether the points are equally spaced in
   time is not checked, and a card of fewer than 24 points is not checked for its cycle.
+- **What a simulation and a diagnosis take.** Both divide the rod string into cells that a
+  stress wave crosses in one step of time. The cells are as many as the steps that a wave
+  takes along the string: more with a longer string and with a higher pumping speed.
+  `simulate` and `diagnose` refuse, with an `InvalidInputError`, a rod string that a wave
+  takes longer to travel than the cycle of the pump, or of the card, lasts: at 8
+  strokes/min, more than 38 km of steel rods, and with 1,500 m of them, more than 205
+  strokes/min. The grid then has no more cells than the cycle has points (times
+  `resample` in a diagnosis). A wave travels the rod string of *Getting started* in 0.04
+  of its cycle, and one of 5,000 m at 20 strokes/min in 0.32. A run without `cycles`
+  covers 15 s of the well at least and 100 cycles at most, and from 400 strokes/min the
+  first is more than the second: `simulate` then refuses the speed, unless `cycles` is
+  given. In 1.0 nothing bounded this work: a simulation at 100,000 strokes/min took
+  twelve minutes, and a diagnosis with a rod string of 10⁹ km was stopped at 1.5 GB of
+  memory, after less than a second.
 - **Plunger slippage** (`plunger_slippage`, `plunger_clearance`) is a separate
   calculation from the empirical equations of Patterson et al. or laminar gap-flow
   theory; `simulate` does not subtract it from the delivered rate.
@@ -1161,15 +1175,10 @@ out:
   Without them a simulation runs until its cycle repeats: for 100 cycles at most, or for
   the 15 s of the well that it simulates at least, which are more cycles from 400
   strokes/min. At such a speed a call is refused unless its options give the cycles.
-- **A rod string that a stress wave travels within a cycle.** A simulation and a
-  diagnosis divide the rod string into cells that a stress wave crosses in one step of
-  time. They are as many as the steps that a wave takes along the string: more with a
-  longer string and with a higher pumping speed, and the library does not bound them. A
-  diagnosis with a rod string of 10⁹ km took 1.5 GB of memory in less than a second,
-  where it was stopped. A tool refuses a rod string that a wave takes longer to travel
-  than the cycle of the pump, or of the card, lasts: at 8 strokes/min, a string of more
-  than 38 km. The grid then has no more cells than the cycle has points. A wave travels
-  the rod string of *Getting started* in 0.04 of its cycle.
+- **A rod string that a stress wave travels within a cycle.** The library takes no other
+  in a simulation or a diagnosis ([Sucker-rod pumping](#sucker-rod-pumping), *What a
+  simulation and a diagnosis take*). A tool makes this refusal, and that of a pumping
+  speed from 400 strokes/min, before it computes, and names the argument.
 - **A warning once.** A traverse says the same thing at each of its steps, and the search
   of an operating point at each of its rates, with the numbers of each. An answer has
   the first of the warnings that differ only in their numbers, where the library gives
@@ -1186,10 +1195,9 @@ out:
   grid and the most cycles that the options of a simulation take, or six and a half with
   a rod string of 50 sections. The heaviest simulation that the bounds of a call leave,
   on that grid with a rod string of 50 sections that a stress wave travels in one cycle,
-  took two minutes, and a search can be 31 of those. Without the bounds on the cycles and
-  on the rod string, one simulation at 100,000 strokes/min took twelve minutes. The
-  server does not stop a calculation. A server whose assistant closes its input while a
-  call is being computed ends when that calculation does; a signal ends it at once.
+  took two minutes, and a search can be 31 of those. The server does not stop a
+  calculation. A server whose assistant closes its input while a call is being computed
+  ends when that calculation does; a signal ends it at once.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.

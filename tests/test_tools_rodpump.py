@@ -13,7 +13,9 @@ particular to the five tools of the rod pump:
 - the cards and the cycles that come on request: which points they have, and what they
   cost;
 - the bounds of these tools, on the sections of a rod string, on the cycles of a
-  simulation and on the points of a measured card, and the work that they keep;
+  simulation and on the points of a measured card, and the work that they keep; and those
+  of the library, on the travel of a stress wave and on the pumping speed, with the place
+  in the arguments that a tool gives them;
 - what these tools refuse, in their words, and what the library reports through them.
 """
 
@@ -66,7 +68,6 @@ from rodlift._tools import (
 )
 from rodlift.case import Case, SurfaceCard, _read_parts
 from rodlift.exceptions import (
-    ConvergenceWarning,
     InvalidInputError,
     RodliftWarning,
     SimulationWarning,
@@ -105,8 +106,6 @@ from rodlift.rodpump import (
     simulate,
     torque_analysis,
 )
-from rodlift.rodpump.diagnose import _grid as cells_of_a_diagnosis
-from rodlift.rodpump.simulate import _cells as cells_of_a_simulation
 from schema_check import check
 from tool_arguments import (
     A_CARD,
@@ -2241,7 +2240,7 @@ def test_the_rod_string_of_one_call_has_so_many_sections_and_no_more(name: str) 
     assert refusal(name, one_more) == (
         f"{place}: has {MOST_SECTIONS + 1} sections, and the rod string of one call has "
         f"{MOST_SECTIONS} at most: join the sections of one diameter that follow each other, "
-        "or run the calculation from Python, where nothing is bounded"
+        "or run the calculation from Python, which does not bound them"
     )
     # The description of the part says so, where a model reads it.
     described = INPUTS[name]["properties"][place.split(".", maxsplit=1)[0]]["description"]
@@ -2274,7 +2273,7 @@ def test_a_simulation_of_one_call_runs_so_many_cycles_and_no_more(name: str) -> 
         assert refusal(name, one_more) == (
             f"options.cycles: is {shown}, and the simulation of one call runs {MOST_CYCLES} "
             "cycles at most: leave cycles out, and the simulation runs until its cycle "
-            "repeats, or run it from Python, where nothing is bounded"
+            "repeats, or run it from Python, which does not bound them"
         )
     described = INPUTS[name]["properties"]["options"]["description"]
     assert f"cycles are {MOST_CYCLES} at most" in described
@@ -2313,47 +2312,17 @@ def test_a_simulation_runs_so_many_cycles_by_itself_and_no_more(name: str) -> No
     at_the_bound = at_a_speed_of(base, 400.0)
     assert wrong_arguments(name, at_the_bound) == []  # the schema does not know
     assert refusal(name, at_the_bound) == (
-        "rod_pump.motion.strokes_per_minute: at 400 strokes/min a simulation runs 101 cycles, "
-        "for the 15 s of the well that it simulates at least, and the simulation of one call "
-        f"runs {MOST_CYCLES} cycles at most: check the pumping speed and its unit, or give the "
-        "cycles of the simulation in options.cycles"
+        "rod_pump.motion.strokes_per_minute: at 400 strokes/min a simulation would run 101 "
+        f"cycles, for the 15 s of the well that it covers at least, and it runs {MOST_CYCLES} "
+        "at most by itself: check the pumping speed and its unit, or give the number of "
+        "cycles to simulate (cycles)"
     )
     assert refusal(name, at_a_speed_of(base, 1000.0)).startswith(
-        "rod_pump.motion.strokes_per_minute: at 1000 strokes/min a simulation runs 251 cycles, "
+        "rod_pump.motion.strokes_per_minute: at 1000 strokes/min a simulation would run 251 "
     )
     # With the cycles in its options, a simulation runs those at any speed.
     asked = answered(name, at_a_speed_of(base, 400.0, cycles=MOST_CYCLES))
     assert not [each for each in asked["warnings"] if "become periodic" in each["message"]]
-
-
-def test_the_cycles_of_a_refusal_are_whole_and_short_at_any_speed() -> None:
-    """A whole number where it has few digits, and a few figures where it would have many."""
-    assert _tools._bounded_speed(60.0 / 399.99) is None  # type: ignore[func-returns-value]
-    said = {}
-    for speed in (400.0, 5000.0, 1.0e10, 1.0e300):
-        with pytest.raises(InvalidInputError) as refused:
-            _tools._bounded_speed(60.0 / speed)
-        said[speed] = str(refused.value).partition(", for the 15 s")[0]
-    at = "rod_pump.motion.strokes_per_minute: at"
-    assert said == {
-        400.0: f"{at} 400 strokes/min a simulation runs 101 cycles",
-        5000.0: f"{at} 5000 strokes/min a simulation runs 1251 cycles",
-        1.0e10: f"{at} 1e+10 strokes/min a simulation runs 2.5e+09 cycles",
-        1.0e300: f"{at} 1e+300 strokes/min a simulation runs 2.5e+299 cycles",
-    }
-
-
-def test_the_library_runs_more_cycles_from_the_speed_that_the_tools_refuse() -> None:
-    """What the bound of the tools repeats of the library: 15 s of the well, and one cycle more."""
-    assert _tools._SIMULATED_AT_LEAST == 15.0
-    ran = {}
-    for speed in (399.99, 400.0, 480.0):
-        with collect() as reports:
-            the_simulation(at_a_speed_of(QUICK, speed))
-        (said,) = [str(each.message) for each in reports if each.category is ConvergenceWarning]
-        ran[speed] = int(said.split()[7])
-        assert said.startswith(f"the run did not become periodic in {ran[speed]} cycles: ")
-    assert ran == {399.99: MOST_CYCLES, 400.0: MOST_CYCLES + 1, 480.0: 121}
 
 
 #: The speed of a stress wave in the rods of these tests, m/s: steel, as the library has it.
@@ -2365,16 +2334,15 @@ A_WAVE: Final = RodString(
 def refused_for_its_travel(place: str, travel: str, length: str, whose: str, cycle: str) -> str:
     return (
         f"{place}: a stress wave takes {travel} s to travel this rod string ({length} m), which "
-        f"is more than the cycle of {whose} ({cycle} strokes/min), and the rod string of one "
-        "call is one that a wave travels within a cycle: check the lengths of its sections "
-        "and the pumping speed, with their units, or run the calculation from Python, where "
-        "nothing is bounded"
+        f"is more than the cycle of {whose} ({cycle} strokes/min), and the calculation takes a "
+        "rod string that a wave travels within a cycle: check the lengths of its sections and "
+        "the pumping speed, with their units"
     )
 
 
 @pytest.mark.parametrize("name", SIMULATING)
 def test_the_rod_string_of_a_simulation_is_one_that_a_wave_travels_in_a_cycle(name: str) -> None:
-    """The bound that holds the cells of a grid: no more of them than the cycle has points."""
+    """The bound of the library (``tests/rodpump/test_rodpump_grid.py``), with the place."""
     base = VALID_ROD_PUMP[name][0]
     # The speed at which a wave travels the 300 m of this string in one cycle. The cycles
     # are given, and so the speed is not refused for the cycles of a simulation by itself.
@@ -2429,36 +2397,23 @@ def test_the_rod_string_of_a_diagnosis_is_one_that_a_wave_travels_in_a_cycle_of_
     )
 
 
-@settings(deadline=None)
-@given(
-    travel=st.floats(1e-4, 1.0),
-    speed=st.floats(0.5, 2000.0),
-    points=st.integers(2, 25_000),
-    shares=st.lists(st.floats(0.05, 1.0), min_size=1, max_size=5),
-)
-def test_a_rod_string_that_a_wave_travels_in_a_cycle_has_no_more_cells_than_the_cycle_has_points(
-    travel: float, speed: float, points: int, shares: list[float]
+def test_the_library_makes_the_refusals_of_a_tool_that_are_its_own(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """What the bound keeps: the cells of the two grids of the library, which it does not bound.
-
-    A simulation has as many cells as the steps of time that a wave takes along the rod
-    string, and a diagnosis as many in each section, rounded up.
-    """
-    period = 60.0 / speed
-    length = travel * A_WAVE * period
-    rods = RodString(
-        tuple(
-            RodSection(length=length * share / sum(shares), diameter=0.75 * IN) for share in shares
-        ),
-        polished_rod_diameter=1.25 * IN,
+    """The tool refuses before it computes, with the place; the library, by itself, without."""
+    base = VALID_ROD_PUMP["rod_pump_simulate"][0]
+    fast = at_a_speed_of(base, 400.0)
+    long = {**base, "rod_pump": {**base["rod_pump"], "rods": string_of(2, 1e12)}}
+    far = {**A_DIAGNOSIS, "rods": string_of(2, 1e12)}
+    calls = (
+        ("rod_pump_simulate", fast, "rod_pump.motion.strokes_per_minute: "),
+        ("rod_pump_simulate", long, "rod_pump.rods: "),
+        ("rod_pump_diagnose", far, "rods: "),
     )
-    try:
-        _tools._bounded_travel(rods, period, "rods", "the pump")
-    except InvalidInputError:  # at the bound, where the sum of the lengths was rounded up
-        assert travel > 1.0 - 1e-9
-        return
-    assert cells_of_a_simulation(rods, period, points) <= points
-    assert cells_of_a_diagnosis(rods, period / points).dx.size <= points + len(shares)
+    placed = [refusal(name, given) for name, given, _ in calls]
+    monkeypatch.setattr(_tools, "_in_place", lambda *_: None)
+    by_itself = [refusal(name, given) for name, given, _ in calls]
+    assert placed == [place + said for (_, _, place), said in zip(calls, by_itself, strict=True)]
 
 
 def test_an_operating_point_is_some_ten_simulations_and_thirty_one_at_most(

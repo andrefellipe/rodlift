@@ -65,7 +65,7 @@ from rodlift._results import Result, frozen, read_only
 from rodlift._typing import FloatArray, as_array
 from rodlift._validate import require_count, require_finite, require_number
 from rodlift.exceptions import InvalidInputError, SimulationWarning
-from rodlift.rodpump.model import RodString
+from rodlift.rodpump.model import RodString, _check_travel
 
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
 
@@ -492,6 +492,14 @@ def diagnose(
         times, the load and stress envelopes along the rod string (N, Pa), the damping
         coefficient used (1/s) and the mean polished-rod and pump powers (W).
 
+    Raises
+    ------
+    InvalidInputError
+        If the card is not two finite arrays of the same length, of 8 points or more; if
+        another input is not physical, or not one that its description takes; or if a
+        stress wave takes longer than the cycle of the card to travel the rod string
+        (38 km of steel rods at 8 strokes/min).
+
     Warns
     -----
     SimulationWarning
@@ -572,6 +580,7 @@ def diagnose(
         raise InvalidInputError(msg)
 
     period = 60.0 / strokes_per_minute
+    _check_travel(rods, period, "the card")
     n = y.size
     given = y
     y = _first_harmonics(y, position_harmonics)
@@ -684,8 +693,8 @@ def estimate_damping(
     ------
     InvalidInputError
         If ``tolerance`` is not a positive finite number, if the pump card without
-        damping carries no more power than ``hydraulic_power``, or if the iteration does
-        not converge.
+        damping carries no more power than ``hydraulic_power``, if the iteration does
+        not converge, or for what :func:`diagnose` refuses.
 
     Warns
     -----

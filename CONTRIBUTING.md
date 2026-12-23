@@ -524,9 +524,10 @@ The arguments that several test files use, such as the well of *Getting started*
 model writes it, are in `tests/tool_arguments.py`. Where the work or the memory of a
 calculation grows with a number that a call gives, the tool bounds what a call asks for
 and refuses a call beyond it, in words that say what to change, and a test counts the
-work that the bound leaves: the sections of a pipe, the cycles of a simulation, the cells
-of the grid of a rod string (`MOST_SECTIONS`, `MOST_CYCLES` and `LONGEST_TRAVEL` of
-`rodlift._tools`).
+work that the bound leaves: the sections of a pipe, the cycles of a simulation, the points
+of a card (`MOST_SECTIONS`, `MOST_CYCLES` and `MOST_CARD_POINTS` of `rodlift._tools`).
+Where the library refuses the same input by itself, the tool calls the check of the
+library and gives its refusal the place in the arguments (`_in_place`).
 
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form

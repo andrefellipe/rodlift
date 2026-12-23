@@ -61,7 +61,9 @@ the number of points of a card, and the string gets the most cells that the limi
 allows, $M = \lfloor L/(a\,\Delta t) \rfloor$. With the integrals above, the limit holds
 for sections of any length: the largest natural frequency $\omega$ of a cell of length
 $h$ satisfies $\omega^2 \le 4a^2/h^2$, and the scheme is stable for
-$\omega\,\Delta t \le 2$.
+$\omega\,\Delta t \le 2$. The rod string is one that a stress wave travels within a cycle,
+$L \le a\,T$ with the period $T$: the string then has no more cells than the cycle has
+points, and a longer one, which no well has, is refused.
 
 **The default grid** is the smallest number of points per cycle that gives a time step
 of at most 5 ms, at least 8 cells and at least 200 points
@@ -204,7 +206,9 @@ The run stops when two conditions hold with the tolerance $10^{-3}$:
 The second condition keeps a slowly drifting run going. A pump with much free gas close
 to tagging can change by a part in a thousand per cycle for a hundred cycles and end a
 tenth of its stroke away from where it was. A run that has not settled in 100 cycles
-ends with a `ConvergenceWarning`.
+ends with a `ConvergenceWarning`. A run covers 15 s of the well at least, whatever its
+cycle: from 400 strokes/min that is more than 100 cycles, and the number of cycles has to
+be given.
 
 ## Accuracy
 
