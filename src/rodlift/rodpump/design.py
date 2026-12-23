@@ -318,8 +318,11 @@ _DIAGNOSED_CARD_ALLOWANCE: Final = 0.03
 (the range of its pump load). The effective load at the pump end of a sound design falls
 to zero when the travelling valve opens, and :func:`~rodlift.rodpump.diagnose` reaches
 that node with the error of its solution of the wave equation: up to 2.4 % of the fluid
-load in random wells whose pump lifts more than 100 kPa, simulated on a fine grid and
-diagnosed from cards with a time step of 5 ms or less (issue #266)."""
+load in random wells diagnosed from cards with a time step of 5 ms or less (issue #266).
+It is no limit of that error, which grows with the loads of the rods and not of the pump
+alone: a search for the largest found 7.7 % of the fluid load (issue #438). An allowance
+that follows the loads of the rods would hide more compression than the false flags that
+it would spare."""
 
 
 def rod_string_loading(
@@ -356,12 +359,14 @@ def rod_string_loading(
     ``pump_load``). The effective load at the pump end of a sound design falls to zero
     when the travelling valve opens, and :func:`~rodlift.rodpump.diagnose` reaches that
     node with the error of its solution of the wave equation: up to 2.4 % of the fluid
-    load in random wells whose pump lifts more than 100 kPa, simulated on a fine grid
-    and diagnosed from cards with a time step of 5 ms or less. Compression shallower
-    than the allowance is not reported for a diagnosed card, and the error can hide some
-    that is deeper. On a card with a longer time step the error grows (to 10 % of the
-    fluid load at 10 ms, in the same wells), as it does relative to a fluid load near
-    zero, and a flag on the bottom section can then come from it.
+    load in random wells simulated on the default grid, or on a finer one, and diagnosed
+    from cards with a time step of 5 ms or less. Compression shallower than the
+    allowance is not reported for a diagnosed card, and the error can hide some that is
+    deeper. A flag on the bottom section can also come from the error alone: on a card
+    with a longer time step (10 % of the fluid load at 10 ms, in the same wells), and
+    where the fluid load is a small part of the loads of the rods. A search for the
+    largest error found 7.7 %, in a well whose fluid load is a ninth of the range of its
+    surface load.
 
     Parameters
     ----------

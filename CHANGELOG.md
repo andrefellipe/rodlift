@@ -199,6 +199,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the
+  compression of a card of `diagnose` with an allowance of 3 % of its fluid load, for the
+  error of the diagnosis. Its docstring and *Scope and limitations* read as if that error
+  were 2.4 % at most. It is so in random wells, on the default grid too, and a search for
+  the largest found 7.7 %, where the fluid load is a small part of the loads of the rods:
+  a flag on the bottom section can then come from the error alone. The check is not
+  changed.
 - **The paper, revised by its author** (#453). The library is not changed. The paper for
   the Journal of Open Source Software spells *license*, its summary and its research
   impact statement are shorter, and its AI usage disclosure names the uses of the

@@ -836,12 +836,15 @@ mostra, método por método, como cada um foi conferido.
   enquanto a válvula de passeio está aberta, com o erro da sua solução da equação da
   onda; por isso a sua verificação admite 3 % da sua carga de fluido: uma compressão
   menor que isso não é apontada, e o erro pode esconder alguma maior (até 5,9 % da carga
-  de fluido em poços aleatórios). A margem foi fixada a partir de poços aleatórios cuja
-  bomba eleva mais de 100 kPa e cujas cartas tinham passo de tempo de 5 ms ou menos, nos
-  quais o erro chegou a 2,4 % da carga de fluido; a 10 ms chegou a 10 %, de modo que,
-  numa carta mais grossa, ou na de uma bomba que quase nada eleva, a indicação de
-  compressão na seção inferior pode vir só do erro. Numa carta grossa, as diferenças
-  finitas com `resample=4`, ou o método de Fourier, erram menos que o padrão.
+  de fluido em poços aleatórios). A margem foi fixada a partir de poços aleatórios
+  simulados na malha padrão, ou em uma mais fina, cujas cartas tinham passo de tempo de
+  5 ms ou menos: o erro chegou a 2,4 % da carga de fluido, e a 2,3 % em outros 9.572
+  deles. Ela não é um limite, e a indicação de compressão na seção inferior pode vir só
+  do erro: numa carta mais grossa (a 10 ms ele chegou a 10 %), e onde a carga de fluido
+  é uma parte pequena das cargas das hastes. Uma busca pelo maior erro encontrou 7,7 %,
+  em um poço cuja carga de fluido é um nono da variação da sua carga na superfície. Numa
+  carta grossa, as diferenças finitas com `resample=4`, ou o método de Fourier, erram
+  menos que o padrão.
 - **Pressão de sucção da bomba a partir do nível de fluido** (`pump_intake_pressure`):
   pressão na cabeça do revestimento, coluna estática de gás calculada por trechos e
   coluna de líquido no anular, aliviada pelo gás que borbulha através dela, segundo

@@ -808,12 +808,14 @@ each one has been checked.
   with the error of its solution of the wave equation, so its check allows for 3 % of
   its fluid load: compression shallower than that is not reported, and the error can
   hide some that is deeper (up to 5.9 % of the fluid load in random wells). The
-  allowance was set from random wells whose pump lifts more than 100 kPa and whose
-  cards had a time step of 5 ms or less, where the error reached 2.4 % of the fluid
-  load; at 10 ms it reached 10 %, so on a coarser card, or on that of a pump that lifts
-  almost nothing, a flag on the bottom section can come from the error alone. On a
-  coarse card the finite differences with `resample=4`, or the Fourier method, err less
-  than the default.
+  allowance was set from random wells simulated on the default grid, or on a finer one,
+  whose cards had a time step of 5 ms or less: the error reached 2.4 % of the fluid
+  load, and 2.3 % in 9,572 more of them. It is not a limit, and a flag on the bottom
+  section can come from the error alone: on a coarser card (it reached 10 % at 10 ms),
+  and where the fluid load is a small part of the loads of the rods. A search for the
+  largest error found 7.7 %, in a well whose fluid load is a ninth of the range of its
+  surface load. On a coarse card the finite differences with `resample=4`, or the
+  Fourier method, err less than the default.
 - **Pump intake pressure from a fluid level** (`pump_intake_pressure`): casinghead
   pressure, a stepwise static gas column and the annular liquid column, lightened by the
   gas bubbling through it after Hasan, Kabir & Rahman (1988). The liquid column has one
