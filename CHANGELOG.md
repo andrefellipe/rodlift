@@ -252,6 +252,11 @@ All notable changes to this project are documented here. The format follows
   in the place of the digits. A count of a calculation, such as `cycles` or `segments`, is
   one that 64 bits hold, and a larger one is refused. A refusal writes any long value in a
   few words: a text or an array of more than 60 characters comes without its middle.
+- **A long text is refused at once as the designation of a pumping unit** (#432).
+  `parse_unit_designation` divided a run of spaces after the geometry letter in every way
+  before it refused the text, which took 7.6 s for 40,000 of them on a laptop, and wrote
+  the whole text into its message. It now takes a time in proportion to the length, and
+  shows the two ends of a long text with its length. Every designation is read as before.
 
 ### Documentation
 

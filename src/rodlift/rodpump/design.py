@@ -673,8 +673,11 @@ renamed_field(UnitRating, "reduction", "reduction_letter", since="0.6.0", remova
 renamed_attribute(UnitRating, "critical_speed_unit", "unit_geometry", since="0.6.0", removal="2.0")
 
 
+# White space around the first hyphen is one run and a second one after a hyphen only: as
+# two runs with nothing between them, a long run was divided between them in every way
+# before a text was refused, in a time that grew with the square of its length (#432).
 _DESIGNATION = re.compile(
-    r"^(?:(?P<geo>RM|[A-Z])\s*-?\s*)?(?P<torque>\d+(?:\.\d+)?)(?P<red>[A-Z]?)"
+    r"^(?:(?P<geo>RM|[A-Z])\s*(?:-\s*)?)?(?P<torque>\d+(?:\.\d+)?)(?P<red>[A-Z]?)"
     r"\s*-\s*(?P<structure>\d+)\s*-\s*(?P<stroke>\d+)$"
 )
 
@@ -718,11 +721,14 @@ def parse_unit_designation(designation: str) -> UnitRating:
     """
     text: object = designation  # typed as text, but given by a user
     if not isinstance(text, str):
-        msg = f"designation must be text such as 'C-228D-213-86', got {text!r}"
+        msg = f"designation must be text such as 'C-228D-213-86', got {short(text)}"
         raise InvalidInputError(msg)
     m = _DESIGNATION.match(text.strip().upper().replace("–", "-"))
     if m is None:
-        msg = f"cannot read pumping-unit designation {designation!r} (e.g. 'C-228D-213-86')"
+        given = short(text)
+        if given != repr(text):  # without its middle
+            given += f", of {len(text)} characters"
+        msg = f"cannot read pumping-unit designation {given} (e.g. 'C-228D-213-86')"
         raise InvalidInputError(msg)
     geometry = m.group("geo") or ""
     if geometry and geometry not in _GEOMETRY_LETTERS:
