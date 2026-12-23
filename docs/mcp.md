@@ -913,7 +913,7 @@ that asks for a report; its traceback goes to the log of the server.
   far from any well, such as a rate a million times too large in a correlation for
   pipelines, a march can take what the bound of the library on its own work allows, and
   an operating point is some sixty marches: on a laptop, the slowest traverse that was
-  found took some 40 s, and the slowest operating point forty minutes. The operating
+  found took some 20 s, and the slowest operating point 73 s. The operating
   point of the rod pump of this page is ten simulations of its cycle, in less than a
   second. The options of a simulation can ask for a grid of 25,000 points in a cycle and
   for 100 cycles: one such simulation took 13 s, and the operating point of this page two

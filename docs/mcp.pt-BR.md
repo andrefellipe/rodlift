@@ -920,8 +920,8 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   segundo. Com números longe de qualquer poço, como uma vazão um milhão de vezes grande
   demais em uma correlação para dutos, uma marcha pode levar o que permite o limite que a
   biblioteca põe ao seu próprio trabalho, e um ponto de operação são umas sessenta
-  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 40 s, e o ponto
-  de operação mais lento quarenta minutos. O ponto de operação do bombeio mecânico desta
+  marchas: em um laptop, o perfil mais lento que se encontrou levou uns 20 s, e o ponto
+  de operação mais lento 73 s. O ponto de operação do bombeio mecânico desta
   página são dez simulações do seu ciclo, em menos de um segundo. As opções de uma
   simulação podem pedir uma malha de 25.000 pontos em um ciclo e 100 ciclos: uma
   simulação assim levou 13 s, e o ponto de operação desta página dois minutos com elas,

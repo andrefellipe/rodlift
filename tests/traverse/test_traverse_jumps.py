@@ -174,6 +174,45 @@ def test_a_traverse_at_its_bound_of_work_marches_the_rest_in_equal_segments(
     assert r.distance[-1] == 2000.0
 
 
+NO_WELL = Pipe.vertical_well(depth=1500.0, diameter=2.54e28)
+"""A pipe in which no step meets its tolerance from a pressure next to zero (issue #428)."""
+NEXT_TO_ZERO: dict[str, Any] = {
+    "liquid_rate": 1.0 / 86_400.0, "pressure": 1.0e-294, "start": "outlet",
+    "inlet_temperature": 343.15, "outlet_temperature": 298.15,
+}  # fmt: skip
+
+
+def test_a_traverse_marches_the_rest_in_equal_segments_after_twenty_steps_above_tolerance() -> None:
+    r, said = _run(NO_WELL, OIL_B, **NEXT_TO_ZERO)
+    assert (r.status, r.complete) == ("not_converged", True)
+    assert math.isnan(r.pressure_error)
+    kept = [text for text in said if "keeps an error estimate of" in text]
+    assert len(kept) == 20
+    found = re.fullmatch(
+        r"the traverse kept 20 steps with an error estimate above the one allowed, the last "
+        r"([\d.]+) m from its start, where its steps were 1.5e-05 m long; the remaining "
+        r"([\d.]+) m are marched in 16 equal segments, without an estimate of their error",
+        said[20],
+    )
+    assert found is not None, said[20]
+    # Twenty steps of 1e-8 of the pipe, each marched as its two halves; then the rest.
+    assert float(found[1]) == pytest.approx(20 * 1.5e-5, rel=1e-3)
+    assert r.pressure.size == 1 + 2 * 20 + 16
+
+
+def test_a_traverse_chooses_its_steps_to_the_end_with_nineteen_of_them_above_tolerance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pipe of nineteen and a half of the smallest steps: eighteen, and one with the rest."""
+    short = Pipe.vertical_well(depth=19.5 * 1.5e-5, diameter=2.54e28)
+    monkeypatch.setattr(march, "_SMALLEST_STEP", 1.0 / 19.5)
+    r, said = _run(short, OIL_B, **NEXT_TO_ZERO)
+    assert (r.status, r.pressure.size) == ("not_converged", 1 + 2 * 19)
+    assert len(said) == 19
+    assert all("keeps an error estimate of" in text for text in said)
+    assert r.pressure_error > 0.0
+
+
 def test_the_rest_of_a_pipe_of_sections_is_marched_a_sixteenth_of_each_at_a_time(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

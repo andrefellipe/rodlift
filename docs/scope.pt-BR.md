@@ -1246,8 +1246,8 @@ deixa de fora:
   perfis de pressão: cerca de um segundo para o poço de *Primeiros passos*. Com números
   longe de qualquer poço um perfil de pressão pode levar o que permite o limite que a
   biblioteca põe ao seu próprio trabalho, que são dezenas de segundos, e um ponto de
-  operação pode ser sessenta deles: o mais lento que se encontrou, com uma pressão na
-  cabeça do poço e um diâmetro que nenhum poço tem, levou quarenta minutos em um laptop.
+  operação pode ser sessenta deles: o mais lento que se encontrou, em um tubo de 39 m de
+  diâmetro, levou 73 s em um laptop.
   O ponto de operação de um bombeio mecânico são umas dez simulações do seu ciclo, e 31
   no máximo: menos de um segundo para a bomba de *Primeiros passos*, e dois minutos com a
   malha mais fina e o maior número de ciclos que as opções de uma simulação aceitam, ou

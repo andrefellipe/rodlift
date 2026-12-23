@@ -196,6 +196,14 @@ All notable changes to this project are documented here. The format follows
   of *Getting started*, to 2.3 GB, with 3,000 m of rods at 12 strokes/min. They now keep
   those of a node until the next ones are computed, and the same cards take 6 MB. The
   results are the same to the last bit, and finite differences take about half the time.
+- **A traverse that cannot meet its tolerance says so sooner** (#428). A march that has
+  kept 20 steps, at the smallest step, with an error estimate above the one that
+  `error_tolerance` allows marches the rest of the pipe in equal segments, as it does at
+  its bound of evaluations, and says it with a `ConvergenceWarning`. Its status was
+  `"not_converged"` already. With numbers far from any well it went on for tens of
+  thousands of steps: a traverse at a liquid velocity of 383 km/s took 37 s and takes 5 s,
+  and an operating point that took forty minutes takes 6 s. The numbers of such a result
+  can differ from those of 1.0.0. Every other traverse is the same.
 
 ### Documentation
 

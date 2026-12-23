@@ -1190,16 +1190,16 @@ out:
 - **No limit on the time of a call.** An operating point is some sixty traverses: about a
   second for the well of *Getting started*. With numbers far from any well a traverse can
   take what the bound of the library on its own work allows, which is tens of seconds,
-  and an operating point can be sixty of those: the slowest that was found, with a
-  wellhead pressure and a diameter that no well has, took forty minutes on a laptop. The
-  operating point of a rod pump is some ten simulations of its cycle, and 31 at most:
-  less than a second for the pump of *Getting started*, and two minutes with the finest
-  grid and the most cycles that the options of a simulation take, or six and a half with
-  a rod string of 50 sections. The heaviest simulation that the bounds of a call leave,
-  on that grid with a rod string of 50 sections that a stress wave travels in one cycle,
-  took two minutes, and a search can be 31 of those. The server does not stop a
-  calculation. A server whose assistant closes its input while a call is being computed
-  ends when that calculation does; a signal ends it at once.
+  and an operating point can be sixty of those: the slowest that was found, in a pipe of
+  39 m of diameter, took 73 s on a laptop. The operating point of a rod pump is some ten
+  simulations of its cycle, and 31 at most: less than a second for the pump of *Getting
+  started*, and two minutes with the finest grid and the most cycles that the options of a
+  simulation take, or six and a half with a rod string of 50 sections. The heaviest
+  simulation that the bounds of a call leave, on that grid with a rod string of 50
+  sections that a stress wave travels in one cycle, took two minutes, and a search can be
+  31 of those. The server does not stop a calculation. A server whose assistant closes its
+  input while a call is being computed ends when that calculation does; a signal ends it
+  at once.
 - **A unit with every quantity of a call.** A number alone is refused, and so is a text
   such as `"15 MPa"`, where a case file takes both. The units are the closed list of
   `rodlift.units`.
