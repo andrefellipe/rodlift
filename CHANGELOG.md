@@ -285,6 +285,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A property test of the warning of Minami & Brill's holdup holds for every flow** (#439).
+  The library is not changed. The warning is given below a gas velocity number of 1.85,
+  which the library computes with the published coefficient in field units, 1.938, and the
+  test in SI units: the two are 0.015 % apart, and a flow that Hypothesis drew between them
+  failed the test. The test now allows for the coefficient, and a new one holds the limit
+  from both sides.
 - **The jobs that run the whole suite have time limits with room** (#419). The library
   is not changed. In `ci.yml`, `lowest-deps` and `build` had 15 minutes, and `test` and
   `test-macos` 45; the build of a release had 20, and the weekly run with fifty times
