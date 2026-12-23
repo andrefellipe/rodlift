@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import tracemalloc
 import warnings
 from typing import Any
 
@@ -430,6 +431,57 @@ def test_damping_estimate_reports_non_convergence() -> None:
             discharge_pressure=pd,
             max_iterations=0,
         )
+
+
+@pytest.mark.parametrize(
+    ("method", "resample"), [("finite_difference", 1), ("finite_difference", 3), ("fourier", 1)]
+)
+def test_the_envelope_ends_at_the_extremes_of_the_pump_card(
+    method: DiagnosticMethod, resample: int
+) -> None:
+    """The loads of the envelope are those at the points of the card, whatever the steps."""
+    phase = 2.0 * math.pi * np.arange(40) / 40
+    card = diagnose(
+        rods_of(*WELLS["two tapers"]), 1.2 * (1.0 - np.cos(phase)),
+        6.0e4 + 2.0e4 * np.tanh(4.0 * np.sin(phase)), strokes_per_minute=10.0,
+        discharge_pressure=1.5e7, method=method, resample=resample,
+    )  # fmt: skip
+    assert card.min_load[-1] == np.min(card.pump_load) < np.max(card.pump_load)
+    assert card.max_load[-1] == np.max(card.pump_load)
+    assert np.all(card.min_load < card.max_load)
+
+
+# --------------------------------------------------------------------------- #
+# The memory of a diagnosis (issue #448)
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("method", ["finite_difference", "fourier"])
+def test_the_memory_of_a_diagnosis_does_not_grow_with_its_nodes(method: DiagnosticMethod) -> None:
+    """It was arrays of nodes by points: 0.6 GB for the longer of these by finite differences.
+
+    The bound is in cards, of one number of 8 bytes for each point: a diagnosis takes some
+    28 of them, whatever the length of the rod string.
+    """
+    points = 25_000  # the most that a measured card has
+    phase = 2.0 * math.pi * np.arange(points) / points
+    position, load = 1.2 * (1.0 - np.cos(phase)), 30.0e3 + 12.0e3 * np.sin(phase)
+    peaks, nodes = [], []
+    for length in (100.0, 1500.0):
+        rods = RodString(
+            (RodSection(length=length, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
+        )
+        tracemalloc.start()
+        try:
+            card = diagnose(
+                rods, position, load, strokes_per_minute=8.0, discharge_pressure=1.0e7,
+                method=method,
+            )  # fmt: skip
+            peaks.append(tracemalloc.get_traced_memory()[1] / position.nbytes)
+        finally:
+            tracemalloc.stop()
+        nodes.append(len(card.depth))
+    assert nodes == [66, 976]
+    assert max(peaks) < 40.0
+    assert abs(peaks[1] - peaks[0]) < 2.0
 
 
 # --------------------------------------------------------------------------- #

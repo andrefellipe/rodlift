@@ -18,6 +18,7 @@ import warnings
 from collections.abc import Callable
 from typing import Any
 
+import numpy as np
 import pytest
 
 import rodlift.nodal
@@ -125,6 +126,22 @@ def test_simulate_work_of_a_valve_event(monkeypatch: pytest.MonkeyPatch) -> None
     print(f"simulate: {coefficients.calls} sets of node coefficients")
     assert steps <= plunger.calls <= steps + BUDGETS["simulate_plunger_again"]
     assert coefficients.calls <= BUDGETS["simulate_node_coefficients"]
+
+
+def test_diagnose_work_of_a_node(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The inertia and the damping of each node are computed once, and serve both the load
+    # of that node and the displacement of the next: the 75 nodes of 300 points, and the
+    # surface. Until #448 they were computed twice.
+    diagnosis = sys.modules["rodlift.rodpump.diagnose"]
+    operator = _Counter(diagnosis._operator)
+    monkeypatch.setattr(diagnosis, "_operator", operator)
+    phase = 2.0 * np.pi * np.arange(300) / 300
+    card = diagnose(
+        RODS, 1.25 * (1.0 - np.cos(phase)), 3.0e4 + 1.0e4 * np.sin(phase),
+        strokes_per_minute=8.0, discharge_pressure=1.0e7,
+    )  # fmt: skip
+    # An envelope has one point for each node, and one more at each change of diameter.
+    assert operator.calls == len(card.depth) - (len(RODS.sections) - 1)
 
 
 def test_a_rod_pump_far_from_any_well_is_refused_before_any_work(
