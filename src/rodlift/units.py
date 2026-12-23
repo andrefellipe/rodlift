@@ -67,6 +67,7 @@ from typing import Final, overload
 
 import numpy as np
 
+from rodlift._echo import short
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
 from rodlift._validate import require_gravity
 from rodlift.exceptions import InvalidInputError
@@ -1266,10 +1267,10 @@ def _units_by_kind_text() -> str:
 def _find_unit(unit: object, kind: object) -> _Unit:
     """The unit that ``unit`` names, as a quantity of ``kind`` when one is given."""
     if kind is not None and (not isinstance(kind, str) or kind not in _UNITS):
-        msg = f"kind must be one of {', '.join(_UNITS)}, got {kind!r}"
+        msg = f"kind must be one of {', '.join(_UNITS)}, got {short(kind)}"
         raise InvalidInputError(msg)
     if not isinstance(unit, str):
-        msg = f"unit must be the name of a unit, as text, got {unit!r}"
+        msg = f"unit must be the name of a unit, as text, got {short(unit)}"
         raise InvalidInputError(msg)
     name = unit.strip()
     only = _ALIAS_KINDS.get(name)
@@ -1287,11 +1288,13 @@ def _find_unit(unit: object, kind: object) -> _Unit:
         other = f", which is a unit of {named}" if found else ""
         msg = (
             f"unit must be a unit of {kind}, one of {', '.join(UNITS_BY_KIND[kind])}, "
-            f"got {unit!r}{other}"
+            f"got {short(unit)}{other}"
         )
         raise InvalidInputError(msg)
     if not found:
-        msg = f"unit must be one of the units of rodlift, got {unit!r}; {_units_by_kind_text()}"
+        msg = (
+            f"unit must be one of the units of rodlift, got {short(unit)}; {_units_by_kind_text()}"
+        )
         raise InvalidInputError(msg)
     first = next(iter(found.values()))
     if any(other is not first for other in found.values()):
@@ -1453,6 +1456,8 @@ def parse_quantity(text: str, *, kind: str | None = None) -> float:
     """
     match = _QUANTITY.fullmatch(text) if isinstance(text, str) else None
     if match is None:
-        msg = f"a quantity must be a number followed by its unit, as in '150 psi', got {text!r}"
+        msg = (
+            f"a quantity must be a number followed by its unit, as in '150 psi', got {short(text)}"
+        )
         raise InvalidInputError(msg)
     return to_si(float(match.group(1)), match.group(2), kind=kind)

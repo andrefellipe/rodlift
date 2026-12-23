@@ -1056,9 +1056,9 @@ Every input object reads and writes itself as plain data, with `from_dict` and
 - **A count may be written as `6.0`.** JSON does not tell `6.0` from `6`, so the reader
   takes either for a field that is a whole number. In Python code `6.0` is refused
   there.
-- **A whole number is one that 64 bits hold.** Python code takes a larger one for such a
-  field. The reader refuses it, and `to_dict()` raises `ValueError` for an object that
-  has one.
+- **A whole number is one that 64 bits hold.** Python code can build a
+  `SimulationOptions` with a larger one, which the simulation refuses. The reader refuses
+  it, and `to_dict()` raises `ValueError` for an object that has one.
 - **A closed list of units**, that of `rodlift.units`, and no expressions: `"2.441 in"`
   is read and `"2.441 inches"` is refused.
 - **TOML and JSON are read, and JSON is written.** A case is written with `to_dict()`

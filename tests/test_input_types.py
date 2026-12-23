@@ -20,9 +20,10 @@ import inspect
 import math
 import pkgutil
 import re
+import sys
 import warnings
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Final
 
 import numpy as np
 import pytest
@@ -38,6 +39,7 @@ from rodlift.flow import FlowState, GradientResult
 from rodlift.flow.correlations import _REGISTERED, CorrelationLimits
 from rodlift.flow.correlations.beggs_brill import beggs_brill
 from rodlift.inflow import CompositeIPR, FetkovichIPR, LinearIPR, VogelIPR, WigginsIPR
+from rodlift.nodal import operating_point
 from rodlift.pvt import BlackOil, gas, liquid, oil
 from rodlift.rodpump import (
     AirCounterbalance,
@@ -46,6 +48,7 @@ from rodlift.rodpump import (
     PumpingUnit,
     RodSection,
     RodString,
+    SimulationOptions,
     SurfaceMotion,
     Tubing,
     simulate,
@@ -756,6 +759,8 @@ def test_the_valid_call_is_valid(name: str) -> None:
 # --------------------------------------------------------------------------- #
 # What is not a number
 # --------------------------------------------------------------------------- #
+HUGE: Final = 10**5000
+"""A whole number that no float holds, and of more digits than Python writes (4300)."""
 ONE_NUMBER: dict[str, Callable[[Any], Any]] = {
     "text": str,
     "bytes": lambda v: str(v).encode(),
@@ -765,6 +770,8 @@ ONE_NUMBER: dict[str, Callable[[Any], Any]] = {
     "complex": complex,
     "numpy complex": np.complex128,
     "masked": np.ma.masked_array,
+    "a huge number": lambda v: HUGE,
+    "a huge negative number": lambda v: -HUGE,
 }
 
 
@@ -779,6 +786,7 @@ def _arrays(value: Any) -> dict[str, Any]:
         "list with True": [*numbers[:-1], True],
         "array of booleans": np.ones(len(numbers), dtype=bool),
         "array of complex": values + 0j,
+        "list with a huge number": [*numbers[:-1], HUGE],
     }
 
 
@@ -789,8 +797,15 @@ COUNT: dict[str, Callable[[Any], Any]] = {
     "None": lambda v: None,
     "True": lambda v: True,
     "numpy True": lambda v: np.True_,
+    "a huge number": lambda v: HUGE,
+    "a huge negative number": lambda v: -HUGE,
 }
 REFUSED = re.compile(r"number|integer|masked")
+LONGEST: Final = 500
+"""No refusal of a number has more characters, however long what was given is."""
+#: The counts that are checked when a simulation uses them (*Scope and limitations*), of
+#: which test_a_huge_count_of_the_options_is_refused_by_the_simulation.
+CHECKED_LATER: Final = ("rodlift.rodpump.system.SimulationOptions.__init__",)
 
 
 def _bad_values(kind: str, value: Any, optional: bool) -> dict[str, Any]:
@@ -814,6 +829,10 @@ def _bad_values(kind: str, value: Any, optional: bool) -> dict[str, Any]:
     return bad
 
 
+def _is_refused_later(name: str, kind: str, label: str) -> bool:
+    return name in CHECKED_LATER and kind == "count" and "huge" in label
+
+
 ARGUMENTS = [
     (name, argument)
     for name in CASES
@@ -830,6 +849,8 @@ def test_what_is_not_a_number_is_refused(name: str, argument: str) -> None:
     kind, optional = _number_arguments(PUBLIC[name])[argument]
     taken = []
     for label, bad in _bad_values(kind, kwargs[argument], optional).items():
+        if _is_refused_later(name, kind, label):
+            continue
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RodliftWarning)
             warnings.simplefilter("ignore", DeprecationWarning)
@@ -837,7 +858,8 @@ def test_what_is_not_a_number_is_refused(name: str, argument: str) -> None:
                 function(**{**kwargs, argument: bad})
             except InvalidInputError as error:
                 text = str(error)
-                if re.search(rf"\b{argument}\b", text) and REFUSED.search(text):
+                named = re.search(rf"\b{argument}\b", text) and REFUSED.search(text)
+                if named and len(text) <= LONGEST:
                     continue
                 taken.append(f"{label}: {text}")
             except Exception as error:  # what the test reports
@@ -1084,6 +1106,112 @@ def test_the_numbers_that_are_taken() -> None:
         assert np.array_equal(oil.solution_gor(pressures, 350.0, 30.0, 0.75), [expected] * 2)
     # An integer too large for NumPy's integers is a number all the same.
     assert as_array([2**64], "x")[0] == 2.0**64
+
+
+def test_the_examples_of_issue_423() -> None:
+    """The refusal of a number of over 4300 digits was a ``ValueError`` of Python."""
+    with pytest.raises(InvalidInputError) as one:
+        BlackOil(api=HUGE, gas_sg=0.7, gor=60.0)
+    assert str(one.value) == (
+        "api must be one number that a float can hold, got <an integer of about 5000 digits>"
+    )
+    inflow = LinearIPR(reservoir_pressure=2.0e7, productivity_index=1.0e-9)
+    for points, said in (
+        (-HUGE, "points must be at least 2, got <a negative integer of about 5000 digits>"),
+        (
+            HUGE,
+            "points must be an integer that 64 bits hold, got <an integer of about 5000 digits>",
+        ),
+        (2**63, "points must be an integer that 64 bits hold, got 9223372036854775808"),
+        (-3, "points must be at least 2, got -3"),
+    ):
+        with pytest.raises(InvalidInputError) as count:
+            operating_point(inflow, lambda rate: 1.0e7 + 0.0 * rate, points=points)
+        assert str(count.value) == said
+    # A converter left a number beyond a float to an ``OverflowError`` of NumPy.
+    beyond = "p must be a number that a float can hold, or an array of them, got"
+    with pytest.raises(InvalidInputError) as alone:
+        units.psi_to_pa(10**400)
+    assert str(alone.value) == f"{beyond} 100000000000000000...0000000000000000000"
+    with pytest.raises(InvalidInputError) as among:
+        units.psi_to_pa([1.0, 2**64, -HUGE])
+    assert str(among.value) == (
+        f"{beyond} <a negative integer of about 5000 digits> among its values"
+    )
+    assert units.psi_to_pa(10**300) == 1e300 * units.PSI  # which a float holds
+
+
+def test_a_number_that_python_was_told_not_to_write_is_refused_all_the_same() -> None:
+    """The lowest limit that Python takes is 640 digits (``sys.set_int_max_str_digits``)."""
+    limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(sys.int_info.str_digits_check_threshold)
+    try:
+        with pytest.raises(InvalidInputError, match="got <an integer of about 700 digits>"):
+            BlackOil(api=10**700, gas_sg=0.7, gor=60.0)
+        with pytest.raises(InvalidInputError, match="got <an integer of about 700 digits>"):
+            units.psi_to_pa(10**700)
+    finally:
+        sys.set_int_max_str_digits(limit)
+
+
+@pytest.mark.parametrize("name", ["cycles", "points_per_cycle"])
+def test_a_huge_count_of_the_options_is_refused_by_the_simulation(name: str) -> None:
+    options = SimulationOptions(**{name: HUGE})  # type: ignore[arg-type]
+    with pytest.raises(InvalidInputError, match=rf"{name} must be .*<an integer of about 5000"):
+        simulate(
+            RODS, TUBING, PUMP, MOTION, FLUID, intake_pressure=2.0e6, options=options, **CONDITIONS
+        )
+
+
+def _option(name: str, argument: str) -> Callable[[object], object]:
+    """A valid call of a function but for ``argument``, which is not a number."""
+    function, kwargs = _call(name)
+    return lambda value: function(**{**kwargs, argument: value})
+
+
+#: What a caller chooses by a name, and what else is written into a message as it was given.
+OPTIONS: Final[dict[str, Callable[[Any], object]]] = {
+    "correlation": lambda v: rodlift.flow.pressure_gradient(FlowState(**STATE), method=v),
+    "fluid property": _option("rodlift.pvt.oil.solution_gor", "method"),
+    "unit": _option("rodlift.units.to_si", "unit"),
+    "unit of a kind": lambda v: units.to_si(1.0, v, kind="length"),
+    "kind": _option("rodlift.units.to_si", "kind"),
+    "quantity": units.parse_quantity,
+    "rod stress": _option("rodlift.rodpump.design.goodman_allowable_stress", "method"),
+    "critical speed": lambda v: rodlift.rodpump.critical_pumping_speed(2.5, geometry=v),
+    "pumping unit": lambda v: dataclasses.replace(UNIT, geometry=v),
+    "slippage": _option("rodlift.rodpump.slippage.plunger_slippage", "method"),
+    "diagnosis": _option("rodlift.rodpump.diagnose.diagnose", "method"),
+    "criterion": _option("rodlift.rodpump.torque.optimum_counterbalance", "criterion"),
+    "result": lambda v: rodlift.rodpump.torque_analysis(v, UNIT, CRANK),
+    "temperature model": _option("rodlift.traverse.march.pressure_traverse", "temperature_model"),
+    "limits of a correlation": lambda v: register(inclination=v),
+    "one limit of a correlation": lambda v: register(inclination=(v, 0.0)),
+    "inputs of a correlation": lambda v: register(required_inputs=v),
+    "one input of a correlation": lambda v: register(required_inputs=(v,) * 1000),
+    "words on a correlation": lambda v: register(developed_for=[v]),
+    "flag of a correlation": lambda v: register(segment_ends=v),
+    "name of a correlation": lambda v: rodlift.flow.register_correlation(v, _users_own),
+    "correlation to remove": rodlift.flow.unregister_correlation,
+    "measured points": lambda v: oil.dead_oil_viscosity(
+        330.0,
+        30.0,
+        method="astm_d341",
+        reference=((300.0, *([-1.0] * 10_000)), (350.0, 0.1)),  # type: ignore[call-overload]
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "value", [HUGE, -HUGE, "no name " * 10_000], ids=["huge", "negative", "text"]
+)
+@pytest.mark.parametrize("option", sorted(OPTIONS))
+def test_a_refusal_writes_what_it_was_given_in_a_few_words(option: str, value: object) -> None:
+    """A name comes with those that are valid, of which the units are the longest list."""
+    with pytest.raises(InvalidInputError) as refused:
+        OPTIONS[option](value)
+    known = len(units._units_by_kind_text()) if option == "unit" else 0
+    assert len(str(refused.value)) <= 2 * LONGEST + known
 
 
 def test_a_masked_array_is_refused_with_the_way_to_pass_it() -> None:

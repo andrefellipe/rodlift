@@ -72,6 +72,7 @@ from rodlift._deprecate import (
     renamed_attribute,
     renamed_field,
 )
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -190,7 +191,7 @@ def goodman_allowable_stress(
     36000
     """
     if method not in _GOODMAN:
-        msg = f"unknown method {method!r}; valid: {', '.join(_GOODMAN)}"
+        msg = f"unknown method {short(method)}; valid: {', '.join(_GOODMAN)}"
         raise InvalidInputError(msg)
     k, m = _GOODMAN[method]
     s_min, t, sf = (
@@ -499,7 +500,7 @@ _LETTER_LINKAGE: Final[Mapping[str, UnitGeometry]] = MappingProxyType(
 def _require_geometry(geometry: object) -> None:
     """Refuse what is not the name of a unit geometry, with one message wherever it is given."""
     if not isinstance(geometry, str) or geometry not in _CRITICAL_C:
-        msg = f"unknown geometry {geometry!r}; valid: {', '.join(_CRITICAL_C)}"
+        msg = f"unknown geometry {short(geometry)}; valid: {', '.join(_CRITICAL_C)}"
         raise InvalidInputError(msg)
 
 

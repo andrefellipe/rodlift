@@ -9,6 +9,7 @@ from typing import Final, TypeVar
 
 import numpy as np
 
+from rodlift._echo import short
 from rodlift._report import report
 from rodlift._typing import ArrayLike, as_array, is_one_number
 from rodlift.exceptions import InvalidInputError, UnitsWarning
@@ -28,6 +29,7 @@ Their areas, weights and stiffnesses are products of a few of these numbers and 
 squares. Within these bounds each such product is a number that a float holds; beyond them
 Python raises an ``OverflowError`` or divides by an area of zero (issue #429). No length,
 density, modulus or pressure of a well is within twenty orders of magnitude of either."""
+_LARGEST_COUNT: Final = 2**63 - 1
 ANGLE_SLACK: Final = 1e-6
 """How far an inclination, rad, may pass ±π/2 and still be vertical.
 
@@ -78,12 +80,12 @@ def _one_number(name: str, value: object) -> float:
     if isinstance(item, (bool, np.bool_)) or not isinstance(
         item, (int, float, np.integer, np.floating)
     ):
-        msg = f"{name} must be one number, got {value!r}"
+        msg = f"{name} must be one number, got {short(value)}"
         raise InvalidInputError(msg)
     try:
         return float(item)
     except OverflowError:  # an integer of Python beyond the largest float
-        msg = f"{name} must be one number that a float can hold, got {value!r}"
+        msg = f"{name} must be one number that a float can hold, got {short(value)}"
         raise InvalidInputError(msg) from None
 
 
@@ -151,7 +153,7 @@ def require_instance(name: str, value: object, kind: type) -> None:
     it is used, with an error that does not name it.
     """
     if not isinstance(value, kind):
-        msg = f"{name} must be a {kind.__name__}, got {value!r}"
+        msg = f"{name} must be a {kind.__name__}, got {short(value)}"
         raise InvalidInputError(msg)
 
 
@@ -166,12 +168,12 @@ def as_sections(name: str, sections: object, kind: type[T]) -> tuple[T, ...]:
         msg = f"{name} is a sequence of {kind.__name__}; put the single one in a tuple"
         raise InvalidInputError(msg)
     if isinstance(sections, (str, bytes)) or not isinstance(sections, Iterable):
-        msg = f"{name} must be a sequence of {kind.__name__}, got {sections!r}"
+        msg = f"{name} must be a sequence of {kind.__name__}, got {short(sections)}"
         raise InvalidInputError(msg)
     result = tuple(sections)
     for item in result:
         if not isinstance(item, kind):
-            msg = f"{name} must hold {kind.__name__} objects, got {item!r}"
+            msg = f"{name} must hold {kind.__name__} objects, got {short(item)}"
             raise InvalidInputError(msg)
     return result
 
@@ -215,21 +217,26 @@ def require_integer(name: str, value: object) -> int:
             raise TypeError
         return int(operator.index(value))  # type: ignore[arg-type]
     except TypeError:
-        msg = f"{name} must be an integer, got {value!r}"
+        msg = f"{name} must be an integer, got {short(value)}"
         raise InvalidInputError(msg) from None
 
 
 def require_count(name: str, value: object, *, minimum: int = 1, maximum: int | None = None) -> int:
     """``value`` as an ``int``; InvalidInputError unless it is an integer within the limits.
 
-    What is an integer is :func:`require_integer`'s.
+    What is an integer is :func:`require_integer`'s. Without a ``maximum``, a count is one
+    that 64 bits hold, as in data: nothing counts so far, and a larger one can be more than
+    a float holds, where a length is divided by it.
     """
     count = require_integer(name, value)
+    if maximum is None and count > _LARGEST_COUNT:
+        msg = f"{name} must be an integer that 64 bits hold, got {short(count)}"
+        raise InvalidInputError(msg)
     if maximum is not None and not minimum <= count <= maximum:
-        msg = f"{name} must be between {minimum} and {maximum}, got {count}"
+        msg = f"{name} must be between {minimum} and {maximum}, got {short(count)}"
         raise InvalidInputError(msg)
     if count < minimum:
-        msg = f"{name} must be at least {minimum}, got {count}"
+        msg = f"{name} must be at least {minimum}, got {short(count)}"
         raise InvalidInputError(msg)
     return count
 

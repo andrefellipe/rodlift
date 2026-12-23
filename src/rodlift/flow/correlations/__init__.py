@@ -24,6 +24,7 @@ from typing import Final, Literal, TypeAlias, get_args
 
 import numpy as np
 
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._validate import ANGLE_SLACK, _one_number, require_number
 from rodlift.exceptions import InvalidInputError
@@ -380,7 +381,7 @@ def _entry(method: CorrelationMethod) -> _Entry:
             return _builtin(method)
         if method in _REGISTERED:
             return _REGISTERED[method]
-        msg = f"unknown correlation {method!r}; valid: {_valid_names()}"
+        msg = f"unknown correlation {short(method)}; valid: {_valid_names()}"
         raise InvalidInputError(msg)
     given: object = method  # checked at run time, whatever its type
     if not callable(given):
@@ -528,7 +529,7 @@ def register_correlation(
     >>> unregister_correlation("no_slip")
     """
     if not (isinstance(name, str) and name.isidentifier()):
-        msg = f"the name of a correlation is letters, digits and underscores, got {name!r}"
+        msg = f"the name of a correlation is letters, digits and underscores, got {short(name)}"
         raise InvalidInputError(msg)
     if name in _REGISTRY:
         msg = f"{name} is a correlation of rodlift: register yours under another name"
@@ -543,38 +544,35 @@ def register_correlation(
     _refuse_a_second_name(name, function)
     angles = tuple(inclination) if isinstance(inclination, (tuple, list)) else ()
     if len(angles) != 2:
-        msg = f"inclination must be a lowest and a highest angle, got {inclination!r}"
+        msg = f"inclination must be a lowest and a highest angle, got {short(inclination)}"
         raise InvalidInputError(msg)
     low, high = (require_number("inclination", angle, finite=False) for angle in angles)
     if not -math.pi / 2 - ANGLE_SLACK <= low <= high <= math.pi / 2 + ANGLE_SLACK:
         msg = (
             "inclination must be a lowest and a highest angle within [-pi/2, pi/2] rad, "
-            f"got {inclination!r}"
+            f"got {short(inclination)}"
         )
         raise InvalidInputError(msg)
     names: object = required_inputs  # checked at run time, whatever its type
     if not isinstance(names, (tuple, list)):
         msg = (
             "required_inputs must be a tuple or a list of the names of fields, such as "
-            f"('temperature',), got {required_inputs!r}"
+            f"('temperature',), got {short(required_inputs)}"
         )
         raise InvalidInputError(msg)
     required = tuple(names)
     unknown = [field for field in required if field not in _HOW_TO_GIVE]
     if unknown:
-        msg = (
-            f"required_inputs must be among {', '.join(_HOW_TO_GIVE)}; got "
-            f"{', '.join(map(repr, unknown))}"
-        )
+        msg = f"required_inputs must be among {', '.join(_HOW_TO_GIVE)}; got {short(unknown)[1:-1]}"
         raise InvalidInputError(msg)
     text: object = developed_for
     if not isinstance(text, str):
-        msg = f"developed_for must be text, a few words on the flow, got {developed_for!r}"
+        msg = f"developed_for must be text, a few words on the flow, got {short(developed_for)}"
         raise InvalidInputError(msg)
     flags: tuple[tuple[str, object], ...] = (("segment_ends", segment_ends), ("replace", replace))
     for flag, value in flags:
         if not isinstance(value, (bool, np.bool_)):
-            msg = f"{flag} must be True or False, got {value!r}"
+            msg = f"{flag} must be True or False, got {short(value)}"
             raise InvalidInputError(msg)
     limits = CorrelationLimits((low, high), developed_for)
     _REGISTERED[name] = _Entry(
@@ -627,7 +625,7 @@ def unregister_correlation(name: str) -> None:
         cannot be removed).
     """
     if name not in _REGISTERED:
-        msg = f"no correlation was registered as {name!r}"
+        msg = f"no correlation was registered as {short(name)}"
         raise InvalidInputError(msg)
     del _REGISTERED[name]
 

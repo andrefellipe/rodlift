@@ -33,7 +33,6 @@ import functools
 import inspect
 import math
 import re
-import reprlib
 import types
 import typing
 from collections.abc import Callable, Iterator, Mapping
@@ -43,6 +42,7 @@ from typing import Any, Final, Self, TypeAlias
 import numpy as np
 
 from rodlift import units
+from rodlift._echo import short
 from rodlift._kinds import Kind, count_of, declared, kind_of, switch_of
 from rodlift.exceptions import InvalidInputError
 
@@ -543,8 +543,9 @@ _LEFT_OUT: Final = " ... "
 def bounded(message: str) -> str:
     """``message``, without its middle if it is longer than a refusal of data is.
 
-    The reader writes a value into a message in a few words (:func:`short`). A class and
-    a parser write what they like, and some write a name or a column of the data whole.
+    The reader and the classes write a value into a message in a few words
+    (:func:`~rodlift._echo.short`). A parser writes what it likes, and that of TOML writes
+    the name of a table whole.
     """
     if len(message) <= _LONGEST_MESSAGE:
         return message
@@ -570,43 +571,16 @@ def listed(names: Iterator[str] | list[str] | tuple[str, ...]) -> str:
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
-_MOST_BITS: Final = 2000
-"""A whole number of more bits is not written out: Python refuses to write one of over
-4300 digits, and can be told to refuse one of over 640 (``sys.set_int_max_str_digits``)."""
 _WHOLE: Final = range(-(2**63), 2**63)
 """The whole numbers of the data: those that 64 bits hold, which are the integers that a
 reader of TOML is to take (TOML v1.0.0, *Integer*)."""
 
 
-class _Echo(reprlib.Repr):
-    """``repr`` for a message: short, and of a whole number of any size."""
-
-    def repr_int(self, x: int, level: int) -> str:
-        if x.bit_length() > _MOST_BITS:
-            sign = "a negative" if x < 0 else "an"
-            return f"<{sign} integer of about {round(x.bit_length() * math.log10(2))} digits>"
-        return super().repr_int(x, level)
-
-
-_ECHO: Final = _Echo()
-_ECHO.maxstring = _ECHO.maxother = 60
-_ECHO.maxlevel = 3
 _JSON_WORDS: Final[Mapping[object, str]] = {None: "null", True: "true", False: "false"}
 _FEW: Final = 4
 """How many names of a long list a message shows."""
 _LONGEST_QUANTITY: Final = 80
 """No number with its unit is a longer text than this, with room for spaces between them."""
-_LONGEST_ECHO: Final = 200
-"""No value is written into a message with more characters than this."""
-
-
-def short(value: object) -> str:
-    """``repr(value)`` for a message: short, however large the value is."""
-    text = _ECHO.repr(value)
-    if len(text) > _LONGEST_ECHO:  # a mapping in a mapping, each of them shortened
-        half = (_LONGEST_ECHO - 3) // 2
-        text = f"{text[:half]}...{text[-half:]}"
-    return text
 
 
 def shown(value: object) -> str:

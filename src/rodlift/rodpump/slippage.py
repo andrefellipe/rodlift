@@ -81,6 +81,7 @@ from typing import Final, Literal, TypeAlias, overload
 import numpy as np
 
 from rodlift import units
+from rodlift._echo import short
 from rodlift._report import collect, report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_finite
@@ -131,7 +132,7 @@ def _check(
         msg = f"eccentricity must be in [0, 1], got {eccentricity!r}"
         raise InvalidInputError(msg)
     if method not in (*_POWER_LAWS, "laminar"):
-        msg = f"unknown slippage method {method!r}"
+        msg = f"unknown slippage method {short(method)}"
         raise InvalidInputError(msg)
     if method != "laminar" and eccentricity != 0.0:
         msg = "eccentricity applies to the 'laminar' method only"

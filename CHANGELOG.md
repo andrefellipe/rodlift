@@ -244,6 +244,14 @@ All notable changes to this project are documented here. The format follows
   tuple or list, which is what a file of data holds where no viscosity was measured, ended
   in an `IndexError` with every dead-oil viscosity method that uses no measured point, the
   default among them. `"astm_d341"` and `"singh"`, which need one, refuse it as before.
+- **A whole number beyond a float is refused by its name, whatever its digits** (#423). The
+  refusal of a number of over 4300 digits ended in a `ValueError` of Python, which does not
+  write one, and an argument that takes arrays, those of the converters of `rodlift.units`
+  among them, gave an `OverflowError` for a number above 1.8 × 10³⁰⁸. Each is now an
+  `InvalidInputError` with the name of the argument, and "an integer of about 5000 digits"
+  in the place of the digits. A count of a calculation, such as `cycles` or `segments`, is
+  one that 64 bits hold, and a larger one is refused. A refusal writes any long value in a
+  few words: a text or an array of more than 60 characters comes without its middle.
 
 ### Documentation
 

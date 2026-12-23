@@ -50,6 +50,7 @@ from typing import Any, Literal, NamedTuple, Protocol, TypeAlias, overload
 import numpy as np
 
 from rodlift._data import Input
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array
 from rodlift._validate import number_field, require_finite
@@ -217,7 +218,7 @@ class PumpingUnit(Input):
     def __post_init__(self) -> None:
         name: str = self.geometry
         if name not in ("class_i", "class_iii", "air_balanced"):
-            msg = f"unknown geometry {name!r}; valid: class_i, class_iii, air_balanced"
+            msg = f"unknown geometry {short(name)}; valid: class_i, class_iii, air_balanced"
             raise InvalidInputError(msg)
         for label in ("a", "c", "p", "r", "k", "i", "strokes_per_minute"):
             number_field(self, label, positive=True, scaled=True)

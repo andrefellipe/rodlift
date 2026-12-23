@@ -1102,9 +1102,9 @@ fora:
 - **Uma contagem pode ser escrita como `6.0`.** O JSON não distingue `6.0` de `6`; por
   isso o leitor aceita os dois em um campo que é um número inteiro. No código em Python
   `6.0` é recusado ali.
-- **Um número inteiro é um que cabe em 64 bits.** O código em Python aceita um maior em
-  um campo desses. O leitor o recusa, e `to_dict()` levanta `ValueError` para um objeto
-  que tem um.
+- **Um número inteiro é um que cabe em 64 bits.** O código em Python pode
+  construir um `SimulationOptions` com um maior, que a simulação recusa. O leitor o
+  recusa, e `to_dict()` levanta `ValueError` para um objeto que tem um.
 - **Uma lista fechada de unidades**, a de `rodlift.units`, e nenhuma expressão:
   `"2.441 in"` é lido e `"2.441 inches"` é recusado.
 - **TOML e JSON são lidos, e JSON é escrito.** Um caso é escrito com `to_dict()` e

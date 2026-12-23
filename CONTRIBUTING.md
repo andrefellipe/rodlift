@@ -329,6 +329,9 @@ file by hand.
   so they cannot be passed in the wrong order.
 - Invalid inputs raise `InvalidInputError` (from `rodlift.exceptions`); warnings derive
   from `RodliftWarning`.
+- A message writes what the caller gave with `rodlift._echo.short`, and not with `!r`: it
+  stays short for a long text or array, and Python itself refuses to write a whole
+  number of over 4300 digits. A number that was checked is a float, and may use `!r`.
 - Frozen dataclasses that hold NumPy arrays use `eq=False` (`==` on arrays is
   ambiguous).
 
