@@ -50,6 +50,7 @@ References
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Iterator
 from dataclasses import KW_ONLY, dataclass, field
 from functools import lru_cache
 from typing import Literal, TypeAlias
@@ -236,21 +237,23 @@ def _static_loads(
 
 def _march(
     grid: _Grid, rods: RodString, u0: FloatArray, d0: FloatArray, dt: float, c: float
-) -> tuple[FloatArray, FloatArray]:
-    """Displacement (down) and dynamic load at every node; Everitt-Jennings marching."""
+) -> Iterator[tuple[FloatArray, FloatArray]]:
+    """Displacement (down) and dynamic load at each node below the surface, from the top.
+
+    Everitt-Jennings marching, which needs the two nodes above the next one: the others
+    are not kept, and the memory does not grow with their number (issue #448).
+    """
     k = rods.elastic_modulus * grid.area / grid.dx
     mass = rods.density * grid.area * grid.dx
     n_seg = grid.dx.size
-    u = np.empty((n_seg + 1, u0.size))
-    f = np.empty_like(u)
-    u[0], f[0] = u0, d0
-    u[1] = u0 + (d0 + 0.5 * mass[0] * _operator(u0, dt, c)) / k[0]
-    for i in range(1, n_seg):
-        m_i = 0.5 * (mass[i - 1] + mass[i])
-        u[i + 1] = u[i] + (k[i - 1] * (u[i] - u[i - 1]) + m_i * _operator(u[i], dt, c)) / k[i]
+    above, u = u0, u0 + (d0 + 0.5 * mass[0] * _operator(u0, dt, c)) / k[0]
     for i in range(1, n_seg + 1):
-        f[i] = k[i - 1] * (u[i] - u[i - 1]) + 0.5 * mass[i - 1] * _operator(u[i], dt, c)
-    return u, f
+        stretch = k[i - 1] * (u - above)
+        inertia = _operator(u, dt, c)
+        yield u, stretch + 0.5 * mass[i - 1] * inertia
+        if i < n_seg:
+            m_i = 0.5 * (mass[i - 1] + mass[i])
+            above, u = u, u + (stretch + m_i * inertia) / k[i]
 
 
 def _transfer(
@@ -261,8 +264,11 @@ def _transfer(
     c: float,
     terms: int | None,
     depth: FloatArray,
-) -> tuple[FloatArray, FloatArray]:
-    """Gibbs-Neely solution: harmonic amplitudes carried down section by section."""
+) -> Iterator[tuple[FloatArray, FloatArray]]:
+    """Displacement (down) and dynamic load at each node below the surface, from the top.
+
+    Gibbs-Neely solution: harmonic amplitudes carried down section by section.
+    """
     n = u0.size
     uh, fh = np.fft.rfft(u0), np.fft.rfft(d0)
     harmonic = np.arange(uh.size)
@@ -273,7 +279,6 @@ def _transfer(
     a2 = rods.elastic_modulus / rods.density
     lam = np.sqrt((omega**2 - 1j * c * omega) / a2)
     lam[0] = 1.0  # n = 0 is handled separately below
-    rows_u, rows_f = [np.fft.irfft(uh, n)], [np.fft.irfft(fh, n)]
     tops = np.concatenate(([0.0], np.cumsum([s.length for s in rods.sections])))
     for sec, top in zip(rods.sections, tops[:-1], strict=True):
         ea = rods.elastic_modulus * sec.area
@@ -284,26 +289,47 @@ def _transfer(
             f_x = -ea * lam * sn * uh + fh * cs
             u_x[0] = uh[0] + fh[0] * x / ea
             f_x[0] = fh[0]
-            rows_u.append(np.fft.irfft(u_x, n))
-            rows_f.append(np.fft.irfft(f_x, n))
+            yield np.fft.irfft(u_x, n), np.fft.irfft(f_x, n)
         uh, fh = u_x, f_x  # the last point is the bottom of the section
-    return np.asarray(rows_u), np.asarray(rows_f)
+
+
+def _reduce(
+    nodes: Iterable[tuple[FloatArray, FloatArray]], static: FloatArray, every: int
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray]:
+    """The displacement and the load of the last node, and the extremes of the load of each.
+
+    ``nodes`` gives the displacement and the dynamic load at each node below the surface,
+    ``static`` is the static load at each node with the surface, and one point of time in
+    ``every`` is a point of the card. The loads of a node over the cycle are let go once
+    their extremes are taken: all of them would be an array of nodes by points, which for
+    a card of 25,000 points took up to 2.3 GB (issue #448).
+    """
+    low, high = np.empty(static.size - 1), np.empty(static.size - 1)
+    for i, ((displacement, dynamic), at_rest) in enumerate(zip(nodes, static[1:], strict=True)):
+        u, load = displacement[::every], dynamic[::every] + at_rest
+        low[i], high[i] = load.min(), load.max()
+    return u, load, low, high
 
 
 def _envelope(
-    grid: _Grid, gauge: FloatArray, total: FloatArray, surface: tuple[float, float]
+    grid: _Grid,
+    gauge: FloatArray,
+    lowest: FloatArray,
+    highest: FloatArray,
+    surface: tuple[float, float],
 ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]:
     """Depth, smallest and largest load, rod area and gauge pressure of each envelope point.
 
-    ``total`` is the load in the rod above each node below the surface over the cycle,
-    and ``surface`` the smallest and largest load of the top rod at the surface (larger
-    than the polished-rod load by the wellhead pressure on the polished-rod shoulder).
+    ``lowest`` and ``highest`` are the smallest and largest load over the cycle in the rod
+    above each node below the surface, and ``surface`` those of the top rod at the surface
+    (larger than the polished-rod load by the wellhead pressure on the polished-rod
+    shoulder).
     The end of a section is a second point, with the load in the rod below it: the
     dynamic load is the same on both sides, and the static load differs by the force of
     the fluid pressure on the shoulder between them.
     """
-    low = np.concatenate(([surface[0]], total.min(axis=1)))
-    high = np.concatenate(([surface[1]], total.max(axis=1)))
+    low = np.concatenate(([surface[0]], lowest))
+    high = np.concatenate(([surface[1]], highest))
     area = np.concatenate(([grid.area[0]], grid.area))
     ends = np.asarray(grid.junctions, dtype=np.intp)
     shift = gauge[ends] * (area[ends] - grid.area[ends])
@@ -598,16 +624,14 @@ def diagnose(
     u0 = _resample(-y, n * q)
     d0 = _resample(load - surface_static, n * q)
     if method == "finite_difference":
-        u, f = _march(grid, rods, u0, d0, dt, c)
-        u, f = u[:, ::q], f[:, ::q]
+        nodes = _march(grid, rods, u0, d0, dt, c)
     else:
-        u, f = _transfer(rods, u0, d0, period, c, fourier_terms, grid.depth)
+        nodes = _transfer(rods, u0, d0, period, c, fourier_terms, grid.depth)
 
-    total = f[1:] + static[1:, None]
-    pump_position = -u[-1] - float(np.min(-u[-1]))
-    pump_load = total[-1]
+    u, pump_load, lowest, highest = _reduce(nodes, static, q)
+    pump_position = -u - float(np.min(-u))
     surface = (float(np.min(load)) - shoulder, float(np.max(load)) - shoulder)  # the top rod
-    depth, low, high, area, pressure = _envelope(grid, gauge, total, surface)
+    depth, low, high, area, pressure = _envelope(grid, gauge, lowest, highest, surface)
     dt_out = period / n
     _check_one_cycle(given, period)  # after every refusal
     return DiagnosticResult(

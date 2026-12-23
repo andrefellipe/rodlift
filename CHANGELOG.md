@@ -190,6 +190,12 @@ All notable changes to this project are documented here. The format follows
   bounded the work of such a call: a simulation at 100,000 strokes/min took twelve
   minutes, and a diagnosis with a rod string of 10⁹ km was stopped at 1.5 GB of memory,
   after less than a second. The results of every other well are the same.
+- **A diagnosis takes the memory of its card, and not of its whole grid** (#448).
+  `diagnose` and `estimate_damping` kept the displacement and the load of every node at
+  every point of the cycle. A card of 25,000 points took from 0.6 GB, with the rod string
+  of *Getting started*, to 2.3 GB, with 3,000 m of rods at 12 strokes/min. They now keep
+  those of a node until the next ones are computed, and the same cards take 6 MB. The
+  results are the same to the last bit, and finite differences take about half the time.
 
 ### Documentation
 
