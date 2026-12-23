@@ -368,9 +368,13 @@ def _method(
     return _name(name or argument, said, KINDS[kind].names, default=default)
 
 
-def _points(name: str, description: str, what: str) -> Argument:
-    """The optional argument that asks for so many points of ``what``: a profile, a curve."""
-    said = f"{description}, from 2 to {MOST_POINTS}. Without it, the answer has no {what}."
+def _points(name: str, description: str, what: str, *, fewer: str = "") -> Argument:
+    """The optional argument that asks for so many points of ``what``: a profile, a curve.
+
+    ``fewer`` says what a count above the points computed gives, where the points are
+    picked from those of the calculation and not computed at the count.
+    """
+    said = f"{description}, from 2 to {MOST_POINTS}{fewer}. Without it, the answer has no {what}."
     return Argument(name, said, lambda _: {"description": said, "type": "integer"}, False)
 
 
@@ -1669,6 +1673,7 @@ _DAMPING_VISCOSITY: Final = (
 _CARDS_ON_REQUEST: Final = (
     "How many points of the cycle the answer has as the surface card and the pump card"
 )
+_FEWER_IN_THE_CYCLE: Final = ", or every point where the cycle has fewer"
 _THE_ROD_PUMP: Final = (
     "rod_pump has the rod string from the surface down (rods), the tubing, the pump, and "
     "motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions "
@@ -1854,6 +1859,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                         "profile_points",
                         "How many nodes of the march the answer has as its profile",
                         "profile",
+                        fewer=", or every node where the march has fewer",
                     ),
                 ),
                 run=_pressure_traverse,
@@ -2134,7 +2140,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                         "damping_viscosity. Only with plunger_clearance and plunger_length.",
                         required=False,
                     ),
-                    _points("card_points", _CARDS_ON_REQUEST, "cards"),
+                    _points("card_points", _CARDS_ON_REQUEST, "cards", fewer=_FEWER_IN_THE_CYCLE),
                 ),
                 run=_rod_pump_operating_point,
                 statuses=(
@@ -2218,7 +2224,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     _quantity(
                         "discharge_pressure", "pressure", _DISCHARGE_PRESSURE, required=False
                     ),
-                    _points("card_points", _CARDS_ON_REQUEST, "cards"),
+                    _points("card_points", _CARDS_ON_REQUEST, "cards", fewer=_FEWER_IN_THE_CYCLE),
                 ),
                 run=_rod_pump_simulate,
                 statuses=(*_PUMP_STATUSES, "out_of_correlation_domain"),
@@ -2344,6 +2350,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                         "torque_points",
                         "How many points of the cycle the answer has as the torque over the cycle",
                         "torque over the cycle",
+                        fewer=_FEWER_IN_THE_CYCLE,
                     ),
                 ),
                 run=_rod_pump_design_checks,
@@ -2458,6 +2465,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                         "card_points",
                         "How many points of the cycle the answer has as the pump card",
                         "card",
+                        fewer=", or every point where the card has fewer",
                     ),
                 ),
                 run=_rod_pump_diagnose,

@@ -2029,7 +2029,7 @@ def test_a_card_or_a_cycle_has_so_many_points_and_no_more(
         assert refusal(name, {**base, argument: wrong}) == (
             f"{argument}: must be a whole number from 2 to {MOST_POINTS}, got {shown}"
         )
-    assert f"from 2 to {MOST_POINTS}." in INPUTS[name]["properties"][argument]["description"]
+    assert f"from 2 to {MOST_POINTS}" in INPUTS[name]["properties"][argument]["description"]
     assert INPUTS[name]["properties"][argument]["type"] == "integer"
 
 
@@ -2105,6 +2105,26 @@ def test_the_calculations_without_a_case_refuse_what_is_not_their_object() -> No
     with pytest.raises(InvalidInputError) as refused:
         rod_pump_design_checks(case_of(QUICK), **beside_the_parts(QUICK), unit_rating=228)  # type: ignore[arg-type]
     assert str(refused.value) == "unit_rating must be a UnitRating, got 228"
+
+
+@pytest.mark.parametrize(("name", "argument", "base", "path"), ON_REQUEST[:3])
+def test_a_cycle_of_fewer_points_than_were_asked_for_comes_whole(
+    name: str, argument: str, base: dict[str, Any], path: tuple[str, ...]
+) -> None:
+    """As its description says (#449). The well is deeper: a short string takes more points."""
+    deep = json.loads(json.dumps(base))
+    deep["well"]["pipe"]["depth"]["value"] = 900.0
+    deep["rod_pump"]["rods"]["sections"][0]["length"]["value"] = 900.0
+    deep["options"]["points_per_cycle"] = 90
+    asked = {**deep, argument: MOST_POINTS}
+    whole = part_of(answered(name, asked), path)
+    assert whole is not None
+    assert {len(column["value"]) for column in whole.values()} == {90}
+    # In their order: some of them are those that the shorter answer has.
+    some = part_of(answered(name, {**deep, argument: 10}), path)
+    assert some is not None
+    for column, values in some.items():
+        assert values["value"] == [whole[column]["value"][point] for point in _some(10, 90)]
 
 
 def test_the_points_of_a_card_are_spread_over_the_cycle_from_its_first_to_its_last() -> None:

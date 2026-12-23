@@ -843,8 +843,9 @@ simulation at that intake pressure, with a `status` of its own.
   the point are `null`.
 - **The cards and the torque come on request.** `card_points` asks for the surface card
   and the pump card, and `torque_points` for the torque over the cycle: 100 points at
-  most, spread evenly over those of the cycle. The loads and the strokes of an answer are
-  of the whole cycle, which has 1,500 points here.
+  most, spread evenly over those of the cycle, and every point of a cycle that has fewer.
+  The loads and the strokes of an answer are of the whole cycle, which has 1,500 points
+  here.
 - **The unit by its designation.** `rod_pump_design_checks` takes `unit_rating` as the API
   designation of the unit, as `"C-228D-213-86"`, or as its three ratings, each with its
   unit. `service_factor` and `derating` are numbers without a unit.

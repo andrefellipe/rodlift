@@ -569,14 +569,14 @@ the result, or in a CSV file that the option names.
 
 | Command | In the result | In a file |
 |---|---|---|
-| `rodlift traverse` | `--profile-points N`: N nodes of the march | `--profile-csv FILE`: every node of the march, or N of them with `--profile-points N` |
+| `rodlift traverse` | `--profile-points N`: N nodes of the march, or every node where it has fewer | `--profile-csv FILE`: every node of the march, or N of them with `--profile-points N` |
 | `rodlift temperature` | `--profile-points N`: N points, equally spaced along the pipe | `--profile-csv FILE`, with `--profile-points N` |
 | `rodlift inflow` | `--curve-points N`: N points of the curve, at pressures equally spaced from the reservoir pressure down to zero | `--curve-csv FILE`, with `--curve-points N` |
 | `rodlift nodal` | `--curves`: the inflow curve and the outflow curve, at the forty rates that the search scans | `--curves-csv FILE` |
-| `rodlift pump` | `--card-points N`: N points of the cycle of the pump at the operating point, with its surface card and its pump card | `--card-csv FILE`: every point of the cycle, or N of them with `--card-points N` |
-| `rodlift simulate` | `--card-points N`: N points of the cycle, with the surface card and the pump card | `--card-csv FILE`: every point of the cycle, or N of them |
-| `rodlift checks` | `--torque-points N`: N points of the gearbox torque over the cycle, with its two parts | `--torque-csv FILE`: every point of the cycle, or N of them |
-| `rodlift diagnose` | `--card-points N`: N points of the pump card | `--card-csv FILE`: every point of the card, or N of them |
+| `rodlift pump` | `--card-points N`: N points of the cycle of the pump at the operating point, or every point where it has fewer, with its surface card and its pump card | `--card-csv FILE`: every point of the cycle, or N of them with `--card-points N` |
+| `rodlift simulate` | `--card-points N`: N points of the cycle, or every point where it has fewer, with the surface card and the pump card | `--card-csv FILE`: every point of the cycle, or N of them |
+| `rodlift checks` | `--torque-points N`: N points of the gearbox torque over the cycle, or every point where the cycle has fewer, with its two parts | `--torque-csv FILE`: every point of the cycle, or N of them |
+| `rodlift diagnose` | `--card-points N`: N points of the pump card, or every point where it has fewer | `--card-csv FILE`: every point of the card, or N of them |
 | `rodlift unit` | `--cycle-points N`: the motion at N crank angles, equally spaced over a turn | `--cycle-csv FILE`, with `--cycle-points N` |
 
 In the result, a profile is a table of columns under its name. This one is of the

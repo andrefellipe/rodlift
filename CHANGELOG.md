@@ -313,6 +313,11 @@ All notable changes to this project are documented here. The format follows
   builds and tests, and how it analyses and delivers its code. The answers of rodlift are
   public on [the page of its badge](https://www.bestpractices.dev/projects/18224), to
   which the new badge of the README links.
+- **A count of points above those computed gives every point, and the texts say so** (#449).
+  The nodes of a traverse and the points of a cycle or of a card are picked from those of
+  the calculation: with `--card-points 5000`, a cycle of 1,500 points gives 1,500. The
+  descriptions of five tools of the server, the help of five commands and the guides now
+  say it. What a count gives has not changed.
 
 ### Internal
 

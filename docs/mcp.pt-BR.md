@@ -853,8 +853,9 @@ nessa pressão de sucção, com um `status` próprio.
   são `null`.
 - **As cartas e o torque vêm quando pedidos.** `card_points` pede a carta de superfície
   e a carta de fundo, e `torque_points` o torque ao longo do ciclo: 100 pontos no
-  máximo, distribuídos por igual entre os do ciclo. As cargas e os cursos de uma resposta
-  são do ciclo inteiro, que aqui tem 1.500 pontos.
+  máximo, distribuídos por igual entre os do ciclo, e todos os pontos de um ciclo que tem
+  menos. As cargas e os cursos de uma resposta são do ciclo inteiro, que aqui tem 1.500
+  pontos.
 - **A unidade pela sua designação.** `rod_pump_design_checks` recebe `unit_rating` como
   a designação API da unidade, como `"C-228D-213-86"`, ou como as suas três capacidades
   nominais, cada uma com a sua unidade de medida. `service_factor` e `derating` são

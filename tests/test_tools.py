@@ -66,6 +66,7 @@ from rodlift._report import collect, distinct
 from rodlift._tools import (
     ANNOTATIONS,
     INSTRUCTIONS,
+    MOST_POINTS,
     MOST_VALUES,
     TOOLS,
     call,
@@ -192,6 +193,27 @@ def test_every_argument_says_what_it_is() -> None:
             said = INPUTS[name]["properties"][argument["name"]]["description"]
             assert argument["description"] == said
             assert said.endswith("."), (name, argument["name"])
+
+
+def test_a_count_of_points_says_whether_an_answer_can_have_fewer() -> None:
+    """Where the points are picked from those computed, and only there (#449)."""
+    picked = {
+        ("pressure_traverse", "profile_points"): "every node where the march has fewer",
+        ("rod_pump_operating_point", "card_points"): "every point where the cycle has fewer",
+        ("rod_pump_simulate", "card_points"): "every point where the cycle has fewer",
+        ("rod_pump_design_checks", "torque_points"): "every point where the cycle has fewer",
+        ("rod_pump_diagnose", "card_points"): "every point where the card has fewer",
+    }
+    counts = {
+        (name, argument.name): argument.description
+        for name, tool in TOOLS.items()
+        for argument in tool.arguments
+        if argument.name.endswith("_points")
+    }
+    assert len(counts) == 8
+    for place, said in counts.items():
+        what = f", or {picked[place]}" if place in picked else ""
+        assert f", from 2 to {MOST_POINTS}{what}. Without it, " in said, place
 
 
 @pytest.mark.parametrize("kind", [None, *UNITS_BY_KIND])
