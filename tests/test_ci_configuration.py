@@ -227,7 +227,8 @@ def test_what_a_user_installs_is_checked_on_each_system_from_the_files_of_the_bu
     """The job ``install`` takes the wheels and the bundle that ``build`` made, on the three
     systems, and checks each with ``tests/installed.py``: the library alone, the server by
     its two commands, and the bundle. The bundle is packed apart from ``dist/``, whose files
-    the release uploads to PyPI, by the same command in both workflows."""
+    the release uploads to PyPI, by the same command in both workflows. So is the skill for
+    coding agents, a zip of its folder, which the release adds beside the bundle."""
     ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
     release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
     build = ci.partition("\n  build:\n")[2].partition("\n  install:\n")[0]
@@ -249,10 +250,17 @@ def test_what_a_user_installs_is_checked_on_each_system_from_the_files_of_the_bu
     )
     assert build.count(pack) == 1
     assert release.count(pack) == 1
+    skill = (
+        "          git archive --format=zip\n"
+        '          --output="bundle-dist/rodlift-skill-$(uv version --short).zip" HEAD:skills\n'
+    )
+    assert build.count(skill) == 1
+    assert release.count(skill) == 1
     assert release.count("\n      - run: uv build --all-packages") == 1
     attach = release.partition("\n  bundle:\n")[2]
     assert "    needs: publish\n" in attach
     assert "      contents: write" in attach
+    assert 'gh release upload "$TAG" bundle-dist/*.mcpb bundle-dist/rodlift-skill-*.zip' in attach
     assert (ROOT / "tests" / "installed.py").is_file()
 
 

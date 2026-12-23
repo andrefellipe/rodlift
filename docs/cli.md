@@ -3,9 +3,9 @@
 `pip install rodlift` installs a program beside the library: `rodlift`. A well goes in as
 a file, and a result comes out as a short table to read or as JSON to pass on, with no
 Python to write around it. The program is for an engineer at a terminal, for a script in
-another language, for a scheduled job, and for an AI agent that has a shell. An assistant
-that has none is given calculations as tools by
-[the server of rodlift](mcp.md).
+another language, for a scheduled job, and for an AI agent that has a shell, which
+[a skill](skill.md) teaches to use it. An assistant that has none is given calculations as
+tools by [the server of rodlift](mcp.md).
 
 ```bash
 pip install rodlift

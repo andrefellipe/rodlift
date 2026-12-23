@@ -21,8 +21,8 @@ comando e o SDK do protocolo, de que o servidor precisa, e nenhum código própr
 `pip install rodlift-mcp` instala o mesmo. A biblioteca sozinha continua a precisar do
 NumPy e de nada mais. O pacote do conda-forge é a biblioteca sem o servidor, que vem do
 PyPI. Um assistente que tem um shell também pode executar o
-[programa de linha de comando](cli.md), que dá as mesmas respostas; o servidor é para os
-assistentes que não têm um.
+[programa de linha de comando](cli.md), que dá as mesmas respostas, e
+[uma skill](skill.md) ensina como; o servidor é para os assistentes que não têm um.
 
 ## Iniciar o servidor
 

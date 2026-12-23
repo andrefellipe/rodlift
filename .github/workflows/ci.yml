@@ -67,7 +67,7 @@ jobs:
       # SDK of the Model Context Protocol, without which the tests of the server for AI
       # assistants skip themselves: the group of the tests names it.
       - run: uv sync --locked
-      - run: uv run python -c "import griffe, markdown, matplotlib, mcp, mkdocs, PIL.Image"
+      - run: uv run python -c "import yaml, griffe, markdown, matplotlib, mcp, mkdocs, PIL.Image"
       # One test runs the patterns of the schema of a case in Node.js, which is where
       # the regular expressions of a JSON Schema come from, and skips itself where
       # Node.js is not installed. The runners have it: here a missing one is a failure.
@@ -225,6 +225,11 @@ jobs:
         run: >-
           npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle
           "bundle-dist/rodlift-$(uv version --short).mcpb"
+      # The skill for coding agents, as a user unpacks it: the folder skills/rodlift.
+      - name: The skill
+        run: >-
+          git archive --format=zip
+          --output="bundle-dist/rodlift-skill-$(uv version --short).zip" HEAD:skills
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: bundle

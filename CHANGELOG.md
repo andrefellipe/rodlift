@@ -203,6 +203,12 @@ All notable changes to this project are documented here. The format follows
   `VogelIPR`, `FetkovichIPR`, `WigginsIPR` and `CompositeIPR` with what each is for and
   its sources. The answers of `rodlift inflow`, `rodlift nodal` and `rodlift pump` name
   the one of the well under `methods`, with the correlations.
+- **A skill for coding agents** (#386). The folder `skills/rodlift` tells an agent that has
+  a shell how to use the library and the command `rodlift`: which one answers which
+  question, the units, the status and the warnings of a result, the name of the method, and
+  what rodlift does not do. It is in the open format of agent skills, and each release has
+  it as `rodlift-skill-X.Y.Z.zip`. The new page *rodlift from a coding agent* of the
+  documentation says how to install it.
 
 ### Changed
 

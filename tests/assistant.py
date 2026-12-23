@@ -1,4 +1,4 @@
-"""Whether a model uses the tools of rodlift well: questions, runs and scores.
+"""Whether a model uses the tools and the skill of rodlift well: questions, runs and scores.
 
 The tests of the server for AI assistants show that a tool gives what the library computes.
 They do not show that an assistant picks the right tool, gives it the quantities of the user
@@ -37,8 +37,18 @@ model. ``--update`` writes their scores to ``tests/assistant_record.json``, with
 of rodlift, the client and its model, what the run cost, and how many tokens the first
 request of a conversation had, with the tools and without them.
 
-The client is Claude Code (``claude -p``), with no other tool and no settings of the user, in
-an empty folder. Another client needs a function that gives a :class:`Talk`.
+The same questions are for the skill for coding agents (``skills/rodlift``)::
+
+    uv run python tests/assistant.py --subject skill --budget 30 --out skill.jsonl
+
+There both models have a shell, in which rodlift is installed as a user installs it, and one
+of them has the skill. How they compute is left to them, so only ``said`` and ``told`` are
+asked. Their commands run in the sandbox of the client: they write to the folder of the
+conversation, reach no network, and read neither the home folder of the user nor the folder
+that this checkout is in, where the answers are.
+
+The client is Claude Code (``claude -p``), with no settings of the user, in a folder of its
+own. Another client needs a function that gives a :class:`Talk`.
 """
 
 from __future__ import annotations
@@ -48,7 +58,9 @@ import dataclasses
 import datetime
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,10 +76,25 @@ from rodlift.exceptions import InvalidInputError
 
 HERE: Final = Path(__file__).resolve().parent
 QUESTIONS: Final = HERE / "assistant_questions.toml"
+SKILL: Final = HERE.parent / "skills" / "rodlift"
 RECORD: Final = HERE / "assistant_record.json"
+ROOT: Final = HERE.parent
 WITH_TOOLS: Final = "tools"
 ALONE: Final = "alone"
-ARMS: Final = (WITH_TOOLS, ALONE)
+WITH_SKILL: Final = "skill"
+WITH_SHELL: Final = "shell"
+#: What is measured: the arm that has it, and the arm that it has to beat.
+SUBJECTS: Final[Mapping[str, tuple[str, str]]] = {
+    "server": (WITH_TOOLS, ALONE),
+    "skill": (WITH_SKILL, WITH_SHELL),
+}
+HEADINGS: Final[Mapping[str, str]] = {
+    WITH_TOOLS: "With the tools",
+    ALONE: "Alone",
+    WITH_SKILL: "With the skill",
+    WITH_SHELL: "With a shell alone",
+}
+ARMS: Final = tuple(HEADINGS)
 #: Where the client ends a conversation, in US dollars. It looks at the cost after each reply
 #: of the model, so the last one can pass it.
 END_OF_A_TALK: Final = 1.5
@@ -119,7 +146,7 @@ class Question:
     alone: bool = True  # whether it means something without the tools
 
     def arms(self) -> tuple[str, ...]:
-        return ARMS if self.alone else (WITH_TOOLS,)
+        return tuple(arm for arm in ARMS if self.alone or arm != ALONE)
 
 
 def read_questions(path: Path = QUESTIONS) -> dict[str, Question]:
@@ -293,10 +320,69 @@ def passes(question: Question, talk: Talk) -> bool:
 # The client
 # --------------------------------------------------------------------------- #
 Client = Callable[[Question, str], Talk]
-"""Puts a question to a model, with the tools or alone, and gives the conversation."""
+"""Puts a question to a model, in one of the arms, and gives the conversation."""
 
 #: The client keeps notes from one conversation to the next, which would tell the answers.
 _NO_MEMORY: Final = {"autoMemoryEnabled": False}
+
+
+def _sandbox(programs: Path) -> dict[str, Any]:
+    """The settings with which a command runs in the sandbox of the client, or not at all.
+
+    It does not see the answers, which are in every checkout of this repository, nor the files
+    of the user: their home folder is closed, and so is the folder that this checkout is in.
+    The Python that ``programs`` run on is often in the home folder, and stays open.
+    """
+    python = programs / "python"
+    names = (Path(os.readlink(python)), python.resolve()) if python.is_symlink() else ()
+    return {
+        **_NO_MEMORY,
+        "sandbox": {
+            "enabled": True,
+            "failIfUnavailable": True,
+            "autoAllowBashIfSandboxed": True,
+            "allowUnsandboxedCommands": False,
+            "filesystem": {
+                "denyRead": [str(ROOT.parent)],
+                "allowRead": sorted({str(name.parents[1]) for name in names}),
+            },
+        },
+        "permissions": {"blockReadsOutsideWorkingDirectories": True},
+    }
+
+
+def installed(folder: Path) -> Path:
+    """Installs this rodlift in ``folder`` as a user has it, and gives where its programs are.
+
+    An environment of its own, with the wheel: the one of the repository has rodlift as the
+    folder ``src`` of a checkout, from which it is one step to the answers.
+    """
+    environment = folder / "environment"
+    subprocess.run(["uv", "build", "--quiet", "--wheel", "--out-dir", folder, ROOT], check=True)
+    (wheel,) = folder.glob("rodlift-*.whl")
+    subprocess.run(["uv", "venv", "--quiet", environment], check=True)
+    subprocess.run(["uv", "pip", "install", "--quiet", "--python", environment, wheel], check=True)
+    return environment / ("Scripts" if os.name == "nt" else "bin")
+
+
+def _what_it_has(arm: str, programs: Path | None) -> list[str]:
+    """The options of the client that give a model what its arm has, and no more."""
+    if arm in SUBJECTS["skill"]:
+        if programs is None:
+            raise ValueError("a model with a shell needs the folder of the programs of rodlift")
+        return [
+            "--setting-sources", "project", "--tools", "Bash,Read,Write,Edit,Skill",
+            "--mcp-config", json.dumps({"mcpServers": {}}),
+            "--settings", json.dumps(_sandbox(programs)), "--permission-mode", "acceptEdits",
+            "--allowedTools", "Bash",  # any command: it is the sandbox that holds it
+        ]  # fmt: skip
+    server = {"command": sys.executable, "args": ["-m", "rodlift.mcp"]}
+    servers = {"rodlift": server} if arm == WITH_TOOLS else {}
+    return [
+        "--setting-sources", "", "--tools", "",
+        "--mcp-config", json.dumps({"mcpServers": servers}),
+        "--settings", json.dumps(_NO_MEMORY), "--allowedTools", "mcp__rodlift__*",
+    ]  # fmt: skip
 
 
 def claude_code(
@@ -305,22 +391,23 @@ def claude_code(
     *,
     model: str | None = None,
     program: Sequence[str] = ("claude",),
+    programs: Path | None = None,
 ) -> Talk:
-    """One conversation with Claude Code, which has the tools of this rodlift or none."""
-    server = {"command": sys.executable, "args": ["-m", "rodlift.mcp"]}
-    servers = {"rodlift": server} if arm == WITH_TOOLS else {}
+    """One conversation with Claude Code. ``programs`` is what :func:`installed` gives."""
     command = [
         *program, "-p", "--output-format", "stream-json", "--verbose",
-        "--no-session-persistence", "--setting-sources", "", "--tools", "",
-        "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": servers}),
-        "--settings", json.dumps(_NO_MEMORY), "--allowedTools", "mcp__rodlift__*",
+        "--no-session-persistence", "--strict-mcp-config", *_what_it_has(arm, programs),
         "--max-budget-usd", str(END_OF_A_TALK), *(["--model", model] if model else []),
     ]  # fmt: skip
+    path = os.environ.get("PATH", "")
+    around = {**os.environ, "PATH": f"{programs}{os.pathsep}{path}" if programs else path}
     with tempfile.TemporaryDirectory() as folder:
+        if arm == WITH_SKILL:
+            shutil.copytree(SKILL, Path(folder, ".claude", "skills", SKILL.name))
         try:
             ran = subprocess.run(
                 command, input=question.prompt, capture_output=True, encoding="utf-8",
-                cwd=folder, timeout=LONGEST_TALK, check=False,
+                cwd=folder, env=around, timeout=LONGEST_TALK, check=False,
             )  # fmt: skip
         except subprocess.TimeoutExpired:
             # What it cost is not known: the most that it can have cost is counted.
@@ -349,7 +436,7 @@ def read_stream(question: str, arm: str, lines: Iterable[str], said: str = "") -
     client = model = reply = ""
     tokens = 0
     end: dict[str, Any] = {}
-    has_tools = False
+    has: dict[str, bool] = {}
     for line in lines:
         try:
             event = json.loads(line)
@@ -357,7 +444,10 @@ def read_stream(question: str, arm: str, lines: Iterable[str], said: str = "") -
             continue
         if event["type"] == "system" and event.get("subtype") == "init":
             client, model = f"Claude Code {event['claude_code_version']}", event["model"]
-            has_tools = any(tool.startswith("mcp__rodlift__") for tool in event["tools"])
+            has = {
+                WITH_TOOLS: any(tool.startswith("mcp__rodlift__") for tool in event["tools"]),
+                WITH_SKILL: SKILL.name in event.get("skills", ()),
+            }
         elif event["type"] == "result":
             end = event
         elif event["type"] in {"assistant", "user"}:
@@ -384,8 +474,10 @@ def read_stream(question: str, arm: str, lines: Iterable[str], said: str = "") -
         error = end["subtype"]
     elif end["is_error"]:  # the model did not answer: no credit, or no such model
         error = end["result"]
-    elif has_tools != (arm == WITH_TOOLS):
-        error = f"the tools of rodlift were {'' if has_tools else 'not '}there"
+    else:
+        for what, is_there in has.items():
+            if is_there != (arm == what):
+                error = f"the {what} of rodlift: {'there' if is_there else 'not there'}"
     return Talk(
         question,
         arm,
@@ -438,7 +530,7 @@ def run(
     *,
     budget: float,
     runs: int = 3,
-    arms: Sequence[str] = ARMS,
+    arms: Sequence[str] = SUBJECTS["server"],
     jobs: int = 4,
     heard: Callable[[Talk], None] = lambda _: None,
 ) -> tuple[list[Talk], int]:
@@ -511,28 +603,28 @@ def record(questions: Mapping[str, Question], talks: Sequence[Talk]) -> dict[str
         "date": _one(talk.day for talk in talks),
         "cost_usd": round(math.fsum(talk.cost for talk in talks), 2),
         "tokens_of_the_first_request": {
-            arm: max((talk.tokens for talk in talks if talk.arm == arm), default=0) for arm in ARMS
+            arm: max(talk.tokens for talk in talks if talk.arm == arm)
+            for arm in ARMS
+            if any(talk.arm == arm for talk in talks)
         },
         "questions": scores(questions, talks),
     }
 
 
-def table(found: Mapping[str, Any]) -> str:
-    """The scores as a table of Markdown, for a pull request."""
-    rows = [
-        "| Question | With the tools | Alone | What failed with the tools |",
-        "|:--|--:|--:|:--|",
-    ]
-    totals = {arm: [0, 0] for arm in ARMS}
+def table(found: Mapping[str, Any], arms: tuple[str, str]) -> str:
+    """The scores of two arms as a table of Markdown, for a pull request."""
+    first, second = (HEADINGS[arm] for arm in arms)
+    rows = [f"| Question | {first} | {second} | What failed {first.lower()} |", "|:--|--:|--:|:--|"]
+    totals = {arm: [0, 0] for arm in arms}
     for name, by_arm in found["questions"].items():
         cells = []
-        for arm in ARMS:
+        for arm in arms:
             score = by_arm.get(arm)
             cells.append(f"{score['passed']} of {score['of']}" if score else "-")
             if score:
                 totals[arm][0] += score["passed"]
                 totals[arm][1] += score["of"]
-        failed = by_arm.get(WITH_TOOLS, {}).get("failed", {})
+        failed = by_arm.get(arms[0], {}).get("failed", {})
         rows.append(f"| {name} | {' | '.join(cells)} | {', '.join(failed) or '-'} |")
     ends = [f"{passed} of {of}" for passed, of in totals.values()]
     rows.append(f"| **All** | {' | '.join(ends)} | |")
@@ -550,6 +642,10 @@ def _parser() -> argparse.ArgumentParser:
     source.add_argument(
         "--from", dest="talks", type=Path, metavar="FILE",
         help="score the conversations of a file that --out wrote, and ask no model",
+    )  # fmt: skip
+    parser.add_argument(
+        "--subject", choices=SUBJECTS, default="server",
+        help="what is measured: the server, or the skill for coding agents",
     )  # fmt: skip
     parser.add_argument("--only", action="append", metavar="QUESTION", help="can repeat")
     parser.add_argument("--arm", action="append", choices=ARMS, help="can repeat; both without it")
@@ -575,22 +671,22 @@ def main(
         parser.error(f"no question {', '.join(unknown)}: there are {', '.join(questions)}")
     if options.only:
         questions = {name: each for name, each in questions.items() if name in options.only}
+    arms = SUBJECTS[options.subject]
+    if set(options.arm or ()) - set(arms):
+        parser.error(f"the arms of the {options.subject} are {' and '.join(arms)}")
     if options.update and (options.only or options.arm):
-        parser.error("--update writes the record of all the questions, with and without the tools")
+        parser.error("--update writes the record of all the questions, in both arms")
     left_out = 0
     if options.talks is not None:
         lines = options.talks.read_text(encoding="utf-8").splitlines()
         read = [Talk.read(json.loads(line)) for line in lines]
-        talks = [talk for talk in read if talk.question in questions]
+        talks = [talk for talk in read if talk.question in questions and talk.arm in arms]
     else:
         if options.out is not None:
             try:
                 options.out.touch(exist_ok=False)
             except FileExistsError:
                 parser.error(f"{options.out} exists: a run does not write over another")
-
-        def ask(question: Question, arm: str) -> Talk:
-            return claude_code(question, arm, model=options.model)
 
         one_at_a_time = threading.Lock()
 
@@ -604,19 +700,29 @@ def main(
                 print(f"{talk.question}, {talk.arm}: {said}{why}, {talk.cost:.2f} USD",
                       file=sys.stderr, flush=True)  # fmt: skip
 
-        talks, left_out = run(
-            questions.values(), client or ask, budget=options.budget, runs=options.runs,
-            arms=options.arm or ARMS, jobs=options.jobs, heard=heard,
-        )  # fmt: skip
+        with tempfile.TemporaryDirectory() as folder:
+            programs = None
+            if client is None and options.subject == "skill":
+                programs = installed(Path(folder))
+
+            def ask(question: Question, arm: str) -> Talk:
+                return claude_code(question, arm, model=options.model, programs=programs)
+
+            talks, left_out = run(
+                questions.values(), client or ask, budget=options.budget, runs=options.runs,
+                arms=options.arm or arms, jobs=options.jobs, heard=heard,
+            )  # fmt: skip
     found = record(questions, talks)
-    print(table(found))
+    print(table(found, arms))
     print(f"\n{found['client']}, {found['model']}: {found['cost_usd']:.2f} USD")
     if left_out:
         print(f"the budget left {left_out} conversations out")
     if options.update:
         if left_out:
             parser.error("the record is not written: the budget left conversations out")
-        text = json.dumps(found, ensure_ascii=False, indent=1) + "\n"
+        kept = json.loads(record_file.read_text("utf-8")) if record_file.exists() else {}
+        both = {name: {**kept, options.subject: found}.get(name) for name in SUBJECTS}
+        text = json.dumps({name: each for name, each in both.items() if each}, indent=1) + "\n"
         record_file.write_text(text, encoding="utf-8", newline="\n")
     return 1 if left_out else 0
 

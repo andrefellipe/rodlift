@@ -1,4 +1,4 @@
-"""Run the Python examples of the README and the documentation.
+"""Run the examples of the README, of the documentation and of the skill for coding agents.
 
 Every fenced ``python`` block of a page (including blocks indented inside admonitions)
 runs in order in one namespace, so later blocks reuse earlier variables. A block preceded
@@ -68,6 +68,7 @@ TRANSLATIONS = sorted((ROOT / "docs").rglob("*.pt-BR.md"))
 PAGES = [
     ROOT / "README.md",
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
+    *sorted((ROOT / "skills").rglob("*.md")),
 ]
 # Pages with rod-pump simulations.
 SLOW_PAGES = {
@@ -75,6 +76,7 @@ SLOW_PAGES = {
     "docs/getting-started.md",
     "docs/rod-pump-simulation.md",
     "docs/well-design.md",
+    "skills/rodlift/references/python.md",
 }
 # Pages whose examples import a package that an extra of rodlift installs.
 NEEDS = {"docs/mcp.md": "mcp"}

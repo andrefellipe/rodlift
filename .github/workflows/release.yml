@@ -93,6 +93,11 @@ jobs:
         run: >-
           npx --yes @anthropic-ai/mcpb@2.1.2 pack bundle
           "bundle-dist/rodlift-$(uv version --short).mcpb"
+      # The skill for coding agents, as a user unpacks it: the folder skills/rodlift.
+      - name: The skill
+        run: >-
+          git archive --format=zip
+          --output="bundle-dist/rodlift-skill-$(uv version --short).zip" HEAD:skills
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: bundle
@@ -114,7 +119,8 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
-  # The bundle on the page of the release, once PyPI has the version that it installs.
+  # The bundle on the page of the release, once PyPI has the version that it installs, and
+  # the skill for coding agents, which is written for that version.
   # GitHub shows the SHA-256 of every file of a release beside it.
   bundle:
     needs: publish
@@ -127,13 +133,14 @@ jobs:
         with:
           name: bundle
           path: bundle-dist/
-      - name: Add the bundle to the release
+      - name: Add the bundle and the skill to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          sha256sum bundle-dist/*.mcpb | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release upload "$TAG" bundle-dist/*.mcpb --repo "$GITHUB_REPOSITORY"
+          sha256sum bundle-dist/* | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" bundle-dist/*.mcpb bundle-dist/rodlift-skill-*.zip \
+            --repo "$GITHUB_REPOSITORY"
 
   # The entry of the official registry of MCP servers, where clients look for servers:
   # server.json, with the bundle that the job above added and its SHA-256. The registry
