@@ -155,8 +155,10 @@ jobs:
       # A test module skips itself where its package cannot be imported. Here that is a failure.
       - run: >-
           uv run --no-sync python -c
-          "import fluids.friction, fluids.two_phase, neftpy.upvt_gas, neftpy.upvt_oil, petropt.correlations"
+          "import fluids.friction, fluids.two_phase, neftpy.upvt_gas, neftpy.upvt_oil, pandas, petropt.correlations"
       - run: uv run --no-sync pytest tests/crosscheck  # --no-sync: only the two groups above
+      # The page on a table of wells needs pandas, which only this job has.
+      - run: uv run --no-sync pytest tests/test_tables.py tests/test_docs_examples.py -k tables
 
   docs:
     runs-on: ubuntu-latest

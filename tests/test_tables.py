@@ -1,0 +1,128 @@
+"""The functions of the page *A table of wells*, on the rows that a table of a field has.
+
+``tests/test_docs_examples.py`` runs the page and holds what it prints. Here its functions
+are given what the page does not show: a missing value, a table of no rows, and the pieces
+in which Spark gives a table. The functions of the catalog run here as Python, which their
+bodies are. They need pandas, which the job ``crosscheck`` of the CI has.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import textwrap
+from collections.abc import Callable
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from rodlift.exceptions import InvalidInputError
+
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "tables.md"
+if not PAGE.is_file() or importlib.util.find_spec("pandas") is None:
+    pytest.skip("needs the documentation and pandas", allow_module_level=True)
+pd: Any = importlib.import_module("pandas")
+
+
+@pytest.fixture(scope="module")
+def page() -> dict[str, Any]:
+    """The names that the page defines, with the function that it gives to Spark."""
+    names: dict[str, Any] = {}
+    for block in re.findall(r"```python\n(.*?)```", PAGE.read_text(encoding="utf-8"), re.DOTALL):
+        exec(block.partition("wells = spark.")[0], names)
+    return names
+
+
+def test_a_missing_value_is_an_error_of_its_row_alone(page: dict[str, Any]) -> None:
+    table = page["table"].head(2).copy()
+    table.loc[0, "gor_scf_stb"] = float("nan")
+    points = page["flowing_points"](page["in_si"](table))
+    assert list(points["status"]) == ["error", "no_flow"]
+    assert points["error"][0] == "gor must be finite, got nan"
+    assert pd.isna(points["rate"][0])
+    assert points["rate"][1] == 0.0
+
+
+def test_text_that_no_row_has_is_none_and_not_a_number(page: dict[str, Any]) -> None:
+    """Spark takes None for a missing text, and stops at a column of NaN."""
+    points = page["flowing_points"](page["in_si"](page["table"].iloc[1:2]))
+    assert list(points.columns) == page["RESULTS"]
+    assert points["warnings"][0] is None
+    assert points["error"][0] is None
+
+
+def test_the_pieces_for_spark_are_the_table_in_its_order(page: dict[str, Any]) -> None:
+    """Every row once, 50 at a time, from tables whose index does not begin at zero."""
+    refused = page["table"].iloc[3:4]  # the test above the reservoir pressure: no calculation
+    many = pd.concat([refused] * 120, ignore_index=True)
+    many["well"] = [f"W-{i}" for i in range(120)]
+    pieces = list(page["in_pieces"](iter([many.iloc[:110], many.iloc[110:], many.iloc[:0]])))
+    assert [len(piece) for piece in pieces] == [50, 50, 10, 10]
+    assert list(pd.concat(pieces)["well"]) == list(many["well"])
+    assert {status for piece in pieces for status in piece["status"]} == {"error"}
+
+
+@pytest.fixture(scope="module")
+def catalog() -> dict[str, tuple[Callable[..., Any], list[str]]]:
+    """The functions of the catalog and their parameters, as the platform makes them."""
+    found = {}
+    for block in re.findall(r"```sql\n(CREATE.*?)```", PAGE.read_text(encoding="utf-8"), re.DOTALL):
+        head, body, _ = block.split("$$")
+        signature = head.partition("RETURNS")[0]
+        [name] = re.findall(r"FUNCTION wells\.(\w+)\(", signature)
+        parameters = re.findall(r"(\w+) DOUBLE", signature)
+        names: dict[str, Any] = {}
+        exec(f"def main({', '.join(parameters)}):\n{textwrap.indent(body, '    ')}", names)
+        found[name] = (names["main"], parameters)
+    return found
+
+
+def test_the_function_of_the_catalog_gives_the_number_of_the_page(
+    catalog: dict[str, tuple[Callable[..., Any], list[str]]],
+) -> None:
+    bubble_point, _ = catalog["bubble_point_psia"]
+    answer = re.search(
+        r"SELECT wells\.bubble.*?```text\n(.*?)\n", PAGE.read_text("utf-8"), re.DOTALL
+    )
+    assert answer is not None
+    assert bubble_point(30.0, 0.7, 340.0, 158.0) == pytest.approx(float(answer[1]), rel=1e-12)
+    for wrong in (Decimal("340.0"), None):
+        with pytest.raises(InvalidInputError, match="must be a number or an array of numbers"):
+            bubble_point(30.0, 0.7, wrong, 158.0)
+
+
+def test_the_catalog_gives_a_row_what_the_table_gives_it(
+    page: dict[str, Any], catalog: dict[str, tuple[Callable[..., Any], list[str]]]
+) -> None:
+    """The four wells of the page: a rate, no flow, a warning and an error."""
+    flowing_point, parameters = catalog["flowing_point"]
+    table = page["table"]
+    assert parameters == [name for name in table.columns if name != "well"]
+    points = page["flowing_points"](page["in_si"](table))
+    rate = page["units"].m3_per_s_to_bbl_per_day(points["rate"].to_numpy(float))
+    pressure = page["units"].pa_to_psi(points["pressure"].to_numpy(float))
+    texts = points[["status", "warnings", "error"]].astype(object)
+    texts = texts.where(texts.notna(), None)  # pandas 3 has NaN for a text that is missing
+    for i, row in enumerate(table[parameters].itertuples(index=False)):
+        point = flowing_point(*row)
+        assert [point[name] for name in texts.columns] == list(texts.iloc[i])
+        if point["status"] == "error":
+            assert point["rate_bpd"] is None
+            assert point["pressure_psia"] is None
+        else:
+            found = (point["rate_bpd"], point["pressure_psia"])
+            assert found == pytest.approx((rate[i], pressure[i]), rel=1e-12, nan_ok=True)
+    assert set(points["status"]) == {"ok", "no_flow", "error"}
+
+
+def test_a_missing_number_is_an_error_of_the_catalog_and_not_of_the_query(
+    page: dict[str, Any], catalog: dict[str, tuple[Callable[..., Any], list[str]]]
+) -> None:
+    flowing_point, parameters = catalog["flowing_point"]
+    given = dict(zip(parameters, page["table"][parameters].iloc[0], strict=True))
+    point = flowing_point(**{**given, "api": None})
+    assert list(point) == ["status", "rate_bpd", "pressure_psia", "warnings", "error"]
+    assert point["status"] == "error"
+    assert point["error"].startswith("api must be ")

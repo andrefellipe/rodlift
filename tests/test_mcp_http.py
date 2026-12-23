@@ -18,6 +18,7 @@ without a socket.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import contextlib
 import errno
@@ -32,6 +33,7 @@ import sys
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Sequence
+from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 import pytest
@@ -435,6 +437,20 @@ def test_the_command_takes_any_name_behind_a_gateway(served: list[Any]) -> None:
     line = ["--http", "--port", "0", "--no-token", "--host", "0.0.0.0", "--allow-host", "*"]
     assert rodlift_mcp.main(line) == 0
     assert asked(served.pop()[0], host="10.0.0.7:8000").status == 200
+
+
+def test_the_app_of_the_page_on_tables_serves(served: list[Any]) -> None:
+    """Its file for a platform that starts the command and calls it by a name of its own."""
+    page = Path(__file__).resolve().parents[1] / "docs" / "tables.md"
+    if not page.is_file():
+        pytest.skip("needs the documentation")
+    [command] = re.findall(r"^command: (\[.*\])$", page.read_text(encoding="utf-8"), re.MULTILINE)
+    program, *line = ast.literal_eval(command)
+    assert program == "rodlift-mcp"
+    assert rodlift_mcp.main([*line, "--port", "0"]) == 0
+    app, (address, _) = served.pop()
+    assert address == "0.0.0.0"
+    assert asked(app, host="10.0.0.7:8000").status == 200
 
 
 def test_the_address_of_the_command_is_a_name_of_the_server(

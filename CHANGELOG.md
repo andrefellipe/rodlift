@@ -310,6 +310,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **A table of wells** (#190). A new page puts a calculation on a table with a well in each
+  row: a function converts the units of its columns, computes each row, and keeps the
+  error and the warnings of a row in columns of their own, so that a wrong row does not
+  stop the others. It runs with pandas, and on Apache Spark with `mapInPandas`. For
+  Databricks, where all of it was run, it also shows a calculation as a function of the
+  catalog, and the server for AI assistants as an app. rodlift needs none of them.
 - **How long the list of tools of the server is** (#431). The page *rodlift from an AI
   assistant* says what the list costs a conversation: 700 tokens where the assistant looks
   a tool up when it needs it, as Claude Code does by itself, and 84,000 where it gives its
