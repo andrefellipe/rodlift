@@ -285,6 +285,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A property test of the schema of a case holds for every unit** (#451). The library is
+  not changed. A measured viscosity of the dead oil is dynamic or kinematic, as a flag of
+  the fluid says, and the schema of the point takes the units of both; the reader takes
+  those of the flag. The test expected the schema to refuse the unit of the other
+  viscosity, and failed when Hypothesis drew one. A test of its own now holds what each
+  of the two takes.
 - **A property test of the warning of Minami & Brill's holdup holds for every flow** (#439).
   The library is not changed. The warning is given below a gas velocity number of 1.85,
   which the library computes with the published coefficient in field units, 1.938, and the
