@@ -309,6 +309,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **How long the list of tools of the server is** (#431). The page *rodlift from an AI
+  assistant* says what the list costs a conversation: 700 tokens where the assistant looks
+  a tool up when it needs it, as Claude Code does by itself, and 84,000 where it gives its
+  model every tool from the start, of which 48,000 are the tools of the rod pump. The
+  tools are not changed.
 - **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the
   compression of a card of `diagnose` with an allowance of 3 % of its fluid load, for the
   error of the diagnosis. Its docstring and *Scope and limitations* read as if that error

@@ -226,6 +226,24 @@ um modelo lê e com os seus argumentos. As
 [duas conversas com um assistente](conversations.md) as mostram em ação, com as chamadas
 que o assistente fez.
 
+### O tamanho da lista
+
+Um assistente diz ao seu modelo quais ferramentas existem, com a descrição de cada uma e
+dos seus argumentos. Essa lista é longa: uma ferramenta que recebe um poço descreve o
+fluido e a tubulação dele, com as unidades de cada grandeza, e o protocolo não tem lugar
+para o que várias ferramentas têm em comum. O que isso custa depende do assistente. O
+Claude Code 2.1.357, em 2026-12-23, tinha isto na primeira requisição de uma conversa:
+
+| Como o assistente dá as ferramentas ao seu modelo | Tokens |
+|:--|--:|
+| Pelos nomes, e uma ferramenta inteira quando o modelo a procura, que é a configuração normal dele | 700 |
+| Todas inteiras, desde o início | 84.000 |
+
+No segundo caso, desligue as ferramentas que você não usa, se o seu assistente permitir:
+as cinco do bombeio mecânico e da sua unidade são 48.000 desses tokens, e
+`rod_pump_operating_point`, a mais longa, 17.000. Os esquemas das respostas não estão
+entre eles: esse assistente não os dá ao seu modelo.
+
 ## Uma chamada e a sua resposta
 
 Quando lhe pedem as propriedades do óleo de [Primeiros passos](getting-started.md) a

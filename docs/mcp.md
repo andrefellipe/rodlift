@@ -218,6 +218,24 @@ The [reference of the tools](api/mcp.md) lists them with the description that a 
 reads and with their arguments. [Two conversations with an assistant](conversations.md)
 show them at work, with the calls that the assistant made.
 
+### The length of the list
+
+An assistant tells its model which tools there are, with the description of each and of its
+arguments. This list is long: a tool that takes a well describes its fluid and its pipe,
+with the units of each quantity, and the protocol has no place for what several tools
+share. What that costs depends on the assistant. Claude Code 2.1.357, on 2026-12-23, had
+this in the first request of a conversation:
+
+| How the assistant gives the tools to its model | Tokens |
+|:--|--:|
+| By their names, and a tool in full when the model looks it up, which is its own setting | 700 |
+| All of them in full, from the start | 84,000 |
+
+In the second case, switch off the tools that you do not use, where your assistant lets
+you: the five of the rod pump and its unit are 48,000 of those tokens, and
+`rod_pump_operating_point`, the longest, 17,000. The schemas of the answers are not among
+them: that assistant does not give them to its model.
+
 ## A call and its answer
 
 Asked for the properties of the oil of [Getting started](getting-started.md) at 15 MPa
