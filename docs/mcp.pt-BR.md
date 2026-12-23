@@ -219,7 +219,7 @@ pergunta quem chama.
 | `rod_pump_design_checks` | Se as hastes, o redutor e a estrutura da unidade de bombeio suportam um ciclo simulado: as tensões das hastes no diagrama de Goodman modificado, o torque no redutor, e a unidade diante das capacidades nominais da sua designação API; o torque ao longo do ciclo quando pedido |
 | `rod_pump_diagnose` | A carta de fundo que uma carta de superfície medida dá, com o curso do pistão e as cargas na base da coluna de hastes |
 | `pumping_unit_kinematics` | O curso que as dimensões de uma unidade de bombeio dão; a posição, a velocidade e o fator de torque ao longo de uma volta da manivela quando pedidos |
-| `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade, com as suas fontes |
+| `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade ou a relação de influxo de um poço, com as suas fontes |
 
 A [referência das ferramentas](api/mcp.md) (em inglês) lista cada uma com a descrição que
 um modelo lê e com os seus argumentos. As
@@ -483,6 +483,7 @@ as chaves de toda resposta:
   "status": "ok",
   "inputs": {},
   "methods": {
+    "inflow_relationship": "CompositeIPR",
     "pressure_gradient": "aziz_govier_fogarasi",
     "temperature_profile": "linear",
     "liquid_viscosity": "volumetric",
@@ -743,6 +744,7 @@ que amortece as hastes, e a folga e o comprimento do pistão:
     }
   },
   "methods": {
+    "inflow_relationship": "CompositeIPR",
     "pressure_gradient": "aziz_govier_fogarasi",
     "plunger_slippage": "patterson_2007",
     "solution_gor": "standing",

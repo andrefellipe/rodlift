@@ -5,6 +5,8 @@ the references that each one cites. Nothing of it is kept by hand alone: the nam
 those of the ``Literal`` aliases of the public API, the places where a method is chosen
 are arguments and fields that take those names, and the sources are the references that
 the documentation of each method cites, in the words of the docstrings that define them.
+The methods of one kind, the inflow relationships, are classes: their names are those that
+the reader of a case takes.
 """
 
 from __future__ import annotations
@@ -25,9 +27,9 @@ from typing import Any, TypeAlias
 import pytest
 
 import rodlift
-from rodlift import _catalogue
+from rodlift import _catalogue, _data, inflow
 from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
-from rodlift.case import Case
+from rodlift.case import Case, schema
 from rodlift.flow import available_correlations, get_correlation, holdup
 from rodlift.flow.correlations import CorrelationName
 from rodlift.flow.oil_water import LiquidDensityMethod
@@ -157,18 +159,20 @@ def _names_taken(hint: Any) -> set[str]:
     return set().union(*(_names_taken(inner) for inner in typing.get_args(hint)))
 
 
-USES = [(kind, use) for kind, entry in KINDS.items() for use in entry.uses]
+CLASSES = [kind for kind, entry in KINDS.items() if entry.are_classes]
+USES = [(kind, use) for kind in KINDS if kind not in CLASSES for use in KINDS[kind].uses]
 METHODS = [(kind, name) for kind, entry in KINDS.items() for name in entry.names]
 
 
 def test_the_kinds_are_those_that_the_tests_know() -> None:
-    assert list(KINDS) == list(ALIASES)
+    assert CLASSES == ["inflow_relationship"]
+    assert [kind for kind in KINDS if kind not in CLASSES] == list(ALIASES)
     assert set(DESCRIBED_IN) | set(DEFINED_IN) | {"pressure_gradient", "liquid_holdup"} == set(
-        KINDS
+        ALIASES
     )
 
 
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", ALIASES)
 def test_the_methods_of_a_kind_are_the_names_of_its_alias(kind: str) -> None:
     names = typing.get_args(ALIASES[kind])
     assert KINDS[kind].names == names
@@ -196,6 +200,46 @@ def test_a_method_is_chosen_where_the_catalogue_says(kind: str, use: Use) -> Non
         assert use.argument in {field.name for field in dataclasses.fields(owner)}
     else:
         assert use.argument in inspect.signature(owner).parameters
+
+
+def test_an_inflow_relationship_is_a_class_that_a_case_names_by_its_type() -> None:
+    """Every name is a ``type`` that the reader takes, and every ``type`` is of one name."""
+    entry = KINDS["inflow_relationship"]
+    assert set(entry.names) <= set(PUBLIC["rodlift.inflow"])
+    types_ = [
+        each["$ref"].rpartition("/")[2] for each in schema()["$defs"]["InflowPerformance"]["oneOf"]
+    ]
+    assert set(entry.names) <= set(types_)
+    assert {each.partition(".")[0] for each in types_} == set(entry.names)
+    (family,) = [each for each in _data._formats().families if each.name == "InflowPerformance"]
+    assert entry.names == tuple(each.__name__ for each in family.classes)
+    assert tuple(entry.sources) == tuple(entry.developed_for) == entry.names
+    assert not any(each.endswith(".") for each in entry.developed_for.values())
+
+
+@pytest.mark.parametrize("use", KINDS["inflow_relationship"].uses, ids=lambda use: use.where)
+def test_an_inflow_relationship_is_given_where_the_catalogue_says(use: Use) -> None:
+    """The argument takes an object of any of the classes, and has no default among them."""
+    module, _, name = use.where.rpartition(".")
+    assert name in PUBLIC[module]
+    hints = [
+        typing.get_type_hints(each)[use.argument]
+        for each in (typing.get_overloads(_named(use.where)) or [_named(use.where)])
+    ]
+    assert all(inflow.InflowPerformance in (hint, *typing.get_args(hint)) for hint in hints)
+    with pytest.raises(TypeError, match="has no default method in inflow"):
+        default_of(use)
+    assert use.in_a_case in (None, "inflow.type")
+
+
+@pytest.mark.parametrize("name", KINDS["inflow_relationship"].names)
+def test_an_inflow_relationship_has_the_sources_that_its_documentation_cites(name: str) -> None:
+    """In the list of the module: from its class to the next one, or to the end of the list."""
+    (said,) = re.findall(
+        rf"^\* :class:`{name}`(.*?)(?=^\* |^\S|^$)", inflow.__doc__ or "", re.MULTILINE | re.DOTALL
+    )
+    assert KINDS["inflow_relationship"].sources[name] == _cited(said)
+    assert set(KINDS["inflow_relationship"].sources[name]) <= set(_defined(inflow))
 
 
 def test_the_first_place_of_each_kind_is_the_one_that_a_calculation_uses() -> None:

@@ -1585,10 +1585,13 @@ _PLACE: Final = _closed(
     {
         "where": {"description": "The function or the class of rodlift.", **_TEXT},
         "argument": {"description": "Its argument that takes the name.", **_TEXT},
-        "default": {"description": "The method used when none is named.", **_TEXT},
+        "default": {
+            "description": "The method used when none is named. Not where one has to be given.",
+            **_TEXT,
+        },
         "in_a_case": {"description": "The same choice in the data of a case.", **_TEXT},
     },
-    optional=("in_a_case",),
+    optional=("default", "in_a_case"),
 )
 _KIND: Final[Mapping[str, Any]] = MappingProxyType(
     {
@@ -1603,7 +1606,10 @@ _KIND: Final[Mapping[str, Any]] = MappingProxyType(
 _METHOD: Final = _closed(
     {
         "developed_for": {
-            "description": "The flow that a pressure-gradient correlation was developed for.",
+            "description": (
+                "The flow that a pressure-gradient correlation was developed for, or the "
+                "wells that an inflow relationship is for."
+            ),
             **_TEXT,
         },
         "inclination": {

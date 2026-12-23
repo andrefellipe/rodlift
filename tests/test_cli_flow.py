@@ -318,7 +318,8 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says(
     assert result["reservoir_pressure"] == quantity(15.0, "MPa")
     assert result["rate"]["value"] == pytest.approx(30.8, abs=0.05)  # m³/d at 12 MPa
     assert result["max_rate"]["value"] == pytest.approx(99.0, abs=0.5)
-    assert (answer["methods"], answer["warnings"]) == ({}, [])
+    assert answer["methods"] == {"inflow_relationship": "CompositeIPR"}
+    assert answer["warnings"] == []
 
 
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page(
@@ -1703,6 +1704,7 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
         direct.command,
         direct.result,
         inputs=direct.inputs,
+        methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
     answer = written(*words)

@@ -477,7 +477,9 @@
      "command": "text",
      "status": "text",
      "inputs": {},
-     "methods": {},
+     "methods": {
+      "inflow_relationship": "text"
+     },
      "result": {
       "relationship": "text",
       "reservoir_pressure": "quantity in Pa",
@@ -495,7 +497,9 @@
      "inputs": {
       "pressure": "quantity in Pa"
      },
-     "methods": {},
+     "methods": {
+      "inflow_relationship": "text"
+     },
      "result": {
       "relationship": "text",
       "reservoir_pressure": "quantity in Pa",
@@ -518,7 +522,9 @@
       "rate": "quantity in m3/s",
       "curve_csv": "text"
      },
-     "methods": {},
+     "methods": {
+      "inflow_relationship": "text"
+     },
      "result": {
       "relationship": "text",
       "reservoir_pressure": "quantity in Pa",
@@ -569,6 +575,7 @@
      "status": "text",
      "inputs": {},
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "temperature_profile": "text",
       "liquid_viscosity": "text",
@@ -597,6 +604,7 @@
      "status": "text",
      "inputs": {},
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "temperature_profile": "text",
       "liquid_viscosity": "text",
@@ -632,6 +640,7 @@
       "curves_csv": "text"
      },
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "temperature_profile": "text",
       "liquid_viscosity": "text",
@@ -720,6 +729,7 @@
       "damping_viscosity": "quantity in Pa.s"
      },
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "solution_gor": "text",
       "oil_fvf": "text",
@@ -766,6 +776,7 @@
       "plunger_length": "quantity in m"
      },
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "plunger_slippage": "text",
       "solution_gor": "text",
@@ -818,6 +829,7 @@
       "card_csv": "text"
      },
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "solution_gor": "text",
       "oil_fvf": "text",
@@ -864,6 +876,7 @@
       "minimum_intake_pressure": "quantity in Pa"
      },
      "methods": {
+      "inflow_relationship": "text",
       "pressure_gradient": "text",
       "solution_gor": "text",
       "oil_fvf": "text",
@@ -1624,6 +1637,23 @@
            "where": "text",
            "argument": "text",
            "default": "text"
+          }
+         ]
+        },
+        {
+         "what": "text",
+         "methods": [
+          "text"
+         ],
+         "chosen_in": [
+          {
+           "where": "text",
+           "argument": "text",
+           "in_a_case": "text"
+          },
+          {
+           "where": "text",
+           "argument": "text"
           }
          ]
         }

@@ -16,7 +16,7 @@ indifferent to the units).
   [Standing1970]_ flow efficiency for damaged or stimulated wells.
 * :class:`FetkovichIPR` — Fetkovich's [Fetkovich1973]_ back-pressure equation
   ``q = C (p_r² − p_wf²)^n``, fitted to multi-rate tests.
-* :class:`CompositeIPR` — Brown's composite curve for oil and water (constant
+* :class:`CompositeIPR` — Brown's [Brown1984]_ composite curve for oil and water (constant
   productivity index above the bubble point, Vogel below it, weighted by the water cut)
   as given by Takacs [Takacs2015]_, §2.4, Eqs. 2.53-2.62, with the slope of its last
   interval taken as the derivative of the curve where it begins; with no water it is the

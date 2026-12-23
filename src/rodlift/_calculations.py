@@ -48,6 +48,7 @@ from rodlift._validate import require_count, require_instance, require_number
 from rodlift.case import FORMAT_VERSION, Case, SurfaceCard, schema
 from rodlift.exceptions import CorrelationDomainError, Diagnostic, InvalidInputError
 from rodlift.flow import correlation_limits
+from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     AirCounterbalance,
@@ -439,6 +440,13 @@ def _flow_methods(chosen: Mapping[str, str], fluid: BlackOil) -> dict[str, str]:
     return {**of_the_traverse, **_fluid_methods(fluid)}
 
 
+def _inflow_method(relationship: InflowPerformance) -> dict[str, str]:
+    """The inflow relationship by its kind: nothing for a class that is not of rodlift."""
+    name = type(relationship).__name__
+    known = name in KINDS["inflow_relationship"].names
+    return {"inflow_relationship": name} if known else {}
+
+
 _A_NUMBER: Final = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
 
 
@@ -772,7 +780,13 @@ def inflow(
     }
     if curve is not None:
         result["curve"] = curve
-    return Answer("inflow", result, inputs=asked, warnings=distinct(said))
+    return Answer(
+        "inflow",
+        result,
+        inputs=asked,
+        methods=_inflow_method(relationship),
+        warnings=distinct(said),
+    )
 
 
 def operating_point(case: Case, *, method: str | None = None, curves: bool = False) -> Answer:
@@ -873,7 +887,7 @@ def operating_point(case: Case, *, method: str | None = None, curves: bool = Fal
         "nodal",
         result,
         status=found.status,
-        methods=_flow_methods(chosen, fluid),
+        methods={**_inflow_method(relationship), **_flow_methods(chosen, fluid)},
         warnings=distinct(
             [
                 *said[:before],
@@ -1286,7 +1300,7 @@ def rod_pump_operating_point(
             message = str(error)
     asked = _asked(_OF_AN_OPERATING_POINT, given)
     slips = {} if plunger_clearance is None else {"plunger_slippage": method}
-    used = _pump_methods(pumped, tubing=True, **slips)
+    used = {**_inflow_method(relationship), **_pump_methods(pumped, tubing=True, **slips)}
     if found is None:
         return Answer(
             "pump",
@@ -1793,6 +1807,8 @@ def _one_of(what: str, name: object, names: Mapping[str, object] | tuple[str, ..
 def _method(kind: str, name: str) -> dict[str, Any]:
     """One method of a kind: its sources, and for a flow correlation what it was made for."""
     described: dict[str, Any] = {}
+    if name in KINDS[kind].developed_for:
+        described["developed_for"] = KINDS[kind].developed_for[name]
     if kind == "pressure_gradient":
         limits = correlation_limits(name)
         described["developed_for"] = limits.developed_for
@@ -1816,7 +1832,8 @@ def methods(kind: str | None = None, method: str | None = None) -> Answer:
         and, after them, those that the text of a reference cites. The methods of the
         pressure gradient also say what they were developed for and the pipe
         inclinations (from the horizontal, in the direction of flow) in which they are
-        used without a warning (:func:`rodlift.flow.correlation_limits`).
+        used without a warning (:func:`rodlift.flow.correlation_limits`), and the
+        inflow relationships what each is for.
 
     Raises
     ------
@@ -1851,7 +1868,8 @@ def _kind(kind: str) -> dict[str, Any]:
     chosen = []
     for use in entry.uses:
         place: dict[str, Any] = {"where": use.where, "argument": use.argument}
-        place["default"] = default_of(use)
+        if not entry.are_classes:
+            place["default"] = default_of(use)
         if use.in_a_case is not None:
             place["in_a_case"] = use.in_a_case
         chosen.append(place)

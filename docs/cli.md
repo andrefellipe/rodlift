@@ -334,13 +334,15 @@ pressure that the tubing needs.
 ```console
 $ rodlift inflow flowing.toml --pressure "12 MPa" --units pressure=MPa,liquid_rate=m3/d
 inputs
-  pressure            12 MPa
+  pressure             12 MPa
 result
-  relationship        CompositeIPR
-  reservoir_pressure  15 MPa
-  max_rate            98.8514 m3/d
-  pressure            12 MPa
-  rate                30.7785 m3/d
+  relationship         CompositeIPR
+  reservoir_pressure   15 MPa
+  max_rate             98.8514 m3/d
+  pressure             12 MPa
+  rate                 30.7785 m3/d
+methods
+  inflow_relationship  CompositeIPR
 $ rodlift nodal flowing.toml --units pressure=MPa,liquid_rate=m3/d
 result
   relationship                  CompositeIPR
@@ -348,6 +350,7 @@ result
   pressure                      9.48843 MPa
 ...
 methods
+  inflow_relationship           CompositeIPR
   pressure_gradient             aziz_govier_fogarasi
 ...
 ```
@@ -425,6 +428,7 @@ result
     discharge_pressure              11.7738 MPa
 ...
 methods
+  inflow_relationship               CompositeIPR
   pressure_gradient                 aziz_govier_fogarasi
   plunger_slippage                  patterson_2007
 ...
@@ -642,7 +646,9 @@ distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime
 
 Many calculations of rodlift take a published method by its name. `rodlift methods`
 lists the kinds of method, `rodlift methods KIND` the methods of one kind with their
-sources, and `rodlift methods KIND METHOD` one method:
+sources, and `rodlift methods KIND METHOD` one method. The inflow relationships are a kind
+too, `inflow_relationship`: their names are those that a case writes in the `type` of its
+part `inflow`.
 
 ```console
 $ rodlift methods solution_gor

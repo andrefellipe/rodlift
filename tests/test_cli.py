@@ -1232,6 +1232,23 @@ def test_the_methods_of_a_kind_come_in_a_table_with_their_references(
     )
 
 
+def test_the_inflow_relationships_come_with_what_each_is_for(run: Callable[..., Ran]) -> None:
+    ran = run("methods", "inflow_relationship")
+    assert (ran.status, ran.err) == (OK, "")
+    head, table, _ = ran.out.rstrip("\n").split("\n\n")
+    assert head.splitlines()[1:] == [  # a place without a default
+        "  chosen in rodlift.case.Case(inflow), in a case inflow.type",
+        "  chosen in rodlift.nodal.operating_point(inflow)",
+        "  chosen in rodlift.nodal.rod_pump_operating_point(inflow)",
+    ]
+    cells = [re.split(" {2,}", row) for row in table.splitlines()]
+    assert cells[0] == ["method", "developed for", "sources"]
+    entry = KINDS["inflow_relationship"]
+    assert cells[1:] == [
+        [name, entry.developed_for[name], ", ".join(entry.sources[name])] for name in entry.names
+    ]
+
+
 def test_an_inclination_is_written_in_the_unit_asked_for(run: Callable[..., Ran]) -> None:
     ran = run("methods", "pressure_gradient", "hagedorn_brown", "--units", "angle=deg")
     assert (ran.status, ran.err) == (OK, "")

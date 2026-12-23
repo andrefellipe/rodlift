@@ -335,13 +335,15 @@ de produção requer.
 ```console
 $ rodlift inflow flowing.toml --pressure "12 MPa" --units pressure=MPa,liquid_rate=m3/d
 inputs
-  pressure            12 MPa
+  pressure             12 MPa
 result
-  relationship        CompositeIPR
-  reservoir_pressure  15 MPa
-  max_rate            98.8514 m3/d
-  pressure            12 MPa
-  rate                30.7785 m3/d
+  relationship         CompositeIPR
+  reservoir_pressure   15 MPa
+  max_rate             98.8514 m3/d
+  pressure             12 MPa
+  rate                 30.7785 m3/d
+methods
+  inflow_relationship  CompositeIPR
 $ rodlift nodal flowing.toml --units pressure=MPa,liquid_rate=m3/d
 result
   relationship                  CompositeIPR
@@ -349,6 +351,7 @@ result
   pressure                      9.48843 MPa
 ...
 methods
+  inflow_relationship           CompositeIPR
   pressure_gradient             aziz_govier_fogarasi
 ...
 ```
@@ -425,6 +428,7 @@ result
     discharge_pressure              11.7738 MPa
 ...
 methods
+  inflow_relationship               CompositeIPR
   pressure_gradient                 aziz_govier_fogarasi
   plunger_slippage                  patterson_2007
 ...
@@ -644,7 +648,9 @@ distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime
 
 Muitos cálculos do rodlift recebem um método publicado pelo seu nome. `rodlift methods`
 lista os tipos de método, `rodlift methods KIND` os métodos de um tipo com as suas
-fontes, e `rodlift methods KIND METHOD` um método:
+fontes, e `rodlift methods KIND METHOD` um método. As relações de influxo também são um
+tipo, `inflow_relationship`: os seus nomes são os que um caso escreve no `type` da sua
+parte `inflow`.
 
 ```console
 $ rodlift methods solution_gor

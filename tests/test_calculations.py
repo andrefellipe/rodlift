@@ -567,6 +567,11 @@ def test_the_kinds_of_method_come_with_their_methods_and_where_each_is_chosen() 
     }
     defaults = {place["default"] for place in kinds["pressure_gradient"]["chosen_in"]}
     assert defaults == {"beggs_brill", "aziz_govier_fogarasi"}
+    assert kinds["inflow_relationship"]["chosen_in"] == [  # and none by default
+        {"where": "rodlift.case.Case", "argument": "inflow", "in_a_case": "inflow.type"},
+        {"where": "rodlift.nodal.operating_point", "argument": "inflow"},
+        {"where": "rodlift.nodal.rod_pump_operating_point", "argument": "inflow"},
+    ]
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -615,6 +620,21 @@ def test_a_flow_correlation_says_what_it_was_developed_for_and_its_inclinations(
     in_si = methods("pressure_gradient").written()["result"]["methods"]["hagedorn_brown"]
     assert in_si["inclination"] == {"value": [math.pi / 4, math.pi / 2], "unit": "rad"}
     assert list(methods("liquid_holdup").written()["result"]["methods"]["eaton"]) == ["sources"]
+
+
+def test_an_inflow_relationship_says_what_it_is_for() -> None:
+    described = methods("inflow_relationship").written()["result"]["methods"]
+    assert list(described) == [
+        "LinearIPR", "VogelIPR", "FetkovichIPR", "WigginsIPR", "CompositeIPR",
+    ]  # fmt: skip
+    assert all(list(each) == ["developed_for", "sources"] for each in described.values())
+    vogel = methods("inflow_relationship", "VogelIPR").written()["result"]
+    assert vogel["methods"]["VogelIPR"] == {
+        "developed_for": "solution-gas drive below the bubble point, also in a damaged or a "
+        "stimulated well",
+        "sources": ["Vogel1968", "Standing1970"],
+    }
+    assert list(vogel["references"]) == ["Vogel1968", "Standing1970"]
 
 
 def test_one_method_comes_with_its_own_references_alone() -> None:

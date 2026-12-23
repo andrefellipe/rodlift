@@ -892,7 +892,8 @@ def _table(written: Mapping[str, Any]) -> list[str]:
 
 
 def _chosen(place: Mapping[str, Any]) -> str:
-    text = f'{place["where"]}({place["argument"]}="{place["default"]}")'
+    default = f'="{place["default"]}"' if "default" in place else ""
+    text = f"{place['where']}({place['argument']}{default})"
     if "in_a_case" in place:
         text += f", in a case {place['in_a_case']}"
     return text
@@ -916,14 +917,25 @@ def _methods_table(written: Mapping[str, Any]) -> list[str]:
             lines.append(f"  methods: {', '.join(described['methods'])}")
         return lines
     lines = _kind_lines(written["inputs"]["kind"], result)
-    with_limits = all("inclination" in described for described in result["methods"].values())
-    rows = [["method", *(("developed for", "inclination") if with_limits else ()), "sources"]]
+    every = result["methods"].values()
+    said_for = all("developed_for" in described for described in every)
+    with_limits = all("inclination" in described for described in every)
+    rows = [
+        [
+            "method",
+            *(["developed for"] if said_for else []),
+            *(["inclination"] if with_limits else []),
+            "sources",
+        ]
+    ]
     for name, described in result["methods"].items():
         row = [name]
+        if said_for:
+            row.append(described["developed_for"])
         if with_limits:
             low, high = described["inclination"]["value"]
             unit = described["inclination"]["unit"]
-            row += [described["developed_for"], f"{_number(low)} to {_number(high)} {unit}"]
+            row.append(f"{_number(low)} to {_number(high)} {unit}")
         rows.append([*row, ", ".join(described["sources"]) or "-"])
     lines += ["", *_aligned(rows)]
     if result["references"]:

@@ -208,7 +208,8 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says() -> None:
     assert value(written, "rate") == pytest.approx(30.8, abs=0.05)  # m³/d at 12 MPa
     assert value(written, "max_rate") == pytest.approx(99.0, abs=0.5)
     assert written["result"]["pressure"] == quantity(12.0, "MPa")
-    assert (written["methods"], written["warnings"]) == ({}, [])
+    assert written["methods"] == {"inflow_relationship": "CompositeIPR"}
+    assert written["warnings"] == []
 
 
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page() -> None:
@@ -457,6 +458,7 @@ INFLOWS: Final[dict[str, dict[str, Any]]] = {
 def test_every_inflow_relationship_gives_what_the_library_gives(name: str) -> None:
     relationship = case_of({"inflow": INFLOWS[name]}).need("inflow")
     assert type(relationship).__name__ == name
+    assert answered("inflow", {"inflow": INFLOWS[name]})["methods"] == {"inflow_relationship": name}
     reservoir, most = relationship.reservoir_pressure, relationship.max_rate
     alone = answered("inflow", {"inflow": INFLOWS[name]})
     assert alone["result"] == {
@@ -1550,6 +1552,16 @@ def test_what_a_relationship_says_of_a_point_is_in_the_answer_of_the_inflow(
     ]
 
 
+def test_an_inflow_of_a_class_that_rodlift_does_not_have_is_not_named_as_a_method() -> None:
+    """The catalogue has no such method: the result alone has the name of the class."""
+
+    class OfTheUser(LinearIPR):
+        pass
+
+    answer = calculations.inflow(Case(inflow=OfTheUser(15.0e6, 1.0e-10)), pressure=10.0e6)
+    assert (dict(answer.methods), answer.result["relationship"]) == ({}, "OfTheUser")
+
+
 def test_what_a_traverse_notes_without_a_warning_is_in_the_answer() -> None:
     """A change of flow regime inside its segments: a note of the result of the library."""
     case = case_of(DOWN)
@@ -1857,6 +1869,7 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
         direct.command,
         direct.result,
         inputs=direct.inputs,
+        methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
     written = call("inflow", arguments)

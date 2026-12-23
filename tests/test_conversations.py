@@ -52,6 +52,9 @@ def test_a_call_of_the_conversation_has_the_answer_that_it_had(record: str, numb
     for each in (asked["answer"], answer):
         each.pop("rodlift")
         each["result"].pop("outflow_evaluations", None)
+    # A kind of method that an answer names since, such as the inflow relationship (#430).
+    had = asked["answer"]["methods"]
+    answer["methods"] = {kind: name for kind, name in answer["methods"].items() if kind in had}
     assert same(asked["answer"], answer)
 
 

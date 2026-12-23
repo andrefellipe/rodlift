@@ -198,6 +198,11 @@ All notable changes to this project are documented here. The format follows
   command line and of the server have, for a quantity that is written in the unit in which
   it was given, the number that was given: 158 °F was written as 158.00000000000006, by its
   conversion to SI and back. No number of a result has changed.
+- **The inflow relationships among the methods** (#430). `rodlift methods
+  inflow_relationship`, and the tool `methods` of the server, list `LinearIPR`,
+  `VogelIPR`, `FetkovichIPR`, `WigginsIPR` and `CompositeIPR` with what each is for and
+  its sources. The answers of `rodlift inflow`, `rodlift nodal` and `rodlift pump` name
+  the one of the well under `methods`, with the correlations.
 
 ### Changed
 
