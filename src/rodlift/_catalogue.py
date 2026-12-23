@@ -10,7 +10,7 @@ from the class.
 
 The sources of a method are the publications that its documentation cites, by the keys
 of the docstrings, in the order in which they are cited. :data:`CITATIONS` has each
-reference as a docstring of the package writes it, with the marks of the docstring: a
+reference as the docstrings of the package write it, with the marks of a docstring: a
 title between asterisks, and another reference by its key, in square brackets with an
 underscore after them. A reference that another one cites in this way is in
 :data:`CITATIONS` too, and :func:`with_what_they_cite` adds such references to a list
@@ -426,7 +426,7 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "BrillMukherjee1999": (
             "Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph "
-            "17, Society of Petroleum Engineers, Richardson, TX."
+            "Vol. 17, Richardson, TX."
         ),
         "BrownBeggs1977": (
             "Brown, K.E. and Beggs, H.D. (1977). *The Technology of Artificial Lift Methods*, "

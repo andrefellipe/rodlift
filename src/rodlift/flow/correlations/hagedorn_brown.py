@@ -40,7 +40,7 @@ References
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
    6th ed. University of Tulsa.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 .. [GriffithWallis1961] Griffith, P. and Wallis, G.B. (1961). "Two-phase slug flow."
    *J. Heat Transfer*, 83(3), 307-318.
 """

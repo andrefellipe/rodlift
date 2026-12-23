@@ -24,18 +24,17 @@ the bottom rod is negative on every downstroke (the tubing pressure acts on its 
 end), a hydrostatic load that cannot buckle a rod; it is the effective load that
 measures the tendency to buckle, as for any slender member immersed in a fluid.
 
-**Pumping unit.** API Spec 11E [API11E]_ unit designations (e.g. ``"C-228D-213-86"``:
-geometry letter, gear-reducer peak torque rating in thousands of in·lbf with a letter for
-the gear reduction, structure capacity in hundreds of lbf, maximum stroke in inches;
-Takacs §3.7.4) are parsed by :func:`parse_unit_designation`. The critical pumping speed,
-above which the rods no longer follow the falling horsehead on the downstroke, is
-``N_cr = C sqrt(60,000/S)`` (Takacs Eq. 5.4, from a manufacturer's catalogue; ``S`` in
-inches) with ``C`` = 0.7 for conventional (Class I), 0.63 for air-balanced and 0.56 for
-front-mounted Class III units with crank counterbalance. API Spec 11E §4.4.3 bases the
-reducer torque ratings on a nominal pumping speed that depends on the reducer size
-(:func:`reducer_rating_speed`).
-:func:`check_pumping_unit` compares a simulated card and its torque analysis with the
-ratings of a unit.
+**Pumping unit.** The unit designations of API Spec 11E [API11E]_, §3.1 and Table 2
+(e.g. ``"C-228D-213-86"``: geometry letter, gear-reducer peak torque rating in thousands
+of in·lbf with a letter for the gear reduction, structure capacity in hundreds of lbf,
+maximum stroke in inches; Takacs §3.7.4) are parsed by :func:`parse_unit_designation`.
+The critical pumping speed, above which the rods no longer follow the falling horsehead
+on the downstroke, is ``N_cr = C sqrt(60,000/S)`` (Takacs Eq. 5.4, from a manufacturer's
+catalogue; ``S`` in inches) with ``C`` = 0.7 for conventional (Class I), 0.63 for
+air-balanced and 0.56 for front-mounted Class III units with crank counterbalance. API
+Spec 11E §4.4.3 bases the reducer torque ratings on a nominal pumping speed that depends
+on the reducer size (:func:`reducer_rating_speed`). :func:`check_pumping_unit` compares
+a simulated card and its torque analysis with the ratings of a unit.
 
 References
 ----------
@@ -48,7 +47,7 @@ References
 .. [Brown1980] Brown, K.E. (1980). *The Technology of Artificial Lift Methods*, Vol. 2a.
    PennWell (Petroleum Publishing Co.), Tulsa, ch. 2.
 .. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
-   API Spec 11E, 17th ed., §3.1, Table 2 and §4.4.3.
+   API Spec 11E, 17th ed.
 """
 
 from __future__ import annotations

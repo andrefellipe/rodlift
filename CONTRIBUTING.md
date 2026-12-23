@@ -122,6 +122,9 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       An entry is written `.. [Name2000] Author (2000). Title.` and cited as
       `[Name2000]_`. On the API pages the citation becomes a link to the entry, and the
       build fails when a citation has no entry in its docstring, its class or its module.
+      The entry of a publication is the same text in every docstring, which
+      `tests/test_catalogue.py` checks: the section, the page or the equation goes into
+      the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
 - [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
       K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
       equations in the units of the paper inside the function.

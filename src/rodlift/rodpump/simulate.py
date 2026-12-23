@@ -23,15 +23,15 @@ characteristics.
 The upper boundary follows the polished-rod motion of the pumping unit; the lower
 boundary is the pump. The fluid in its chamber changes only through an open valve: the
 travelling valve opens when that fluid would not fit in the chamber at the discharge
-pressure, the standing valve when it would not fill it at the intake pressure. While both
-are closed the chamber holds a fixed mass, and its pressure is the one at which that mass
-fills the chamber, whose length follows the plunger and — for unanchored tubing — the
-stretch of the tubing. The fluid then keeps the composition it had at the intake: its
-free gas is compressed and expanded by the gas law and none of it dissolves, for lack of
-time [Takacs2015]_; the oil and the water follow their compressibilities. The plunger is
-the lowest node, a half cell on which the fluid load acts; that load enters the equation
-of motion implicitly, so that the time step is not limited by the stiffness of a chamber
-full of liquid.
+pressure, the standing valve when it would not fill it at the intake pressure. While
+both are closed the chamber holds a fixed mass, and its pressure is the one at which
+that mass fills the chamber, whose length follows the plunger and — for unanchored
+tubing — the stretch of the tubing. The fluid then keeps the composition it had at the
+intake: its free gas is compressed and expanded by the gas law and none of it dissolves,
+for lack of time ([Takacs2015]_, §6.4, Eq. 6.44); the oil and the water follow their
+compressibilities. The plunger is the lowest node, a half cell on which the fluid load
+acts; that load enters the equation of motion implicitly, so that the time step is not
+limited by the stiffness of a chamber full of liquid.
 
 The damping coefficient ``c`` has two values, for the two states of the travelling valve
 (:mod:`rodlift.rodpump.damping`). The valve opens and closes inside a time step: where
@@ -54,7 +54,7 @@ References
 .. [DotySchmidt1983] Doty, D.R. and Schmidt, Z. (1983). "An improved model for sucker
    rod pumping." *SPE J.*, 23(1), 33-41.
 .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
-   Publishing. Sec. 6.4 (gas interference), Eq. 6.44.
+   Publishing, Waltham, MA.
 """
 
 from __future__ import annotations

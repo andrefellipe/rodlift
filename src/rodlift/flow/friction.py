@@ -306,8 +306,8 @@ def annulus_friction_geometry(
     The Fanning friction factor of fully developed laminar flow of a Newtonian fluid is
     ``f = F/Re``, with the Reynolds number on the hydraulic diameter ``d_c − d_t`` and
     the mean velocity over the annulus. ``F`` is 16 for a circular pipe
-    ([BrillMukherjee1999]_ Eq. 2.48), so that ``F/16`` is the factor on the laminar
-    friction of a pipe of the hydraulic diameter.
+    ([BrillMukherjee1999]_, Section 2.5.1, p. 12, Eq. 2.48), so that ``F/16`` is the
+    factor on the laminar friction of a pipe of the hydraulic diameter.
 
     * **Concentric** (``eccentricity = 0``), [BrillMukherjee1999]_ Eq. 2.50, with
       ``K = d_t/d_c``:
@@ -374,7 +374,7 @@ def annulus_friction_geometry(
     References
     ----------
     .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-       Wells*. SPE Monograph 17, Section 2.5.1, p. 12.
+       Wells*. SPE Monograph Vol. 17, Richardson, TX.
     .. [SnyderGoldstein1965] Snyder, W.T. and Goldstein, G.A. (1965). "An analysis of
        fully developed laminar flow in an eccentric annulus." *AIChE Journal*, 11(3),
        462-467.

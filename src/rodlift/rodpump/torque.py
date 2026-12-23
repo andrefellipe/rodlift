@@ -28,7 +28,7 @@ not included; neither is the structural torque efficiency.
 References
 ----------
 .. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
-   API Spec 11E, 17th ed., Appendices B-E.
+   API Spec 11E, 17th ed.
 .. [Gibbs1975] Gibbs, S.G. (1975). "Computing gearbox torque and motor loading for beam
    pumping units with consideration of inertia effects." *J. Pet. Technol.*, 27(9),
    1153-1159.

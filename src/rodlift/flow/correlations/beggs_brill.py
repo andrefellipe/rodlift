@@ -7,7 +7,7 @@ References
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
    6th ed. University of Tulsa.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 .. [Palmer1975] Palmer, C.M. (1975). *Evaluation of Inclined Pipe Two-Phase Liquid
    Holdup Correlations Using Experimental Data*. M.S. thesis, University of Tulsa.
 .. [Payne1979] Payne, G.A., Palmer, C.M., Brill, J.P. and Beggs, H.D. (1979).

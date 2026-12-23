@@ -3,7 +3,7 @@
 References
 ----------
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations

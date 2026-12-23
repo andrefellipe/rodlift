@@ -330,6 +330,10 @@ All notable changes to this project are documented here. The format follows
   the calculation: with `--card-points 5000`, a cycle of 1,500 points gives 1,500. The
   descriptions of five tools of the server, the help of five commands and the guides now
   say it. What a count gives has not changed.
+- **A publication has one text wherever the API reference cites it** (#416). API Spec 11E,
+  Brill & Mukherjee (1999) and Takacs (2015) had three, five and four, which differed in
+  the publisher or in the section cited. The section is now in the sentence that cites
+  it, and a test compares the references of every docstring.
 
 ### Internal
 

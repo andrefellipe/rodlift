@@ -699,7 +699,7 @@ hagedorn_brown  upward flow in vertical wells  45 to 90 deg  HagedornBrown1965, 
 
 references
   HagedornBrown1965   Hagedorn, A.R. and Brown, K.E. (1965). "Experimental study of pressure gradients occurring during continuous two-phase flow in small-diameter vertical conduits." *J. Pet. Technol.*, 17(4), 475-484.
-  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.
+  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph Vol. 17, Richardson, TX.
 ```
 
 ## Converter uma grandeza

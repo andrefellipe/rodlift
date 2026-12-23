@@ -33,7 +33,7 @@ crank angle from the bottom of the stroke in the direction of rotation instead
 References
 ----------
 .. [API11E] American Petroleum Institute (1994). *Specification for Pumping Units*,
-   API Spec 11E, 17th ed., Appendices B-D.
+   API Spec 11E, 17th ed.
 .. [Svinos1983] Svinos, J.G. (1983). "Exact kinematic analysis of pumping units." Paper
    SPE 12201, SPE Annual Technical Conference and Exhibition, San Francisco.
 .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional

@@ -4,21 +4,23 @@
 the references that each one cites. Nothing of it is kept by hand alone: the names are
 those of the ``Literal`` aliases of the public API, the places where a method is chosen
 are arguments and fields that take those names, and the sources are the references that
-the documentation of each method cites, in the words of the docstring that defines them.
+the documentation of each method cites, in the words of the docstrings that define them.
 """
 
 from __future__ import annotations
 
+import ast
 import dataclasses
 import importlib
 import inspect
 import json
-import pkgutil
 import re
+import textwrap
 import types
 import typing
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 import pytest
 
@@ -85,22 +87,47 @@ _DEFINITION = re.compile(
     r"^\.\. \[(?P<key>\w+)\] (?P<text>.*?)(?=^\.\. \[|^\S|\Z)", re.MULTILINE | re.DOTALL
 )
 _CITED = re.compile(r"\[(\w+)\]_")
+_Texts: TypeAlias = dict[str, list[str]]
+"""The texts of a reference, and the docstrings that have each."""
 PUBLIC = json.loads(Path(__file__).with_name("public_api.json").read_text(encoding="utf-8"))
 
 
-def _defined(module: types.ModuleType) -> dict[str, str]:
-    """The references that the docstring of a module defines, each in one line."""
-    doc = module.__doc__ or ""
+def _definitions(doc: str) -> dict[str, str]:
+    """The references that a docstring defines, each in one line."""
     return {found["key"]: " ".join(found["text"].split()) for found in _DEFINITION.finditer(doc)}
 
 
-def _every_definition() -> dict[str, set[str]]:
-    """Every text that a docstring of the package gives for a key."""
-    texts: dict[str, set[str]] = {}
-    for info in pkgutil.walk_packages(rodlift.__path__, "rodlift."):
-        for key, text in _defined(importlib.import_module(info.name)).items():
-            texts.setdefault(key, set()).add(text)
+def _defined(module: types.ModuleType) -> dict[str, str]:
+    """The references that the docstring of a module defines."""
+    return _definitions(module.__doc__ or "")
+
+
+def _every_definition(sources: Iterable[tuple[str, str]] | None = None) -> dict[str, _Texts]:
+    """Every text of a reference in the docstrings, by its key, with the places of each text.
+
+    The docstrings are those of the modules, the classes and the functions of the package,
+    read in its source so that no private one is left out, or those of ``sources``, as
+    pairs of a name and the source of a module.
+    """
+    if sources is None:
+        root = Path(rodlift.__path__[0])
+        sources = [
+            (str(path.relative_to(root)), path.read_text(encoding="utf-8"))
+            for path in sorted(root.rglob("*.py"))
+        ]
+    texts: dict[str, _Texts] = {}
+    for name, source in sources:
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+                place = name if isinstance(node, ast.Module) else f"{name}, {node.name}"
+                for key, text in _definitions(ast.get_docstring(node) or "").items():
+                    texts.setdefault(key, {}).setdefault(text, []).append(place)
     return texts
+
+
+def _written_twice(definitions: dict[str, _Texts]) -> dict[str, _Texts]:
+    """The references that have more than one text."""
+    return {key: texts for key, texts in definitions.items() if len(texts) > 1}
 
 
 def _cited(text: str) -> tuple[str, ...]:
@@ -273,12 +300,49 @@ def _cited_by_a_method() -> set[str]:
     return {key for entry in KINDS.values() for keys in entry.sources.values() for key in keys}
 
 
-def test_every_citation_is_written_as_a_docstring_writes_it() -> None:
+def test_a_reference_has_one_text_in_every_docstring() -> None:
+    """The book or the paper; the section or the page is in the sentence that cites it."""
+    definitions = _every_definition()
+    assert _written_twice(definitions) == {}
+    assert {"Takacs2015", "SnyderGoldstein1965"} <= set(definitions)  # of a module, a function
+
+
+def test_a_reference_with_two_texts_is_found_wherever_it_is() -> None:
+    source = '''\
+    """One [A1]_.
+
+    .. [A1] Author (2001). *Book*.
+       Publisher.
+    .. [B2] Other (2002). *Paper*.
+    """
+
+
+    class Table:
+        """Another.
+
+        .. [A1] Author (2001). *Book*. Publisher.
+        """
+
+        def _read(self):
+            """A third.
+
+            .. [A1] Author (2001). *Book*, §3. Publisher.
+            """
+    '''
+    assert _written_twice(_every_definition([("a.py", textwrap.dedent(source))])) == {
+        "A1": {
+            "Author (2001). *Book*. Publisher.": ["a.py", "a.py, Table"],
+            "Author (2001). *Book*, §3. Publisher.": ["a.py, _read"],
+        }
+    }
+
+
+def test_every_citation_is_written_as_the_docstrings_write_it() -> None:
     definitions = _every_definition()
     assert set(CITATIONS) == set(with_what_they_cite(sorted(_cited_by_a_method())))
-    for key, text in CITATIONS.items():
-        assert text in definitions[key], key
-        assert text == " ".join(text.split())
+    assert {key: [text] for key, text in CITATIONS.items()} == {
+        key: list(definitions[key]) for key in CITATIONS
+    }
 
 
 def test_a_reference_that_another_one_cites_is_listed_too() -> None:
