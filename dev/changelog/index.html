@@ -3580,9 +3580,9 @@
   on request, at 100 points at most. The rod string of one call has 50 sections at most
   and a measured card 2,000 points. A simulation runs 100 cycles at most, and a rod
   string is one that a stress wave travels within a cycle of the pump: a pumping speed or
-  a length far from any well is refused, where the library by itself bounds neither the
-  time nor the memory of the calculation. <em>rodlift from an AI assistant</em> shows a
-  rod-pumped well in a call, and <em>Scope and limitations</em> says what the tools leave out.</li>
+  a length far from any well is refused, as the library refuses it (#435). <em>rodlift from
+  an AI assistant</em> shows a rod-pumped well in a call, and <em>Scope and limitations</em> says
+  what the tools leave out.</li>
 <li><strong>Commands for the flow of a well in the command-line program</strong> (#383). <code>rodlift</code> has
   four more commands, for a well written as a case file.
   <code>rodlift traverse well.toml --liquid-rate "50 m3/d" --pressure "0.5 MPa" --start outlet</code>
@@ -3646,6 +3646,17 @@
   <code>RodPumpResult.to_dict()["motion"]</code> has one key more for it, <code>"type"</code>, which is
   <code>"PumpingUnit"</code> or <code>"SurfaceMotion"</code>. Its other keys, and those of the rod string,
   are the same with the same values.</li>
+<li><strong>A rod pump far from any well is refused, where it took minutes or gigabytes</strong> (#435).
+  <code>simulate</code> and <code>diagnose</code>, and with them <code>rod_pump_operating_point</code> and
+  <code>estimate_damping</code>, refuse with an <code>InvalidInputError</code> a rod string that a stress wave
+  takes longer than one pumping cycle to travel: more than 38 km of steel rods at 8
+  strokes/min, or 1,500 m of them at more than 205 strokes/min. <code>simulate</code> also refuses a
+  pumping speed of 400 strokes/min or more when <code>cycles</code> is not given: the 15 s of the
+  well that such a run covers at least are then more than the 100 cycles that it runs at
+  most. No rod pump comes near these limits; a number in another unit can. Nothing
+  bounded the work of such a call: a simulation at 100,000 strokes/min took twelve
+  minutes, and a diagnosis with a rod string of 10⁹ km was stopped at 1.5 GB of memory,
+  after less than a second. The results of every other well are the same.</li>
 </ul>
 <h3 id="documentation">Documentation<a class="headerlink" href="#documentation" title="Permanent link">&para;</a></h3>
 <ul>

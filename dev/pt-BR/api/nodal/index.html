@@ -5238,10 +5238,12 @@ than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
 <code>reservoir_pressure</code>; if <code>tolerance</code> is not positive and finite; if the
 reservoir pressure is too low for the well to produce above the minimum
 intake pressure; if <code>points_per_cycle</code> is too small to divide the rod string
-into two grid cells; if the tubing traverse for the discharge pressure cannot
-reach the pump; or if the inflow curve was made for another water cut than that
-of the fluid (a curve that has a <code>water_cut</code>, as
-<a class="autorefs autorefs-internal" title="CompositeIPR
+into two grid cells; if a stress wave takes longer than one pumping cycle to
+travel the rod string, or the pumping speed is 400 strokes/min or more and the
+<code>options</code> do not give the cycles (<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>); if the
+tubing traverse for the discharge pressure cannot reach the pump; or if the
+inflow curve was made for another water cut than that of the fluid (a curve that
+has a <code>water_cut</code>, as <a class="autorefs autorefs-internal" title="CompositeIPR
 
 
   

@@ -3355,7 +3355,9 @@ período dividido pelo número de pontos de uma carta, e a coluna recebe o maior
 células que o limite permite, <span class="arithmatex">\(M = \lfloor L/(a\,\Delta t) \rfloor\)</span>. Com as integrais
 acima, o limite vale para seções de qualquer comprimento: a maior frequência natural
 <span class="arithmatex">\(\omega\)</span> de uma célula de comprimento <span class="arithmatex">\(h\)</span> satisfaz <span class="arithmatex">\(\omega^2 \le 4a^2/h^2\)</span>, e o esquema
-é estável para <span class="arithmatex">\(\omega\,\Delta t \le 2\)</span>.</p>
+é estável para <span class="arithmatex">\(\omega\,\Delta t \le 2\)</span>. A coluna de hastes é uma que uma onda de tensão
+percorre dentro de um ciclo, <span class="arithmatex">\(L \le a\,T\)</span> com o período <span class="arithmatex">\(T\)</span>: a coluna não tem então mais
+células do que o ciclo tem pontos, e uma mais longa, que nenhum poço tem, é recusada.</p>
 <p><strong>A malha padrão</strong> é o menor número de pontos por ciclo que dá um passo de tempo de no
 máximo 5 ms, pelo menos 8 células e pelo menos 200 pontos
 (<a href="../../api/rodpump/"><code>default_points_per_cycle</code></a>).</p>
@@ -3473,7 +3475,9 @@ valem com a tolerância <span class="arithmatex">\(10^{-3}\)</span>:</p>
 <p>A segunda condição mantém em andamento uma simulação que deriva lentamente. Uma bomba
 com muito gás livre perto da batida pode mudar uma parte em mil por ciclo durante cem
 ciclos e terminar a um décimo do seu curso de onde estava. Uma simulação que não se
-estabilizou em 100 ciclos termina com um <code>ConvergenceWarning</code>.</p>
+estabilizou em 100 ciclos termina com um <code>ConvergenceWarning</code>. Uma simulação cobre no
+mínimo 15 s do poço, qualquer que seja o seu ciclo: a partir de 400 ciclos/min isso são
+mais de 100 ciclos, e o número de ciclos precisa ser informado.</p>
 <h2 id="exatidao">Exatidão<a class="headerlink" href="#exatidao" title="Permanent link">&para;</a></h2>
 <p>O esquema é de segunda ordem onde a solução é suave. Nos cantos vivos que as válvulas
 introduzem nas cargas, o erro cai na proporção do passo de tempo. A tabela traz os erros

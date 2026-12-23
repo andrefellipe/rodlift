@@ -3350,7 +3350,9 @@ the number of points of a card, and the string gets the most cells that the limi
 allows, <span class="arithmatex">\(M = \lfloor L/(a\,\Delta t) \rfloor\)</span>. With the integrals above, the limit holds
 for sections of any length: the largest natural frequency <span class="arithmatex">\(\omega\)</span> of a cell of length
 <span class="arithmatex">\(h\)</span> satisfies <span class="arithmatex">\(\omega^2 \le 4a^2/h^2\)</span>, and the scheme is stable for
-<span class="arithmatex">\(\omega\,\Delta t \le 2\)</span>.</p>
+<span class="arithmatex">\(\omega\,\Delta t \le 2\)</span>. The rod string is one that a stress wave travels within a cycle,
+<span class="arithmatex">\(L \le a\,T\)</span> with the period <span class="arithmatex">\(T\)</span>: the string then has no more cells than the cycle has
+points, and a longer one, which no well has, is refused.</p>
 <p><strong>The default grid</strong> is the smallest number of points per cycle that gives a time step
 of at most 5 ms, at least 8 cells and at least 200 points
 (<a href="../../api/rodpump/"><code>default_points_per_cycle</code></a>).</p>
@@ -3463,7 +3465,9 @@ The run stops when two conditions hold with the tolerance <span class="arithmate
 <p>The second condition keeps a slowly drifting run going. A pump with much free gas close
 to tagging can change by a part in a thousand per cycle for a hundred cycles and end a
 tenth of its stroke away from where it was. A run that has not settled in 100 cycles
-ends with a <code>ConvergenceWarning</code>.</p>
+ends with a <code>ConvergenceWarning</code>. A run covers 15 s of the well at least, whatever its
+cycle: from 400 strokes/min that is more than 100 cycles, and the number of cycles has to
+be given.</p>
 <h2 id="accuracy">Accuracy<a class="headerlink" href="#accuracy" title="Permanent link">&para;</a></h2>
 <p>The scheme is of second order where the solution is smooth. At the sharp corners that
 the valves put on the loads the error falls in proportion to the time step. The table has

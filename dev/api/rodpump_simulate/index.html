@@ -4790,7 +4790,9 @@ respectively: to check a result, double the points.</p>
               <div class="doc-md-description">
                 <p>Number of cycles to simulate (the last one is returned). Default: run until
 the cycle is periodic, for at least the first whole number of cycles that lasts
-more than 15 s (3 cycles, 18 s, at 10 strokes/min) and at most 100 cycles.
+more than 15 s (3 cycles, 18 s, at 10 strokes/min) and at most 100 cycles. From
+400 strokes/min those 15 s are more than 100 cycles: at such a speed the number
+has to be given.
 Periodic means that the cycle differs from the one before by less than 0.1 %,
 and that the cycles to come would add less than 0.1 % more if the differences
 went on shrinking as slowly as they did at their slowest in the last five
@@ -4922,9 +4924,11 @@ the <code>status</code> of the run.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For non-physical inputs; when <code>points_per_cycle</code> is too small to divide the
-rod string into two grid cells; and when the discharge pressure has to be
-computed but the tubing traverse cannot reach the pump (see
+                <p>For non-physical inputs; when a stress wave takes longer than one pumping cycle
+to travel the rod string (38 km of steel rods at 8 strokes/min); from 400
+strokes/min when <code>cycles</code> is not given; when <code>points_per_cycle</code> is too small
+to divide the rod string into two grid cells; and when the discharge pressure
+has to be computed but the tubing traverse cannot reach the pump (see
 <a class="autorefs autorefs-internal" title="discharge_pressure" href="#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>). Also when a system is given together with one of
 its parts, or <code>options</code> together with one of the keywords that it holds.</p>
               </div>
