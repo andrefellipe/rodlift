@@ -1089,6 +1089,12 @@
   ]
  },
  "rodlift.mcp": {
+  "application": [
+   "allowed_hosts:KEYWORD_ONLY:Sequence[str]=tuple",
+   "allowed_origins:KEYWORD_ONLY:Sequence[str]=tuple",
+   "token:KEYWORD_ONLY:str | None=None",
+   "-> Starlette"
+  ],
   "main": [
    "argv:POSITIONAL_OR_KEYWORD:Sequence[str] | None=None",
    "-> int"

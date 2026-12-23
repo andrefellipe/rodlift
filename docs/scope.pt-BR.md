@@ -1276,8 +1276,13 @@ deixa de fora:
 - **Nada é lido, guardado ou buscado.** Uma chamada leva o seu fluido e o seu poço: o
   servidor não abre nenhum arquivo, não se lembra de uma chamada anterior e não usa
   nenhuma rede.
-- **Só a entrada e a saída padrão.** Um assistente inicia o servidor como um processo
-  na sua própria máquina. Nenhum servidor escuta em uma rede.
+- **Um token no máximo, e nenhum usuário.** Um assistente inicia o servidor como um
+  processo na sua própria máquina, ou o chama por HTTP, que `--http` serve. Por HTTP ele
+  recusa uma página da web e um nome que não lhe foi dado, e pede um token que é o mesmo
+  para todos. Quem chama, com que frequência, e a cifra da conexão são trabalho de um
+  gateway na frente dele ([Por HTTP](mcp.md#por-http)).
+- **Quatro chamadas por vez**, por qualquer dos dois caminhos, enquanto as outras esperam a
+  sua. Um pedido por HTTP tem 1 MiB no máximo.
 - **Só ferramentas.** O servidor não tem prompts nem recursos do protocolo.
 - **Uma chamada de 10.000 valores no máximo**, contados nos seus argumentos, e uma
   resposta cujo texto um teste mantém abaixo de 25.000 bytes.

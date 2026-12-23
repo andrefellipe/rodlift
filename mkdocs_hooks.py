@@ -101,10 +101,13 @@ def _prose(markdown: str) -> list[str]:
 
 
 def written_items(markdown: str) -> tuple[int, int]:
-    """List items written at the left margin, and list items written with an indentation."""
+    """List items written at the left margin, and list items written with an indentation.
+
+    Those of a quotation too, whose margin is after its ``> ``.
+    """
     outer = nested = 0
     for line in _prose(markdown):
-        item = _ITEM.match(line)
+        item = _ITEM.match(line.removeprefix("> "))
         if item is None:
             continue
         if item["indent"]:

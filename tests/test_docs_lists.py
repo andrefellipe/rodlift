@@ -94,6 +94,7 @@ def test_written_items_are_counted_by_level_outside_code() -> None:
     numbered = "1. first\n2. second\n   - inside\n\n```text\n- not an item\n```\n* third\n"
     assert hooks.written_items(numbered) == (3, 1)
     assert hooks.written_items("A sentence - with a dash.\n-no space\n") == (0, 0)
+    assert hooks.written_items("> Quoted:\n>\n> - one\n>     - inside\n> - two\n") == (2, 1)
 
 
 def test_rendered_items_are_counted_by_level() -> None:
@@ -127,7 +128,7 @@ def test_no_page_has_a_wrapped_line_that_begins_with_a_marker(page: Path) -> Non
 
 
 def test_forms_that_the_renderer_takes_and_forms_that_it_does_not() -> None:
-    """The forms of ``CONTRIBUTING.md`` come out as written; three others do not."""
+    """The forms of ``CONTRIBUTING.md`` come out as written; four others do not."""
     markdown = pytest.importorskip("markdown")
     hooks = _hooks()
 
@@ -140,6 +141,8 @@ def test_forms_that_the_renderer_takes_and_forms_that_it_does_not() -> None:
     assert not comes_out_as_written(TWO_SPACES)
     assert not comes_out_as_written(LIST_TAKES_THE_NEXT_ITEMS)
     assert not comes_out_as_written(PARAGRAPH_TAKES_THE_NEXT_ITEMS)
+    assert comes_out_as_written("> Quoted:\n>\n> - one\n> - two\n")
+    assert not comes_out_as_written("> Quoted, without an empty line:\n> - one\n> - two\n")
 
 
 @pytest.mark.parametrize("page", _pages(), ids=lambda p: p.name)

@@ -172,6 +172,18 @@ All notable changes to this project are documented here. The format follows
   `rodlift-mcp` of that version with uv; the format calls its servers of this type
   experimental. *rodlift from an AI assistant* says how to install the bundle.
 
+- **The server for AI assistants over HTTP** (#187). `rodlift-mcp --http` serves the same
+  tools at an address, with the transport *Streamable HTTP* of the protocol, for a client
+  that calls a server instead of starting it, and for a team behind a gateway. It listens
+  at this machine alone, asks for a token, which it makes for the run or takes from the
+  environment variable `RODLIFT_MCP_TOKEN`, and refuses a web page and a name of the
+  server that it was not given: `--host`, `--port`, `--allow-host`, `--allow-origin` and
+  `--no-token` say otherwise. `rodlift.mcp.application()` is the same server as an ASGI
+  application, for a service that somebody else runs. The guide has a section for it, and
+  a new page, *Two conversations with an assistant*, shows what an assistant asked of the
+  tools and what it replied. A release now publishes the server in the official registry
+  of MCP servers, as `io.github.andrefellipe/rodlift`.
+
 ### Changed
 
 - **A rod-pump result writes the class of its motion** (#381). An input object inside a
@@ -216,6 +228,10 @@ All notable changes to this project are documented here. The format follows
   point below the rounding of the reservoir pressure is its straight line. `diagnose`
   refuses a damping with which the numbers at the pump are not finite, where it gave NaN,
   and its Fourier method takes a rod section of any length.
+- **The server for AI assistants runs four calls at a time** (#187), and others wait for
+  their turn, where forty could run. Python runs one of them at a time, and the heaviest
+  simulations hold each other up: eight at once, on the finest grid, took seven times as
+  long as one after another.
 
 ### Documentation
 

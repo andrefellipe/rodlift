@@ -1218,8 +1218,13 @@ out:
   quantity. A unit cannot be named for one field alone.
 - **Nothing is read, kept or fetched.** A call carries its fluid and its well: the
   server opens no file, remembers no earlier call and uses no network.
-- **The standard input and output alone.** An assistant starts the server as a process
-  on its own machine. No server listens on a network.
+- **One token at most, and no users.** An assistant starts the server as a process on its
+  own machine, or calls it over HTTP, which `--http` serves. Over HTTP it refuses a web
+  page and a name that it was not given, and asks for a token that is the same for
+  everybody. Who calls, how often, and the encryption of the connection are the work of
+  a gateway before it ([Over HTTP](mcp.md#over-http)).
+- **Four calls at a time**, by either way, while others wait for their turn. A request
+  over HTTP has 1 MiB at most.
 - **Tools alone.** The server has no prompts and no resources of the protocol.
 - **A call of 10,000 values at most**, counted over its arguments, and an answer whose
   text a test holds below 25,000 bytes.

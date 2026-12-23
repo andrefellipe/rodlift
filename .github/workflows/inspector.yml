@@ -52,3 +52,17 @@ jobs:
       - run: >-
           npx --yes @modelcontextprotocol/inspector@2.19.0
           --cli .venv/bin/rodlift-mcp --method tools/list --strict
+      # The same over HTTP, with the token that the server asks for.
+      - name: The server over HTTP
+        env:
+          RODLIFT_MCP_TOKEN: a-token-of-this-run-alone
+        run: |
+          .venv/bin/rodlift-mcp --http --port 8000 &
+          for _ in $(seq 50); do
+            if curl --silent --output /dev/null http://127.0.0.1:8000/mcp; then break; fi
+            sleep 0.2
+          done
+          npx --yes @modelcontextprotocol/inspector@2.19.0 \
+            --cli http://127.0.0.1:8000/mcp --transport http \
+            --header "Authorization: Bearer $RODLIFT_MCP_TOKEN" --method tools/list --strict
+          kill %1

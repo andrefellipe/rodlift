@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.andrefellipe/rodlift",
+  "title": "rodlift",
+  "description": "Sucker-rod pumping, multiphase flow in wells, black-oil properties and inflow, as published.",
+  "websiteUrl": "https://rodlift.andrefellipelabs.com/latest/mcp/",
+  "repository": {
+    "url": "https://github.com/andrefellipe/rodlift",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "rodlift-mcp",
+      "version": "1.0.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

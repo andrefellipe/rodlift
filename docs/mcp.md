@@ -60,6 +60,9 @@ then found the server connected.
 - **Without installing anything first**, [uv](https://docs.astral.sh/uv/) runs the
   server from a temporary environment: the command is `uvx`, with the argument
   `rodlift-mcp`.
+- **Say which version**, where the assistant keeps the command: `uvx rodlift-mcp@X.Y.Z`,
+  or `pip install rodlift-mcp==X.Y.Z`. A new version then comes when you ask for it, and
+  a calculation that is repeated is made by the same code.
 - **`rodlift mcp`**, of the [command-line program](cli.md), and
   **`python -m rodlift.mcp`** start the same server with the Python that has rodlift
   installed. Where the SDK is not installed, they say how to install it.
@@ -87,6 +90,113 @@ chat. Install the bundle or write the configuration file, not both: with the bun
 installed, even turned off, that version of the application took the server `rodlift`
 of the configuration file for the bundle, and could not start it.
 
+## Over HTTP
+
+A server on the standard streams belongs to the one assistant that started it, on the same
+machine. With `--http` the command serves the same tools at an address, over the transport
+*Streamable HTTP* of the protocol, for clients that call a server instead of starting it:
+
+```bash
+rodlift-mcp --http
+```
+
+```text
+rodlift-mcp: the server answers at http://127.0.0.1:8000/mcp. Ctrl-C stops it, twice at once.
+rodlift-mcp: a client sends the header Authorization: Bearer <the token>
+rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
+```
+
+- **On your own machine, prefer the standard streams.** Nothing else on the machine can
+  reach a server that has no address. HTTP is for an assistant that cannot start a
+  process, and for several that share one server.
+- **It asks for a token.** The command makes one for each run and shows it, or takes that
+  of the environment variable `RODLIFT_MCP_TOKEN`, which it does not show: at least 16
+  letters, digits and `- . _ ~ + /`. A request without it has status 401.
+- **It listens at `127.0.0.1` alone**, which no other machine reaches. `--host` and
+  `--port` say another address.
+- **It answers to the names that it knows.** A request that calls the server by a name
+  that `--allow-host` did not give has status 421, but for those of the machine to itself.
+- **No web page can call it.** A browser says in the header `Origin` which page a request
+  comes from, and such a request has status 403 unless `--allow-origin` gives that page.
+  A page that you visit could otherwise use a server on your machine.
+
+Claude Code takes the address and the token on a command line:
+
+```bash
+claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
+  --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
+```
+
+This command was tried on 23 December 2026 with Claude Code 2.1.356: `claude mcp list`
+then found the server connected, and with another token it said that the server had
+rejected the header. The [two conversations with an assistant](conversations.md) went
+over HTTP.
+
+### For a team
+
+One server can answer a team, behind a gateway that the team already has: a reverse proxy,
+an API gateway, or the platform that runs its services. The work is divided between them.
+
+- **The gateway asks who calls**, encrypts the connection, and holds how often a person
+  may call. The server does none of the three. It knows one token at most, which is the
+  same for everybody.
+- **The server holds what one call can cost**: the [bounds of a call](#the-rules-that-every-tool-follows),
+  a request of 1 MiB at most, and four calls at a time, while others wait for their turn.
+  More at once would not be faster: Python runs one of them at a time.
+
+Behind such a gateway, on a machine or in a container of its own:
+
+```bash
+rodlift-mcp --http --host 0.0.0.0 --allow-host wells.example.com --no-token
+```
+
+- `--allow-host` is the name by which the clients call the server, if the gateway passes
+  it on, or the one that the gateway uses. The server does not start at every address of
+  a machine without it.
+- `--no-token` is right where nobody reaches the server but through the gateway.
+  Otherwise give the two the same `RODLIFT_MCP_TOKEN`.
+- **Let a call take some minutes** before the gateway gives it up, and let it pass a
+  stream on as it comes: the server sends a sign of life every 15 s while a client of the
+  protocol waits. A calculation whose client has gone away still runs to its end.
+- **Run as many as you need.** The server keeps nothing between two requests, so any
+  number of its processes can answer behind one address, in any order.
+- **To stop it**, send the signal `SIGTERM`, as a container is stopped. The server takes
+  no more requests, answers the calls that run, and ends. A second signal ends it at once.
+- **What a call has is not kept and not logged.** The log has the names of servers and
+  pages that were refused, and the traceback of a defect, which can show an argument.
+
+### In a service of your own
+
+`rodlift.mcp.application()` is the same server as an [ASGI](https://asgi.readthedocs.io)
+application. A server of ASGI runs it by itself, as in
+`uvicorn --factory rodlift.mcp:application`, and a service can have it beside its own
+pages. The service then runs the lifespan of the application too, which an application
+that is mounted does not run by itself:
+
+```python
+from contextlib import asynccontextmanager
+
+from starlette.applications import Starlette
+from starlette.routing import Mount
+
+from rodlift.mcp import application
+
+tools = application(allowed_hosts=["wells.example.com"])
+
+
+@asynccontextmanager
+async def lifespan(service):
+    async with tools.router.lifespan_context(tools):
+        yield
+
+
+# the tools are at /rodlift/mcp
+service = Starlette(routes=[Mount("/rodlift", app=tools)], lifespan=lifespan)
+```
+
+It asks for a token only if you give one, as `application(token=...)`: the service is what
+asks who calls.
+
 ## The tools
 
 | Tool | What it gives |
@@ -104,7 +214,8 @@ of the configuration file for the bundle, and could not start it.
 | `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity, with their sources |
 
 The [reference of the tools](api/mcp.md) lists them with the description that a model
-reads and with their arguments.
+reads and with their arguments. [Two conversations with an assistant](conversations.md)
+show them at work, with the calls that the assistant made.
 
 ## A call and its answer
 
@@ -922,7 +1033,8 @@ that asks for a report; its traceback goes to the log of the server.
   that the bounds of a call leave, on that grid with a rod string of 50 sections that a
   stress wave travels in one cycle, took two minutes. The server does not stop a
   calculation that it began. When the assistant closes the server during one, the server
-  ends when the calculation does; a signal ends it at once.
+  ends when the calculation does; a signal ends it at once. Over HTTP the calculation goes
+  on when its client goes away, and so do those that wait behind it.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the
   pressure from the conversation, and it can read them wrong. The tool makes the
   calculation right, and the answer shows the inputs that it used.
@@ -930,8 +1042,9 @@ that asks for a report; its traceback goes to the log of the server.
   number in it is worth what it is worth when it is the number of the answer.
 - **No well is kept.** There is no file and no memory of an earlier call: every call
   carries its fluid and its well.
-- **The standard input and output alone.** The assistant starts the server on its own
-  machine. This release has no server that listens on a network.
+- **It does not know who calls.** Over HTTP it asks for one token, the same for everybody,
+  and the connection is not encrypted. Users, their rights and the encryption are the work
+  of [what stands before it](#for-a-team).
 - **Tools alone.** The server offers no prompts and no resources of the protocol.
 - **English.** The descriptions, the messages and the warnings are in English, as those
   of the library.
@@ -977,4 +1090,4 @@ answer["result"]["bo"]                       # oil volume factor, m³/m³ (about
 answer["result"]["oil_viscosity"]["value"]   # mPa·s (about 1.33)
 ```
 
-[`rodlift.mcp`](api/mcp.md#the-python-module) describes the two functions of the module.
+[`rodlift.mcp`](api/mcp.md#the-python-module) describes the three functions of the module.
