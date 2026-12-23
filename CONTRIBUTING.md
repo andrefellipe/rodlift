@@ -85,6 +85,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
 | `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
+| `tests/assistant.py`, `tests/assistant_questions.toml` | The check that a model uses the tools of the server well, which is run by hand because it costs money, and its questions with their known answers (see [Tests](#tests)) |
 | `tests/installed.py` | The check of what a user installs, from the files of a build (see [Continuous integration](#continuous-integration) and [Releases](#releases)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
@@ -282,6 +283,31 @@ with fourteen processes. All of them take ten hours of processor time. The *Muta
 workflow looks only for what got worse, with `--trust-record`: a change that the record
 says no test notices is not tried again, which leaves a little more than one hour (see
 [Continuous integration](#continuous-integration)).
+
+**Questions for an assistant.** The tests of the server for AI assistants show that a tool
+gives what the library computes, and not that a model picks the right tool, gives it the
+quantities of the user in their units and says the number that came back, with its
+warnings. `tests/assistant.py` asks a model: it puts the questions of
+`tests/assistant_questions.toml`, whose answers are known, several times to a model that
+has the tools and to the same model without them, and counts the conversations that pass.
+
+```bash
+uv run python tests/assistant.py --budget 20 --out talks.jsonl
+uv run python tests/assistant.py --from talks.jsonl
+```
+
+A run costs money, on the account of the client, which is Claude Code. `--budget` is the
+most that it may spend, in US dollars at list prices, and has no default. The second
+command scores the same conversations again, without a model. The tool is run by hand,
+before a release of the server and when the name, the description or the schema of a tool
+changes: such a change is made for a model, so its pull request shows the table of a run
+before it and of one after it. `--update` writes the scores to
+`tests/assistant_record.json`, with the versions of rodlift, of the client and of its
+model. An AI agent does not start a run without a budget that a maintainer gave for it.
+
+`tests/test_assistant.py` holds the questions to the library, in the CI and without a
+model. A new tool needs a question. A question is written as an engineer would ask it,
+names no tool, and has its source: a published example where there is one.
 
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.

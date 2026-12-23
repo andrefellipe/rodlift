@@ -82,6 +82,8 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
 - **A new property test runs with fifty times its examples** before the pull request, as
   the weekly run of the CI does: `HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`
   ([Tests](CONTRIBUTING.md#tests)).
+- **The check with a model costs money** (`tests/assistant.py`): do not start a run
+  without a budget that a maintainer gave for it ([Tests](CONTRIBUTING.md#tests)).
 - **Reference data are not edited by hand.** A maintainer regenerates the files of
   `tests/reference/`.
 - **The jumps of the flow correlations are a file** (`tests/flow/pattern_jumps.json`)
