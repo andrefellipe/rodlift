@@ -56,7 +56,7 @@ from functools import lru_cache
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
@@ -266,6 +266,19 @@ def _march(
             u = u + force / k[i]
 
 
+def _product(a: NDArray[np.complex128], b: NDArray[np.complex128]) -> NDArray[np.complex128]:
+    """``a * b``, in real arithmetic, whose rounding does not depend on a place in memory.
+
+    NumPy 1.26 rounds the product of two complex arrays in one way where it lies right
+    against one of its factors, and in another way elsewhere, so that two runs of one
+    diagnosis could differ in a last bit (issue #436).
+    """
+    product = np.empty(a.shape, dtype=np.complex128)
+    product.real = a.real * b.real - a.imag * b.imag
+    product.imag = a.real * b.imag + a.imag * b.real
+    return product
+
+
 def _transfer(
     rods: RodString,
     u0: FloatArray,
@@ -287,7 +300,7 @@ def _transfer(
         fh[harmonic > terms] = 0.0
     omega = 2.0 * math.pi * harmonic / period
     a2 = rods.elastic_modulus / rods.density
-    lam = np.sqrt((omega**2 - 1j * c * omega) / a2)
+    lam: NDArray[np.complex128] = np.sqrt((omega**2 - 1j * c * omega) / a2)
     lam[0] = 1.0  # n = 0 is handled separately below
     tops = np.concatenate(([0.0], np.cumsum([s.length for s in rods.sections])))
     ends = [0, *grid.junctions, grid.dx.size]  # the nodes at the ends of the sections
@@ -296,8 +309,8 @@ def _transfer(
         u_x, f_x = uh, fh  # a section has a node of its own at least
         for x in grid.depth[first + 1 : last + 1] - top:
             cs, sn = np.cos(lam * x), np.sin(lam * x)
-            u_x = uh * cs + fh * sn / (ea * lam)
-            f_x = -ea * lam * sn * uh + fh * cs
+            u_x = _product(uh, cs) + _product(fh, sn) / (ea * lam)
+            f_x = _product(_product(-ea * lam, sn), uh) + _product(fh, cs)
             u_x[0] = uh[0] + fh[0] * x / ea
             f_x[0] = fh[0]
             yield np.fft.irfft(u_x, n), np.fft.irfft(f_x, n)

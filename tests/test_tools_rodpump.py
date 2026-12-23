@@ -110,7 +110,6 @@ from schema_check import check
 from tool_arguments import (
     A_CARD,
     DAMPING,
-    FOURIER_REPEATS,
     LATER,
     PUMPED,
     PUMPING_UNIT,
@@ -126,10 +125,6 @@ from tool_arguments import (
     with_units,
 )
 
-#: The methods of a pump card whose second run gives the numbers of the first to the last bit.
-REPEATED: Final = tuple(
-    name for name in KINDS["pump_card"].names if FOURIER_REPEATS or name != "fourier"
-)
 ROD_PUMP_TOOLS: Final = (
     "rod_pump_operating_point",
     "rod_pump_simulate",
@@ -1295,49 +1290,8 @@ def test_a_designation_without_a_letter_takes_the_geometry_of_the_unit_of_the_ca
         )
 
 
-def within_rounding(numbers: Any) -> Any:
-    """``numbers``, with each float as one that equals those within rounding of it."""
-    if isinstance(numbers, dict):
-        return {key: within_rounding(value) for key, value in numbers.items()}
-    if isinstance(numbers, list):
-        return [within_rounding(value) for value in numbers]
-    if isinstance(numbers, float):
-        return pytest.approx(numbers, rel=1e-9, abs=1e-9)
-    return numbers
-
-
-def test_numbers_within_rounding_are_the_same_and_no_others() -> None:
-    written = {"pump_stroke": {"value": 2.0, "unit": "m"}, "points": 500, "load": [1.0e4, 0.0]}
-    last_bit = {
-        "pump_stroke": {"value": math.nextafter(2.0, 3.0), "unit": "m"},
-        "points": 500,
-        "load": [math.nextafter(1.0e4, 0.0), 1.0e-17],
-    }
-    assert last_bit != written
-    assert last_bit == within_rounding(written)
-    for other in (
-        {**last_bit, "pump_stroke": {"value": 2.000001, "unit": "m"}},
-        {**last_bit, "pump_stroke": {"value": 2.0, "unit": "ft"}},
-        {**last_bit, "points": 501},
-        {**last_bit, "load": [1.0e4, 1.0e-6]},
-        {**last_bit, "load": [1.0e4]},
-        {name: value for name, value in last_bit.items() if name != "points"},
-    ):
-        assert other != within_rounding(written)
-
-
-def test_a_product_of_complex_arrays_is_one_from_numpy_2() -> None:
-    """Where NumPy rounds a product by its place in memory, these tests compare less.
-
-    With NumPy 1.26 they may. With a later one they are not to do so without a word:
-    measured on Apple silicon, the product is one from NumPy 2.0.0.
-    """
-    assert FOURIER_REPEATS or np.lib.NumpyVersion(np.__version__) < "2.0.0"
-
-
 @pytest.mark.parametrize("method", ["finite_difference", "fourier"])
 def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(method: str) -> None:
-    """To the last digit, where a second run of the method gives the digits of the first."""
     simulated = the_point().pump
     every_third = slice(None, None, 3)  # 500 points, equally spaced in time
     position = simulated.surface_position[every_third]
@@ -1380,7 +1334,7 @@ def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(method: str) ->
             "pump_load": {"value": found.pump_load[chosen].tolist(), "unit": "N"},
         },
     }
-    assert written["result"] == (expected if method in REPEATED else within_rounding(expected))
+    assert written["result"] == expected
     assert written["methods"] == {"pump_card": method}
     assert written["inputs"] == {
         "discharge_pressure": si(simulated.discharge_pressure, "pressure"),
@@ -3502,7 +3456,7 @@ def test_any_unit_in_any_units_moves_as_the_calculation_says(
     damping=st.none()
     | st.tuples(st.just("damping_factor"), numbers(0.0, 1.0))
     | st.tuples(st.just("damping_coefficient"), numbers(0.0, 2.0)),
-    method=st.none() | st.sampled_from(REPEATED),
+    method=st.none() | st.sampled_from(KINDS["pump_card"].names),
     points=st.none() | st.integers(2, MOST_POINTS),
     units_=shown_units("rod_pump_diagnose"),
 )

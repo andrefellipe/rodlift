@@ -989,10 +989,7 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   resposta. Ela não lê nenhum arquivo, não escreve nenhum, não busca nada em uma rede e
   não guarda nada entre duas chamadas: os mesmos argumentos dão a mesma resposta. Toda
   ferramenta diz isso ao assistente, nas anotações do protocolo (somente leitura, mundo
-  fechado). Sabe-se de uma resposta que varia, em um último dígito: com o NumPy 1.26, uma
-  segunda chamada de `rod_pump_diagnose` com o método `fourier` pode diferir no último
-  dígito de um número, porque esse NumPy arredonda um produto de números complexos
-  conforme o lugar dele na memória.
+  fechado).
 - **Nenhuma aritmética de unidades para o modelo.** Uma grandeza vem com a sua unidade,
   e a resposta tem a unidade de todo valor.
 - **O método e a versão em toda resposta.** `methods` dá o nome do método publicado por

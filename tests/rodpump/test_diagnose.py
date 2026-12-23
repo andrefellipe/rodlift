@@ -13,7 +13,12 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from rodlift.exceptions import CorrelationRangeWarning, SimulationWarning, UnitsWarning
+from rodlift.exceptions import (
+    CorrelationRangeWarning,
+    RodliftWarning,
+    SimulationWarning,
+    UnitsWarning,
+)
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     DiagnosticMethod,
@@ -28,7 +33,7 @@ from rodlift.rodpump import (
     estimate_damping,
     simulate,
 )
-from rodlift.rodpump.diagnose import _first_harmonics
+from rodlift.rodpump.diagnose import _first_harmonics, _product
 
 IN, FT, LBF, PSI, G = 0.0254, 0.3048, 4.4482216152605, 6894.757, 9.80665
 P_ATM = 101_325.0
@@ -389,6 +394,37 @@ def test_invalid_inputs() -> None:
         estimate_damping(
             rods, y, f, hydraulic_power=1.0, strokes_per_minute=10.0, discharge_pressure=1e7
         )
+
+
+@pytest.mark.parametrize("method", ["finite_difference", "fourier"])
+def test_a_second_run_of_a_diagnosis_gives_the_same_numbers_to_the_last_bit(
+    method: DiagnosticMethod,
+) -> None:
+    """The card of issue #436, which Hypothesis found: NumPy 1.26 gave two pump powers."""
+    rods = RodString(
+        (RodSection(length=50.0, diameter=0.015625), RodSection(length=57.0, diameter=0.015625)),
+        polished_rod_diameter=0.03125, density=2120.0, elastic_modulus=4.0e10, weight_factor=1.0,
+    )  # fmt: skip
+    kept, powers = [], set()
+    for turn in range(200):
+        kept.append(np.empty(turn % 7 + 1))  # so that the arrays of a run lie elsewhere
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RodliftWarning)  # it is the card of no well
+            found = diagnose(
+                rods,
+                np.array([0.0] * 7 + [1.0, 1.0] + [0.0] * 14),
+                np.zeros(23),
+                strokes_per_minute=2.0,
+                discharge_pressure=1.0e6,
+                method=method,
+            )
+        powers.add(found.pump_power)
+    assert len(powers) == 1
+
+
+def test_a_product_of_complex_amplitudes_is_that_of_their_parts() -> None:
+    a, b = np.array([3.0 + 4.0j, 1.5 - 2.0j, 0.0j]), np.array([2.0 - 1.0j, 1.0j, 5.0 + 1.0j])
+    assert _product(a, b).tolist() == [10.0 + 5.0j, 2.0 + 1.5j, 0.0j]
 
 
 #: The well and the card of issue #434: eight points, of no well.

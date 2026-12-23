@@ -975,10 +975,7 @@ that asks for a report; its traceback goes to the log of the server.
 - **A calculation and nothing else.** A tool reads its arguments and returns its answer.
   It reads no file, writes none, fetches nothing from a network and keeps nothing between
   two calls: the same arguments give the same answer. Every tool says so to the
-  assistant, in the annotations of the protocol (read-only, closed world). One answer is
-  known to vary, in a last digit: with NumPy 1.26, a second call of `rod_pump_diagnose`
-  with the method `fourier` can differ in the last digit of a number, because that NumPy
-  rounds a product of complex numbers by where it lies in memory.
+  assistant, in the annotations of the protocol (read-only, closed world).
 - **No arithmetic with units for the model.** A quantity comes with its unit, and the
   answer has the unit of every value.
 - **The method and the version in every answer.** `methods` names the published method

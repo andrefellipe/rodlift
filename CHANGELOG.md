@@ -276,6 +276,10 @@ All notable changes to this project are documented here. The format follows
   section is short: a first section of 1e-12 m moved the pump stroke by 1.3 %, and one of
   1e-14 m by 7 %. The load is now carried down the string. The results of an ordinary
   string change in the last digits only.
+- **A second run of a Fourier diagnosis gives the same numbers with NumPy 1.26** (#436).
+  That NumPy rounds the product of two complex arrays by where it lies in memory, so two
+  runs of `diagnose(..., method="fourier")` could differ in a last bit. The products are
+  now taken in real arithmetic, and the numbers of the method change in their last digits.
 
 ### Documentation
 
