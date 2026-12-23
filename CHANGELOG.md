@@ -178,11 +178,12 @@ All notable changes to this project are documented here. The format follows
   at this machine alone, asks for a token, which it makes for the run or takes from the
   environment variable `RODLIFT_MCP_TOKEN`, and refuses a web page and a name of the
   server that it was not given: `--host`, `--port`, `--allow-host`, `--allow-origin` and
-  `--no-token` say otherwise. `rodlift.mcp.application()` is the same server as an ASGI
-  application, for a service that somebody else runs. The guide has a section for it, and
-  a new page, *Two conversations with an assistant*, shows what an assistant asked of the
-  tools and what it replied. A release now publishes the server in the official registry
-  of MCP servers, as `io.github.andrefellipe/rodlift`.
+  `--no-token` say otherwise. Behind a gateway that calls it by a name of its own,
+  `--allow-host '*'` takes any name (#473). `rodlift.mcp.application()` is the same
+  server as an ASGI application, for a service that somebody else runs. The guide has a
+  section for it, and a new page, *Two conversations with an assistant*, shows what an
+  assistant asked of the tools and what it replied. A release now publishes the server in
+  the official registry of MCP servers, as `io.github.andrefellipe/rodlift`.
 - **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
   library in a conda environment, from version 1.0.0 on. The server for AI
   assistants comes from PyPI.

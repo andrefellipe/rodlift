@@ -153,7 +153,8 @@ rodlift-mcp --http --host 0.0.0.0 --allow-host wells.example.com --no-token
 
 - `--allow-host` is the name by which the clients call the server, if the gateway passes
   it on, or the one that the gateway uses. The server does not start at every address of
-  a machine without it.
+  a machine without it. Where that name is not known beforehand, `--allow-host '*'` takes
+  any: that is right only where nobody reaches the server but through the gateway.
 - `--no-token` is right where nobody reaches the server but through the gateway.
   Otherwise give the two the same `RODLIFT_MCP_TOKEN`.
 - **Let a call take some minutes** before the gateway gives it up, and let it pass a
