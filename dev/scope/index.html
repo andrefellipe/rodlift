@@ -4372,9 +4372,9 @@ Reynolds number of 3,000 below it and at that of 8,000 above it.</p>
 <li><strong>A count may be written as <code>6.0</code>.</strong> JSON does not tell <code>6.0</code> from <code>6</code>, so the reader
   takes either for a field that is a whole number. In Python code <code>6.0</code> is refused
   there.</li>
-<li><strong>A whole number is one that 64 bits hold.</strong> Python code takes a larger one for such a
-  field. The reader refuses it, and <code>to_dict()</code> raises <code>ValueError</code> for an object that
-  has one.</li>
+<li><strong>A whole number is one that 64 bits hold.</strong> Python code can build a
+  <code>SimulationOptions</code> with a larger one, which the simulation refuses. The reader refuses
+  it, and <code>to_dict()</code> raises <code>ValueError</code> for an object that has one.</li>
 <li><strong>A closed list of units</strong>, that of <code>rodlift.units</code>, and no expressions: <code>"2.441 in"</code>
   is read and <code>"2.441 inches"</code> is refused.</li>
 <li><strong>TOML and JSON are read, and JSON is written.</strong> A case is written with <code>to_dict()</code>

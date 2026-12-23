@@ -4420,9 +4420,9 @@ fora:</p>
 <li><strong>Uma contagem pode ser escrita como <code>6.0</code>.</strong> O JSON não distingue <code>6.0</code> de <code>6</code>; por
   isso o leitor aceita os dois em um campo que é um número inteiro. No código em Python
   <code>6.0</code> é recusado ali.</li>
-<li><strong>Um número inteiro é um que cabe em 64 bits.</strong> O código em Python aceita um maior em
-  um campo desses. O leitor o recusa, e <code>to_dict()</code> levanta <code>ValueError</code> para um objeto
-  que tem um.</li>
+<li><strong>Um número inteiro é um que cabe em 64 bits.</strong> O código em Python pode
+  construir um <code>SimulationOptions</code> com um maior, que a simulação recusa. O leitor o
+  recusa, e <code>to_dict()</code> levanta <code>ValueError</code> para um objeto que tem um.</li>
 <li><strong>Uma lista fechada de unidades</strong>, a de <code>rodlift.units</code>, e nenhuma expressão:
   <code>"2.441 in"</code> é lido e <code>"2.441 inches"</code> é recusado.</li>
 <li><strong>TOML e JSON são lidos, e JSON é escrito.</strong> Um caso é escrito com <code>to_dict()</code> e
