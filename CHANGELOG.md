@@ -287,6 +287,10 @@ All notable changes to this project are documented here. The format follows
   before it refused the text, which took 7.6 s for 40,000 of them on a laptop, and wrote
   the whole text into its message. It now takes a time in proportion to the length, and
   shows the two ends of a long text with its length. Every designation is read as before.
+- **A long text is refused at once as a quantity** (#461). `units.parse_quantity` tried a
+  run of spaces inside the unit from each of its places before it refused the text, which
+  took 3.1 s for 40,000 of them on a laptop. It now takes a time in proportion to the
+  length. Every quantity is read as before.
 - **`simulate` names the intake where the fluid has no value there** (#433). Without a
   discharge pressure, an intake pressure at which the fluid model has no value (900 MPa for
   a gassy oil) was refused with `liquid_rate must be finite, got nan`, an argument that
