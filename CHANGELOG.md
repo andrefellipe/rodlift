@@ -238,6 +238,13 @@ All notable changes to this project are documented here. The format follows
   simulations hold each other up: eight at once, on the finest grid, took seven times as
   long as one after another.
 
+### Fixed
+
+- **A fluid with an empty `viscosity_reference`** (#420) is the fluid without one. An empty
+  tuple or list, which is what a file of data holds where no viscosity was measured, ended
+  in an `IndexError` with every dead-oil viscosity method that uses no measured point, the
+  default among them. `"astm_d341"` and `"singh"`, which need one, refuse it as before.
+
 ### Documentation
 
 - **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the

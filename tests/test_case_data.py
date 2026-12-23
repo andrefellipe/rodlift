@@ -28,7 +28,7 @@ import tomllib
 import traceback
 import warnings
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 import numpy as np
 import pytest
@@ -304,6 +304,21 @@ def test_the_kind_of_a_measured_viscosity_follows_the_flag_of_the_fluid() -> Non
                 "viscosity_reference": [["100 degF", "20 cSt"], ["210 degF", "4 cP"]],
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("text", "syntax"),
+    [
+        ("format_version = 1\n[fluid]\napi = 30\ngas_sg = 0.7\ngor = 60\n%s", "toml"),
+        ('{"format_version": 1, "fluid": {"api": 30, "gas_sg": 0.7, "gor": 60%s}}', "json"),
+    ],
+    ids=["toml", "json"],
+)
+def test_a_fluid_without_a_measured_viscosity_may_say_so_with_an_empty_list(
+    text: str, syntax: Literal["toml", "json"]
+) -> None:
+    empty = {"toml": "viscosity_reference = []\n", "json": ', "viscosity_reference": []'}[syntax]
+    assert loads(text % empty, syntax) == loads(text % "", syntax)
 
 
 def test_a_gauge_pressure_is_read_where_a_pressure_is_and_not_where_a_difference_is() -> None:

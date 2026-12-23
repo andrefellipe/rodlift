@@ -159,6 +159,23 @@ def test_method_that_needs_measured_data_says_so_when_the_fluid_is_built() -> No
         _fluid(viscosity_reference_kinematic=True)
 
 
+@pytest.mark.parametrize("empty", [(), [], np.empty((0, 2))], ids=["tuple", "list", "array"])
+def test_a_reference_without_a_point_is_no_reference(empty: Any) -> None:
+    """It used to end in an ``IndexError`` with a method that uses no measured point (#420)."""
+    for method in ("beal", "beggs_robinson", "egbogah_ng", "glaso", "egbogah_ng_pour_point"):
+        kw = {"pour_point": 280.0} if method == "egbogah_ng_pour_point" else {}
+        without, fluid = _fluid(method, **kw), _fluid(method, viscosity_reference=empty, **kw)
+        assert fluid.viscosity_reference is None
+        assert (fluid, hash(fluid), repr(fluid)) == (without, hash(without), repr(without))
+        assert fluid.to_dict() == without.to_dict()
+        assert BlackOil.from_dict({**without.to_dict(), "viscosity_reference": []}) == without
+    for method, points in (("astm_d341", 2), ("singh", 1)):
+        with pytest.raises(InvalidInputError, match=rf"uses {points} measured point\(s\).*got 0"):
+            _fluid(method, viscosity_reference=empty)
+    with pytest.raises(InvalidInputError, match="there is no viscosity_reference"):
+        _fluid(viscosity_reference=empty, viscosity_reference_kinematic=True)
+
+
 @pytest.mark.parametrize(
     "points",
     [

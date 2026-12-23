@@ -450,7 +450,7 @@ class BlackOil(Input):
         of which the hotter is not the less viscous. ``"singh"`` refuses a point through
         which its equation has no curve: one at or below 0.135 cSt, and one measured
         above 100 °F (310.93 K) with more than the highest viscosity of the equation at
-        that temperature.
+        that temperature. An empty tuple is no reference, as ``None``.
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
@@ -601,6 +601,8 @@ class BlackOil(Input):
         viscosity methods only. Given to a fluid with another method they would be
         ignored without a word, and the correlation's value returned in their place.
         """
+        if self.viscosity_reference is not None and len(self.viscosity_reference) == 0:
+            object.__setattr__(self, "viscosity_reference", None)  # no point, no reference
         method = self.correlations.dead_oil_viscosity
         points = _oil._REFERENCE_POINTS.get(method, 0)
         given = 0 if self.viscosity_reference is None else len(self.viscosity_reference)
