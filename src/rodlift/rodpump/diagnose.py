@@ -241,20 +241,23 @@ def _march(
 ) -> Iterator[tuple[FloatArray, FloatArray]]:
     """Displacement (down) and dynamic load at each node below the surface, from the top.
 
-    Everitt-Jennings marching, which needs the two nodes above the next one: the others
-    are not kept, and the memory does not grow with their number (issue #448).
+    Everitt-Jennings marching, which needs the node above the next one and the load
+    between them: the others are not kept, and the memory does not grow with their number
+    (issue #448). The load is carried down, and not taken from the stretch of the segment
+    above, which is the same number: the stretch of a short segment is the difference of
+    two displacements that agree in most of their digits (issue #437).
     """
     k = rods.elastic_modulus * grid.area / grid.dx
     mass = rods.density * grid.area * grid.dx
     n_seg = grid.dx.size
-    above, u = u0, u0 + (d0 + 0.5 * mass[0] * _operator(u0, dt, c)) / k[0]
+    force = d0 + 0.5 * mass[0] * _operator(u0, dt, c)  # in the middle of the segment
+    u = u0 + force / k[0]
     for i in range(1, n_seg + 1):
-        stretch = k[i - 1] * (u - above)
         inertia = _operator(u, dt, c)
-        yield u, stretch + 0.5 * mass[i - 1] * inertia
+        yield u, force + 0.5 * mass[i - 1] * inertia
         if i < n_seg:
-            m_i = 0.5 * (mass[i - 1] + mass[i])
-            above, u = u, u + (stretch + m_i * inertia) / k[i]
+            force = force + 0.5 * (mass[i - 1] + mass[i]) * inertia
+            u = u + force / k[i]
 
 
 def _transfer(

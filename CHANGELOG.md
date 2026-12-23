@@ -262,6 +262,12 @@ All notable changes to this project are documented here. The format follows
   a gassy oil) was refused with `liquid_rate must be finite, got nan`, an argument that
   `simulate` does not have. It is now the `CorrelationDomainError` that the pump chamber
   gives for such a pressure, with the pressure and the temperature of the intake.
+- **A very short rod section does not change the pump card of the finite differences**
+  (#437). `diagnose(..., method="finite_difference")` took the load in a section from its
+  stretch, the difference of two displacements that agree in most of their digits when the
+  section is short: a first section of 1e-12 m moved the pump stroke by 1.3 %, and one of
+  1e-14 m by 7 %. The load is now carried down the string. The results of an ordinary
+  string change in the last digits only.
 
 ### Documentation
 
