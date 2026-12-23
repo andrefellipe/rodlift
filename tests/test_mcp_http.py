@@ -439,9 +439,9 @@ def test_the_command_takes_any_name_behind_a_gateway(served: list[Any]) -> None:
     assert asked(served.pop()[0], host="10.0.0.7:8000").status == 200
 
 
-def test_the_app_of_the_page_on_tables_serves(served: list[Any]) -> None:
+def test_the_app_of_the_page_on_databricks_serves(served: list[Any]) -> None:
     """Its file for a platform that starts the command and calls it by a name of its own."""
-    page = Path(__file__).resolve().parents[1] / "docs" / "tables.md"
+    page = Path(__file__).resolve().parents[1] / "docs" / "databricks.md"
     if not page.is_file():
         pytest.skip("needs the documentation")
     [command] = re.findall(r"^command: (\[.*\])$", page.read_text(encoding="utf-8"), re.MULTILINE)

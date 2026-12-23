@@ -2,8 +2,9 @@
 
 ``tests/test_docs_examples.py`` runs the page and holds what it prints. Here its functions
 are given what the page does not show: a missing value, a table of no rows, and the pieces
-in which Spark gives a table. The functions of the catalog run here as Python, which their
-bodies are. They need pandas, which the job ``crosscheck`` of the CI has.
+in which Spark gives a table. The functions of the catalog, which the page *rodlift on
+Databricks* has, run here as Python, which their bodies are. They need pandas, which the job
+``crosscheck`` of the CI has.
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ import pytest
 from rodlift.exceptions import InvalidInputError
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "tables.md"
+CATALOG = PAGE.with_name("databricks.md")
 if not PAGE.is_file() or importlib.util.find_spec("pandas") is None:
     pytest.skip("needs the documentation and pandas", allow_module_level=True)
 pd: Any = importlib.import_module("pandas")
@@ -68,12 +70,18 @@ def test_the_pieces_for_spark_are_the_table_in_its_order(page: dict[str, Any]) -
 def catalog() -> dict[str, tuple[Callable[..., Any], list[str]]]:
     """The functions of the catalog and their parameters, as the platform makes them."""
     found = {}
-    for block in re.findall(r"```sql\n(CREATE.*?)```", PAGE.read_text(encoding="utf-8"), re.DOTALL):
+    text = CATALOG.read_text(encoding="utf-8")
+    for block in re.findall(r"```sql\n(CREATE.*?)```", text, re.DOTALL):
         head, body, _ = block.split("$$")
         signature = head.partition("RETURNS")[0]
         [name] = re.findall(r"FUNCTION wells\.(\w+)\(", signature)
         parameters = re.findall(r"(\w+) DOUBLE", signature)
         names: dict[str, Any] = {}
+        handler = re.search(r"HANDLER '(\w+)'", head)
+        if handler:  # the body is a module, and the platform calls the function that it names
+            exec(body, names)
+            found[name] = (names[handler[1]], parameters)
+            continue
         exec(f"def main({', '.join(parameters)}):\n{textwrap.indent(body, '    ')}", names)
         found[name] = (names["main"], parameters)
     return found
@@ -84,13 +92,39 @@ def test_the_function_of_the_catalog_gives_the_number_of_the_page(
 ) -> None:
     bubble_point, _ = catalog["bubble_point_psia"]
     answer = re.search(
-        r"SELECT wells\.bubble.*?```text\n(.*?)\n", PAGE.read_text("utf-8"), re.DOTALL
+        r"SELECT wells\.bubble.*?```text\n(.*?)\n", CATALOG.read_text("utf-8"), re.DOTALL
     )
     assert answer is not None
     assert bubble_point(30.0, 0.7, 340.0, 158.0) == pytest.approx(float(answer[1]), rel=1e-12)
     for wrong in (Decimal("340.0"), None):
         with pytest.raises(InvalidInputError, match="must be a number or an array of numbers"):
             bubble_point(30.0, 0.7, wrong, 158.0)
+
+
+def test_the_batch_function_gives_each_row_what_the_function_of_a_row_gives_it(
+    catalog: dict[str, tuple[Callable[..., Any], list[str]]],
+) -> None:
+    """Batches of several sizes, one of them of no rows: a number for each row, in its order."""
+    of_a_row, parameters = catalog["bubble_point_psia"]
+    of_a_batch, same = catalog["bubble_points_psia"]
+    assert same == parameters == ["api", "gas_sg", "gor_scf_stb", "temperature_degf"]
+    fluids = pd.DataFrame(
+        {
+            "api": [20.0 + 25.0 * ((7 * i) % 23) / 22 for i in range(23)],
+            "gas_sg": [0.6 + 0.4 * ((5 * i) % 23) / 22 for i in range(23)],
+            "gor_scf_stb": [100.0 + 1400.0 * ((11 * i) % 23) / 22 for i in range(23)],
+            "temperature_degf": [100.0 + 150.0 * ((3 * i) % 23) / 22 for i in range(23)],
+        }
+    )
+    pieces = [fluids.iloc[:1], fluids.iloc[1:1], fluids.iloc[1:9], fluids.iloc[9:]]
+    batches = (tuple(piece[name] for name in parameters) for piece in pieces)
+    answers = list(of_a_batch(batches))
+    assert [len(answer) for answer in answers] == [1, 0, 8, 14]
+    found = pd.concat(answers, ignore_index=True)
+    expected = [of_a_row(*row) for row in fluids.itertuples(index=False)]
+    assert found.tolist() == pytest.approx(expected, rel=1e-12)
+    assert found.dtype == float
+    assert min(expected) > 100.0
 
 
 def test_the_catalog_gives_a_row_what_the_table_gives_it(

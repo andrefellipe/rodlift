@@ -57,6 +57,7 @@ plugins:
             Units: Unidades
             A well as data: Um poço como dados
             A table of wells: Uma tabela de poços
+            rodlift on Databricks: O rodlift no Databricks
             rodlift from the command line: O rodlift pela linha de comando
             rodlift from an AI assistant: O rodlift por um assistente de IA
             Two conversations with an assistant: Duas conversas com um assistente
@@ -136,6 +137,7 @@ nav:
   - Units: units.md
   - A well as data: case.md
   - A table of wells: tables.md
+  - rodlift on Databricks: databricks.md
   - rodlift from the command line: cli.md
   - rodlift from an AI assistant: mcp.md
   - Two conversations with an assistant: conversations.md
