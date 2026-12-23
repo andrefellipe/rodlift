@@ -471,7 +471,7 @@ to write those that the library did not report among the warnings of the result.
   stack. A helper or a wrapper more between your function and the user changes nothing.
 - A function that runs other functions of rodlift many times wraps them in
   `with collect() as said:`. What they report then goes to the list `said` and is not a
-  warning; the function passes on what concerns its own result, once, with `report`.
+  warning; the function passes on what concerns its own result, once, with `repeat`.
   `pressure_traverse` does this for the hundreds of states of a march, and
   `rod_pump_operating_point` for the simulations of its search, whose reports it also
   keeps in the `diagnostics` of the result.
@@ -484,8 +484,11 @@ to write those that the library did not report among the warnings of the result.
   the function that entered it is running: what an interrupted block left behind is not
   used. Entered by a helper that returns before the block ends, such as
   `contextlib.ExitStack`, it would collect nothing. A test holds the package to this.
-- Write one fixed text for a condition that many states of a calculation share (not the
-  value at each state), so that a traverse says it once.
+- Write one fixed text for a condition that many states of a calculation share, so that a
+  traverse says it once. Where the value at the state is worth saying, as how far a flow
+  is from a chart, use `report_reading(template, category, value)`: the reports of many
+  states become one, with the range of the values. Say on which side of the chart the
+  value is, so that a range is not of both sides.
 
 A test of a warning checks its place too: `assert [w.filename for w in record] == [__file__]`.
 

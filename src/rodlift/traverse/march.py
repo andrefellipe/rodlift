@@ -38,7 +38,7 @@ from rodlift import units
 from rodlift._deprecate import keyword_only_fields
 from rodlift._echo import short
 from rodlift._kinds import of_kind
-from rodlift._report import collect, distinct, report
+from rodlift._report import collect, repeat, report, report_reading
 from rodlift._results import Result, frozen, read_only
 from rodlift._status import raise_for_status, require_status
 from rodlift._typing import FloatArray
@@ -1370,16 +1370,21 @@ def _stream(
     return fluid, liquid
 
 
+_EXPECTS_RATES: Final = "rodlift expects rates in m³/s (did you pass m³/d or bbl/d?)"
+"""The end of the warning about a rate, by which a search of an operating point knows it."""
+
+
 def _check_rate(name: str, liquid_rate: float, pipe: Pipe) -> None:
     """Warn if a liquid rate in m³/s looks like one in m³/d or bbl/d."""
     area = max(section.area for section in pipe.sections)  # not that of a restriction
     velocity = liquid_rate / area
     if velocity >= _VELOCITY_OF_ANOTHER_UNIT:
-        report(
-            f"{name} = {liquid_rate:.4g} m³/s is a liquid velocity of {velocity:.3g} m/s in "
-            f"the widest section of the pipe ({area:.3g} m²); rodlift expects rates in "
-            "m³/s (did you pass m³/d or bbl/d?)",
+        report_reading(
+            f"{name} = {{:.4g}} m³/s is a liquid velocity of {{:.3g}} m/s in the widest "
+            f"section of the pipe ({area:.3g} m²); {_EXPECTS_RATES}",
             UnitsWarning,
+            liquid_rate,
+            velocity,
         )
 
 
@@ -1552,14 +1557,15 @@ def pressure_traverse(
     CorrelationRangeWarning
         What the fluid model reports of the pressures and temperatures of the traverse
         (a temperature outside the data of a viscosity correlation, for example): each
-        distinct warning once, however many of the states it concerns. Also, once, when
+        warning once, however many of the states it concerns, and one that has the number
+        read at a state with the range of the numbers. Also, once, when
         a section with two-phase flow is at an inclination outside the range of the
         correlation (:func:`rodlift.flow.correlation_limits`): a method made for upward
         flow in wells in a descending or nearly level pipe, or a method made for
         horizontal pipelines in a descending or steep one. And what the correlation
         itself reports where the flow is beyond the charts or the data that it was
-        built from, as ``hagedorn_brown`` and ``yocum`` do in a slow flow: each distinct
-        warning once.
+        built from, as ``hagedorn_brown`` and ``yocum`` do in a slow flow: each warning
+        once, in the same way.
 
     Examples
     --------
@@ -1641,7 +1647,7 @@ def pressure_traverse(
     # A march evaluates the fluid and the correlation at hundreds of states, and what
     # they have to say of one (a temperature outside the data of a correlation, for
     # example) they say of most: each distinct thing is reported once, in the order in
-    # which it was first said.
+    # which it was first said, with the range of the numbers that it has.
     with collect() as said:
         if segments is None:
             march = _march_adaptive(marcher, segs, start_node, profile, error_tolerance)
@@ -1649,8 +1655,7 @@ def pressure_traverse(
             march = _march_equal(marcher, segs, start_node, profile, error_tolerance)
     # What was given is checked above, under the name of its argument. The states of the
     # march are not the caller's: what they say of their units is left out.
-    for category, message in distinct(d for d in said if d.category is not UnitsWarning):
-        report(message, category)
+    repeat(each for each in said if each.category is not UnitsWarning)
     nodes, solutions, status = march.nodes, march.solutions, march.status
     if isinstance(profile, _GivenProfile):
         profile.report_between()

@@ -35,7 +35,7 @@ import math
 from collections.abc import Sequence
 from typing import Final
 
-from rodlift._report import report
+from rodlift._report import report_reading
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import GC, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
@@ -107,9 +107,12 @@ _SECONDS_PER_DAY: Final = 86_400.0
 def _interp(xs: Sequence[float], ys: Sequence[float], x: float, what: str) -> float:
     """Piecewise-linear interpolation; extrapolates the end segments with a warning."""
     if not xs[0] <= x <= xs[-1]:
-        report(
-            f"{what} = {x:.4g} is outside the correlation chart; extrapolating",
+        side, end = ("below", xs[0]) if x < xs[0] else ("above", xs[-1])
+        report_reading(
+            f"{what} = {{:.4g}} is {side} the end of the correlation chart, {end:.4g}; "
+            "extrapolating",
             CorrelationRangeWarning,
+            x,
         )
     i = 1
     while i < len(xs) - 1 and x >= xs[i]:

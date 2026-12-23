@@ -1597,7 +1597,7 @@ def test_what_a_traverse_says_at_every_step_is_in_the_answer_once() -> None:
             method="eaton",
         )
     reported = distinct([*said, *direct.diagnostics])
-    assert len(reported) > 50  # one for each step, with the number of the step
+    assert len(reported) == 3  # one for each thing, with the range of its numbers
     asked = {**DOWN, "liquid_rate": quantity(0.5, "m3/d"), "method": "eaton"}
     written = answered("pressure_traverse", asked)
     assert written["result"]["end_pressure"] == quantity(direct.end_pressure, "Pa")
@@ -1611,15 +1611,14 @@ def test_what_a_traverse_says_at_every_step_is_in_the_answer_once() -> None:
         ["eaton", "was"],
         ["Eaton's", "holdup"],
     ]
-    # Each is the first of those that say the same, as the library wrote it.
-    first = next(message for _, message in reported if message.startswith("Eaton friction"))
-    assert kept[0] == ("CorrelationRangeWarning", first)
+    assert kept == [(category.__name__, message) for category, message in reported]
     assert len(text_of(written).encode()) < 2500
 
 
-def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
+@pytest.mark.parametrize("curves", [False, True])
+def test_what_a_search_says_at_every_rate_is_in_the_answer_once(curves: bool) -> None:
     """A rate that looks like one in another unit, at each of the rates of the search."""
-    asked = {"fluid": FLUID, "well": WELL, "inflow": FAR_TOO_PROLIFIC}
+    asked = {"fluid": FLUID, "well": WELL, "inflow": FAR_TOO_PROLIFIC, "curves": curves}
     case = case_of(asked)
     well = case.need("well")
     assert well.wellhead_pressure is not None
@@ -1631,7 +1630,7 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
         surface_temperature=well.surface_temperature,
     )
     direct = rodlift.nodal.operating_point(case.need("inflow"), outflow)
-    assert len(direct.diagnostics) > 40  # one for each rate, with the numbers of the rate
+    assert len(direct.diagnostics) == 3  # one for each thing, whatever the number of rates
     written = answered("operating_point", asked)
     assert written["status"] == direct.status == "outflow_undefined"
     kept = [(each["category"], each["message"]) for each in written["warnings"]]
@@ -1644,8 +1643,8 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
         "CorrelationRangeWarning",
         "RodliftWarning",
     ]
-    assert kept[0][1].startswith("liquid_rate = 0.5787 m³/s is a liquid velocity of 192 m/s")
-    assert len(text_of(written).encode()) < 2500
+    assert kept[0][1].startswith("the maximum rate of the inflow, 23.15 m³/s, is a liquid velocity")
+    assert len(text_of(written).encode()) < (4000 if curves else 2500)
 
 
 def test_the_warnings_at_the_operating_point_come_before_those_of_the_search(

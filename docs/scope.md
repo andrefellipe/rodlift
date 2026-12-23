@@ -950,9 +950,10 @@ each one has been checked.
   single-precision reference implementation; agreement is a few parts in 10⁵.
 - Iterative solvers report non-convergence with `ConvergenceWarning`; traverses and
   rod-pump runs that stop early report it with a warning and a `status` field.
-- What the fluid model reports of one state of a traverse (a temperature outside the
-  data of a correlation, for example) it reports of most of them: `pressure_traverse`
-  issues each distinct warning of the fluid once, at the line that called it.
+- What the fluid model or a correlation reports of one state of a traverse (a temperature
+  outside its data, a flow outside its chart) it reports of most of them:
+  `pressure_traverse` issues each such warning once, at the line that called it. A
+  warning that has the number read at each state has the range of the numbers.
 - Every warning of rodlift is issued at the line of your code that called the library,
   so Python's default filter shows it once for each such line. The library does not
   change the warning filters, which belong to the whole process: calculations in several
@@ -960,7 +961,9 @@ each one has been checked.
 - A search that runs a calculation many times (`operating_point`,
   `rod_pump_operating_point`) issues as warnings only what concerns the point it
   returns. What the trial points reported is in the `diagnostics` of the result, each
-  distinct category and message once.
+  distinct category and message once, and a number that was read at many points as the
+  range. A maximum rate of the inflow far above what the pipe carries, such as one in
+  m³/d, is one entry about the inflow.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s
@@ -1199,10 +1202,10 @@ out:
   in a simulation or a diagnosis ([Sucker-rod pumping](#sucker-rod-pumping), *What a
   simulation and a diagnosis take*). A tool makes this refusal, and that of a pumping
   speed from 400 strokes/min, before it computes, and names the argument.
-- **A warning once.** A traverse says the same thing at each of its steps, and the search
-  of an operating point at each of its rates, with the numbers of each. An answer has
-  the first of the warnings that differ only in their numbers, where the library gives
-  them all. The warnings of the operating point of a rod pump are those of the
+- **A warning once.** Some warnings of the library name a place, such as the step of a
+  traverse that did not converge, or where a traverse of a search stopped, and there can
+  be many of them. An answer has the first of the warnings that differ only in their
+  numbers, where the library gives them all. The warnings of the operating point of a rod pump are those of the
   simulation at the point that is returned: what the simulations on the way said is
   left out, and so are the diagnostics of the search.
 - **No limit on the time of a call.** An operating point is some sixty traverses: about a

@@ -189,7 +189,7 @@ def test_energy_loss_factor_below_its_chart_grows_faster_than_the_flow_slows(
     weight at 0.01 m/s and 12,000 times at 10⁻⁴ m/s.
     """
     for fraction in FRACTIONS:
-        with pytest.warns(CorrelationRangeWarning, match="outside the correlation chart"):
+        with pytest.warns(CorrelationRangeWarning, match="below the end of the correlation chart"):
             pressure_gradient(_state(name, 1e-4, fraction), method=name)
         values = [_resistance(name, velocity, fraction) for velocity in (1e-2, 1e-4, 1e-6, 1e-8)]
         assert values == sorted(values)
@@ -203,7 +203,7 @@ def test_energy_loss_factor_below_its_chart_grows_faster_than_the_flow_slows(
 
 def test_baxendell_thomas_below_its_chart_goes_to_rest() -> None:
     """Its factor is continued too, less steeply than the velocity squared falls."""
-    with pytest.warns(CorrelationRangeWarning, match="outside the correlation chart"):
+    with pytest.warns(CorrelationRangeWarning, match="below the end of the correlation chart"):
         pressure_gradient(_state("baxendell_thomas", 1e-4, 0.5), method="baxendell_thomas")
     assert "baxendell_thomas" in VANISHES
 

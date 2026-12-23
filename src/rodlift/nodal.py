@@ -39,7 +39,7 @@ from typing import Final, Literal, TypeAlias, get_args, overload
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields, renamed_arguments
 from rodlift._kinds import of_kind
-from rodlift._report import collect, distinct, relay, report
+from rodlift._report import Reading, collect, distinct, plain, relay, repeat, report
 from rodlift._results import Result
 from rodlift._status import raise_for_status, require_status
 from rodlift._validate import (
@@ -67,7 +67,7 @@ from rodlift.rodpump.simulate import RodPumpResult, simulate
 from rodlift.rodpump.slippage import SlippageMethod, plunger_slippage
 from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, pressure_traverse
-from rodlift.traverse.march import _check_segments
+from rodlift.traverse.march import _EXPECTS_RATES, _check_segments
 
 __all__ = [
     "NodalResult",
@@ -136,7 +136,11 @@ class NodalResult(Result):
         What the outflow curve reported at the rates of the search, each distinct
         :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search: for a
         curve of :func:`tubing_outflow`, what its pressure traverses reported (a
-        traverse that stopped, an input outside the range of a correlation). And, where
+        traverse that stopped, an input outside the range of a correlation). A number
+        that was read at many states, as the abscissa of a chart, is given as the range.
+        A maximum rate of the inflow at which the liquid alone would flow at 100 m/s or
+        more in the pipe, as when it was given in m³/d, is one
+        :class:`~rodlift.exceptions.UnitsWarning` about the inflow. And, where
         the curves meet but the inflow curve is above the outflow curve again at the
         maximum inflow rate, a :class:`~rodlift.exceptions.RodliftWarning` that names
         that second stable state. None of it is issued as a warning.
@@ -383,7 +387,26 @@ def operating_point(
     # What the outflow curve reports at the rates of the search is kept, not warned.
     with collect() as said:
         found = _intersection(inflow, outflow, points, tolerance)
-    return replace(found, diagnostics=distinct(said))
+    kept = distinct(_of_the_inflow(each, inflow.max_rate) for each in said)
+    return replace(found, diagnostics=plain(kept))
+
+
+def _of_the_inflow(said: Diagnostic, max_rate: float) -> Diagnostic:
+    """What a search says where a traverse says that its rate looks like one in another unit.
+
+    The rates are those of the search, up to the maximum rate of the inflow, and not the
+    caller's: what the caller gave is the inflow. Another report stays as it is.
+    """
+    if not isinstance(said, Reading) or _EXPECTS_RATES not in said.message:
+        return said
+    rate, velocity = (each.high for each in said.values)
+    return Diagnostic(
+        said.category,
+        f"the maximum rate of the inflow, {max_rate:.4g} m³/s, is a liquid velocity of "
+        f"{velocity * (max_rate / rate):.3g} m/s in the widest section of the pipe, and the "
+        "search goes through the rates up to it; rodlift expects rates in m³/s (was the "
+        "inflow given in m³/d or bbl/d?)",
+    )
 
 
 def _check_inflow(inflow: object) -> None:
@@ -821,8 +844,7 @@ surface_temperature, damping_viscosity, points_per_cycle
         if trial.result.status == "pump_tagging" and status != "not_converged":
             # Whatever point the search found, it is of the pump with the spacing it lacks.
             status, messages = "pump_tagging", _warn_about_tagging(trial, status)
-        for category, message in distinct(messages):  # of the simulation returned
-            report(message, category)
+        repeat(messages)  # of the simulation returned
         # Without a balance there is no point: only the pressure where the search ended.
         intake = math.nan if status == "not_converged" else trial.pressure
         return RodPumpOperatingPoint(
@@ -833,7 +855,7 @@ surface_temperature, damping_viscosity, points_per_cycle
             pump=trial.result,
             status=status,
             last_intake_pressure=trial.pressure,
-            diagnostics=distinct(searched),
+            diagnostics=plain(distinct(searched)),
         )
 
     def balanced(trial: _Trial) -> bool:

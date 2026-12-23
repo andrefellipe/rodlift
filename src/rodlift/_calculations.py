@@ -19,10 +19,9 @@ What an answer has, whatever the calculation:
   of ``rodlift._catalogue``.
 - ``result``: the numbers. A quantity is a :class:`Quantity`, a number in the SI unit of
   its kind, until it is written.
-- ``warnings``: what the library reported about the result, each text once, in order.
-  A pressure traverse says the same thing at each of its steps, and the search of an
-  operating point at each of its rates, with the numbers of each: of the reports that
-  differ only in their numbers, the first is kept.
+- ``warnings``: what the library reported about the result, each text once, in order. Of
+  the reports that differ only in their numbers, as those of the steps of a traverse that
+  did not converge, the first is kept.
 """
 
 from __future__ import annotations
@@ -446,10 +445,10 @@ _A_NUMBER: Final = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
 def _once_whatever_the_numbers(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
     """The reports without those that repeat an earlier one with other numbers.
 
-    A traverse reads one chart at each of its steps, and the traverses of one search are
-    of one well at many rates: each step and each rate says what the others say, with its
-    own numbers. These are hundreds of reports that a reader needs once, and the first of
-    them is kept, as it was made.
+    The library gives a number that was read at many states as one range. What names a
+    place stays apart, as each segment of a traverse that did not converge, or where each
+    traverse of a search stopped. These can be hundreds of reports that a reader needs
+    once, and the first of them is kept, as it was made.
     """
     kept: dict[tuple[type[Warning], str], Diagnostic] = {}
     for each in reports:
@@ -878,7 +877,15 @@ def operating_point(case: Case, *, method: str | None = None, curves: bool = Fal
         warnings=distinct(
             [
                 *said[:before],
-                *_once_whatever_the_numbers([*said[before:], *found.diagnostics]),
+                *_once_whatever_the_numbers(
+                    [
+                        *(
+                            nodal._of_the_inflow(each, relationship.max_rate)
+                            for each in said[before:]
+                        ),
+                        *found.diagnostics,
+                    ]
+                ),
             ]
         ),
     )

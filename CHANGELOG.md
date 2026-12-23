@@ -249,6 +249,13 @@ All notable changes to this project are documented here. The format follows
   their turn, where forty could run. Python runs one of them at a time, and the heaviest
   simulations hold each other up: eight at once, on the finest grid, took seven times as
   long as one after another.
+- **A traverse and a search say each thing once** (#427). A correlation that is outside
+  its chart said so at each step, with the number of the step: a traverse with `eaton`
+  gave 185 warnings, and gives 3. `eaton`, `lockhart_martinelli`, `poettmann_carpenter`,
+  `baxendell_thomas` and `fancher_brown` now give the range of what was read, and say
+  whether it is below or above the chart. Where the maximum rate of an inflow is far above
+  what the tubing carries, as when it was given in m³/d, `operating_point` says so once in
+  its `diagnostics`, about the inflow, and not at each of its rates.
 
 ### Fixed
 
