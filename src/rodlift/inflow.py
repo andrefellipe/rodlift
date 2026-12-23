@@ -168,6 +168,17 @@ def _max_rate_of_test(rate: float, share: float) -> float:
     return max_rate
 
 
+def _near_one(size: float, *numbers: float) -> list[float]:
+    """``numbers`` times the power of two that brings ``size`` between 0.5 and 1.
+
+    It changes no digit of a number, so what is calculated from their ratios is the same
+    to the last bit; and their squares and their multiples stay within the numbers that a
+    float holds, whatever the size of the rates.
+    """
+    exponent = -math.frexp(size)[1]
+    return [math.ldexp(number, exponent) for number in numbers]
+
+
 def _vogel(x: float) -> float:
     """Vogel's dimensionless rate q/q_max at x = p_wf/p_r."""
     return 1.0 - 0.2 * x - 0.8 * x * x
@@ -834,13 +845,15 @@ class CompositeIPR(Input):
         lo, hi = j, j
         while cls(reservoir_pressure, hi, **shape)._p(rate) < pressure:
             hi *= 2.0
+        exponent = math.frexp(j)[1]
         for _ in range(100):
-            mid = math.sqrt(lo * hi)
+            mid = math.ldexp(math.sqrt(math.prod(_near_one(j, lo, hi))), exponent)
             if cls(reservoir_pressure, mid, **shape)._p(rate) < pressure:
                 lo = mid
             else:
                 hi = mid
-        return cls(reservoir_pressure, math.sqrt(lo * hi), **shape)
+        fitted = math.ldexp(math.sqrt(math.prod(_near_one(j, lo, hi))), exponent)
+        return cls(reservoir_pressure, fitted, **shape)
 
     @property
     def _pb(self) -> float:
@@ -862,7 +875,8 @@ class CompositeIPR(Input):
         fw = self.water_cut
         # Vogel's part of the curve has no width where the bubble point is below the rounding
         # of the reservoir pressure: it is at its end.
-        along = 80.0 * (q - qb) / (qmax - qb) if qmax > qb else 80.0
+        beyond, width = _near_one(qmax, q - qb, qmax - qb)
+        along = 80.0 * beyond / width if width > 0.0 else 80.0
         oil = 0.125 * self._pb * (-1.0 + math.sqrt(max(81.0 - along, 1.0)))
         return fw * (self.reservoir_pressure - q / self.productivity_index) + (1.0 - fw) * oil
 
@@ -942,14 +956,14 @@ class CompositeIPR(Input):
         _check_pwf(pressure, self.reservoir_pressure)
         lo, hi = 0.0, self.max_rate
         while hi - lo > 1e-14 * self.max_rate:
-            mid = 0.5 * (lo + hi)
+            mid = 0.5 * lo + 0.5 * hi  # and not half their sum, which a float may not hold
             if mid in (lo, hi):  # no number between them, near the smallest that there are
                 break
             if self._p(mid) > pressure:
                 lo = mid
             else:
                 hi = mid
-        return 0.5 * (lo + hi)
+        return 0.5 * lo + 0.5 * hi
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
@@ -1127,9 +1141,9 @@ class WigginsIPR(Input):
             return _each(self.pressure, rate, "rate")
         rate = float(as_array(rate, "rate"))
         _check_rate(rate, self.max_rate)
-        qo, qw = self.max_oil_rate, self.max_water_rate
+        qmax = self.max_rate
+        qo, qw, c = _near_one(qmax, self.max_oil_rate, self.max_water_rate, rate - qmax)
         a = 0.48 * qo + 0.28 * qw  # q = Q - b x - a x², solved for x in [0, 1]
         b = 0.52 * qo + 0.72 * qw
-        c = rate - self.max_rate
         x = 2.0 * (-c) / (b + math.sqrt(b * b - 4.0 * a * c))
         return min(max(x, 0.0), 1.0) * self.reservoir_pressure
