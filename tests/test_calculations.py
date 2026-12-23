@@ -727,7 +727,7 @@ def test_a_value_is_converted_as_the_units_of_the_library_convert_it(
         (
             (10**400, "m", "ft"),
             None,
-            f"value must be one number that a float can hold, got 1{'0' * 400}",
+            f"value must be one number that a float can hold, got 1{'0' * 17}...{'0' * 19}",
         ),
         ((1.0, 3, "MPa"), None, "unit must be the name of a unit, as text, got 3"),
         ((1.0, "psi", ["MPa"]), None, "unit must be the name of a unit, as text, got ['MPa']"),

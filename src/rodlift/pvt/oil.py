@@ -96,6 +96,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._data import Input
+from rodlift._echo import short
 from rodlift._interp import interp1, interp2, loglog_integral
 from rodlift._kinds import of_kind
 from rodlift._methods import resolve
@@ -1870,13 +1871,13 @@ def _check_reference_points(
         if len(values) != 2 or not all(math.isfinite(x) and x > 0.0 for x in values):
             msg = (
                 "a reference viscosity point is (temperature in K, viscosity), both "
-                f"positive and finite; got {point!r}"
+                f"positive and finite; got {short(point)}"
             )
             raise InvalidInputError(msg)
         checked.append((values[0], values[1]))
     temperatures = [t for t, _ in checked]
     if len(set(temperatures)) != len(temperatures):
-        msg = f"reference viscosity points need different temperatures, got {temperatures!r}"
+        msg = f"reference viscosity points need different temperatures, got {short(temperatures)}"
         raise InvalidInputError(msg)
     return tuple(checked)
 

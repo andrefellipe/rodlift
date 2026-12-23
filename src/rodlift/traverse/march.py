@@ -36,6 +36,7 @@ import numpy as np
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._report import collect, distinct, report
 from rodlift._results import Result, frozen, read_only
@@ -495,7 +496,7 @@ def _temperature_profile(
             for section in pipe.sections
         )
     elif model != "linear":
-        msg = f"unknown temperature model: {model!r}"
+        msg = f"unknown temperature model: {short(model)}"
         raise InvalidInputError(msg)
     return TemperatureProfile.for_pipe(
         pipe,

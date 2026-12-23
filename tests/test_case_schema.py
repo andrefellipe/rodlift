@@ -10,7 +10,8 @@ tests hold the two to each other, with the check of ``tests/schema_check.py``:
 - the same data with every quantity in another unit of its kind, as text, as a value
   with its unit or as a column with one, are valid, and read to what
   :func:`rodlift.units.to_si` gives;
-- data of a wrong form are refused by the schema and by the reader, both;
+- data of a wrong form are refused by the schema and by the reader, both, but for the
+  unit of the other viscosity at a measured point, which the reader alone can tell;
 - the pattern of a quantity as text takes what :func:`rodlift.units.parse_quantity`
   reads, as Python runs it and as JavaScript does, where Node.js is installed.
 
@@ -48,6 +49,7 @@ from input_strategies import AT_THE_ENDS, STRATEGIES
 from rodlift import _data, units
 from rodlift.case import FORMAT_VERSION, Case, schema
 from rodlift.exceptions import InvalidInputError
+from rodlift.pvt import BlackOil, Correlations
 from rodlift.units import UNITS_BY_KIND, parse_quantity
 from schema_check import (
     ANNOTATIONS,
@@ -572,6 +574,10 @@ def put(data: Any, path: Path, value: object) -> None:
     at(data, path[:-1])[path[-1]] = value
 
 
+#: The two kinds that a measured point of a fluid can hold, one of them in each fluid.
+VISCOSITIES: Final = ("viscosity", "kinematic_viscosity")
+
+
 def quantities(name: str, written: Any) -> dict[Path, str]:
     """Where the numbers of a kind of quantity are in what an object wrote, and their kinds."""
     found, marks = check(SCHEMA, schema_of(name), written)
@@ -704,8 +710,13 @@ def required_of(name: str) -> list[str]:
     return required
 
 
-def a_unit_of_another_kind(kind: str, data: st.DataObject) -> str:
+def a_unit_of_another_kind(kind: str, path: Path, data: st.DataObject) -> str:
+    """A unit that neither the schema nor the reader takes for the number at ``path``."""
     own = set(unit_names(kind))
+    if "viscosity_reference" in path and kind in VISCOSITIES:
+        # The schema takes the units of both, and the reader those of the fluid's flag:
+        # test_the_unit_of_the_other_viscosity_is_refused_by_the_reader_alone.
+        own.update(*(unit_names(each) for each in VISCOSITIES))
     others = sorted({name for names in UNITS_BY_KIND.values() for name in names} - own)
     chosen: str = data.draw(st.sampled_from(others))
     return chosen
@@ -747,7 +758,7 @@ def test_data_of_a_wrong_form_are_refused_by_the_schema_and_by_the_reader(
         kind = kinds[path]
         value = at(written, path)
         unit = UNITS_BY_KIND[kind][0]
-        other = a_unit_of_another_kind(kind, data)
+        other = a_unit_of_another_kind(kind, path, data)
         replacements: dict[str, object] = {
             "a number as text": repr(value),
             "a flag for a number": True,
@@ -762,6 +773,32 @@ def test_data_of_a_wrong_form_are_refused_by_the_schema_and_by_the_reader(
         put(broken, path, replacements[way])
     assert wrong(name, broken), way
     assert not reads(name, broken), way
+
+
+@pytest.mark.parametrize("kinematic", [False, True])
+def test_the_unit_of_the_other_viscosity_is_refused_by_the_reader_alone(kinematic: bool) -> None:
+    """Which of the two viscosities a measured point holds is said by the flag of the fluid,
+    beside the points, and the schema of the points cannot read it (#451)."""
+    own = "kinematic_viscosity" if kinematic else "viscosity"
+    points = ((310.0, 2.0e-5), (370.0, 5.0e-6)) if kinematic else ((310.0, 2.0e-2), (370.0, 5.0e-3))
+    written = BlackOil(
+        api=30.0,
+        gas_sg=0.7,
+        gor=60.0,
+        correlations=Correlations(dead_oil_viscosity="astm_d341"),
+        viscosity_reference=points,
+        viscosity_reference_kinematic=kinematic,
+    ).to_dict()
+    path = ("viscosity_reference", 0, 1)
+    assert quantities("BlackOil", written)[path] == own
+    for unit in sorted({name for kind in UNITS_BY_KIND for name in unit_names(kind)}):
+        kind = next((each for each in VISCOSITIES if unit in unit_names(each)), None)
+        value = float(units.from_si(at(written, path), unit, kind=kind)) if kind else 1.0
+        for given_ in ({"value": value, "unit": unit}, f"{value!r} {unit}"):
+            fluid = copy.deepcopy(written)
+            put(fluid, path, given_)
+            assert (wrong("BlackOil", fluid) == []) is (kind in VISCOSITIES), given_
+            assert reads("BlackOil", fluid) is (kind == own), given_
 
 
 # --------------------------------------------------------------------------- #

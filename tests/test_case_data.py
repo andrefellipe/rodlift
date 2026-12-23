@@ -28,7 +28,7 @@ import tomllib
 import traceback
 import warnings
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 import numpy as np
 import pytest
@@ -304,6 +304,21 @@ def test_the_kind_of_a_measured_viscosity_follows_the_flag_of_the_fluid() -> Non
                 "viscosity_reference": [["100 degF", "20 cSt"], ["210 degF", "4 cP"]],
             }
         )
+
+
+@pytest.mark.parametrize(
+    ("text", "syntax"),
+    [
+        ("format_version = 1\n[fluid]\napi = 30\ngas_sg = 0.7\ngor = 60\n%s", "toml"),
+        ('{"format_version": 1, "fluid": {"api": 30, "gas_sg": 0.7, "gor": 60%s}}', "json"),
+    ],
+    ids=["toml", "json"],
+)
+def test_a_fluid_without_a_measured_viscosity_may_say_so_with_an_empty_list(
+    text: str, syntax: Literal["toml", "json"]
+) -> None:
+    empty = {"toml": "viscosity_reference = []\n", "json": ', "viscosity_reference": []'}[syntax]
+    assert loads(text % empty, syntax) == loads(text % "", syntax)
 
 
 def test_a_gauge_pressure_is_read_where_a_pressure_is_and_not_where_a_difference_is() -> None:
@@ -809,28 +824,21 @@ def test_a_value_is_written_into_a_message_with_200_characters_at_most() -> None
     assert _data.short(list(range(100_000))) == "[0, 1, 2, 3, 4, 5, ...]"
 
 
-def test_a_message_of_a_class_comes_without_its_middle_beyond_1000_characters() -> None:
-    """A class writes a name that it does not know whole into its message."""
+def test_a_message_of_a_class_shows_a_long_name_in_a_few_words() -> None:
     with pytest.raises(InvalidInputError) as refused:
         Case.from_dict(_fluid(correlations={"oil_fvf": _LONG}))
-    message = str(refused.value)
-    assert len(message) == 999
-    start = "fluid.correlations: unknown oil FVF method 'kkk"
-    end = "kkk'; valid: standing, vazquez_beggs, glaso, kartoatmodjo_schmidt"
-    assert message.startswith(start)
-    assert message.endswith(end)
-    assert message.count(" ... ") == 1
-    assert set(message[len(start) : -len(end)]) == set("k .")
-    # Up to that length the message of the class comes whole.
-    start, end = start.rstrip("k"), end.lstrip("k")
-    name = "k" * (1000 - len(start) - len(end))
-    with pytest.raises(InvalidInputError) as refused:
-        Case.from_dict(_fluid(correlations={"oil_fvf": name}))
-    assert str(refused.value) == f"{start}{name}{end}"
-    assert len(str(refused.value)) == 1000
-    with pytest.raises(InvalidInputError) as refused:
-        Case.from_dict(_fluid(correlations={"oil_fvf": f"{name}k"}))
-    assert len(str(refused.value)) == 999
+    assert str(refused.value) == (
+        f"fluid.correlations: unknown oil FVF method '{'k' * 27}...{'k' * 28}'; "
+        "valid: standing, vazquez_beggs, glaso, kartoatmodjo_schmidt"
+    )
+
+
+def test_a_message_comes_without_its_middle_beyond_1000_characters() -> None:
+    whole = "s" + "k" * 998 + "e"
+    assert _data.bounded(whole) == whole
+    assert _data.bounded(f"{whole}e") == f"s{'k' * 496} ... {'k' * 495}ee"
+    assert len(_data.bounded(f"{whole}e")) == 999
+    assert str(_data.refuse("fluid", whole)) == f"fluid: s{'k' * 489} ... {'k' * 496}e"
 
 
 def test_a_message_of_a_parser_comes_without_its_middle_beyond_1000_characters(
@@ -1054,7 +1062,7 @@ _LARGE: Final[dict[str, Any]] = {
 }
 #: The modules of the reader, and of what it calls that is no class of the library. A
 #: failure whose traceback passes through no other module of rodlift is the reader's own.
-_READER: Final = ("_data.py", "_kinds.py", "_validate.py", "case.py", "units.py")
+_READER: Final = ("_data.py", "_echo.py", "_kinds.py", "_validate.py", "case.py", "units.py")
 _PACKAGE: Final = Path(_data.__file__).parent
 
 

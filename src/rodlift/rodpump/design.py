@@ -72,6 +72,7 @@ from rodlift._deprecate import (
     renamed_attribute,
     renamed_field,
 )
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
@@ -190,7 +191,7 @@ def goodman_allowable_stress(
     36000
     """
     if method not in _GOODMAN:
-        msg = f"unknown method {method!r}; valid: {', '.join(_GOODMAN)}"
+        msg = f"unknown method {short(method)}; valid: {', '.join(_GOODMAN)}"
         raise InvalidInputError(msg)
     k, m = _GOODMAN[method]
     s_min, t, sf = (
@@ -499,7 +500,7 @@ _LETTER_LINKAGE: Final[Mapping[str, UnitGeometry]] = MappingProxyType(
 def _require_geometry(geometry: object) -> None:
     """Refuse what is not the name of a unit geometry, with one message wherever it is given."""
     if not isinstance(geometry, str) or geometry not in _CRITICAL_C:
-        msg = f"unknown geometry {geometry!r}; valid: {', '.join(_CRITICAL_C)}"
+        msg = f"unknown geometry {short(geometry)}; valid: {', '.join(_CRITICAL_C)}"
         raise InvalidInputError(msg)
 
 
@@ -672,8 +673,11 @@ renamed_field(UnitRating, "reduction", "reduction_letter", since="0.6.0", remova
 renamed_attribute(UnitRating, "critical_speed_unit", "unit_geometry", since="0.6.0", removal="2.0")
 
 
+# White space around the first hyphen is one run and a second one after a hyphen only: as
+# two runs with nothing between them, a long run was divided between them in every way
+# before a text was refused, in a time that grew with the square of its length (#432).
 _DESIGNATION = re.compile(
-    r"^(?:(?P<geo>RM|[A-Z])\s*-?\s*)?(?P<torque>\d+(?:\.\d+)?)(?P<red>[A-Z]?)"
+    r"^(?:(?P<geo>RM|[A-Z])\s*(?:-\s*)?)?(?P<torque>\d+(?:\.\d+)?)(?P<red>[A-Z]?)"
     r"\s*-\s*(?P<structure>\d+)\s*-\s*(?P<stroke>\d+)$"
 )
 
@@ -717,11 +721,14 @@ def parse_unit_designation(designation: str) -> UnitRating:
     """
     text: object = designation  # typed as text, but given by a user
     if not isinstance(text, str):
-        msg = f"designation must be text such as 'C-228D-213-86', got {text!r}"
+        msg = f"designation must be text such as 'C-228D-213-86', got {short(text)}"
         raise InvalidInputError(msg)
     m = _DESIGNATION.match(text.strip().upper().replace("–", "-"))
     if m is None:
-        msg = f"cannot read pumping-unit designation {designation!r} (e.g. 'C-228D-213-86')"
+        given = short(text)
+        if given != repr(text):  # without its middle
+            given += f", of {len(text)} characters"
+        msg = f"cannot read pumping-unit designation {given} (e.g. 'C-228D-213-86')"
         raise InvalidInputError(msg)
     geometry = m.group("geo") or ""
     if geometry and geometry not in _GEOMETRY_LETTERS:

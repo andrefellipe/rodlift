@@ -60,6 +60,7 @@ from numpy.typing import ArrayLike
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._report import once, report
 from rodlift._results import Result, frozen, read_only
@@ -580,7 +581,7 @@ def diagnose(
         strokes_per_minute, discharge_pressure, wellhead_pressure
     )
     if method not in ("finite_difference", "fourier"):
-        msg = f"unknown method {method!r}"
+        msg = f"unknown method {short(method)}"
         raise InvalidInputError(msg)
     require_count("resample", resample)
     for name, count in (

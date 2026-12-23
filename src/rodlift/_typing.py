@@ -8,6 +8,7 @@ import numpy as np
 import numpy.typing as npt
 
 from rodlift import typing as _public
+from rodlift._echo import short
 from rodlift.exceptions import InvalidInputError
 
 # The two aliases that a user may write are public in rodlift.typing; these are they.
@@ -51,7 +52,8 @@ def as_array(x: ArrayLike, name: str = "a value") -> FloatArray:
     sequence of them. NumPy would read the text ``"32"`` as the number 32, ``None`` as
     NaN and ``True`` as 1, drop the imaginary part of a complex number and the mask of a
     masked array; each of them raises :class:`~rodlift.exceptions.InvalidInputError`
-    here, which names the argument ``name``.
+    here, which names the argument ``name``. So does a whole number beyond the largest
+    float, which NumPy leaves to an ``OverflowError``.
     """
     if type(x) is float:  # the most common, first
         return np.asarray(x, dtype=np.float64)
@@ -68,10 +70,25 @@ def as_array(x: ArrayLike, name: str = "a value") -> FloatArray:
         for item in np.asarray(x, dtype=object).flat if mixed else array.flat:
             if not _is_number(item):
                 value = item.item() if isinstance(item, np.generic) else item
-                shown = repr(value) if array.ndim == 0 else f"{value!r} among its values"
+                shown = short(value) if array.ndim == 0 else f"{short(value)} among its values"
                 msg = f"{name} must be a number or an array of numbers, got {shown}"
                 raise InvalidInputError(msg)
-    return array.astype(np.float64, copy=False)
+    try:
+        return array.astype(np.float64, copy=False)
+    except OverflowError:  # a whole number of Python beyond the largest float
+        value = next(item for item in array.flat if not _fits(item))
+        shown = short(value) if array.ndim == 0 else f"{short(value)} among its values"
+        msg = f"{name} must be a number that a float can hold, or an array of them, got {shown}"
+        raise InvalidInputError(msg) from None
+
+
+def _fits(number: float) -> bool:
+    """Whether a float can hold a number: not a whole number beyond the largest float."""
+    try:
+        float(number)
+    except OverflowError:
+        return False
+    return True
 
 
 def _is_number(item: object) -> bool:
@@ -86,8 +103,11 @@ def _is_number(item: object) -> bool:
 
 
 def is_one_number(x: object) -> TypeGuard[float]:
-    """Whether ``x`` is a plain ``float`` or ``int``, and not a boolean (the path for one state)."""
-    return isinstance(x, (float, int)) and not isinstance(x, bool)
+    """Whether ``x`` is a plain ``float`` or ``int``, and not a boolean (the path for one state).
+
+    A whole number that a float cannot hold is not one: :func:`as_array` refuses it.
+    """
+    return isinstance(x, float) or (isinstance(x, int) and not isinstance(x, bool) and _fits(x))
 
 
 def to_output(x: FloatArray) -> FloatOrArray:

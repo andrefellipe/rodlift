@@ -46,6 +46,7 @@ import numpy as np
 
 from rodlift._data import Input
 from rodlift._deprecate import keyword_only_fields
+from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._results import Result, read_only
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
@@ -488,7 +489,7 @@ def _require_simulated(result: object, *, keeps: str, instead: str) -> None:
             f"of simulate (a RodPumpResult). {instead}"
         )
         raise InvalidInputError(msg)
-    msg = f"result must be a RodPumpResult, got {result!r}"
+    msg = f"result must be a RodPumpResult, got {short(result)}"
     raise InvalidInputError(msg)
 
 
@@ -679,7 +680,7 @@ def optimum_counterbalance(
     ``CrankCounterbalance(max_moment=...)``.
     """
     if criterion not in ("equal_peaks", "minimum_load_factor"):
-        msg = f"criterion must be 'equal_peaks' or 'minimum_load_factor', got {criterion!r}"
+        msg = f"criterion must be 'equal_peaks' or 'minimum_load_factor', got {short(criterion)}"
         raise InvalidInputError(msg)
     phase, structural_unbalance, beam_inertia = require_numbers(
         ("phase", "structural_unbalance", "beam_inertia"), phase, structural_unbalance, beam_inertia

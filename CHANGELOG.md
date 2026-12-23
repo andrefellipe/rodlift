@@ -238,6 +238,26 @@ All notable changes to this project are documented here. The format follows
   simulations hold each other up: eight at once, on the finest grid, took seven times as
   long as one after another.
 
+### Fixed
+
+- **A fluid with an empty `viscosity_reference`** (#420) is the fluid without one. An empty
+  tuple or list, which is what a file of data holds where no viscosity was measured, ended
+  in an `IndexError` with every dead-oil viscosity method that uses no measured point, the
+  default among them. `"astm_d341"` and `"singh"`, which need one, refuse it as before.
+- **A whole number beyond a float is refused by its name, whatever its digits** (#423). The
+  refusal of a number of over 4300 digits ended in a `ValueError` of Python, which does not
+  write one, and an argument that takes arrays, those of the converters of `rodlift.units`
+  among them, gave an `OverflowError` for a number above 1.8 × 10³⁰⁸. Each is now an
+  `InvalidInputError` with the name of the argument, and "an integer of about 5000 digits"
+  in the place of the digits. A count of a calculation, such as `cycles` or `segments`, is
+  one that 64 bits hold, and a larger one is refused. A refusal writes any long value in a
+  few words: a text or an array of more than 60 characters comes without its middle.
+- **A long text is refused at once as the designation of a pumping unit** (#432).
+  `parse_unit_designation` divided a run of spaces after the geometry letter in every way
+  before it refused the text, which took 7.6 s for 40,000 of them on a laptop, and wrote
+  the whole text into its message. It now takes a time in proportion to the length, and
+  shows the two ends of a long text with its length. Every designation is read as before.
+
 ### Documentation
 
 - **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the
@@ -285,6 +305,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A property test of the schema of a case holds for every unit** (#451). The library is
+  not changed. A measured viscosity of the dead oil is dynamic or kinematic, as a flag of
+  the fluid says, and the schema of the point takes the units of both; the reader takes
+  those of the flag. The test expected the schema to refuse the unit of the other
+  viscosity, and failed when Hypothesis drew one. A test of its own now holds what each
+  of the two takes.
+- **A property test of the warning of Minami & Brill's holdup holds for every flow** (#439).
+  The library is not changed. The warning is given below a gas velocity number of 1.85,
+  which the library computes with the published coefficient in field units, 1.938, and the
+  test in SI units: the two are 0.015 % apart, and a flow that Hypothesis drew between them
+  failed the test. The test now allows for the coefficient, and a new one holds the limit
+  from both sides.
 - **The jobs that run the whole suite have time limits with room** (#419). The library
   is not changed. In `ci.yml`, `lowest-deps` and `build` had 15 minutes, and `test` and
   `test-macos` 45; the build of a release had 20, and the weekly run with fifty times

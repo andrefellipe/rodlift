@@ -282,6 +282,17 @@ def test_eaton_holdup_is_held_at_the_start_of_its_chart() -> None:
     assert _says_once(lambda: hu.minami_brill(slow_gas), MINAMI_BRILL_BELOW) < 1.0
 
 
+def test_minami_brill_says_the_start_of_its_data_from_there_down() -> None:
+    """Gas velocity numbers on the two sides of 1.85, the lowest of the data."""
+    flow = _flow(1.0, 1.0)
+    inside, outside = (
+        dataclasses.replace(flow, vsg=number / _numbers(flow)[1]) for number in (1.855, 1.845)
+    )
+    assert _said(lambda: hu.minami_brill(inside)) == []
+    holdup = _says_once(lambda: hu.minami_brill(outside), MINAMI_BRILL_BELOW)
+    assert holdup == pytest.approx(hu.minami_brill(inside), rel=1e-3)  # nothing jumps there
+
+
 @pytest.mark.parametrize("method", ["eaton", "dukler_eaton"])
 def test_methods_with_eaton_holdup_say_its_end(method: CorrelationName) -> None:
     inside, outside = (_with_eaton_group(group, 3.0) for group in (9.9, 10.1))
@@ -759,10 +770,27 @@ SLOW_TO_SETTLE: Final = FlowState(
 """A flow that Hypothesis found after more than 100,000 others: Dukler's substitution
 closes on its holdup by a tenth at each pass there, and is 2e-11 from it when it stops."""
 
+BETWEEN_THE_COEFFICIENTS: Final = FlowState(
+    vsl=1.0,
+    vsg=0.1294175073329333,
+    rho_l=818.5,
+    rho_g=1.0,
+    mu_l=1.0,
+    mu_g=math.exp(-11.0),
+    sigma=0.0020000000000000005,
+    diameter=math.exp(-1.0),
+    roughness=math.exp(-7.0),
+    pressure=math.exp(13.0),
+    inclination=0.0,
+)
+"""A flow that Hypothesis found (#439), whose gas velocity number is 1.84974 in SI units and
+1.85001 with the coefficient in field units that is published, 1.938."""
+
 
 @settings(max_examples=300, deadline=None)
 @given(s=flows)
 @example(s=SLOW_TO_SETTLE)
+@example(s=BETWEEN_THE_COEFFICIENTS)
 def test_holdup_charts_say_their_ends_and_nothing_else(s: FlowState) -> None:
     # Eaton: the group of the flow against 0.001 and 10.
     texts = _said(lambda: hu.eaton(s))
@@ -772,9 +800,10 @@ def test_holdup_charts_say_their_ends_and_nothing_else(s: FlowState) -> None:
     _check(texts, EATON_BELOW, None if below is None else not below)
     _check(texts, EATON_ABOVE, above)
     # Minami & Brill: an equation with the same group and no chart, with the gas velocity
-    # number of its data against 1.85.
+    # number of its data against 1.85. The library has the published coefficient of the
+    # number in field units, 1.938, which is 1.5e-4 above that of the number in SI units.
     texts = _said(lambda: hu.minami_brill(s))
-    _check(texts, MINAMI_BRILL_BELOW, _beyond(1.85, _numbers(s)[1], 1e-9))
+    _check(texts, MINAMI_BRILL_BELOW, _beyond(1.85, _numbers(s)[1], 2e-3))
     assert len(texts) == sum(MINAMI_BRILL_BELOW in text for text in texts)
     # Hughmark: Z of the holdup that is returned against 1 and 100.
     if _settles(lambda: hu.hughmark(s)):

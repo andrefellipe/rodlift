@@ -718,14 +718,14 @@ def test_a_fraction_is_within_zero_and_one(value: Any) -> None:
     _validate.require_fraction("water_fraction", value)
 
 
-@pytest.mark.parametrize("value", [True, np.True_, [0.5, True], "0.3", None, 0.3j])
+@pytest.mark.parametrize("value", [True, np.True_, [0.5, True], "0.3", None, 0.3j, 10**400])
 def test_a_fraction_is_a_number(value: Any) -> None:
     with pytest.raises(InvalidInputError, match="water_fraction must be a number"):
         _validate.require_fraction("water_fraction", value)
 
 
 @pytest.mark.parametrize(
-    "value", [-0.1, 1.1, 2, -1, 10**400, math.nan, math.inf, [0.5, 1.5], np.asarray(math.nan)]
+    "value", [-0.1, 1.1, 2, -1, 10**300, math.nan, math.inf, [0.5, 1.5], np.asarray(math.nan)]
 )
 def test_a_fraction_outside_zero_and_one_is_refused(value: Any) -> None:
     with pytest.raises(InvalidInputError, match=r"water_fraction must be within \[0, 1\]"):

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, TypeVar, cast, get_args
 
+from rodlift._echo import short
 from rodlift.exceptions import InvalidInputError
 
 _M = TypeVar("_M", bound=str)
@@ -25,6 +26,6 @@ def resolve(kind: str, method: _M, options: Any) -> _M:
     valid = valid_names(options)
     name: str = method
     if name not in valid:
-        msg = f"unknown {kind} method {name!r}; valid: {', '.join(valid)}"
+        msg = f"unknown {kind} method {short(name)}; valid: {', '.join(valid)}"
         raise InvalidInputError(msg)
     return method

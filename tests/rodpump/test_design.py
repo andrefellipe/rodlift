@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 import warnings
 from collections.abc import Sequence
 
@@ -12,7 +13,7 @@ from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 from rodlift import units
-from rodlift.exceptions import RodliftWarning
+from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     ROD_GRADE_TENSILE_STRENGTH,
@@ -770,6 +771,52 @@ def test_unit_designations() -> None:
     for bad in ("C-228D-213", "X-228D-213-86", "228D/213/86", ""):
         with pytest.raises(ValueError):  # noqa: PT011
             parse_unit_designation(bad)
+
+
+#: Texts that are refused, with a run of white space in each place where one may stand.
+RUNS = (
+    "{}x", "C{}x", "C{}-x", "C-{}x", "C{}-{}x", "C-228D{}x", "C-228D-{}x", "C-228D{}-{}x",
+    "C-228D-213{}x", "C-228D-213-{}x", "C-228D-213{}-{}x", "C-228D-213-86{}x",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("shape", RUNS)
+def test_a_long_run_of_spaces_is_refused_in_proportion_to_its_length(shape: str) -> None:
+    """Sixteen times the spaces took 256 times as long after the geometry letter (#432)."""
+
+    def took(spaces: int) -> float:
+        text, fastest = shape.replace("{}", " " * spaces), math.inf
+        for _ in range(5):
+            start = time.perf_counter()
+            with pytest.raises(InvalidInputError, match="cannot read pumping-unit designation"):
+                parse_unit_designation(text)
+            fastest = min(fastest, time.perf_counter() - start)
+        return fastest
+
+    assert took(64_000) < 64.0 * took(4_000)  # 16 times in proportion, 256 as the square
+
+
+def test_the_spaces_and_the_hyphen_after_the_letter_are_optional() -> None:
+    expected = parse_unit_designation("C-228D-213-86")
+    for between in ("", " ", "-", " -", "- ", " - ", "\t-  ", " " * 1000 + "-" + " " * 1000):
+        assert parse_unit_designation(f"C{between}228D-213-86") == expected
+    for between in ("--", "- -", " - - ", "_"):
+        with pytest.raises(InvalidInputError, match="cannot read pumping-unit designation"):
+            parse_unit_designation(f"C{between}228D-213-86")
+
+
+def test_a_refused_designation_is_shown_in_a_few_words() -> None:
+    with pytest.raises(InvalidInputError) as refused:
+        parse_unit_designation("C" + " " * 40_000 + "x")
+    assert str(refused.value) == (
+        f"cannot read pumping-unit designation 'C{' ' * 26}...{' ' * 27}x', of 40002 characters "
+        "(e.g. 'C-228D-213-86')"
+    )
+    with pytest.raises(InvalidInputError) as short:
+        parse_unit_designation("C-228D-213")
+    assert str(short.value) == (
+        "cannot read pumping-unit designation 'C-228D-213' (e.g. 'C-228D-213-86')"
+    )
 
 
 # Takacs Table 5.5 (after Byrd): critical speeds of conventional units by stroke.
