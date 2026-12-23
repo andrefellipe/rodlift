@@ -35,7 +35,6 @@ from rodlift._cli import reference as commands
 from rodlift._status import MEANINGS
 from rodlift._tools import (
     _GAUGE,
-    LONGEST_TRAVEL,
     MOST_CARD_POINTS,
     MOST_CYCLES,
     MOST_POINTS,
@@ -47,6 +46,7 @@ from rodlift._tools import (
 )
 from rodlift.exceptions import InvalidInputError
 from rodlift.rodpump import RodSection, RodString
+from rodlift.rodpump.model import _LONGEST_TRAVEL
 from test_docs_examples import _files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -153,7 +153,7 @@ def test_the_reference_has_every_tool_with_its_arguments_and_its_statuses(
         "or a cycle of an answer has 100 points at most. A call beyond one of these is refused."
     )
     assert (MOST_VALUES, MOST_SECTIONS, MOST_CARD_POINTS) == (10_000, 50, 2_000)
-    assert (MOST_CYCLES, MOST_POINTS, LONGEST_TRAVEL) == (100, 100, 1.0)
+    assert (MOST_CYCLES, MOST_POINTS, _LONGEST_TRAVEL) == (100, 100, 1.0)
     assert tools.PARTS == ("fluid", "well", "inflow", "rod_pump", "options")
 
 
@@ -346,7 +346,7 @@ def test_the_guide_lists_the_tools_of_the_server_and_its_bounds(guide: Path) -> 
     wave = RodString(
         (RodSection(length=1.0, diameter=0.02),), polished_rod_diameter=0.03
     ).sound_speed
-    assert LONGEST_TRAVEL * wave * 60.0 / 8.0 == pytest.approx(38_498.7, abs=0.1)
+    assert _LONGEST_TRAVEL * wave * 60.0 / 8.0 == pytest.approx(38_498.7, abs=0.1)
     assert f"{'a string of' if english else 'uma coluna de'} 38 km" in whole
     assert ", ".join(f"`{unit}`" for unit in _GAUGE[:-1]) + " " in text
     assert f"`{_GAUGE[-1]}`" in text

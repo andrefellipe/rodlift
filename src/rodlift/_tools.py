@@ -30,9 +30,10 @@ Every tool follows the same rules:
 - **Bounded work.** The arguments of one call hold :data:`MOST_VALUES` values at most,
   the pipe of a well and the rod string of a pump :data:`MOST_SECTIONS` sections, and a
   measured card :data:`MOST_CARD_POINTS` points. A simulation of a rod pump runs
-  :data:`MOST_CYCLES` cycles at most, and its rod string, as that of a diagnosis, is one
-  that a stress wave travels within a cycle (:data:`LONGEST_TRAVEL`), which holds the
-  cells of the grid of the calculation. The time of a call is not bounded here: a
+  :data:`MOST_CYCLES` cycles at most. The library bounds the rest of its work: the cells
+  of its grid and the cycles that it runs by itself (``rodlift.rodpump.simulate``,
+  ``rodlift.rodpump.diagnose``), and a tool gives such a refusal the place in its
+  arguments before it computes. The time of a call is not bounded here: a
   traverse far from any well can take what the bound of the library on its own
   evaluations allows (``rodlift.traverse.march``), which is tens of seconds, and an
   operating point is some sixty traverses. The heaviest simulation of a rod pump that
@@ -50,7 +51,6 @@ import copy
 import dataclasses
 import inspect
 import json
-import math
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -104,11 +104,12 @@ from rodlift.rodpump import (
     diagnose,
     parse_unit_designation,
 )
+from rodlift.rodpump.model import _check_travel
+from rodlift.rodpump.simulate import _check_speed
 
 __all__ = [
     "ANNOTATIONS",
     "INSTRUCTIONS",
-    "LONGEST_TRAVEL",
     "MOST_CARD_POINTS",
     "MOST_CYCLES",
     "MOST_POINTS",
@@ -154,44 +155,15 @@ which a client cuts it.
 MOST_CYCLES: Final = 100
 """The most cycles that a simulation of a rod pump runs in one call.
 
-Without ``cycles`` in its options a simulation runs until its cycle repeats: for this many
-cycles at most, or for the 15 s of the well that it simulates at least, which are more
-cycles from 400 strokes/min (``rodlift.rodpump.simulate``). With ``cycles`` it runs as
-many as it is told, whatever their number. A call is refused where either would be more
-than these: with more ``cycles`` in its options, and without them at a pumping speed from
-400 strokes/min.
+With ``cycles`` in its options a simulation runs as many as it is told, and the library
+takes any number: a call that asks for more than these is refused. Without ``cycles`` it
+runs until its cycle repeats, for as many at most, and the library refuses the pumping
+speed at which it would run more, from 400 strokes/min (``rodlift.rodpump.simulate``).
 
 The operating point of a rod pump is some ten simulations, and thirty-one where its search
 ends without a balance: one at the lowest intake pressure, and one for each halving of the
 interval of the search, which closes after thirty
 (``rodlift.nodal.rod_pump_operating_point``). ``tests/test_tools_rodpump.py`` counts them.
-"""
-
-_SIMULATED_AT_LEAST: Final = 15.0
-"""The time of the well, in seconds, that a simulation without ``cycles`` covers at least.
-
-As ``rodlift.rodpump.simulate`` has it, where it has no name.
-``tests/test_tools_rodpump.py`` holds the cycles that the library runs against this number,
-at the two sides of the bound.
-"""
-
-LONGEST_TRAVEL: Final = 1.0
-"""The longest that a stress wave takes to travel the rod string of one call, in cycles.
-
-A simulation and a diagnosis follow the stress waves of a rod string on a grid whose cells
-a wave crosses in one step of time. The cells are as many as the steps of time that a wave
-takes to travel the string, and the memory and the time of the calculation grow with
-them: with the length of the string and with the pumping speed. The library does not
-bound them (``rodlift.rodpump.simulate``, ``rodlift.rodpump.diagnose``): a diagnosis
-with a rod string of 10⁹ km took 1.5 GB of memory in less than a second, where it was
-stopped, and a simulation at 100,000 strokes/min twelve minutes.
-
-Where a wave travels the string in one cycle of the pump at most, the grid has no more
-cells than the cycle has points: 25,000 at most in a simulation and
-:data:`MOST_CARD_POINTS` in a diagnosis. A wave travels the rod string of *Getting
-started*, of 1,500 m at 8 strokes/min, in 0.04 of a cycle, and a string of 5,000 m at 20
-strokes/min in 0.32 of one. ``tests/test_tools_rodpump.py`` holds the cells of the grids
-against the points of a cycle.
 """
 
 MOST_CARD_POINTS: Final = 2_000
@@ -457,46 +429,20 @@ def _bounded_rods(rods: RodString, path: str) -> RodString:
             path,
             f"has {sections} sections, and the rod string of one call has {MOST_SECTIONS} at "
             "most: join the sections of one diameter that follow each other, or run the "
-            "calculation from Python, where nothing is bounded",
+            "calculation from Python, which does not bound them",
         )
     return rods
 
 
-def _bounded_travel(rods: RodString, period: float, path: str, whose: str) -> None:
-    """Refuse the rod string that a stress wave does not travel in one cycle of ``period``.
+def _in_place(path: str, check: Callable[..., None], *values: Any) -> None:
+    """Run a check of the library on ``values``, and give its refusal the place ``path``.
 
-    ``whose`` says whose cycle it is, for the message: the pump, or the card.
+    The library makes the same check when it computes, and knows no arguments of a tool.
     """
-    if rods.length <= LONGEST_TRAVEL * rods.sound_speed * period:
-        return
-    travel = rods.length / rods.sound_speed if rods.sound_speed > 0.0 else math.inf
-    raise refuse(
-        path,
-        f"a stress wave takes {travel:.4g} s to travel this rod string ({rods.length:.4g} m), "
-        f"which is more than the cycle of {whose} ({period:.4g} s at {60.0 / period:.4g} "
-        "strokes/min), and the rod string of one call is one that a wave travels within a "
-        "cycle: check the lengths of its sections and the pumping speed, with their units, "
-        "or run the calculation from Python, where nothing is bounded",
-    )
-
-
-def _bounded_speed(period: float) -> None:
-    """Refuse the speed at which a simulation runs more than its cycles of one call.
-
-    Without ``cycles`` in its options, a simulation runs for the time of
-    :data:`_SIMULATED_AT_LEAST` at least, in whole cycles, and one more.
-    """
-    alone = _SIMULATED_AT_LEAST / period + 1.0
-    if alone < MOST_CYCLES + 1:
-        return
-    cycles = f"{math.floor(alone)}" if alone < 1e9 else f"{alone:.3g}"
-    raise refuse(
-        "rod_pump.motion.strokes_per_minute",
-        f"at {60.0 / period:.4g} strokes/min a simulation runs {cycles} cycles, for the "
-        f"{_SIMULATED_AT_LEAST:g} s of the well that it simulates at least, and the "
-        f"simulation of one call runs {MOST_CYCLES} cycles at most: check the pumping speed "
-        "and its unit, or give the cycles of the simulation in options.cycles",
-    )
+    try:
+        check(*values)
+    except InvalidInputError as error:
+        raise refuse(path, str(error)) from None
 
 
 def _case(given: Mapping[str, Any], *parts: str) -> Case:
@@ -509,7 +455,7 @@ def _case(given: Mapping[str, Any], *parts: str) -> Case:
             "well.pipe",
             f"has {sections} sections, and the pipe of one call has {MOST_SECTIONS} at most: "
             "join the stations of a survey into fewer sections, or run the calculation "
-            "from Python, where nothing is bounded",
+            "from Python, which does not bound them",
         )
     cycles = None if case.options is None else case.options.cycles
     if cycles is not None and cycles > MOST_CYCLES:
@@ -517,14 +463,14 @@ def _case(given: Mapping[str, Any], *parts: str) -> Case:
             "options.cycles",
             f"is {cycles}, and the simulation of one call runs {MOST_CYCLES} cycles at most: "
             "leave cycles out, and the simulation runs until its cycle repeats, or run it "
-            "from Python, where nothing is bounded",
+            "from Python, which does not bound them",
         )
     if case.rod_pump is not None:
         rods, period = case.rod_pump.rods, case.rod_pump.motion.period
         _bounded_rods(rods, "rod_pump.rods")
-        _bounded_travel(rods, period, "rod_pump.rods", "the pump")
+        _in_place("rod_pump.rods", _check_travel, rods, period, "the pump")
         if cycles is None:
-            _bounded_speed(period)
+            _in_place("rod_pump.motion.strokes_per_minute", _check_speed, period)
     return case
 
 
@@ -1089,7 +1035,7 @@ def _card_fits(arguments: Mapping[str, Any], too_many: bool) -> None:
 def _rod_pump_diagnose(given: Mapping[str, Any]) -> Answer:
     rods = _bounded_rods(_one_object(given, "rods", RodString), "rods")
     card: SurfaceCard = _one_object(given, "card", SurfaceCard)
-    _bounded_travel(rods, 60.0 / card.strokes_per_minute, "rods", "the card")
+    _in_place("rods", _check_travel, rods, 60.0 / card.strokes_per_minute, "the card")
     return rod_pump_diagnose(
         rods,
         card,

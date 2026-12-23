@@ -24,12 +24,20 @@ import rodlift.nodal
 import rodlift.traverse.march as march
 from rodlift import units
 from rodlift._typing import to_output
-from rodlift.exceptions import RodliftWarning
+from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.flow import CorrelationName
 from rodlift.inflow import LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
 from rodlift.pvt import BlackOil
-from rodlift.rodpump import Pump, RodSection, RodString, SurfaceMotion, Tubing, simulate
+from rodlift.rodpump import (
+    Pump,
+    RodSection,
+    RodString,
+    SurfaceMotion,
+    Tubing,
+    diagnose,
+    simulate,
+)
 from rodlift.traverse import Pipe, pressure_traverse
 
 IN = units.INCH
@@ -117,6 +125,55 @@ def test_simulate_work_of_a_valve_event(monkeypatch: pytest.MonkeyPatch) -> None
     print(f"simulate: {coefficients.calls} sets of node coefficients")
     assert steps <= plunger.calls <= steps + BUDGETS["simulate_plunger_again"]
     assert coefficients.calls <= BUDGETS["simulate_node_coefficients"]
+
+
+def test_a_rod_pump_far_from_any_well_is_refused_before_any_work(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The slow rows of the tables of #435: minutes and gigabytes of memory in 1.0.0.
+
+    Counted: the properties of the fluid, the rod models that a simulation builds and the
+    grids of a diagnosis, whose arrays took the memory.
+    """
+    simulator, diagnosis = (
+        sys.modules[f"rodlift.rodpump.{name}"] for name in ("simulate", "diagnose")
+    )
+    models, grids = _Counter(simulator._RodModel), _Counter(diagnosis._grid)
+    properties = _count_properties(monkeypatch)
+    monkeypatch.setattr(simulator, "_RodModel", models)
+    monkeypatch.setattr(diagnosis, "_grid", grids)
+    position, load = (0.0, 0.5, 1.0, 2.0, 2.5, 2.0, 1.0, 0.5), (3.0e4,) * 4 + (4.0e4,) * 4
+
+    def of(length: float) -> RodString:
+        return RodString(
+            (RodSection(length=length, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
+        )
+
+    def simulated(rods: RodString, speed: float) -> None:
+        motion = SurfaceMotion(stroke_length=2.5, strokes_per_minute=speed)
+        simulate(rods, TUBING, PUMP, motion, GASSY, intake_pressure=1.5e6, **CONDITIONS)
+
+    def diagnosed(rods: RodString) -> None:
+        diagnose(rods, position, load, strokes_per_minute=8.0, discharge_pressure=1.0e7)
+
+    # A wave travels 10 m within a cycle up to 30,000 strokes/min: there it is the cycles
+    # of a run by itself that are too many, and in the string of a well it is the travel.
+    for speed in (400.0, 3.0e3, 1.0e4, 3.0e4, 1.0e5):
+        for rods in (RODS, of(10.0)):
+            with pytest.raises(InvalidInputError, match="strokes/min"):
+                simulated(rods, speed)
+    for length in (1.0e5, 1.0e6, 1.0e9, 1.0e10, 1.0e11, 1.0e12, 1.0e15, 1.0e300):  # m
+        with pytest.raises(InvalidInputError, match="a stress wave takes"):
+            simulated(of(length), 8.0)
+        with pytest.raises(InvalidInputError, match="a stress wave takes"):
+            diagnosed(of(length))
+    assert (properties.calls, models.calls, grids.calls) == (0, 0, 0)
+    # The counters count: the well of this file, simulated and diagnosed.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        simulated(RODS, 8.0)
+        diagnosed(RODS)
+    assert models.calls == grids.calls == 1 <= properties.calls
 
 
 @pytest.mark.parametrize("method", ["hagedorn_brown_modified", "beggs_brill", "duns_ros"])

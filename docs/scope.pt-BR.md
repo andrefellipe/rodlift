@@ -792,6 +792,21 @@ mostra, método por método, como cada um foi conferido.
   posição, e um salto precisa se destacar do ruído da posição e das reversões do
   movimento para ser relatado. Não se verifica se os pontos estão igualmente espaçados
   no tempo, e uma carta de menos de 24 pontos não tem o seu ciclo verificado.
+- **O que uma simulação e um diagnóstico aceitam.** Os dois dividem a coluna de hastes em
+  células que uma onda de tensão atravessa em um passo de tempo. As células são tantas
+  quantos os passos que uma onda leva ao longo da coluna: mais com uma coluna mais longa e
+  com uma velocidade de bombeio maior. O `simulate` e o `diagnose` recusam, com um
+  `InvalidInputError`, uma coluna de hastes que uma onda leva mais tempo para percorrer do
+  que dura o ciclo da bomba, ou da carta: a 8 ciclos/min, mais de 38 km de hastes de aço,
+  e com 1.500 m delas, mais de 205 ciclos/min. A malha não tem então mais células do que
+  o ciclo tem pontos (vezes `resample` em um diagnóstico). Uma onda percorre a coluna de
+  hastes de *Primeiros passos* em 0,04 do seu ciclo, e uma de 5.000 m a 20 ciclos/min em
+  0,32. Uma simulação sem `cycles` cobre 15 s do poço no mínimo e 100 ciclos no máximo, e
+  a partir de 400 ciclos/min o primeiro é mais do que o segundo: o `simulate` recusa então
+  a velocidade, a menos que `cycles` seja informado. Na versão 1.0 nada limitava esse
+  trabalho: uma simulação a 100.000 ciclos/min levou doze minutos, e um diagnóstico com
+  uma coluna de hastes de 10⁹ km foi interrompido com 1,5 GB de memória, depois de menos
+  de um segundo.
 - **Escorregamento no pistão** (`plunger_slippage`, `plunger_clearance`): é um cálculo
   à parte, pelas equações empíricas de Patterson et al. ou pela teoria do escoamento
   laminar em folgas; `simulate` não o subtrai da vazão entregue.
@@ -1213,16 +1228,11 @@ deixa de fora:
   pelos 15 s do poço que simula no mínimo, que são mais ciclos a partir de 400
   ciclos/min. Nessa velocidade uma chamada é recusada, a menos que as suas opções deem os
   ciclos.
-- **Uma coluna de hastes que uma onda de tensão percorre dentro de um ciclo.** Uma
-  simulação e um diagnóstico dividem a coluna de hastes em células que uma onda de tensão
-  atravessa em um passo de tempo. Elas são tantas quantos os passos que uma onda leva ao
-  longo da coluna: mais com uma coluna mais longa e com uma velocidade de bombeio maior,
-  e a biblioteca não as limita. Um diagnóstico com uma coluna de hastes de 10⁹ km tomou
-  1,5 GB de memória em menos de um segundo, quando foi interrompido. Uma ferramenta
-  recusa uma coluna de hastes que uma onda leva mais tempo para percorrer do que dura o
-  ciclo da bomba, ou da carta: a 8 ciclos/min, uma coluna de mais de 38 km. A malha não
-  tem então mais células do que o ciclo tem pontos. Uma onda percorre a coluna de hastes
-  de *Primeiros passos* em 0,04 do seu ciclo.
+- **Uma coluna de hastes que uma onda de tensão percorre dentro de um ciclo.** A
+  biblioteca não aceita outra em uma simulação nem em um diagnóstico
+  ([Bombeio mecânico](#bombeio-mecanico), *O que uma simulação e um diagnóstico
+  aceitam*). Uma ferramenta faz essa recusa, e a de uma velocidade de bombeio a partir de
+  400 ciclos/min, antes de calcular, e diz qual é o argumento.
 - **Um aviso uma vez.** Um perfil de pressão diz a mesma coisa em cada um dos seus
   passos, e a busca de um ponto de operação em cada uma das suas vazões, com os números
   de cada um. Uma resposta tem o primeiro dos avisos que só diferem nos seus números,
@@ -1241,10 +1251,9 @@ deixa de fora:
   seis e meio com uma coluna de hastes de 50 seções. A simulação mais pesada que os
   limites de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que
   uma onda de tensão percorre em um ciclo, levou dois minutos, e uma busca pode ser 31
-  delas. Sem os limites dos ciclos e da coluna de hastes, uma simulação a 100.000
-  ciclos/min levou doze minutos. O servidor não interrompe um cálculo. Um servidor cujo
-  assistente fecha a sua entrada enquanto uma chamada é calculada termina quando esse
-  cálculo termina; um sinal o encerra na hora.
+  delas. O servidor não interrompe um cálculo. Um servidor cujo assistente fecha a sua
+  entrada enquanto uma chamada é calculada termina quando esse cálculo termina; um sinal o
+  encerra na hora.
 - **Uma unidade com toda grandeza de uma chamada.** Um número sozinho é recusado, e
   também um texto como `"15 MPa"`, onde um arquivo de caso aceita os dois. As unidades
   são a lista fechada de `rodlift.units`.

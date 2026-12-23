@@ -64,7 +64,9 @@ período dividido pelo número de pontos de uma carta, e a coluna recebe o maior
 células que o limite permite, $M = \lfloor L/(a\,\Delta t) \rfloor$. Com as integrais
 acima, o limite vale para seções de qualquer comprimento: a maior frequência natural
 $\omega$ de uma célula de comprimento $h$ satisfaz $\omega^2 \le 4a^2/h^2$, e o esquema
-é estável para $\omega\,\Delta t \le 2$.
+é estável para $\omega\,\Delta t \le 2$. A coluna de hastes é uma que uma onda de tensão
+percorre dentro de um ciclo, $L \le a\,T$ com o período $T$: a coluna não tem então mais
+células do que o ciclo tem pontos, e uma mais longa, que nenhum poço tem, é recusada.
 
 **A malha padrão** é o menor número de pontos por ciclo que dá um passo de tempo de no
 máximo 5 ms, pelo menos 8 células e pelo menos 200 pontos
@@ -212,7 +214,9 @@ valem com a tolerância $10^{-3}$:
 A segunda condição mantém em andamento uma simulação que deriva lentamente. Uma bomba
 com muito gás livre perto da batida pode mudar uma parte em mil por ciclo durante cem
 ciclos e terminar a um décimo do seu curso de onde estava. Uma simulação que não se
-estabilizou em 100 ciclos termina com um `ConvergenceWarning`.
+estabilizou em 100 ciclos termina com um `ConvergenceWarning`. Uma simulação cobre no
+mínimo 15 s do poço, qualquer que seja o seu ciclo: a partir de 400 ciclos/min isso são
+mais de 100 ciclos, e o número de ciclos precisa ser informado.
 
 ## Exatidão
 

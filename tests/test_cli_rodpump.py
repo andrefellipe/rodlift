@@ -1880,6 +1880,49 @@ def test_what_the_calculation_refuses_is_said_in_one_line_without_the_usage(
     assert ran.err == f"rodlift {arguments[0]}: error: {said}\n"
 
 
+@pytest.mark.parametrize("command", ["pump", "simulate", "checks"])
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        (
+            {"motion": {**HARMONIC, "strokes_per_minute": quantity(400.0, "1/min")}},
+            "at 400 strokes/min a simulation would run 101 cycles, for the 15 s of the well "
+            "that it covers at least, and it runs 100 at most by itself: check the pumping "
+            "speed and its unit, or give the number of cycles to simulate (cycles)",
+        ),
+        (
+            {"rods": {**RODS, "sections": [{"length": "1500000 m", "diameter": "0.75 in"}]}},
+            "a stress wave takes 292.2 s to travel this rod string (1.5e+06 m), which is more "
+            "than the cycle of the pump (5 s at 12 strokes/min), and the calculation takes a "
+            "rod string that a wave travels within a cycle: check the lengths of its sections "
+            "and the pumping speed, with their units",
+        ),
+    ],
+    ids=["a speed", "a rod string"],
+)
+def test_a_pump_far_from_any_well_is_refused_in_one_line(
+    command: str, change: dict[str, Any], said: str, tmp_path: Path
+) -> None:
+    """The refusals of the library (#435), where it took minutes or gigabytes to answer."""
+    parts = {**WELLS["shallow"], "rod_pump": {**WELLS["shallow"]["rod_pump"], **change}}
+    file = tmp_path / "far.json"
+    file.write_text(json.dumps({"format_version": FORMAT_VERSION, **parts}), encoding="utf-8")
+    assert refused(command, str(file), *ONE_OF_EACH[command]) == f"rodlift {command}: error: {said}"
+
+
+def test_a_card_of_a_rod_string_far_from_any_well_is_refused_in_one_line(
+    card: str, tmp_path: Path
+) -> None:
+    long = {**RODS, "sections": [{"length": "1500000 m", "diameter": "0.75 in"}]}
+    parts = {**WELLS["shallow"], "rod_pump": {**WELLS["shallow"]["rod_pump"], "rods": long}}
+    file = tmp_path / "far.json"
+    file.write_text(json.dumps({"format_version": FORMAT_VERSION, **parts}), encoding="utf-8")
+    assert refused("diagnose", str(file), card, *OF_THE_CARD).startswith(
+        "rodlift diagnose: error: a stress wave takes 292.2 s to travel this rod string "
+        "(1.5e+06 m), which is more than the cycle of the card (7.5 s at 8 strokes/min), "
+    )
+
+
 @pytest.mark.parametrize(
     ("arguments", "word"),
     [

@@ -1147,7 +1147,7 @@ def test_the_pipe_of_one_call_has_so_many_sections_and_no_more(name: str) -> Non
     assert refusal(name, one_more) == (
         f"well.pipe: has {MOST_SECTIONS + 1} sections, and the pipe of one call has "
         f"{MOST_SECTIONS} at most: join the stations of a survey into fewer sections, or run "
-        "the calculation from Python, where nothing is bounded"
+        "the calculation from Python, which does not bound them"
     )
     assert MOST_SECTIONS == 50
     if name != "operating_point":  # whose work the test below counts

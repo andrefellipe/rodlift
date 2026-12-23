@@ -100,7 +100,7 @@ from rodlift.rodpump.intake import (
     pump_fluid,
 )
 from rodlift.rodpump.kinematics import PolishedRodMotion
-from rodlift.rodpump.model import Pump, RodString, Tubing
+from rodlift.rodpump.model import Pump, RodString, Tubing, _check_travel
 from rodlift.rodpump.system import RodPumpSystem, SimulationOptions, _as_options, _as_system
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
 from rodlift.traverse.geometry import COMMERCIAL_STEEL_ROUGHNESS
@@ -1129,6 +1129,8 @@ class _RodModel:
 
 _MAX_CYCLES: Final = 100
 """Cap on the number of cycles when running to a periodic state."""
+_SHORTEST_RUN: Final = 15.0
+"""The time of the well, in seconds, that a run to a periodic state covers at least."""
 _PERIODIC_TOL: Final = 1e-3
 """Tolerance of the default run on what its cycle still has to change before it is
 periodic: the surface loads relative to their range, the effective plunger stroke and the
@@ -1292,6 +1294,34 @@ def _run_cycles(
         settled=settled,
     )
     return _check_finite(run)
+
+
+def _check_speed(period: float) -> None:
+    """Refuse the pumping speed at which a run to a periodic state has too many cycles.
+
+    Such a run covers ``_SHORTEST_RUN`` at least, in whole cycles and one more, which from
+    400 strokes/min are more than ``_MAX_CYCLES``. Nothing else would bound them (issue
+    #435). A run whose cycles are given is not one of these.
+    """
+    alone = _SHORTEST_RUN / period + 1.0
+    if alone < _MAX_CYCLES + 1:
+        return
+    cycles = f"{math.floor(alone)}" if alone < 1e9 else f"{alone:.3g}"
+    msg = (
+        f"at {60.0 / period:.4g} strokes/min a simulation would run {cycles} cycles, for the "
+        f"{_SHORTEST_RUN:g} s of the well that it covers at least, and it runs {_MAX_CYCLES} "
+        "at most by itself: check the pumping speed and its unit, or give the number of "
+        "cycles to simulate (cycles)"
+    )
+    raise InvalidInputError(msg)
+
+
+def _fewest_and_most_cycles(cycles: int | None, period: float) -> tuple[int, int]:
+    """The cycles that a run has at least and at most: those given, or those of a run by itself."""
+    if cycles is not None:
+        return cycles, cycles
+    _check_speed(period)
+    return int(_SHORTEST_RUN / period + 1.0), _MAX_CYCLES
 
 
 def _check_inputs(
@@ -1572,7 +1602,9 @@ def simulate(
     cycles
         Number of cycles to simulate (the last one is returned). Default: run until
         the cycle is periodic, for at least the first whole number of cycles that lasts
-        more than 15 s (3 cycles, 18 s, at 10 strokes/min) and at most 100 cycles.
+        more than 15 s (3 cycles, 18 s, at 10 strokes/min) and at most 100 cycles. From
+        400 strokes/min those 15 s are more than 100 cycles: at such a speed the number
+        has to be given.
         Periodic means that the cycle differs from the one before by less than 0.1 %,
         and that the cycles to come would add less than 0.1 % more if the differences
         went on shrinking as slowly as they did at their slowest in the last five
@@ -1603,9 +1635,11 @@ def simulate(
     Raises
     ------
     InvalidInputError
-        For non-physical inputs; when ``points_per_cycle`` is too small to divide the
-        rod string into two grid cells; and when the discharge pressure has to be
-        computed but the tubing traverse cannot reach the pump (see
+        For non-physical inputs; when a stress wave takes longer than one pumping cycle
+        to travel the rod string (38 km of steel rods at 8 strokes/min); from 400
+        strokes/min when ``cycles`` is not given; when ``points_per_cycle`` is too small
+        to divide the rod string into two grid cells; and when the discharge pressure
+        has to be computed but the tubing traverse cannot reach the pump (see
         :func:`discharge_pressure`). Also when a system is given together with one of
         its parts, or ``options`` together with one of the keywords that it holds.
     CorrelationDomainError
@@ -1700,8 +1734,8 @@ def simulate(
     )  # fmt: skip
     es = pump.gas_separation_efficiency
     t_cycle = motion.period
-    n_min = cycles if cycles is not None else int(15.0 / t_cycle + 1.0)
-    n_max = cycles if cycles is not None else max(n_min, _MAX_CYCLES)
+    _check_travel(rods, t_cycle, "the pump")
+    n_min, n_max = _fewest_and_most_cycles(cycles, t_cycle)
     if points_per_cycle is None:
         points_per_cycle = default_points_per_cycle(rods, motion)
     cells = _cells(rods, t_cycle, points_per_cycle)

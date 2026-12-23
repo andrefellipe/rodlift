@@ -35,6 +35,15 @@ __all__ = [
 
 _STEEL_E = 30.0e6 * 6894.757293168361  # 30e6 psi in Pa
 _STEEL_RHO = 7850.0
+_LONGEST_TRAVEL: Final = 1.0
+"""The longest that a stress wave takes to travel a rod string, in pumping cycles.
+
+A simulation and a diagnosis divide the rod string into cells that a stress wave crosses in
+one step of time, so that the cells are as many as the steps that a wave takes along the
+string. Up to this travel they are no more than the points of the cycle, or of the card;
+beyond it nothing would bound them, nor the memory and the time that they take (issue
+#435). A wave travels 1,500 m of steel rods in 0.04 of a cycle at 8 strokes/min, and
+5,000 m in 0.32 of one at 20 strokes/min."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -111,6 +120,23 @@ class RodString(Input):
     def sound_speed(self) -> float:
         """Speed of stress waves in the rod material, m/s."""
         return math.sqrt(self.elastic_modulus / self.density)
+
+
+def _check_travel(rods: RodString, period: float, whose: str) -> None:
+    """Refuse the rod string that a stress wave does not travel in one cycle of ``period``.
+
+    ``whose`` says whose cycle it is, for the message: the pump, or the card.
+    """
+    if rods.length <= _LONGEST_TRAVEL * rods.sound_speed * period:
+        return
+    travel = rods.length / rods.sound_speed if rods.sound_speed > 0.0 else math.inf
+    msg = (
+        f"a stress wave takes {travel:.4g} s to travel this rod string ({rods.length:.4g} m), "
+        f"which is more than the cycle of {whose} ({period:.4g} s at {60.0 / period:.4g} "
+        "strokes/min), and the calculation takes a rod string that a wave travels within a "
+        "cycle: check the lengths of its sections and the pumping speed, with their units"
+    )
+    raise InvalidInputError(msg)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
