@@ -1912,6 +1912,18 @@ def test_python_m_rodlift_runs_the_program_and_exits_with_its_status(
     assert refused.value.code == REFUSED
 
 
+def test_the_entry_module_is_imported_without_running_the_program(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # What walks the modules of the package imports this one as any other: the program
+    # does not run, whatever the command line of the process says.
+    monkeypatch.delitem(sys.modules, "rodlift.__main__", raising=False)
+    monkeypatch.setattr(sys, "argv", ["rodlift", "convert", "2500 psi", "--to", "MPa"])
+    entry = importlib.import_module("rodlift.__main__")
+    assert entry.main is _cli.main
+    assert capsys.readouterr().out == ""
+
+
 def test_the_package_declares_the_command() -> None:
     (declared,) = importlib.metadata.entry_points(group="console_scripts", name="rodlift")
     assert declared.value == "rodlift._cli:main"
