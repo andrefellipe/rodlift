@@ -172,6 +172,12 @@ def test_the_entry_of_the_registry_is_the_server_of_its_version() -> None:
     ]
 
 
+def test_the_skill_says_the_version_that_it_describes() -> None:
+    """An agent compares it with the installed one (``skills/rodlift/SKILL.md``)."""
+    skill = (ROOT / "skills" / "rodlift" / "SKILL.md").read_text(encoding="utf-8")
+    assert re.findall(r'^  rodlift: "(.+)"$', skill, re.MULTILINE) == [_version()]
+
+
 def test_the_bundle_installs_the_server_of_its_version() -> None:
     """A host installs what ``pyproject.toml`` of the bundle asks for: the server of the
     version that the manifest has, which is that of rodlift, under the same Python."""

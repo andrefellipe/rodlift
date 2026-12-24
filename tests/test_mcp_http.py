@@ -18,6 +18,7 @@ without a socket.
 
 from __future__ import annotations
 
+import ast
 import asyncio
 import contextlib
 import errno
@@ -32,6 +33,7 @@ import sys
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Sequence
+from pathlib import Path
 from typing import Any, Final, NamedTuple
 
 import pytest
@@ -196,6 +198,23 @@ def test_the_name_of_the_server_is_one_that_is_allowed(host: str, status: int) -
     assert asked(app, host=host).status == status
 
 
+@pytest.mark.parametrize("host", ["10.0.0.7:8000", "Any.example", "localhost", "a_b", "x:y", ""])
+def test_a_server_behind_a_gateway_can_take_any_name(host: str) -> None:
+    """The token and the web page are asked for as before: the name alone is not."""
+    signed: dict[str, Any] = {"authorization": BEARER}
+    page: dict[str, Any] = {"origin": f"http://{host}"}
+    for more, status in ((signed, 200), ({}, 401), ({**signed, **page}, 403)):
+        app = application(allowed_hosts=["*"], token=TOKEN)
+        assert asked(app, host=host, **more).status == status
+
+
+def test_any_name_is_not_taken_unless_it_is_asked_for() -> None:
+    assert asked(application(), host="any.example").status == 421
+    assert asked(application(allowed_hosts=["wells.example.com"]), host="*").status == 421
+    with pytest.raises(InvalidInputError, match=r"^allowed_hosts: must be a list of names"):
+        application(allowed_hosts="*")
+
+
 @pytest.mark.parametrize(
     ("origin", "status"),
     [
@@ -245,7 +264,7 @@ def test_a_request_too_long_is_refused_and_the_longest_call_is_not() -> None:
 
 
 @pytest.mark.parametrize(
-    "wrong", ["", "https://wells.example.com", "wells.example.com/mcp", "a b", "*", "x:*", "x:"]
+    "wrong", ["", "https://wells.example.com", "wells.example.com/mcp", "a b", "*.x", "x:*", "x:"]
 )
 def test_a_name_that_is_not_one_is_refused(wrong: str) -> None:
     said = r"^allowed_hosts: must be as 'wells\.example\.com', got "
@@ -412,6 +431,26 @@ def test_the_command_takes_the_names_and_the_pages_that_it_is_given(served: list
         app, (address, _) = served.pop()
         assert address == "0.0.0.0"
         assert asked(app, host=host, origin=origin).status == status
+
+
+def test_the_command_takes_any_name_behind_a_gateway(served: list[Any]) -> None:
+    line = ["--http", "--port", "0", "--no-token", "--host", "0.0.0.0", "--allow-host", "*"]
+    assert rodlift_mcp.main(line) == 0
+    assert asked(served.pop()[0], host="10.0.0.7:8000").status == 200
+
+
+def test_the_app_of_the_page_on_databricks_serves(served: list[Any]) -> None:
+    """Its file for a platform that starts the command and calls it by a name of its own."""
+    page = Path(__file__).resolve().parents[1] / "docs" / "databricks.md"
+    if not page.is_file():
+        pytest.skip("needs the documentation")
+    [command] = re.findall(r"^command: (\[.*\])$", page.read_text(encoding="utf-8"), re.MULTILINE)
+    program, *line = ast.literal_eval(command)
+    assert program == "rodlift-mcp"
+    assert rodlift_mcp.main([*line, "--port", "0"]) == 0
+    app, (address, _) = served.pop()
+    assert address == "0.0.0.0"
+    assert asked(app, host="10.0.0.7:8000").status == 200
 
 
 def test_the_address_of_the_command_is_a_name_of_the_server(

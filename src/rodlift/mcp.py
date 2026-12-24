@@ -120,6 +120,9 @@ _THIS_MACHINE: Final = ("127.0.0.1", "localhost", "[::1]")
 """The names of the machine to itself, as the header ``Host`` of a request has them."""
 _HOST_NAME: Final = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9_-]+(\.[a-z0-9_-]+)*)(:[0-9]{1,5})?")
 _ORIGIN: Final = re.compile(rf"[a-z][a-z0-9+.-]*://{_HOST_NAME.pattern}")
+_ANY_NAME: Final = "*"
+"""In the place of a name of the server: whatever name a request calls it by."""
+_NAME_OR_ANY: Final = re.compile(rf"\*|{_HOST_NAME.pattern}")
 _A_HOST: Final = "wells.example.com"
 _AN_ORIGIN: Final = f"https://{_A_HOST}"
 _MOST_BYTES: Final = 1024 * 1024
@@ -252,7 +255,9 @@ def application(
         The names by which clients reach the server, such as ``"wells.example.com"``: with
         any port, or with the one that is given. A request for another name in its header
         ``Host`` is refused with status 421. The names of the machine to itself
-        (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken.
+        (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken. ``"*"`` takes
+        every name: for a server that nobody reaches but through a gateway, where the
+        gateway calls it by a name that is not known beforehand.
     allowed_origins
         The web pages that may call, such as ``"https://wells.example.com"``. A browser
         names the page in the header ``Origin``, and a request that has one which is not
@@ -276,7 +281,7 @@ def application(
     ImportError
         If the SDK is not installed. The message says how to install it.
     """
-    hosts = _names("allowed_hosts", allowed_hosts, _HOST_NAME, _A_HOST)
+    hosts = _names("allowed_hosts", allowed_hosts, _NAME_OR_ANY, _A_HOST)
     origins = _names("allowed_origins", allowed_origins, _ORIGIN, _AN_ORIGIN)
     if token is not None and not _TOKEN.fullmatch(token):
         raise InvalidInputError(f"token: {_WRONG_TOKEN}")
@@ -297,7 +302,7 @@ def application(
             allowed_origins=origins,
         ),
     )
-    served.add_middleware(_Gate, token=token)
+    served.add_middleware(_Gate, token=token, any_name=_ANY_NAME in hosts)
     return served
 
 
@@ -315,13 +320,18 @@ def _names(field: str, given: Sequence[str], form: re.Pattern[str], example: str
 class _Gate:
     """What is asked of a request before the SDK reads it: its method, and the token.
 
+    The oldest SDK that is supported checks the name of the server and the web page
+    together, or neither. Where any name will do, the request goes on under a name that the
+    SDK knows, so that a web page is still refused.
+
     The SDK answers ``GET`` of a client of an older version of the protocol with a stream
     that this server, which has nothing to say by itself, would never write to or end.
     The specification lets a server refuse the method instead.
     """
 
-    def __init__(self, app: _Asgi, token: str | None) -> None:
+    def __init__(self, app: _Asgi, token: str | None, any_name: bool) -> None:
         self._app = app
+        self._any_name = any_name
         self._token = None if token is None else token.encode("ascii")
 
     async def __call__(self, scope: _Message, receive: _Receive, send: _Send) -> None:
@@ -332,6 +342,9 @@ class _Gate:
         elif self._token is not None and not self._has_the_token(scope["headers"]):
             await _refuse(send, 401, b"www-authenticate", b'Bearer realm="rodlift"')
         else:
+            if self._any_name:
+                others = [pair for pair in scope["headers"] if pair[0].lower() != b"host"]
+                scope = {**scope, "headers": [(b"host", b"localhost"), *others]}
             await self._app(scope, receive, send)
 
     def _has_the_token(self, headers: Sequence[tuple[bytes, bytes]]) -> bool:
@@ -509,7 +522,8 @@ def _parser() -> argparse.ArgumentParser:
     )
     http.add_argument(
         "--allow-host", action="append", metavar="NAME",
-        help="a name by which clients reach the server, such as wells.example.com; can repeat",
+        help="a name by which clients reach the server, such as wells.example.com; can "
+        "repeat; '*' is any name, for a server behind a gateway",
     )  # fmt: skip
     http.add_argument(
         "--allow-origin", action="append", metavar="ORIGIN",
@@ -595,7 +609,7 @@ def _start_http(program: str, asked: argparse.Namespace) -> int:
     try:
         # Under the names of the options, before the application checks them under its own.
         _names("--host", [_in_a_url(host)], _HOST_NAME, "127.0.0.1")
-        _names("--allow-host", names, _HOST_NAME, _A_HOST)
+        _names("--allow-host", names, _NAME_OR_ANY, _A_HOST)
         origins = _names("--allow-origin", asked.allow_origin or [], _ORIGIN, _AN_ORIGIN)
         app = application(allowed_hosts=names, allowed_origins=origins, token=token or made)
     except InvalidInputError as error:

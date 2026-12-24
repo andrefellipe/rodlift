@@ -178,11 +178,12 @@ All notable changes to this project are documented here. The format follows
   at this machine alone, asks for a token, which it makes for the run or takes from the
   environment variable `RODLIFT_MCP_TOKEN`, and refuses a web page and a name of the
   server that it was not given: `--host`, `--port`, `--allow-host`, `--allow-origin` and
-  `--no-token` say otherwise. `rodlift.mcp.application()` is the same server as an ASGI
-  application, for a service that somebody else runs. The guide has a section for it, and
-  a new page, *Two conversations with an assistant*, shows what an assistant asked of the
-  tools and what it replied. A release now publishes the server in the official registry
-  of MCP servers, as `io.github.andrefellipe/rodlift`.
+  `--no-token` say otherwise. Behind a gateway that calls it by a name of its own,
+  `--allow-host '*'` takes any name (#473). `rodlift.mcp.application()` is the same
+  server as an ASGI application, for a service that somebody else runs. The guide has a
+  section for it, and a new page, *Two conversations with an assistant*, shows what an
+  assistant asked of the tools and what it replied. A release now publishes the server in
+  the official registry of MCP servers, as `io.github.andrefellipe/rodlift`.
 - **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
   library in a conda environment, from version 1.0.0 on. The server for AI
   assistants comes from PyPI.
@@ -203,6 +204,12 @@ All notable changes to this project are documented here. The format follows
   `VogelIPR`, `FetkovichIPR`, `WigginsIPR` and `CompositeIPR` with what each is for and
   its sources. The answers of `rodlift inflow`, `rodlift nodal` and `rodlift pump` name
   the one of the well under `methods`, with the correlations.
+- **A skill for coding agents** (#386). The folder `skills/rodlift` tells an agent that has
+  a shell how to use the library and the command `rodlift`: which one answers which
+  question, the units, the status and the warnings of a result, the name of the method, and
+  what rodlift does not do. It is in the open format of agent skills, and each release has
+  it as `rodlift-skill-X.Y.Z.zip`. The new page *rodlift from a coding agent* of the
+  documentation says how to install it.
 
 ### Changed
 
@@ -281,6 +288,10 @@ All notable changes to this project are documented here. The format follows
   before it refused the text, which took 7.6 s for 40,000 of them on a laptop, and wrote
   the whole text into its message. It now takes a time in proportion to the length, and
   shows the two ends of a long text with its length. Every designation is read as before.
+- **A long text is refused at once as a quantity** (#461). `units.parse_quantity` tried a
+  run of spaces inside the unit from each of its places before it refused the text, which
+  took 3.1 s for 40,000 of them on a laptop. It now takes a time in proportion to the
+  length. Every quantity is read as before.
 - **`simulate` names the intake where the fluid has no value there** (#433). Without a
   discharge pressure, an intake pressure at which the fluid model has no value (900 MPa for
   a gassy oil) was refused with `liquid_rate must be finite, got nan`, an argument that
@@ -299,6 +310,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Documentation
 
+- **A table of wells** (#190). A new page puts a calculation on a table with a well in each
+  row: a function converts the units of its columns, computes each row, and keeps the
+  error and the warnings of a row in columns of their own, so that a wrong row does not
+  stop the others. It runs with pandas, and on Apache Spark with `mapInPandas`. rodlift
+  needs neither.
+- **rodlift on Databricks** (#190). A new page has what was run there, with the versions and
+  the date: the table of wells on serverless compute, a calculation as a Python function of
+  Unity Catalog with rodlift as its dependency, for a row and for a batch of rows, and the
+  server for AI assistants as an app.
+- **How long the list of tools of the server is** (#431). The page *rodlift from an AI
+  assistant* says what the list costs a conversation: 700 tokens where the assistant looks
+  a tool up when it needs it, as Claude Code does by itself, and 84,000 where it gives its
+  model every tool from the start, of which 48,000 are the tools of the rod pump. The
+  tools are not changed.
 - **What the allowance of a diagnosed card is** (#438). `rod_string_loading` judges the
   compression of a card of `diagnose` with an allowance of 3 % of its fluid load, for the
   error of the diagnosis. Its docstring and *Scope and limitations* read as if that error

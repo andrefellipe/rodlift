@@ -10,8 +10,10 @@ Moment of Area".
 
 from __future__ import annotations
 
+import itertools
 import math
 import re
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -611,6 +613,40 @@ def test_no_digit_of_the_number_is_read_as_a_unit(text: str) -> None:
         parse_quantity(text, kind="fraction")
     with pytest.raises(InvalidInputError):
         parse_quantity(text, kind="pumping_speed")
+
+
+#: Texts that are refused, with a run of white space in each place where one may stand.
+RUNS = ("{}", "{}x", "1{}", "1{}x", "{}1 m x", "1 m{}x", "1 m{}x{}y", "1 m{}\nx", "1 m\n{}x")
+
+
+@pytest.mark.parametrize("shape", RUNS)
+def test_a_long_run_of_spaces_is_refused_in_proportion_to_its_length(shape: str) -> None:
+    """Sixteen times the spaces took 256 times as long inside the unit (#461)."""
+
+    def took(spaces: int) -> float:
+        text, fastest = shape.replace("{}", " " * spaces), math.inf
+        for _ in range(5):
+            start = time.perf_counter()
+            with pytest.raises(InvalidInputError):
+                parse_quantity(text)
+            fastest = min(fastest, time.perf_counter() - start)
+        return fastest
+
+    assert took(64_000) < 64.0 * took(4_000)  # 16 times in proportion, 256 as the square
+
+
+def test_a_text_is_divided_as_the_shortest_unit_before_white_space_divides_it() -> None:
+    """Every text of five of these parts: the unit ends where it did until 1.1 (#461)."""
+    until_1_1 = re.compile(units._QUANTITY.pattern.replace(r"(\S(?:.*\S)?)", r"(\S.*?)"))
+    assert until_1_1.pattern != units._QUANTITY.pattern
+    parts = ("", " ", "\t ", "\n", "\N{NO-BREAK SPACE}", "1", ".5", "e3", "-", "m", "m3/d", "%")
+    read = 0
+    for some in itertools.product(parts, repeat=5):
+        text = "".join(some)
+        now, then = units._QUANTITY.fullmatch(text), until_1_1.fullmatch(text)
+        assert (now and now.groups()) == (then and then.groups()), repr(text)
+        read += now is not None
+    assert read > 10_000
 
 
 def test_a_quantity_as_text_is_checked_as_a_unit_is() -> None:

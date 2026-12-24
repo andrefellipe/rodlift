@@ -939,6 +939,12 @@ def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
     when the tools of flow came, of which 71,031 are the schemas of the arguments, and
     235,709 when those of the rod pump came, of which 165,958. It grows on purpose, with
     this number.
+
+    A client that gives its model the names, and a tool when it is looked up, had 700
+    tokens of it at the start of a conversation, and one that gives every tool had 84,000
+    (docs/mcp.md, measured on 2026-12-23). The words that only a reader of Python needs,
+    such as the name of a function or the SI unit of a number that comes with its own, are
+    some 5 % of the arguments (#431).
     """
     sizes = {
         name: {

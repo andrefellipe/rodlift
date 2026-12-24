@@ -20,8 +20,8 @@ command and the SDK of the protocol, which the server needs, and no code of its 
 `pip install rodlift-mcp` installs the same. The library alone still needs NumPy and
 nothing else. The package of conda-forge is the library without the server, which comes
 from PyPI. An assistant that has a shell can also run the
-[command-line program](cli.md), which gives the same answers; the server is for the
-assistants that have none.
+[command-line program](cli.md), which gives the same answers, and [a skill](skill.md)
+teaches it how; the server is for the assistants that have none.
 
 ## Starting the server
 
@@ -153,7 +153,8 @@ rodlift-mcp --http --host 0.0.0.0 --allow-host wells.example.com --no-token
 
 - `--allow-host` is the name by which the clients call the server, if the gateway passes
   it on, or the one that the gateway uses. The server does not start at every address of
-  a machine without it.
+  a machine without it. Where that name is not known beforehand, `--allow-host '*'` takes
+  any: that is right only where nobody reaches the server but through the gateway.
 - `--no-token` is right where nobody reaches the server but through the gateway.
   Otherwise give the two the same `RODLIFT_MCP_TOKEN`.
 - **Let a call take some minutes** before the gateway gives it up, and let it pass a
@@ -217,6 +218,24 @@ asks who calls.
 The [reference of the tools](api/mcp.md) lists them with the description that a model
 reads and with their arguments. [Two conversations with an assistant](conversations.md)
 show them at work, with the calls that the assistant made.
+
+### The length of the list
+
+An assistant tells its model which tools there are, with the description of each and of its
+arguments. This list is long: a tool that takes a well describes its fluid and its pipe,
+with the units of each quantity, and the protocol has no place for what several tools
+share. What that costs depends on the assistant. Claude Code 2.1.357, on 2026-12-23, had
+this in the first request of a conversation:
+
+| How the assistant gives the tools to its model | Tokens |
+|:--|--:|
+| By their names, and a tool in full when the model looks it up, which is its own setting | 700 |
+| All of them in full, from the start | 84,000 |
+
+In the second case, switch off the tools that you do not use, where your assistant lets
+you: the five of the rod pump and its unit are 48,000 of those tokens, and
+`rod_pump_operating_point`, the longest, 17,000. The schemas of the answers are not among
+them: that assistant does not give them to its model.
 
 ## A call and its answer
 

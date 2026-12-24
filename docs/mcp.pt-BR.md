@@ -21,8 +21,8 @@ comando e o SDK do protocolo, de que o servidor precisa, e nenhum código própr
 `pip install rodlift-mcp` instala o mesmo. A biblioteca sozinha continua a precisar do
 NumPy e de nada mais. O pacote do conda-forge é a biblioteca sem o servidor, que vem do
 PyPI. Um assistente que tem um shell também pode executar o
-[programa de linha de comando](cli.md), que dá as mesmas respostas; o servidor é para os
-assistentes que não têm um.
+[programa de linha de comando](cli.md), que dá as mesmas respostas, e
+[uma skill](skill.md) ensina como; o servidor é para os assistentes que não têm um.
 
 ## Iniciar o servidor
 
@@ -156,7 +156,8 @@ rodlift-mcp --http --host 0.0.0.0 --allow-host wells.example.com --no-token
 
 - `--allow-host` é o nome pelo qual os clientes chamam o servidor, se o gateway o passa
   adiante, ou o que o gateway usa. O servidor não inicia em todos os endereços de uma
-  máquina sem ele.
+  máquina sem ele. Onde esse nome não é conhecido de antemão, `--allow-host '*'` aceita
+  qualquer um: isso é certo só onde ninguém alcança o servidor senão pelo gateway.
 - `--no-token` é certo onde ninguém alcança o servidor senão pelo gateway. Nos outros
   casos, dê aos dois o mesmo `RODLIFT_MCP_TOKEN`.
 - **Deixe uma chamada levar alguns minutos** antes que o gateway desista dela, e deixe-o
@@ -225,6 +226,24 @@ A [referência das ferramentas](api/mcp.md) (em inglês) lista cada uma com a de
 um modelo lê e com os seus argumentos. As
 [duas conversas com um assistente](conversations.md) as mostram em ação, com as chamadas
 que o assistente fez.
+
+### O tamanho da lista
+
+Um assistente diz ao seu modelo quais ferramentas existem, com a descrição de cada uma e
+dos seus argumentos. Essa lista é longa: uma ferramenta que recebe um poço descreve o
+fluido e a tubulação dele, com as unidades de cada grandeza, e o protocolo não tem lugar
+para o que várias ferramentas têm em comum. O que isso custa depende do assistente. O
+Claude Code 2.1.357, em 2026-12-23, tinha isto na primeira requisição de uma conversa:
+
+| Como o assistente dá as ferramentas ao seu modelo | Tokens |
+|:--|--:|
+| Pelos nomes, e uma ferramenta inteira quando o modelo a procura, que é a configuração normal dele | 700 |
+| Todas inteiras, desde o início | 84.000 |
+
+No segundo caso, desligue as ferramentas que você não usa, se o seu assistente permitir:
+as cinco do bombeio mecânico e da sua unidade são 48.000 desses tokens, e
+`rod_pump_operating_point`, a mais longa, 17.000. Os esquemas das respostas não estão
+entre eles: esse assistente não os dá ao seu modelo.
 
 ## Uma chamada e a sua resposta
 

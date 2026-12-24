@@ -80,12 +80,13 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `packages/rodlift-mcp/` | The distribution `rodlift-mcp`, which the extra `mcp` installs: the command of the server, with rodlift and the SDK as its requirements and no code of its own |
 | `server.json` | The entry of the server in the official registry of MCP servers, which the release publishes |
 | `bundle/` | The server as a bundle for Claude Desktop (MCPB): its manifest, the version of `rodlift-mcp` that it installs with uv, and the script that starts it |
+| `skills/rodlift/` | The skill for coding agents: how to use the library and the command, for an agent that has a shell |
 | `tests/` | Tests, mirroring the package layout |
 | `tests/reference/` | Golden reference data (JSON) and their tolerances (`tolerances.toml`) |
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
 | `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
-| `tests/assistant.py`, `tests/assistant_questions.toml` | The check that a model uses the tools of the server well, which is run by hand because it costs money, and its questions with their known answers (see [Tests](#tests)) |
+| `tests/assistant.py`, `tests/assistant_questions.toml` | The check that a model uses the tools of the server and the skill well, which is run by hand because it costs money, and its questions with their known answers (see [Tests](#tests)) |
 | `tests/installed.py` | The check of what a user installs, from the files of a build (see [Continuous integration](#continuous-integration) and [Releases](#releases)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
@@ -304,6 +305,11 @@ changes: such a change is made for a model, so its pull request shows the table 
 before it and of one after it. `--update` writes the scores to
 `tests/assistant_record.json`, with the versions of rodlift, of the client and of its
 model. An AI agent does not start a run without a budget that a maintainer gave for it.
+
+The skill for coding agents is measured with the same questions, by `--subject skill`:
+there both models have a shell with rodlift installed, and one of them has the skill. Their
+commands run in the sandbox of the client, which needs macOS or Linux. A change of the
+skill comes with the table of a run, as a change of a description does.
 
 `tests/test_assistant.py` holds the questions to the library, in the CI and without a
 model. A new tool needs a question. A question is written as an engineer would ask it,
@@ -565,6 +571,12 @@ of a card (`MOST_SECTIONS`, `MOST_CYCLES` and `MOST_CARD_POINTS` of `rodlift._to
 Where the library refuses the same input by itself, the tool calls the check of the
 library and gives its refusal the place in the arguments (`_in_place`).
 
+The skill for coding agents (`skills/rodlift`) names functions, commands and options.
+`tests/test_skill.py` looks each of them up in the two snapshots, and
+`tests/test_docs_examples.py` runs the examples of the skill, so a change that renames
+one changes the skill as well. `SKILL.md` is read whole whenever a task calls for it:
+keep it to a page, and put what serves one question alone in the files beside it.
+
 The warning comes from a helper of `rodlift._deprecate`, never from a `warnings.warn` of
 your own (a test fails on one). Each helper takes the release that deprecates the old form
 (`since`) and the release that removes it (`removal`), writes the same text for all of
@@ -728,7 +740,8 @@ The pull request:
 5. sets the version in the bundle of the server: `version` in `bundle/manifest.json`,
    and the `rodlift-mcp` that `bundle/pyproject.toml` requires;
 6. sets the version in `server.json`, the entry of the server in the official registry of
-   MCP servers: that of the entry, and that of its package.
+   MCP servers: that of the entry, and that of its package;
+7. sets the version in `skills/rodlift/SKILL.md`, in its `metadata`.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
 
@@ -766,7 +779,8 @@ Publishing a GitHub release tagged `vX.Y.Z` on `main` then builds the two
 distributions, checks the tag against those files, tests the built wheels and, after a
 maintainer's approval, publishes both to PyPI with trusted publishing: each of the two
 projects on PyPI names the workflow *Release* as its publisher. The bundle of the server
-is then added to the files of the release, where GitHub shows its SHA-256. The entry of
+is then added to the files of the release, where GitHub shows its SHA-256, and so is the
+skill for coding agents, as a zip of `skills/rodlift`. The entry of
 the server in the official registry (`server.json`) follows, with the bundle and its
 SHA-256: clients read the registry to find servers, and a version cannot be changed there
 once it is published. The same

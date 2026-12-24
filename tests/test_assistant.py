@@ -23,9 +23,9 @@ import assistant
 import rodlift
 from assistant import (
     ALONE,
-    ARMS,
     END_OF_A_TALK,
     MOST_OF_A_TALK,
+    SUBJECTS,
     WITH_TOOLS,
     Call,
     Number,
@@ -263,7 +263,7 @@ def test_what_a_reply_must_not_have() -> None:
 # --------------------------------------------------------------------------- #
 #: A program that takes the place of Claude Code: it writes what it was given, and the events.
 CLIENT = """
-import json, sys
+import json, os, pathlib, sys
 
 given = dict(zip(sys.argv, sys.argv[1:]))
 asked = sys.stdin.buffer.read().decode("utf-8")
@@ -277,8 +277,11 @@ def event(**of):
 
 
 tools = ["mcp__rodlift__inflow"] if servers and "TOOLS" else []
+skills = [path.parent.name for path in pathlib.Path(".claude", "skills").glob("*/SKILL.md")]
+first = os.environ["PATH"].split(os.pathsep)[0]
 print("a line that is no event")
-event(type="system", subtype="init", claude_code_version="9.9.9", model="a-model", tools=tools)
+event(type="system", subtype="init", claude_code_version="9.9.9", model="a-model", tools=tools,
+      skills=[*skills, "another"])
 event(type="system", subtype="thinking_tokens")
 event(type="assistant", message={"usage": usage, "content": [
     {"type": "text", "text": "I will compute it."},
@@ -290,7 +293,7 @@ event(type="user", message={"content": [
      "content": [{"type": "text", "text": json.dumps({"status": "ok", "result": {}})}]}]})
 event(type="user", message={"content": "a text"})
 event(type="assistant", message={"usage": usage, "content": [
-    {"type": "text", "text": json.dumps([asked, sorted(servers), sys.argv[1:]])}]})
+    {"type": "text", "text": json.dumps([asked, sorted(servers), sys.argv[1:], first])}]})
 ENDS
 """
 ENDS = {
@@ -316,7 +319,7 @@ def test_a_conversation_with_the_client(tmp_path: Path) -> None:
     question = QUESTIONS["bubble-point"]  # its text has a character that is not ASCII
     program = _program(tmp_path, "well")
     talk = assistant.claude_code(question, WITH_TOOLS, model="a-model", program=program)
-    asked, servers, words = json.loads(talk.reply)
+    asked, servers, words, _ = json.loads(talk.reply)
     assert (asked, servers) == (question.prompt, ["rodlift"])
     given = dict(itertools.pairwise(words))
     assert (given["--tools"], given["--setting-sources"]) == ("", "")
@@ -332,7 +335,7 @@ def test_a_conversation_with_the_client(tmp_path: Path) -> None:
         day=talk.day,
     )  # fmt: skip
     alone = assistant.claude_code(question, ALONE, program=program)
-    _, servers, words = json.loads(alone.reply)
+    _, servers, words, _ = json.loads(alone.reply)
     assert (servers, "--model" in words) == ([], False)
 
 
@@ -356,8 +359,81 @@ def test_a_conversation_that_did_not_end_well(
 def test_a_conversation_whose_server_did_not_start_is_an_error(tmp_path: Path) -> None:
     program = _program(tmp_path, "well", tools=False)
     talk = assistant.claude_code(QUESTIONS["vogel"], WITH_TOOLS, program=program)
-    assert talk.error == "the tools of rodlift were not there"
+    assert talk.error == "the tools of rodlift: not there"
     assert assistant.claude_code(QUESTIONS["vogel"], ALONE, program=program).error == ""
+
+
+def test_a_conversation_with_a_shell_with_the_skill_and_without_it(tmp_path: Path) -> None:
+    """Both arms have the shell, in the sandbox, and rodlift first in the path of programs."""
+    question, program = QUESTIONS["vogel"], _program(tmp_path, "well")
+    given = {}
+    for arm in SUBJECTS["skill"]:
+        talk = assistant.claude_code(question, arm, program=program, programs=tmp_path)
+        assert (talk.arm, talk.error) == (arm, "")
+        asked, servers, given[arm], first = json.loads(talk.reply)
+        assert (asked, servers, first) == (question.prompt, [], str(tmp_path))
+    assert given["skill"] == given["shell"]  # the skill is a file, and not an option
+    options = dict(itertools.pairwise(given["skill"]))
+    assert options["--tools"] == "Bash,Read,Write,Edit,Skill"
+    assert options["--allowedTools"] == "Bash"
+    settings = json.loads(options["--settings"])
+    assert settings["autoMemoryEnabled"] is False
+    assert settings["permissions"] == {"blockReadsOutsideWorkingDirectories": True}
+    assert settings["sandbox"] == {
+        "enabled": True,
+        "failIfUnavailable": True,
+        "autoAllowBashIfSandboxed": True,
+        "allowUnsandboxedCommands": False,
+        "filesystem": {"denyRead": [str(assistant.ROOT.parent)], "allowRead": []},
+    }
+    with pytest.raises(ValueError, match="needs the folder of the programs of rodlift"):
+        assistant.claude_code(question, "shell", program=program)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a right of its own there")
+def test_the_python_of_the_programs_stays_open_in_the_sandbox(tmp_path: Path) -> None:
+    """By the two names that uv gives it: 3.12, which is a link, and the whole version."""
+    whole, short = tmp_path / "cpython-3.12.16", tmp_path / "cpython-3.12"
+    programs = tmp_path / "environment" / "bin"
+    for folder in (whole / "bin", programs):
+        folder.mkdir(parents=True)
+    (whole / "bin" / "python3.12").touch()
+    short.symlink_to(whole, target_is_directory=True)
+    (programs / "python").symlink_to(short / "bin" / "python3.12")
+    files = assistant._sandbox(programs)["sandbox"]["filesystem"]
+    assert files["allowRead"] == sorted([str(short), str(whole.resolve())])
+
+
+def test_a_skill_that_the_client_did_not_find_is_an_error() -> None:
+    start = {"type": "system", "subtype": "init", "claude_code_version": "9", "model": "m"}
+    end = {"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.1}
+
+    def error(arm: str, skills: list[str]) -> str:
+        events = [{**start, "tools": ["Bash"], "skills": skills}, end]
+        return assistant.read_stream("vogel", arm, map(json.dumps, events)).error
+
+    assert error("skill", ["rodlift"]) == error("shell", ["another"]) == ""
+    assert error("skill", ["another"]) == "the skill of rodlift: not there"
+    assert error("shell", ["rodlift"]) == "the skill of rodlift: there"
+
+
+def test_rodlift_is_installed_from_its_wheel_in_an_environment_of_its_own(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[list[str]] = []
+
+    def run(command: list[Any], *, check: bool) -> None:
+        assert check
+        ran.append([str(word) for word in command])
+        if command[1] == "build":
+            (tmp_path / "rodlift-9.9.9-py3-none-any.whl").touch()
+
+    monkeypatch.setattr("assistant.subprocess.run", run)
+    programs = assistant.installed(tmp_path)
+    assert programs.parent == tmp_path / "environment"
+    assert [command[1] for command in ran] == ["build", "venv", "pip"]
+    assert ran[0][-1] == str(assistant.ROOT)
+    assert ran[2][-1] == str(tmp_path / "rodlift-9.9.9-py3-none-any.whl")
 
 
 def test_a_conversation_that_takes_too_long_is_ended(
@@ -456,7 +532,9 @@ def test_a_run_is_kept_scored_again_and_recorded(
     assert "| **All** | 30 of 30 | 26 of 26 | |" in first.out
     assert "a client, a model: 5.60 USD" in first.out
     assert "vogel, tools: passes, 0.10 USD" in first.err
-    found = json.loads(record_file.read_text(encoding="utf-8"))
+    kept_record = json.loads(record_file.read_text(encoding="utf-8"))
+    (found,) = kept_record.values()
+    assert list(kept_record) == ["server"]
     assert list(found) == [
         "rodlift", "client", "model", "date", "cost_usd", "tokens_of_the_first_request",
         "questions",
@@ -470,7 +548,28 @@ def test_a_run_is_kept_scored_again_and_recorded(
     again = ["--from", str(kept), "--update"]
     assert assistant.main(again, record_file=record_file) == 0
     assert capsys.readouterr().out == first.out
-    assert json.loads(record_file.read_text(encoding="utf-8")) == found
+    assert json.loads(record_file.read_text(encoding="utf-8")) == {"server": found}
+
+
+def test_the_record_of_the_skill_is_beside_that_of_the_server(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    record_file = tmp_path / "record.json"
+    words = ["--budget", "20", "--runs", "1", "--update"]
+    assert assistant.main([*words, "--subject", "skill"], client=_right(0.1),
+                          record_file=record_file) == 0  # fmt: skip
+    shown = capsys.readouterr().out
+    assert (
+        "| Question | With the skill | With a shell alone | What failed with the skill |" in shown
+    )
+    assert "| source-of-a-method | 1 of 1 | 1 of 1 | - |" in shown
+    of_the_skill = json.loads(record_file.read_text(encoding="utf-8"))
+    assert list(of_the_skill) == ["skill"]
+    assert set(of_the_skill["skill"]["questions"]["vogel"]) == {"skill", "shell"}
+    assert assistant.main(words, client=_right(0.1), record_file=record_file) == 0
+    both = json.loads(record_file.read_text(encoding="utf-8"))
+    assert list(both) == ["server", "skill"]
+    assert both["skill"] == of_the_skill["skill"]
 
 
 def test_what_failed_is_counted_by_its_check() -> None:
@@ -505,7 +604,8 @@ def test_a_budget_that_is_too_small_is_said_and_writes_no_record(
         ([], "one of the arguments --budget --from is required"),
         (["--budget", "1", "--only", "vogl"], "no question vogl: there are vogel, "),
         (["--budget", "1", "--only", "vogel", "--update"], "of all the questions"),
-        (["--budget", "1", "--arm", ALONE, "--update"], "with and without the tools"),
+        (["--budget", "1", "--arm", ALONE, "--update"], "in both arms"),
+        (["--budget", "1", "--arm", "skill"], "the arms of the server are tools and alone"),
     ],
 )
 def test_a_command_that_is_refused(
@@ -516,17 +616,20 @@ def test_a_command_that_is_refused(
     assert said in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("subject", SUBJECTS)
 def test_the_command_asks_claude_code_where_no_client_is_given(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    subject: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    asked: list[tuple[str, str, str | None]] = []
+    asked: list[tuple[str, str, str | None, Path | None]] = []
 
-    def client(question: Question, arm: str, *, model: str | None) -> Talk:
-        asked.append((question.name, arm, model))
+    def client(question: Question, arm: str, *, model: str | None, programs: Path | None) -> Talk:
+        asked.append((question.name, arm, model, programs))
         return _talk(question, question.right, arm)
 
     monkeypatch.setattr(assistant, "claude_code", client)
+    monkeypatch.setattr(assistant, "installed", lambda folder: Path("programs"))
     few = ["--budget", "9", "--only", "vogel", "--runs", "1", "--model", "a-model", "--jobs", "1"]
-    assert assistant.main(few) == 0
-    assert asked == [("vogel", arm, "a-model") for arm in ARMS]
+    assert assistant.main([*few, "--subject", subject]) == 0
+    programs = Path("programs") if subject == "skill" else None
+    assert asked == [("vogel", arm, "a-model", programs) for arm in SUBJECTS[subject]]
     assert "| vogel | 1 of 1 | 1 of 1 | - |" in capsys.readouterr().out

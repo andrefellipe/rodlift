@@ -4,8 +4,8 @@
 entra como um arquivo, e um resultado sai como uma tabela curta para ler ou como JSON
 para passar adiante, sem Python a escrever em volta. O programa serve a um engenheiro em
 um terminal, a um script em outra linguagem, a uma tarefa agendada e a um agente de IA
-que tem um shell. Um assistente que não tem um recebe cálculos como ferramentas do
-[servidor do rodlift](mcp.md).
+que tem um shell, a quem [uma skill](skill.md) ensina a usá-lo. Um assistente que não tem um
+recebe cálculos como ferramentas do [servidor do rodlift](mcp.md).
 
 ```bash
 pip install rodlift

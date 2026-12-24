@@ -1,4 +1,4 @@
-"""Run the Python examples of the README and the documentation.
+"""Run the examples of the README, of the documentation and of the skill for coding agents.
 
 Every fenced ``python`` block of a page (including blocks indented inside admonitions)
 runs in order in one namespace, so later blocks reuse earlier variables. A block preceded
@@ -35,8 +35,8 @@ unchecked without a word:
   field by field, a number to nine figures, as an answer of the guide of the server is
   (``tests/test_docs_tools.py``), because its last digits change with the platform.
 
-The examples of a page of ``NEEDS`` import a package that an extra of rodlift installs,
-and are skipped where it is not installed.
+The examples of a page of ``NEEDS`` import a package that rodlift does not require, and
+are skipped where it is not installed. The job ``crosscheck`` of the CI has pandas.
 
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept, and so
@@ -68,6 +68,7 @@ TRANSLATIONS = sorted((ROOT / "docs").rglob("*.pt-BR.md"))
 PAGES = [
     ROOT / "README.md",
     *sorted(p for p in (ROOT / "docs").rglob("*.md") if p not in TRANSLATIONS),
+    *sorted((ROOT / "skills").rglob("*.md")),
 ]
 # Pages with rod-pump simulations.
 SLOW_PAGES = {
@@ -75,9 +76,10 @@ SLOW_PAGES = {
     "docs/getting-started.md",
     "docs/rod-pump-simulation.md",
     "docs/well-design.md",
+    "skills/rodlift/references/python.md",
 }
-# Pages whose examples import a package that an extra of rodlift installs.
-NEEDS = {"docs/mcp.md": "mcp"}
+# Pages whose examples import a package that rodlift does not require.
+NEEDS = {"docs/mcp.md": "mcp", "docs/tables.md": "pandas"}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 

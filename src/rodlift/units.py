@@ -1243,9 +1243,12 @@ that end in ``g`` (``psig``, ``barg``, ``kPag``, ``kgf/cm2g``), which are gauge 
 
 # The number is an atomic group: it is taken whole, and no digit of it is left to be
 # read as a unit ("151" is not 15 with the unit "1"). Its digits are 0 to 9, which every
-# program that reads the same text agrees on.
+# program that reads the same text agrees on. The unit ends with a character that is no
+# white space: as the shortest text before the last run of it, each run inside a text was
+# tried from each of its places before the text was refused, in a time that grew with the
+# square of its length (#461).
 _QUANTITY: Final = re.compile(
-    r"\s*((?>[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?))\s*(\S.*?)\s*"
+    r"\s*((?>[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?))\s*(\S(?:.*\S)?)\s*"
 )
 
 
