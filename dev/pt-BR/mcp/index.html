@@ -3563,7 +3563,7 @@ pergunta quem chama.</p>
 </tr>
 <tr>
 <td><code>methods</code></td>
-<td>Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade, com as suas fontes</td>
+<td>Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade ou a relação de influxo de um poço, com as suas fontes</td>
 </tr>
 </tbody>
 </table>
@@ -3737,7 +3737,9 @@ fator volume de formação do óleo de 1,18 e uma viscosidade do óleo de 1,33 m
   um cliente pode conferir com o esquema da ferramenta, e como texto, que é o mesmo JSON
   em uma linha. Nenhuma frase é escrita ao lado dele.</li>
 <li><strong><code>inputs</code> está ali para ser conferido.</strong> É o que o rodlift entendeu da chamada: o
-  lugar em que se vê que o estado é o que se queria.</li>
+  lugar em que se vê que o estado é o que se queria. Uma grandeza escrita na unidade em
+  que foi dada tem o número que foi dado. Em outra unidade ela é uma conversão, com
+  todos os dígitos.</li>
 </ul>
 <h2 id="uma-grandeza-leva-a-sua-unidade">Uma grandeza leva a sua unidade<a class="headerlink" href="#uma-grandeza-leva-a-sua-unidade" title="Permanent link">&para;</a></h2>
 <p>Toda grandeza de uma chamada é um valor com o nome da sua unidade, como
@@ -3843,6 +3845,7 @@ as chaves de toda resposta:</p>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
 <span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"inflow_relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"temperature_profile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linear"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"liquid_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"volumetric"</span><span class="p">,</span>
@@ -4097,6 +4100,7 @@ que amortece as hastes, e a folga e o comprimento do pistão:</p>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"inflow_relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"plunger_slippage"</span><span class="p">:</span><span class="w"> </span><span class="s2">"patterson_2007"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"solution_gor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>

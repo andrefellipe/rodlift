@@ -3554,7 +3554,7 @@ asks who calls.</p>
 </tr>
 <tr>
 <td><code>methods</code></td>
-<td>The published methods that rodlift chooses by a name, such as the correlation for a viscosity, with their sources</td>
+<td>The published methods that rodlift chooses by a name, such as the correlation for a viscosity or the inflow relationship of a well, with their sources</td>
 </tr>
 </tbody>
 </table>
@@ -3727,7 +3727,9 @@ choice of the correlations. The answer is one JSON object:</p>
   client can check against the schema of the tool, and as text, which is the same JSON
   on one line. No sentence is written beside it.</li>
 <li><strong><code>inputs</code> is there to be checked.</strong> It is what rodlift understood of the call: the
-  place to see that the state is the one that was meant.</li>
+  place to see that the state is the one that was meant. A quantity that is written in
+  the unit in which it was given has the number that was given. In another unit it is a
+  conversion, with every digit.</li>
 </ul>
 <h2 id="a-quantity-carries-its-unit">A quantity carries its unit<a class="headerlink" href="#a-quantity-carries-its-unit" title="Permanent link">&para;</a></h2>
 <p>Every quantity of a call is a value with the name of its unit, as
@@ -3833,6 +3835,7 @@ answer has the keys of every answer:</p>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"inputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span>
 <span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"inflow_relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"temperature_profile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"linear"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"liquid_viscosity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"volumetric"</span><span class="p">,</span>
@@ -4085,6 +4088,7 @@ barrel:</p>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"methods"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"inflow_relationship"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CompositeIPR"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pressure_gradient"</span><span class="p">:</span><span class="w"> </span><span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"plunger_slippage"</span><span class="p">:</span><span class="w"> </span><span class="s2">"patterson_2007"</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"solution_gor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"standing"</span><span class="p">,</span>

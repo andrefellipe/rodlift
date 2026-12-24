@@ -3681,7 +3681,11 @@ it.</p>
                 <p>What the outflow curve reported at the rates of the search, each distinct
 <a class="autorefs autorefs-internal" title="Diagnostic" href="../exceptions/#rodlift.exceptions.Diagnostic"><code>Diagnostic</code></a> once, in the order of the search: for a
 curve of <a class="autorefs autorefs-internal" title="tubing_outflow" href="#rodlift.nodal.tubing_outflow"><code>tubing_outflow</code></a>, what its pressure traverses reported (a
-traverse that stopped, an input outside the range of a correlation). And, where
+traverse that stopped, an input outside the range of a correlation). A number
+that was read at many states, as the abscissa of a chart, is given as the range.
+A maximum rate of the inflow at which the liquid alone would flow at 100 m/s or
+more in the pipe, as when it was given in m³/d, is one
+<a class="autorefs autorefs-internal" title="UnitsWarning" href="../exceptions/#rodlift.exceptions.UnitsWarning"><code>UnitsWarning</code></a> about the inflow. And, where
 the curves meet but the inflow curve is above the outflow curve again at the
 maximum inflow rate, a <a class="autorefs autorefs-internal" title="RodliftWarning" href="../exceptions/#rodlift.exceptions.RodliftWarning"><code>RodliftWarning</code></a> that names
 that second stable state. None of it is issued as a warning.</p>

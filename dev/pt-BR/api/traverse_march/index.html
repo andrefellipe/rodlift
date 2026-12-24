@@ -4768,14 +4768,15 @@ work (<code>status</code> is <code>"not_converged"</code>).</p>
               <div class="doc-md-description">
                 <p>What the fluid model reports of the pressures and temperatures of the traverse
 (a temperature outside the data of a viscosity correlation, for example): each
-distinct warning once, however many of the states it concerns. Also, once, when
+warning once, however many of the states it concerns, and one that has the number
+read at a state with the range of the numbers. Also, once, when
 a section with two-phase flow is at an inclination outside the range of the
 correlation (<a class="autorefs autorefs-internal" title="correlation_limits" href="../flow_correlations/#rodlift.flow.correlations.correlation_limits"><code>rodlift.flow.correlation_limits</code></a>): a method made for upward
 flow in wells in a descending or nearly level pipe, or a method made for
 horizontal pipelines in a descending or steep one. And what the correlation
 itself reports where the flow is beyond the charts or the data that it was
-built from, as <code>hagedorn_brown</code> and <code>yocum</code> do in a slow flow: each distinct
-warning once.</p>
+built from, as <code>hagedorn_brown</code> and <code>yocum</code> do in a slow flow: each warning
+once, in the same way.</p>
               </div>
             </td>
           </tr>

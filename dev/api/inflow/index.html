@@ -3915,7 +3915,7 @@ indifferent to the units).</p>
   
       dataclass
   " href="#rodlift.inflow.LinearIPR"><code>LinearIPR</code></a> — constant productivity index, for single-phase liquid inflow
-  (above the bubble point, or water) <a href="#ref-rodlift.inflow-Takacs2015">[Takacs2015]</a> Eq. 2.51.</li>
+  (above the bubble point, or water) <a href="#ref-rodlift.inflow-Takacs2015">[Takacs2015]</a>, §2.4, Eq. 2.51.</li>
 <li><a class="autorefs autorefs-internal" title="VogelIPR
 
 
@@ -3936,12 +3936,12 @@ indifferent to the units).</p>
 
   
       dataclass
-  " href="#rodlift.inflow.CompositeIPR"><code>CompositeIPR</code></a> — Brown's composite curve for oil and water (constant
+  " href="#rodlift.inflow.CompositeIPR"><code>CompositeIPR</code></a> — Brown's <a href="#ref-rodlift.inflow-Brown1984">[Brown1984]</a> composite curve for oil and water (constant
   productivity index above the bubble point, Vogel below it, weighted by the water cut)
-  as given by Takacs <a href="#ref-rodlift.inflow-Takacs2015">[Takacs2015]</a> Eqs. 2.53-2.62, with the slope of its last interval
-  taken as the derivative of the curve where it begins; with no water it is the usual
-  combination of a constant productivity index and Vogel's curve for undersaturated
-  reservoirs.</li>
+  as given by Takacs <a href="#ref-rodlift.inflow-Takacs2015">[Takacs2015]</a>, §2.4, Eqs. 2.53-2.62, with the slope of its last
+  interval taken as the derivative of the curve where it begins; with no water it is the
+  usual combination of a constant productivity index and Vogel's curve for
+  undersaturated reservoirs.</li>
 <li><a class="autorefs autorefs-internal" title="WigginsIPR
 
 
@@ -3972,7 +3972,7 @@ from the reservoir properties (Darcy's law).</p>
 <li><a id="ref-rodlift.inflow-Brown1984"></a><strong>[Brown1984]</strong> Brown, K.E. (1984). <em>The Technology of Artificial Lift Methods</em>, Vol. 4.
    PennWell, Tulsa (composite IPR; apud Takacs 2015).</li>
 <li><a id="ref-rodlift.inflow-Takacs2015"></a><strong>[Takacs2015]</strong> Takacs, G. (2015). <em>Sucker-Rod Pumping Handbook</em>. Gulf Professional
-   Publishing, Waltham, MA, §2.4.</li>
+   Publishing, Waltham, MA.</li>
 </ul>
 </details>
 

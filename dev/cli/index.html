@@ -3482,7 +3482,7 @@ others.</p>
 </tr>
 <tr>
 <td><code>inputs</code></td>
-<td>What the command was asked, in the units of the result</td>
+<td>What the command was asked, in the units of the result. A quantity that was given in that same unit has the number that was given</td>
 </tr>
 <tr>
 <td><code>methods</code></td>
@@ -3611,13 +3611,15 @@ gives the operating point: the rate at which the pressure of the inflow curve is
 pressure that the tubing needs.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>inflow<span class="w"> </span>flowing.toml<span class="w"> </span>--pressure<span class="w"> </span><span class="s2">"12 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d
 <span class="go">inputs</span>
-<span class="go">  pressure            12 MPa</span>
+<span class="go">  pressure             12 MPa</span>
 <span class="go">result</span>
-<span class="go">  relationship        CompositeIPR</span>
-<span class="go">  reservoir_pressure  15 MPa</span>
-<span class="go">  max_rate            98.8514 m3/d</span>
-<span class="go">  pressure            12 MPa</span>
-<span class="go">  rate                30.7785 m3/d</span>
+<span class="go">  relationship         CompositeIPR</span>
+<span class="go">  reservoir_pressure   15 MPa</span>
+<span class="go">  max_rate             98.8514 m3/d</span>
+<span class="go">  pressure             12 MPa</span>
+<span class="go">  rate                 30.7785 m3/d</span>
+<span class="go">methods</span>
+<span class="go">  inflow_relationship  CompositeIPR</span>
 <span class="gp">$ </span>rodlift<span class="w"> </span>nodal<span class="w"> </span>flowing.toml<span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d
 <span class="go">result</span>
 <span class="go">  relationship                  CompositeIPR</span>
@@ -3625,6 +3627,7 @@ pressure that the tubing needs.</p>
 <span class="go">  pressure                      9.48843 MPa</span>
 <span class="go">...</span>
 <span class="go">methods</span>
+<span class="go">  inflow_relationship           CompositeIPR</span>
 <span class="go">  pressure_gradient             aziz_govier_fogarasi</span>
 <span class="go">...</span>
 </code></pre></div>
@@ -3695,6 +3698,7 @@ delivers:</p>
 <span class="go">    discharge_pressure              11.7738 MPa</span>
 <span class="go">...</span>
 <span class="go">methods</span>
+<span class="go">  inflow_relationship               CompositeIPR</span>
 <span class="go">  pressure_gradient                 aziz_govier_fogarasi</span>
 <span class="go">  plunger_slippage                  patterson_2007</span>
 <span class="go">...</span>
@@ -3932,7 +3936,9 @@ result has no profile, and it names the file among its inputs:</p>
 <h2 id="the-methods-and-their-sources">The methods and their sources<a class="headerlink" href="#the-methods-and-their-sources" title="Permanent link">&para;</a></h2>
 <p>Many calculations of rodlift take a published method by its name. <code>rodlift methods</code>
 lists the kinds of method, <code>rodlift methods KIND</code> the methods of one kind with their
-sources, and <code>rodlift methods KIND METHOD</code> one method:</p>
+sources, and <code>rodlift methods KIND METHOD</code> one method. The inflow relationships are a kind
+too, <code>inflow_relationship</code>: their names are those that a case writes in the <code>type</code> of its
+part <code>inflow</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>methods<span class="w"> </span>solution_gor
 <span class="go">solution_gor: solution gas-oil ratio and bubble-point pressure of an oil</span>
 <span class="go">  chosen in rodlift.pvt.Correlations(solution_gor="standing"), in a case fluid.correlations.solution_gor</span>
@@ -3984,7 +3990,7 @@ direction of flow:</p>
 
 <span class="go">references</span>
 <span class="go">  HagedornBrown1965   Hagedorn, A.R. and Brown, K.E. (1965). "Experimental study of pressure gradients occurring during continuous two-phase flow in small-diameter vertical conduits." *J. Pet. Technol.*, 17(4), 475-484.</span>
-<span class="go">  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.</span>
+<span class="go">  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph Vol. 17, Richardson, TX.</span>
 </code></pre></div>
 <h2 id="converting-a-quantity">Converting a quantity<a class="headerlink" href="#converting-a-quantity" title="Permanent link">&para;</a></h2>
 <p><code>rodlift convert</code> writes a quantity in another unit of its kind, with the factors of

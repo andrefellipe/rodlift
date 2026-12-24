@@ -3462,18 +3462,17 @@ true load plus the local fluid pressure times the rod cross-section. The true lo
 the bottom rod is negative on every downstroke (the tubing pressure acts on its lower
 end), a hydrostatic load that cannot buckle a rod; it is the effective load that
 measures the tendency to buckle, as for any slender member immersed in a fluid.</p>
-<p><strong>Pumping unit.</strong> API Spec 11E <a href="#ref-rodlift.rodpump.design-API11E">[API11E]</a> unit designations (e.g. <code>"C-228D-213-86"</code>:
-geometry letter, gear-reducer peak torque rating in thousands of in·lbf with a letter for
-the gear reduction, structure capacity in hundreds of lbf, maximum stroke in inches;
-Takacs §3.7.4) are parsed by <a class="autorefs autorefs-internal" title="parse_unit_designation" href="#rodlift.rodpump.design.parse_unit_designation"><code>parse_unit_designation</code></a>. The critical pumping speed,
-above which the rods no longer follow the falling horsehead on the downstroke, is
-<code>N_cr = C sqrt(60,000/S)</code> (Takacs Eq. 5.4, from a manufacturer's catalogue; <code>S</code> in
-inches) with <code>C</code> = 0.7 for conventional (Class I), 0.63 for air-balanced and 0.56 for
-front-mounted Class III units with crank counterbalance. API Spec 11E §4.4.3 bases the
-reducer torque ratings on a nominal pumping speed that depends on the reducer size
-(<a class="autorefs autorefs-internal" title="reducer_rating_speed" href="#rodlift.rodpump.design.reducer_rating_speed"><code>reducer_rating_speed</code></a>).
-<a class="autorefs autorefs-internal" title="check_pumping_unit" href="#rodlift.rodpump.design.check_pumping_unit"><code>check_pumping_unit</code></a> compares a simulated card and its torque analysis with the
-ratings of a unit.</p>
+<p><strong>Pumping unit.</strong> The unit designations of API Spec 11E <a href="#ref-rodlift.rodpump.design-API11E">[API11E]</a>, §3.1 and Table 2
+(e.g. <code>"C-228D-213-86"</code>: geometry letter, gear-reducer peak torque rating in thousands
+of in·lbf with a letter for the gear reduction, structure capacity in hundreds of lbf,
+maximum stroke in inches; Takacs §3.7.4) are parsed by <a class="autorefs autorefs-internal" title="parse_unit_designation" href="#rodlift.rodpump.design.parse_unit_designation"><code>parse_unit_designation</code></a>.
+The critical pumping speed, above which the rods no longer follow the falling horsehead
+on the downstroke, is <code>N_cr = C sqrt(60,000/S)</code> (Takacs Eq. 5.4, from a manufacturer's
+catalogue; <code>S</code> in inches) with <code>C</code> = 0.7 for conventional (Class I), 0.63 for
+air-balanced and 0.56 for front-mounted Class III units with crank counterbalance. API
+Spec 11E §4.4.3 bases the reducer torque ratings on a nominal pumping speed that depends
+on the reducer size (<a class="autorefs autorefs-internal" title="reducer_rating_speed" href="#rodlift.rodpump.design.reducer_rating_speed"><code>reducer_rating_speed</code></a>). <a class="autorefs autorefs-internal" title="check_pumping_unit" href="#rodlift.rodpump.design.check_pumping_unit"><code>check_pumping_unit</code></a> compares
+a simulated card and its torque analysis with the ratings of a unit.</p>
 
 
 <details class="references" open>
@@ -3488,7 +3487,7 @@ ratings of a unit.</p>
 <li><a id="ref-rodlift.rodpump.design-Brown1980"></a><strong>[Brown1980]</strong> Brown, K.E. (1980). <em>The Technology of Artificial Lift Methods</em>, Vol. 2a.
    PennWell (Petroleum Publishing Co.), Tulsa, ch. 2.</li>
 <li><a id="ref-rodlift.rodpump.design-API11E"></a><strong>[API11E]</strong> American Petroleum Institute (1994). <em>Specification for Pumping Units</em>,
-   API Spec 11E, 17th ed., §3.1, Table 2 and §4.4.3.</li>
+   API Spec 11E, 17th ed.</li>
 </ul>
 </details>
 

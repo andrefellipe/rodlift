@@ -3711,6 +3711,15 @@
   the well, as with the points in the reverse order of time. <code>estimate_damping</code>,
   <code>rodlift diagnose</code> and the tool <code>rod_pump_diagnose</code> give them too. No number of a
   result has changed.</li>
+<li><strong>An answer repeats an input as it was given</strong> (#425). The <code>inputs</code> of an answer of the
+  command line and of the server have, for a quantity that is written in the unit in which
+  it was given, the number that was given: 158 °F was written as 158.00000000000006, by its
+  conversion to SI and back. No number of a result has changed.</li>
+<li><strong>The inflow relationships among the methods</strong> (#430). <code>rodlift methods
+  inflow_relationship</code>, and the tool <code>methods</code> of the server, list <code>LinearIPR</code>,
+  <code>VogelIPR</code>, <code>FetkovichIPR</code>, <code>WigginsIPR</code> and <code>CompositeIPR</code> with what each is for and
+  its sources. The answers of <code>rodlift inflow</code>, <code>rodlift nodal</code> and <code>rodlift pump</code> name
+  the one of the well under <code>methods</code>, with the correlations.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3762,6 +3771,13 @@
   their turn, where forty could run. Python runs one of them at a time, and the heaviest
   simulations hold each other up: eight at once, on the finest grid, took seven times as
   long as one after another.</li>
+<li><strong>A traverse and a search say each thing once</strong> (#427). A correlation that is outside
+  its chart said so at each step, with the number of the step: a traverse with <code>eaton</code>
+  gave 185 warnings, and gives 3. <code>eaton</code>, <code>lockhart_martinelli</code>, <code>poettmann_carpenter</code>,
+  <code>baxendell_thomas</code> and <code>fancher_brown</code> now give the range of what was read, and say
+  whether it is below or above the chart. Where the maximum rate of an inflow is far above
+  what the tubing carries, as when it was given in m³/d, <code>operating_point</code> says so once in
+  its <code>diagnostics</code>, about the inflow, and not at each of its rates.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3847,6 +3863,10 @@
   the calculation: with <code>--card-points 5000</code>, a cycle of 1,500 points gives 1,500. The
   descriptions of five tools of the server, the help of five commands and the guides now
   say it. What a count gives has not changed.</li>
+<li><strong>A publication has one text wherever the API reference cites it</strong> (#416). API Spec 11E,
+  Brill &amp; Mukherjee (1999) and Takacs (2015) had three, five and four, which differed in
+  the publisher or in the section cited. The section is now in the sentence that cites
+  it, and a test compares the references of every docstring.</li>
 </ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
