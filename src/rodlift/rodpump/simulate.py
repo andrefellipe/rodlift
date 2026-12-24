@@ -1483,13 +1483,23 @@ def _apparent_discharge_pressure(
     """Discharge pressure for the apparent liquid rate of the pump, Pa.
 
     The rate is the full plunger displacement (polished-rod stroke) less the free gas at
-    the intake: an estimate made before the plunger stroke is known.
+    the intake: an estimate made before the plunger stroke is known. A fluid model without
+    a value there raises :class:`~rodlift.exceptions.CorrelationDomainError`: the traverse
+    would refuse its ``liquid_rate``, which the caller of :func:`simulate` did not give.
     """
     pump, motion = well.pump, well.motion
     es = pump.gas_separation_efficiency
     alpha0 = free_gas_fraction(
         well.fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
     )
+    if not math.isfinite(alpha0):
+        msg = (
+            f"the fluid model has no value at the pump intake ({intake_pressure:.6g} Pa, "
+            f"{pump_temperature:.6g} K): the fraction of free gas there, from which the "
+            f"discharge pressure is computed, is {alpha0!r}. The warnings of the fluid model "
+            "say where it failed"
+        )
+        raise CorrelationDomainError(msg)
     q_apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
     return _tubing_discharge_pressure(
         well.rods,
@@ -1651,7 +1661,9 @@ def simulate(
         intake to the discharge pressure: the message names the lowest such pressure,
         and the warnings of the fluid model say why, such as a z-factor that does not
         converge (at a discharge pressure of 900 MPa for a gassy oil). None was found
-        in 4,000 random fluids with discharge pressures up to 80 MPa.
+        in 4,000 random fluids with discharge pressures up to 80 MPa. Without
+        ``discharge_pressure``, also if it has no value at the intake pressure, from
+        which the discharge pressure is computed.
     RodliftError
         If the run gives cards that are not finite, which no checked input is known to
         do: a result is never ``"ok"`` without numbers. The error is a defect to

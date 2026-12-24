@@ -43,6 +43,7 @@ from rodlift.exceptions import (
     CorrelationDomainError,
     InvalidInputError,
     RodliftWarning,
+    UnitsWarning,
 )
 from rodlift.inflow import LinearIPR
 from rodlift.nodal import rod_pump_operating_point
@@ -355,7 +356,8 @@ def test_a_diagnosis_takes_the_rod_string_that_a_wave_travels_in_a_cycle_and_no_
     card: dict[str, Any] = {
         "strokes_per_minute": 8.0, "discharge_pressure": 1.0e7, "method": method,
     }  # fmt: skip
-    at_the_bound = diagnose(string((edge, 0.75)), *A_CARD, **card)
+    with pytest.warns(UnitsWarning, match="less than half of the weight of the rods"):
+        at_the_bound = diagnose(string((edge, 0.75)), *A_CARD, **card)
     assert len(at_the_bound.depth) == len(A_CARD[0]) + 1  # a cell for each point of the card
     for length, travel, shown in (
         (edge * (1.0 + 1e-9), "7.5", "3.85e+04"),

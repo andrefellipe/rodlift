@@ -53,10 +53,10 @@ import math
 from collections.abc import Iterable, Iterator
 from dataclasses import KW_ONLY, dataclass, field
 from functools import lru_cache
-from typing import Literal, TypeAlias
+from typing import Final, Literal, TypeAlias
 
 import numpy as np
-from numpy.typing import ArrayLike
+from numpy.typing import ArrayLike, NDArray
 
 from rodlift import units
 from rodlift._deprecate import keyword_only_fields
@@ -65,8 +65,14 @@ from rodlift._kinds import of_kind
 from rodlift._report import once, report
 from rodlift._results import Result, frozen, read_only
 from rodlift._typing import FloatArray, as_array
-from rodlift._validate import require_count, require_finite, require_number, require_scale
-from rodlift.exceptions import InvalidInputError, SimulationWarning
+from rodlift._validate import (
+    check_pressure,
+    require_count,
+    require_finite,
+    require_number,
+    require_scale,
+)
+from rodlift.exceptions import InvalidInputError, SimulationWarning, UnitsWarning
 from rodlift.rodpump.model import RodString, _check_travel
 
 __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping"]
@@ -241,20 +247,36 @@ def _march(
 ) -> Iterator[tuple[FloatArray, FloatArray]]:
     """Displacement (down) and dynamic load at each node below the surface, from the top.
 
-    Everitt-Jennings marching, which needs the two nodes above the next one: the others
-    are not kept, and the memory does not grow with their number (issue #448).
+    Everitt-Jennings marching, which needs the node above the next one and the load
+    between them: the others are not kept, and the memory does not grow with their number
+    (issue #448). The load is carried down, and not taken from the stretch of the segment
+    above, which is the same number: the stretch of a short segment is the difference of
+    two displacements that agree in most of their digits (issue #437).
     """
     k = rods.elastic_modulus * grid.area / grid.dx
     mass = rods.density * grid.area * grid.dx
     n_seg = grid.dx.size
-    above, u = u0, u0 + (d0 + 0.5 * mass[0] * _operator(u0, dt, c)) / k[0]
+    force = d0 + 0.5 * mass[0] * _operator(u0, dt, c)  # in the middle of the segment
+    u = u0 + force / k[0]
     for i in range(1, n_seg + 1):
-        stretch = k[i - 1] * (u - above)
         inertia = _operator(u, dt, c)
-        yield u, stretch + 0.5 * mass[i - 1] * inertia
+        yield u, force + 0.5 * mass[i - 1] * inertia
         if i < n_seg:
-            m_i = 0.5 * (mass[i - 1] + mass[i])
-            above, u = u, u + (stretch + m_i * inertia) / k[i]
+            force = force + 0.5 * (mass[i - 1] + mass[i]) * inertia
+            u = u + force / k[i]
+
+
+def _product(a: NDArray[np.complex128], b: NDArray[np.complex128]) -> NDArray[np.complex128]:
+    """``a * b``, in real arithmetic, whose rounding does not depend on a place in memory.
+
+    NumPy 1.26 rounds the product of two complex arrays in one way where it lies right
+    against one of its factors, and in another way elsewhere, so that two runs of one
+    diagnosis could differ in a last bit (issue #436).
+    """
+    product = np.empty(a.shape, dtype=np.complex128)
+    product.real = a.real * b.real - a.imag * b.imag
+    product.imag = a.real * b.imag + a.imag * b.real
+    return product
 
 
 def _transfer(
@@ -278,7 +300,7 @@ def _transfer(
         fh[harmonic > terms] = 0.0
     omega = 2.0 * math.pi * harmonic / period
     a2 = rods.elastic_modulus / rods.density
-    lam = np.sqrt((omega**2 - 1j * c * omega) / a2)
+    lam: NDArray[np.complex128] = np.sqrt((omega**2 - 1j * c * omega) / a2)
     lam[0] = 1.0  # n = 0 is handled separately below
     tops = np.concatenate(([0.0], np.cumsum([s.length for s in rods.sections])))
     ends = [0, *grid.junctions, grid.dx.size]  # the nodes at the ends of the sections
@@ -287,8 +309,8 @@ def _transfer(
         u_x, f_x = uh, fh  # a section has a node of its own at least
         for x in grid.depth[first + 1 : last + 1] - top:
             cs, sn = np.cos(lam * x), np.sin(lam * x)
-            u_x = uh * cs + fh * sn / (ea * lam)
-            f_x = -ea * lam * sn * uh + fh * cs
+            u_x = _product(uh, cs) + _product(fh, sn) / (ea * lam)
+            f_x = _product(_product(-ea * lam, sn), uh) + _product(fh, cs)
             u_x[0] = uh[0] + fh[0] * x / ea
             f_x[0] = fh[0]
             yield np.fft.irfft(u_x, n), np.fft.irfft(f_x, n)
@@ -454,6 +476,61 @@ def _check_one_cycle(y: FloatArray, period: float) -> None:
         )
 
 
+_LEAST_LOAD: Final = 0.5
+"""The mean load of a card is above this part of the weight of the rods in the fluid."""
+_BACKWARDS: Final = 0.01
+"""The polished rod gives back no more than this part of its load range times its travel."""
+
+
+def _check_quantities(
+    position: FloatArray, load: FloatArray, *, period: float, at_rest: float, power: float
+) -> None:
+    """Report a surface card that is probably in another unit, or not in the order of time.
+
+    ``at_rest`` is the load on the polished rod of the string at rest with nothing on its
+    lower end, the weight of the rods in the fluid, and ``power`` the mean power of the
+    polished rod (issue #434).
+
+    Over a whole cycle the forces of inertia and of the damping have no mean, so the mean
+    load of the card is that weight and the mean load of the plunger, which hangs on the
+    rods where a well is pumped. Of the cards of 6,548 random simulated wells, a quarter of
+    them flowing by themselves, none is reported; with their loads in lbf, kgf or kN more
+    than 99 of 100 are. The power of the pump is no such sign: it is negative in many sound
+    cards of wells that hardly pump, by the damping that was assumed.
+    """
+    stroke = float(np.ptp(position))
+    if stroke == 0.0:
+        report(
+            "the polished rod does not move in the surface card: the pump card is the stretch "
+            "of the rods under the loads alone. Check surface_position",
+            SimulationWarning,
+        )
+    fastest = 0.5 * stroke * (2.0 * math.pi / period) ** 2
+    if fastest > _G:
+        report(
+            f"a stroke of {stroke:.4g} m in the surface card, at {60.0 / period:.4g} strokes a "
+            f"minute, takes an acceleration of {fastest:.3g} m/s², above that of gravity, which "
+            "the rods do not follow downward; rodlift expects the position in metres (did you "
+            "pass inches or feet?)",
+            UnitsWarning,
+        )
+    mean = float(np.mean(load))
+    if at_rest > 0.0 and mean < _LEAST_LOAD * at_rest:
+        report(
+            f"the mean load of the surface card, {mean:.4g} N, is less than half of the weight "
+            f"of the rods in the fluid, {at_rest:.4g} N, which hangs on the polished rod; "
+            "rodlift expects loads in newtons (did you pass kN, lbf or kgf?)",
+            UnitsWarning,
+        )
+    if power < -_BACKWARDS * float(np.ptp(load)) * stroke / period:
+        report(
+            f"the polished rod takes {-power:.4g} W out of the well in the surface card, and in "
+            "a pumped well it brings power in: the points are not in their order in time, or "
+            "the position is not positive upward",
+            SimulationWarning,
+        )
+
+
 def diagnose(
     rods: RodString,
     surface_position: ArrayLike,
@@ -533,7 +610,13 @@ def diagnose(
     SimulationWarning
         If the card is not one whole cycle: the polished rod rises and falls more than
         once in it, or its last point does not lead back to its first, with 1 % of a
-        cycle or more missing or repeated between them (see the Notes).
+        cycle or more missing or repeated between them (see the Notes). Also if the
+        polished rod does not move in it, or takes power out of the well, as it does with
+        the points in the reverse order of time.
+    UnitsWarning
+        For numbers that are probably in another unit: a pressure outside 5000 Pa to
+        1 GPa, a mean load below half of the weight of the rods in the fluid, and a
+        stroke whose acceleration at the pumping speed is above that of gravity.
 
     See Also
     --------
@@ -630,7 +713,12 @@ def diagnose(
     depth, low, high, area, pressure = _envelope(grid, gauge, lowest, highest, surface)
     dt_out = period / n
     _check_numbers(c, pump_position, pump_load, low, high)
-    _check_one_cycle(given, period)  # after every refusal
+    power = float(np.mean(load * _ddt(y, dt_out)))
+    # What is reported comes after every refusal.
+    check_pressure("discharge_pressure", discharge_pressure)
+    check_pressure("wellhead_pressure", wellhead_pressure)
+    _check_quantities(given, load, period=period, at_rest=surface_static, power=power)
+    _check_one_cycle(given, period)
     return DiagnosticResult(
         pump_position=pump_position,
         pump_load=pump_load,
@@ -640,7 +728,7 @@ def diagnose(
         min_stress=low / area,
         max_stress=high / area,
         damping_coefficient=c,
-        polished_rod_power=float(np.mean(load * _ddt(y, dt_out))),
+        polished_rod_power=power,
         pump_power=float(np.mean(pump_load * _ddt(pump_position, dt_out))),
         min_effective_load=low + pressure * area,
     )
@@ -754,7 +842,10 @@ def estimate_damping(
     Warns
     -----
     SimulationWarning
-        If the card is not one whole cycle, as in :func:`diagnose`, once for the card.
+        If the card is not one whole cycle, does not move or takes power out of the well,
+        as in :func:`diagnose`, once for the card.
+    UnitsWarning
+        For numbers that are probably in another unit, as in :func:`diagnose`.
 
     Notes
     -----

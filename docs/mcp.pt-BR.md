@@ -853,8 +853,9 @@ nessa pressão de sucção, com um `status` próprio.
   são `null`.
 - **As cartas e o torque vêm quando pedidos.** `card_points` pede a carta de superfície
   e a carta de fundo, e `torque_points` o torque ao longo do ciclo: 100 pontos no
-  máximo, distribuídos por igual entre os do ciclo. As cargas e os cursos de uma resposta
-  são do ciclo inteiro, que aqui tem 1.500 pontos.
+  máximo, distribuídos por igual entre os do ciclo, e todos os pontos de um ciclo que tem
+  menos. As cargas e os cursos de uma resposta são do ciclo inteiro, que aqui tem 1.500
+  pontos.
 - **A unidade pela sua designação.** `rod_pump_design_checks` recebe `unit_rating` como
   a designação API da unidade, como `"C-228D-213-86"`, ou como as suas três capacidades
   nominais, cada uma com a sua unidade de medida. `service_factor` e `derating` são
@@ -988,10 +989,7 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   resposta. Ela não lê nenhum arquivo, não escreve nenhum, não busca nada em uma rede e
   não guarda nada entre duas chamadas: os mesmos argumentos dão a mesma resposta. Toda
   ferramenta diz isso ao assistente, nas anotações do protocolo (somente leitura, mundo
-  fechado). Sabe-se de uma resposta que varia, em um último dígito: com o NumPy 1.26, uma
-  segunda chamada de `rod_pump_diagnose` com o método `fourier` pode diferir no último
-  dígito de um número, porque esse NumPy arredonda um produto de números complexos
-  conforme o lugar dele na memória.
+  fechado).
 - **Nenhuma aritmética de unidades para o modelo.** Uma grandeza vem com a sua unidade,
   e a resposta tem a unidade de todo valor.
 - **O método e a versão em toda resposta.** `methods` dá o nome do método publicado por

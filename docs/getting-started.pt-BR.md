@@ -356,16 +356,17 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
   usada fora dela (o valor é retornado mesmo assim). Muitas correlações não têm
   verificação de faixa.
 - `ConvergenceWarning` — um método iterativo parou antes de atingir a tolerância.
-- `UnitsWarning` — uma entrada parece estar na unidade errada (por exemplo, °C em vez
-  de K): uma pressão fora de 5 kPa a 1 GPa, uma temperatura fora de 200 a 700 K ou, em
-  um perfil de pressão, uma vazão de líquido que escoaria a 100 m/s ou mais. As funções
-  de uma correlação verificam isso como o modelo de fluido, e recusam com
-  `InvalidInputError` uma pressão, uma temperatura ou uma densidade que não seja
-  positiva.
+- `UnitsWarning` — uma entrada parece estar na unidade errada (por exemplo, °C em vez de
+  K): uma pressão fora de 5 kPa a 1 GPa, uma temperatura fora de 200 a 700 K, em um
+  perfil de pressão uma vazão de líquido que escoaria a 100 m/s ou mais ou, em uma carta
+  de superfície, cargas que não sustentam as hastes ou um curso com uma aceleração acima
+  da gravidade. As funções de uma correlação verificam isso como o modelo de fluido, e
+  recusam com `InvalidInputError` uma pressão, uma temperatura ou uma densidade que não
+  seja positiva.
 - `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
   campo `status` do resultado. `diagnose` emite esse aviso para uma carta de superfície
-  que não é um ciclo inteiro.
+  que não é um ciclo inteiro ou não está na ordem do tempo.
 - o próprio `RodliftWarning` — um perfil de pressão parou antes do fim (veja o campo
   `status` do resultado), ou alguma outra entrada ou resultado é incomum.
 

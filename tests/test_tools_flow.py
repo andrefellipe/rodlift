@@ -1135,7 +1135,7 @@ def test_a_profile_has_so_many_points_and_no_more(name: str, argument: str) -> N
         assert refusal(name, {**base, argument: wrong}) == (
             f"{argument}: must be a whole number from 2 to {MOST_POINTS}, got {shown}"
         )
-    assert f"from 2 to {MOST_POINTS}." in INPUTS[name]["properties"][argument]["description"]
+    assert f"from 2 to {MOST_POINTS}" in INPUTS[name]["properties"][argument]["description"]
     assert INPUTS[name]["properties"][argument]["type"] == "integer"
 
 

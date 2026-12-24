@@ -1648,6 +1648,27 @@ def test_every_command_has_the_options_of_every_command() -> None:
             ), (name, argument["name"])
 
 
+def test_a_count_of_points_says_whether_a_result_can_have_fewer() -> None:
+    """Where the points are picked from those computed, and only there (#449)."""
+    picked = {
+        ("traverse", "--profile-points"): "every node where the march has fewer",
+        ("pump", "--card-points"): "every point where the cycle has fewer",
+        ("simulate", "--card-points"): "every point where the cycle has fewer",
+        ("checks", "--torque-points"): "every point where the cycle has fewer",
+        ("diagnose", "--card-points"): "every point where the card has fewer",
+    }
+    counts = {
+        (name, argument["name"]): argument["help"]
+        for name, described in reference().items()
+        for argument in described["arguments"]
+        if argument["name"].endswith("-points")
+    }
+    assert len(counts) == 8
+    for place, said in counts.items():
+        what = f", or {picked[place]}" if place in picked else ""
+        assert f", from 2 to 10000{what}; without it, " in said, place
+
+
 def test_an_option_is_not_found_by_the_start_of_its_name(run: Callable[..., Ran]) -> None:
     """So that an option added later cannot change what a command line means."""
     assert run("convert", "2500 psi", "--to", "MPa", "--js").status == REFUSED

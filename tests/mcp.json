@@ -853,7 +853,7 @@
     {
      "name": "profile_points",
      "required": false,
-     "description": "How many nodes of the march the answer has as its profile, from 2 to 100. Without it, the answer has no profile."
+     "description": "How many nodes of the march the answer has as its profile, from 2 to 100, or every node where the march has fewer. Without it, the answer has no profile."
     },
     {
      "name": "units",
@@ -944,7 +944,7 @@
       "default": "no_slip"
      },
      "profile_points": {
-      "description": "How many nodes of the march the answer has as its profile, from 2 to 100. Without it, the answer has no profile.",
+      "description": "How many nodes of the march the answer has as its profile, from 2 to 100, or every node where the march has fewer. Without it, the answer has no profile.",
       "type": "integer"
      },
      "units": {
@@ -5398,7 +5398,7 @@
     {
      "name": "card_points",
      "required": false,
-     "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards."
+     "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards."
     },
     {
      "name": "units",
@@ -5492,7 +5492,7 @@
       "$ref": "#/$defs/viscosity"
      },
      "card_points": {
-      "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards.",
+      "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards.",
       "type": "integer"
      },
      "units": {
@@ -7620,7 +7620,7 @@
     {
      "name": "card_points",
      "required": false,
-     "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards."
+     "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards."
     },
     {
      "name": "units",
@@ -7688,7 +7688,7 @@
       "$ref": "#/$defs/pressure"
      },
      "card_points": {
-      "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100. Without it, the answer has no cards.",
+      "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards.",
       "type": "integer"
      },
      "units": {
@@ -9286,7 +9286,7 @@
     {
      "name": "torque_points",
      "required": false,
-     "description": "How many points of the cycle the answer has as the torque over the cycle, from 2 to 100. Without it, the answer has no torque over the cycle."
+     "description": "How many points of the cycle the answer has as the torque over the cycle, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no torque over the cycle."
     },
     {
      "name": "units",
@@ -9398,7 +9398,7 @@
       "type": "number"
      },
      "torque_points": {
-      "description": "How many points of the cycle the answer has as the torque over the cycle, from 2 to 100. Without it, the answer has no torque over the cycle.",
+      "description": "How many points of the cycle the answer has as the torque over the cycle, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no torque over the cycle.",
       "type": "integer"
      },
      "units": {
@@ -11296,7 +11296,7 @@
     {
      "name": "card_points",
      "required": false,
-     "description": "How many points of the cycle the answer has as the pump card, from 2 to 100. Without it, the answer has no card."
+     "description": "How many points of the cycle the answer has as the pump card, from 2 to 100, or every point where the card has fewer. Without it, the answer has no card."
     },
     {
      "name": "units",
@@ -11340,7 +11340,7 @@
       "default": "finite_difference"
      },
      "card_points": {
-      "description": "How many points of the cycle the answer has as the pump card, from 2 to 100. Without it, the answer has no card.",
+      "description": "How many points of the cycle the answer has as the pump card, from 2 to 100, or every point where the card has fewer. Without it, the answer has no card.",
       "type": "integer"
      },
      "units": {

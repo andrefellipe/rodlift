@@ -570,14 +570,14 @@ pede: no resultado, ou em um arquivo CSV que a opção indica.
 
 | Comando | No resultado | Em um arquivo |
 |---|---|---|
-| `rodlift traverse` | `--profile-points N`: N nós da marcha | `--profile-csv FILE`: todos os nós da marcha, ou N deles com `--profile-points N` |
+| `rodlift traverse` | `--profile-points N`: N nós da marcha, ou todos os nós se ela tem menos | `--profile-csv FILE`: todos os nós da marcha, ou N deles com `--profile-points N` |
 | `rodlift temperature` | `--profile-points N`: N pontos, igualmente espaçados ao longo do tubo | `--profile-csv FILE`, com `--profile-points N` |
 | `rodlift inflow` | `--curve-points N`: N pontos da curva, em pressões igualmente espaçadas da pressão do reservatório até zero | `--curve-csv FILE`, com `--curve-points N` |
 | `rodlift nodal` | `--curves`: a curva de influxo e a curva de pressão requerida, nas quarenta vazões que a busca percorre | `--curves-csv FILE` |
-| `rodlift pump` | `--card-points N`: N pontos do ciclo da bomba no ponto de operação, com a sua carta de superfície e a sua carta de fundo | `--card-csv FILE`: todos os pontos do ciclo, ou N deles com `--card-points N` |
-| `rodlift simulate` | `--card-points N`: N pontos do ciclo, com a carta de superfície e a carta de fundo | `--card-csv FILE`: todos os pontos do ciclo, ou N deles |
-| `rodlift checks` | `--torque-points N`: N pontos do torque no redutor ao longo do ciclo, com as suas duas parcelas | `--torque-csv FILE`: todos os pontos do ciclo, ou N deles |
-| `rodlift diagnose` | `--card-points N`: N pontos da carta de fundo | `--card-csv FILE`: todos os pontos da carta, ou N deles |
+| `rodlift pump` | `--card-points N`: N pontos do ciclo da bomba no ponto de operação, ou todos os pontos se ele tem menos, com a sua carta de superfície e a sua carta de fundo | `--card-csv FILE`: todos os pontos do ciclo, ou N deles com `--card-points N` |
+| `rodlift simulate` | `--card-points N`: N pontos do ciclo, ou todos os pontos se ele tem menos, com a carta de superfície e a carta de fundo | `--card-csv FILE`: todos os pontos do ciclo, ou N deles |
+| `rodlift checks` | `--torque-points N`: N pontos do torque no redutor ao longo do ciclo, ou todos os pontos se o ciclo tem menos, com as suas duas parcelas | `--torque-csv FILE`: todos os pontos do ciclo, ou N deles |
+| `rodlift diagnose` | `--card-points N`: N pontos da carta de fundo, ou todos os pontos se ela tem menos | `--card-csv FILE`: todos os pontos da carta, ou N deles |
 | `rodlift unit` | `--cycle-points N`: o movimento em N ângulos da manivela, igualmente espaçados em uma volta | `--cycle-csv FILE`, com `--cycle-points N` |
 
 No resultado, um perfil é uma tabela de colunas sob o seu nome. Este é o das

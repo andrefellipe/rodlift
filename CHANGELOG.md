@@ -186,6 +186,14 @@ All notable changes to this project are documented here. The format follows
 - **rodlift on conda-forge** (#108). `conda install -c conda-forge rodlift` installs the
   library in a conda environment, from version 1.0.0 on. The server for AI
   assistants comes from PyPI.
+- **`diagnose` reports a surface card that is probably a mistake** (#434). A
+  `UnitsWarning` for a pressure outside 5 kPa to 1 GPa, for a mean load below half of
+  the weight of the rods in the fluid, as with loads in kN or lbf, and for a stroke that
+  takes more than the acceleration of gravity, as with most positions in inches; a
+  `SimulationWarning` for a polished rod that does not move, or that takes power out of
+  the well, as with the points in the reverse order of time. `estimate_damping`,
+  `rodlift diagnose` and the tool `rod_pump_diagnose` give them too. No number of a
+  result has changed.
 
 ### Changed
 
@@ -257,6 +265,21 @@ All notable changes to this project are documented here. The format follows
   before it refused the text, which took 7.6 s for 40,000 of them on a laptop, and wrote
   the whole text into its message. It now takes a time in proportion to the length, and
   shows the two ends of a long text with its length. Every designation is read as before.
+- **`simulate` names the intake where the fluid has no value there** (#433). Without a
+  discharge pressure, an intake pressure at which the fluid model has no value (900 MPa for
+  a gassy oil) was refused with `liquid_rate must be finite, got nan`, an argument that
+  `simulate` does not have. It is now the `CorrelationDomainError` that the pump chamber
+  gives for such a pressure, with the pressure and the temperature of the intake.
+- **A very short rod section does not change the pump card of the finite differences**
+  (#437). `diagnose(..., method="finite_difference")` took the load in a section from its
+  stretch, the difference of two displacements that agree in most of their digits when the
+  section is short: a first section of 1e-12 m moved the pump stroke by 1.3 %, and one of
+  1e-14 m by 7 %. The load is now carried down the string. The results of an ordinary
+  string change in the last digits only.
+- **A second run of a Fourier diagnosis gives the same numbers with NumPy 1.26** (#436).
+  That NumPy rounds the product of two complex arrays by where it lies in memory, so two
+  runs of `diagnose(..., method="fourier")` could differ in a last bit. The products are
+  now taken in real arithmetic, and the numbers of the method change in their last digits.
 
 ### Documentation
 
@@ -302,6 +325,11 @@ All notable changes to this project are documented here. The format follows
   builds and tests, and how it analyses and delivers its code. The answers of rodlift are
   public on [the page of its badge](https://www.bestpractices.dev/projects/18224), to
   which the new badge of the README links.
+- **A count of points above those computed gives every point, and the texts say so** (#449).
+  The nodes of a traverse and the points of a cycle or of a card are picked from those of
+  the calculation: with `--card-points 5000`, a cycle of 1,500 points gives 1,500. The
+  descriptions of five tools of the server, the help of five commands and the guides now
+  say it. What a count gives has not changed.
 
 ### Internal
 

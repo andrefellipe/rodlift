@@ -37,7 +37,6 @@ __all__ = [
     "CASE",
     "DAMPING",
     "FLUID",
-    "FOURIER_REPEATS",
     "INFLOW",
     "LATER",
     "PUMPED",
@@ -322,43 +321,6 @@ _SHALLOW_SIMULATED: Final[dict[str, Any]] = {
 }
 
 
-def _a_product_is_one_wherever_it_lies() -> bool:
-    """Whether NumPy rounds the product of two complex arrays the same wherever it lies.
-
-    The product is computed away from its factors, and against each of them in memory.
-    """
-    count = 32
-    step = np.arange(1.0, count + 1.0)
-    first, second = step / 7.0 + 1j * step / 3.0, step / 11.0 - 1j * step / 13.0
-
-    def product(of_first: int, of_second: int, of_product: int) -> bytes:
-        room = np.empty(4 * count, dtype=complex)
-        x, y, out = (room[start : start + count] for start in (of_first, of_second, of_product))
-        x[:], y[:] = first, second
-        return np.multiply(x, y, out=out).tobytes()
-
-    apart = product(0, count + 1, 2 * count + 2)
-    return all(
-        product(*places) == apart
-        for places in (
-            (0, count + 1, 2 * count + 1),  # the product right after the second factor
-            (0, 2 * count + 1, count),  # right after the first
-            (count, 2 * count + 1, 0),  # right before the first
-        )
-    )
-
-
-#: Whether a second run of the Fourier solution of a diagnosis gives the numbers of the first
-#: to the last bit. With NumPy 1.26 it need not: that NumPy rounds the product of two complex
-#: arrays in one way where the product lies in memory against one of its factors, and in
-#: another way elsewhere, and the place of an array is not the same in a second run (measured
-#: on Apple silicon: NumPy 1.26.0 and 1.26.4 give two products; 2.0.0 and the last version of
-#: each minor one up to 2.5 give one). The Fourier solution multiplies complex amplitudes,
-#: and the finite differences have no complex number. Where the product is not one, the
-#: tests compare two runs of the Fourier solution within rounding, and a call that is
-#: compared to the last bit names the other method.
-FOURIER_REPEATS: Final = _a_product_is_one_wherever_it_lies()
-
 #: A measured card of eight points, each column in one of the two forms that it takes.
 A_CARD: Final[dict[str, Any]] = {
     "position": quantity([0.0, 0.5, 1.0, 1.5, 2.0, 1.5, 1.0, 0.5], "m"),
@@ -436,8 +398,7 @@ VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
             "discharge_pressure": quantity(1700.0, "psig"),
             "wellhead_pressure": quantity(70.0, "psig"),
             "damping_coefficient": quantity(0.3, "1/s"),
-            # A method by its name: the Fourier solution, where two runs of it are one.
-            "method": "fourier" if FOURIER_REPEATS else "finite_difference",
+            "method": "fourier",
             "card_points": 4,
             "units": {"system": "field", "power": "kW"},
         },

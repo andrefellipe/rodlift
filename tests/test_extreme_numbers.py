@@ -37,6 +37,7 @@ from rodlift.inflow import CompositeIPR, FetkovichIPR, LinearIPR, VogelIPR, Wigg
 from rodlift.nodal import operating_point, tubing_outflow
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
+    DiagnosticMethod,
     Pump,
     PumpingUnit,
     RodSection,
@@ -557,26 +558,47 @@ def test_a_damping_that_a_card_does_not_give_is_refused(monkeypatch: pytest.Monk
             damping(still)
 
 
-def test_a_section_of_rods_shorter_than_the_rounding_of_its_depth_changes_nothing() -> None:
-    """The Fourier method looked for the nodes of a section by their depth, and found none."""
+@pytest.mark.parametrize("method", ["fourier", "finite_difference"])
+@pytest.mark.parametrize("length", [1e-9, 1e-12, 1e-14, 1e-30])
+def test_a_section_of_rods_without_a_length_to_speak_of_changes_nothing(
+    length: float, method: DiagnosticMethod
+) -> None:
+    """The Fourier method looked for the nodes of a section by their depth, and found none.
+
+    The finite differences took the load in a section from its stretch, which has no digits
+    left in a short one: 2.134 m of pump stroke with a first section of 1e-14 m, and not
+    1.988 m, in the string of issue #437.
+    """
     card = 1.2 * (1.0 - np.cos(THETA)), 4.0e4 + 1.0e4 * np.sin(THETA)
 
     def at_the_pump(rods: RodString) -> Any:
         return diagnose(
-            rods, *card, strokes_per_minute=8.0, discharge_pressure=1.177e7, method="fourier"
+            rods, *card, strokes_per_minute=8.0, discharge_pressure=1.177e7, method=method
         )
 
-    whole = string(ROD_PUMP)
+    upper = RodSection(length=600.0, diameter=0.875 * IN)
+    lower = RodSection(length=900.0, diameter=0.75 * IN)
+    whole = replace(string(ROD_PUMP), sections=(upper, lower))
     plain = at_the_pump(whole)
-    for length in (1e-10, 1e-14):
-        sliver = RodSection(length=length, diameter=0.75 * IN)
-        for sections in ((*whole.sections, sliver), (sliver, *whole.sections)):
-            r = at_the_pump(replace(whole, sections=sections))
-            assert len(r.depth) == len(plain.depth) + 2  # its node, and the change of section
-            np.testing.assert_allclose(r.pump_load, plain.pump_load, rtol=0.0, atol=0.02)  # N
-            np.testing.assert_allclose(r.pump_position, plain.pump_position, rtol=0.0, atol=1e-6)
-    alone = at_the_pump(string({**ROD_PUMP, "length": 1e-12}))
-    np.testing.assert_allclose(np.ptp(alone.pump_position), 2.4, rtol=1e-6)
+    sliver = RodSection(length=length, diameter=0.75 * IN)
+    for sections in ((sliver, upper, lower), (upper, sliver, lower), (upper, lower, sliver)):
+        r = at_the_pump(replace(whole, sections=sections))
+        assert len(r.depth) == len(plain.depth) + 2  # its node, and the change of section
+        np.testing.assert_allclose(r.pump_load, plain.pump_load, rtol=0.0, atol=1e-4)  # N
+        np.testing.assert_allclose(r.pump_position, plain.pump_position, rtol=0.0, atol=1e-9)
+        assert r.pump_power == pytest.approx(plain.pump_power, rel=1e-9)
+
+
+@pytest.mark.parametrize("method", ["fourier", "finite_difference"])
+def test_a_string_without_a_length_to_speak_of_moves_as_the_polished_rod(
+    method: DiagnosticMethod,
+) -> None:
+    alone = diagnose(
+        string({**ROD_PUMP, "length": 1e-12}), 1.2 * (1.0 - np.cos(THETA)),
+        4.0e4 + 1.0e4 * np.sin(THETA), strokes_per_minute=8.0, discharge_pressure=1.177e7,
+        method=method,
+    )  # fmt: skip
+    np.testing.assert_allclose(np.ptp(alone.pump_position), 2.4, rtol=1e-9)
 
 
 def test_a_diagnosis_without_finite_numbers_is_refused() -> None:

@@ -994,7 +994,9 @@ _UNITS_HELP: Final = (
 )
 
 
-_POINTS_HELP: Final = "from 2 to {most}; without it, the result has no {part}"
+_POINTS_HELP: Final = "from 2 to {most}{fewer}; without it, the result has no {part}"
+"""``fewer`` says what a count above the points computed gives, where the points are picked
+from those of the calculation and not computed at the count."""
 _ABSOLUTE_HELP: Final = 'absolute with its unit, as in "{example}", or a gauge one'
 _DAMPING_HELP: Final = (
     "the viscosity of the fluid around the rods, for the damping of the rod string by the "
@@ -1148,7 +1150,9 @@ def _of_flow(program: _Parser, commands: Any) -> None:
         help=(
             "how many nodes of the march the result has as its profile, with the pressure, "
             "the temperature, the liquid holdup and the flow regime of each, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="profile")
+            + _POINTS_HELP.format(
+                most=_MOST_POINTS, part="profile", fewer=", or every node where the march has fewer"
+            )
         ),
     )  # fmt: skip
     traverse.take(
@@ -1190,7 +1194,7 @@ def _of_flow(program: _Parser, commands: Any) -> None:
         help=(
             "how many points along the pipe the result has as its profile, equally spaced "
             "from the inlet to the outlet, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="profile")
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="profile", fewer="")
         ),
     )  # fmt: skip
     temperature.take(
@@ -1232,7 +1236,7 @@ def _of_flow(program: _Parser, commands: Any) -> None:
         help=(
             "how many points the result has as the curve, at pressures equally spaced from "
             "the reservoir pressure down to zero, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="curve")
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="curve", fewer="")
         ),
     )  # fmt: skip
     relationship.take(
@@ -1460,7 +1464,11 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         help=(
             "how many points of the cycle the result has as the torque over the cycle: the "
             "crank angle, and the torques of the rod load, of the counterbalance and net, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="torque over the cycle")
+            + _POINTS_HELP.format(
+                most=_MOST_POINTS,
+                part="torque over the cycle",
+                fewer=", or every point where the cycle has fewer",
+            )
         ),
     )  # fmt: skip
     checks.take(
@@ -1538,7 +1546,9 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
         help=(
             "how many points of the cycle the result has as the pump card, evenly by their "
             "order, the first and the last among them, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="card")
+            + _POINTS_HELP.format(
+                most=_MOST_POINTS, part="card", fewer=", or every point where the card has fewer"
+            )
         ),
     )  # fmt: skip
     diagnosis.take(
@@ -1568,7 +1578,7 @@ def _of_the_rod_pump(program: _Parser, commands: Any) -> None:
             "how many crank angles the result has as one turn of the crank, equally spaced from "
             "the bottom of the stroke and back to it, with the position of the polished rod, "
             "its velocity and the torque factor at each, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="cycle")
+            + _POINTS_HELP.format(most=_MOST_POINTS, part="cycle", fewer="")
         ),
     )  # fmt: skip
     kinematics.take(
@@ -1606,7 +1616,9 @@ def _cards(command: _Parser, cards: str) -> None:
         help=(
             f"how many points of the cycle the result has as {cards}, evenly by their order, "
             "the first and the last among them, "
-            + _POINTS_HELP.format(most=_MOST_POINTS, part="cards")
+            + _POINTS_HELP.format(
+                most=_MOST_POINTS, part="cards", fewer=", or every point where the cycle has fewer"
+            )
         ),
     )  # fmt: skip
     command.take(

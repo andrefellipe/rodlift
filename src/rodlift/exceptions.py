@@ -39,15 +39,17 @@ class SimulationWarning(RodliftWarning):
 
     For example the plunger reaches the standing valve, the pump does not pump, the
     polished-rod load becomes negative, or the surface card given to
-    :func:`~rodlift.rodpump.diagnose` is not one whole cycle. The message says which.
+    :func:`~rodlift.rodpump.diagnose` is not one whole cycle, or not in the order of time.
+    The message says which.
     """
 
 
 class UnitsWarning(RodliftWarning):
     """An input looks as if it were given in other units than rodlift's SI units.
 
-    For example a temperature below 200 K (°C or °F passed instead of kelvin) or an
-    absolute pressure below 5 kPa (psi or bar passed instead of pascal).
+    For example a temperature below 200 K (°C or °F passed instead of kelvin), an
+    absolute pressure below 5 kPa (psi or bar passed instead of pascal) or a surface card
+    whose loads do not carry the rods (kN or lbf passed instead of newtons).
     """
 
 

@@ -1636,6 +1636,33 @@ ASKED: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "diagnose": ("shallow", ("CARD", *OF_THE_CARD, "--card-points", "5")),
     "unit": ("shallow", ("--cycle-points", "5")),
 }
+
+
+@pytest.mark.parametrize(("command", "points"), [
+    ("pump", 200), ("simulate", 200), ("checks", 200), ("diagnose", None),
+])  # fmt: skip
+def test_a_count_above_the_points_of_the_cycle_gives_every_point(
+    command: str,
+    points: int | None,
+    well: Callable[[str], str],
+    card: str,
+    tmp_path: Path,
+) -> None:
+    """The points of the file without a count, in their order, as the help says (#449)."""
+    place, _, option = ON_REQUEST[command]
+    name, options = ASKED[command]
+    *words, _ = (command, well(name), *(card if word == "CARD" else word for word in options))
+    names, values = as_columns(at(written(*words, "10000")["result"], place))
+    file = tmp_path / "every.csv"
+    written(*words[:-1], option, str(file))
+    first, others = rows_of(file)
+    assert first == names
+    assert [[float(text) for text in row] for row in others] == [
+        list(point) for point in zip(*values, strict=True)
+    ]
+    assert len(others) == (points or len(Path(card).read_text(encoding="utf-8").splitlines()) - 1)
+
+
 #: What the table of each command says where its part is written to a file.
 WRITTEN_TO: Final = {
     "pump": "the cards are written to",

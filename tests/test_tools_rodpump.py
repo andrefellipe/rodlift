@@ -110,7 +110,6 @@ from schema_check import check
 from tool_arguments import (
     A_CARD,
     DAMPING,
-    FOURIER_REPEATS,
     LATER,
     PUMPED,
     PUMPING_UNIT,
@@ -126,10 +125,6 @@ from tool_arguments import (
     with_units,
 )
 
-#: The methods of a pump card whose second run gives the numbers of the first to the last bit.
-REPEATED: Final = tuple(
-    name for name in KINDS["pump_card"].names if FOURIER_REPEATS or name != "fourier"
-)
 ROD_PUMP_TOOLS: Final = (
     "rod_pump_operating_point",
     "rod_pump_simulate",
@@ -1295,49 +1290,8 @@ def test_a_designation_without_a_letter_takes_the_geometry_of_the_unit_of_the_ca
         )
 
 
-def within_rounding(numbers: Any) -> Any:
-    """``numbers``, with each float as one that equals those within rounding of it."""
-    if isinstance(numbers, dict):
-        return {key: within_rounding(value) for key, value in numbers.items()}
-    if isinstance(numbers, list):
-        return [within_rounding(value) for value in numbers]
-    if isinstance(numbers, float):
-        return pytest.approx(numbers, rel=1e-9, abs=1e-9)
-    return numbers
-
-
-def test_numbers_within_rounding_are_the_same_and_no_others() -> None:
-    written = {"pump_stroke": {"value": 2.0, "unit": "m"}, "points": 500, "load": [1.0e4, 0.0]}
-    last_bit = {
-        "pump_stroke": {"value": math.nextafter(2.0, 3.0), "unit": "m"},
-        "points": 500,
-        "load": [math.nextafter(1.0e4, 0.0), 1.0e-17],
-    }
-    assert last_bit != written
-    assert last_bit == within_rounding(written)
-    for other in (
-        {**last_bit, "pump_stroke": {"value": 2.000001, "unit": "m"}},
-        {**last_bit, "pump_stroke": {"value": 2.0, "unit": "ft"}},
-        {**last_bit, "points": 501},
-        {**last_bit, "load": [1.0e4, 1.0e-6]},
-        {**last_bit, "load": [1.0e4]},
-        {name: value for name, value in last_bit.items() if name != "points"},
-    ):
-        assert other != within_rounding(written)
-
-
-def test_a_product_of_complex_arrays_is_one_from_numpy_2() -> None:
-    """Where NumPy rounds a product by its place in memory, these tests compare less.
-
-    With NumPy 1.26 they may. With a later one they are not to do so without a word:
-    measured on Apple silicon, the product is one from NumPy 2.0.0.
-    """
-    assert FOURIER_REPEATS or np.lib.NumpyVersion(np.__version__) < "2.0.0"
-
-
 @pytest.mark.parametrize("method", ["finite_difference", "fourier"])
 def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(method: str) -> None:
-    """To the last digit, where a second run of the method gives the digits of the first."""
     simulated = the_point().pump
     every_third = slice(None, None, 3)  # 500 points, equally spaced in time
     position = simulated.surface_position[every_third]
@@ -1380,7 +1334,7 @@ def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(method: str) ->
             "pump_load": {"value": found.pump_load[chosen].tolist(), "unit": "N"},
         },
     }
-    assert written["result"] == (expected if method in REPEATED else within_rounding(expected))
+    assert written["result"] == expected
     assert written["methods"] == {"pump_card": method}
     assert written["inputs"] == {
         "discharge_pressure": si(simulated.discharge_pressure, "pressure"),
@@ -1899,6 +1853,16 @@ def test_a_chamber_where_the_fluid_has_no_value_is_an_answer_without_a_result(na
     assert reached(name, warmer, "not_pumping")["result"] is not None
 
 
+def test_an_intake_where_the_fluid_has_no_value_is_an_answer_without_a_result() -> None:
+    asked = {**NO_VALUE, "intake_pressure": quantity(900.0, "MPa")}
+    del asked["discharge_pressure"]
+    written = answered("rod_pump_simulate", asked)
+    assert (written["status"], written["result"]) == ("out_of_correlation_domain", None)
+    assert written["message"].startswith("the fluid model has no value at the pump intake (9e+08")
+    assert "liquid_rate" not in written["message"]
+    assert "z-factor did not converge" in written["warnings"][1]["message"]
+
+
 @pytest.mark.parametrize("name", ["rod_pump_simulate", "rod_pump_design_checks"])
 def test_a_simulation_has_each_of_its_statuses_and_the_checks_have_the_same(name: str) -> None:
     normal = reached(name, at_the_point(), "ok")
@@ -2019,7 +1983,7 @@ def test_a_card_or_a_cycle_has_so_many_points_and_no_more(
         assert refusal(name, {**base, argument: wrong}) == (
             f"{argument}: must be a whole number from 2 to {MOST_POINTS}, got {shown}"
         )
-    assert f"from 2 to {MOST_POINTS}." in INPUTS[name]["properties"][argument]["description"]
+    assert f"from 2 to {MOST_POINTS}" in INPUTS[name]["properties"][argument]["description"]
     assert INPUTS[name]["properties"][argument]["type"] == "integer"
 
 
@@ -2095,6 +2059,26 @@ def test_the_calculations_without_a_case_refuse_what_is_not_their_object() -> No
     with pytest.raises(InvalidInputError) as refused:
         rod_pump_design_checks(case_of(QUICK), **beside_the_parts(QUICK), unit_rating=228)  # type: ignore[arg-type]
     assert str(refused.value) == "unit_rating must be a UnitRating, got 228"
+
+
+@pytest.mark.parametrize(("name", "argument", "base", "path"), ON_REQUEST[:3])
+def test_a_cycle_of_fewer_points_than_were_asked_for_comes_whole(
+    name: str, argument: str, base: dict[str, Any], path: tuple[str, ...]
+) -> None:
+    """As its description says (#449). The well is deeper: a short string takes more points."""
+    deep = json.loads(json.dumps(base))
+    deep["well"]["pipe"]["depth"]["value"] = 900.0
+    deep["rod_pump"]["rods"]["sections"][0]["length"]["value"] = 900.0
+    deep["options"]["points_per_cycle"] = 90
+    asked = {**deep, argument: MOST_POINTS}
+    whole = part_of(answered(name, asked), path)
+    assert whole is not None
+    assert {len(column["value"]) for column in whole.values()} == {90}
+    # In their order: some of them are those that the shorter answer has.
+    some = part_of(answered(name, {**deep, argument: 10}), path)
+    assert some is not None
+    for column, values in some.items():
+        assert values["value"] == [whole[column]["value"][point] for point in _some(10, 90)]
 
 
 def test_the_points_of_a_card_are_spread_over_the_cycle_from_its_first_to_its_last() -> None:
@@ -3472,7 +3456,7 @@ def test_any_unit_in_any_units_moves_as_the_calculation_says(
     damping=st.none()
     | st.tuples(st.just("damping_factor"), numbers(0.0, 1.0))
     | st.tuples(st.just("damping_coefficient"), numbers(0.0, 2.0)),
-    method=st.none() | st.sampled_from(REPEATED),
+    method=st.none() | st.sampled_from(KINDS["pump_card"].names),
     points=st.none() | st.integers(2, MOST_POINTS),
     units_=shown_units("rod_pump_diagnose"),
 )
