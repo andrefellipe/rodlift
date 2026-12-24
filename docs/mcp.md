@@ -40,7 +40,7 @@ the command. Many of them take it as JSON, in the form that Claude Desktop reads
 }
 ```
 
-This file was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS, with
+This file was tried on 24 December 2026 with Claude Desktop 19.56994.1, on macOS, with
 `rodlift-mcp` installed by `uv tool install`, which puts the command in `~/.local/bin`:
 the application found it there, and a question in a chat was answered by the tool
 `fluid_properties`.
@@ -51,7 +51,7 @@ Others take it on a command line, as Claude Code does:
 claude mcp add rodlift -- rodlift-mcp
 ```
 
-This command was tried on 18 December 2026 with Claude Code 2.1.351: `claude mcp list`
+This command was tried on 24 December 2026 with Claude Code 2.1.357: `claude mcp list`
 then found the server connected.
 
 - **Where the assistant does not find the command**, give its whole path, which
@@ -84,12 +84,12 @@ its version 0.4 and calls experimental: the application installs what the bundle
 with [uv](https://docs.astral.sh/uv/), and needs no Python of yours. GitHub shows the
 SHA-256 of each file of a release beside it.
 
-The bundle was tried on 18 December 2026 with Claude Desktop 19.28495.1, on macOS: the
+The bundle was tried on 24 December 2026 with Claude Desktop 19.56994.1, on macOS: the
 application found the uv installed on the machine, made an environment with a Python of
 its own, and listed the tools of the server, one of which answered a question in a
 chat. Install the bundle or write the configuration file, not both: with the bundle
-installed, even turned off, that version of the application took the server `rodlift`
-of the configuration file for the bundle, and could not start it.
+installed, even turned off, version 19.28495.1 of the application took the server
+`rodlift` of the configuration file for the bundle, and could not start it.
 
 ## Over HTTP
 
@@ -128,7 +128,7 @@ claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
 ```
 
-This command was tried on 23 December 2026 with Claude Code 2.1.356: `claude mcp list`
+This command was tried on 24 December 2026 with Claude Code 2.1.357: `claude mcp list`
 then found the server connected, and with another token it said that the server had
 rejected the header. The [two conversations with an assistant](conversations.md) went
 over HTTP.
@@ -280,7 +280,7 @@ choice of the correlations. The answer is one JSON object:
 
 ```json title="answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "ok",
@@ -488,7 +488,7 @@ answer has the keys of every answer:
 
 ```json title="well-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "nodal",
   "status": "ok",
@@ -734,7 +734,7 @@ barrel:
 
 ```json title="pump-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "pump",
   "status": "ok",
@@ -918,7 +918,7 @@ properties:
 
 ```json title="cold-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "out_of_correlation_domain",

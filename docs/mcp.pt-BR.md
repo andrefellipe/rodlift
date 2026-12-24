@@ -41,7 +41,7 @@ assistente. Muitos o recebem como JSON, na forma que o Claude Desktop lê do seu
 }
 ```
 
-Este arquivo foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+Este arquivo foi testado em 24 de dezembro de 2026 com o Claude Desktop 19.56994.1, no
 macOS, com o `rodlift-mcp` instalado pelo `uv tool install`, que põe o comando em
 `~/.local/bin`: o aplicativo o encontrou ali, e uma pergunta em um chat foi respondida
 pela ferramenta `fluid_properties`.
@@ -52,7 +52,7 @@ Outros o recebem em uma linha de comando, como o Claude Code:
 claude mcp add rodlift -- rodlift-mcp
 ```
 
-Este comando foi testado em 18 de dezembro de 2026 com o Claude Code 2.1.351: o
+Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 `claude mcp list` encontrou então o servidor conectado.
 
 - **Onde o assistente não encontra o comando**, dê o seu caminho inteiro, que
@@ -83,12 +83,12 @@ acrescentou na sua versão 0.4 e chama de experimental: o aplicativo instala o q
 bundle nomeia com o [uv](https://docs.astral.sh/uv/), e não precisa de um Python seu. O
 GitHub mostra o SHA-256 de cada arquivo de uma versão publicada ao lado dele.
 
-O bundle foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+O bundle foi testado em 24 de dezembro de 2026 com o Claude Desktop 19.56994.1, no
 macOS: o aplicativo encontrou o uv instalado na máquina, fez um ambiente com um Python
 próprio e listou as ferramentas do servidor, uma das quais respondeu a uma pergunta em
 um chat. Instale o bundle ou escreva o arquivo de configuração, não os dois: com o
-bundle instalado, mesmo desligado, essa versão do aplicativo tomou o servidor `rodlift`
-do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.
+bundle instalado, mesmo desligado, a versão 19.28495.1 do aplicativo tomou o servidor
+`rodlift` do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.
 
 ## Por HTTP
 
@@ -129,7 +129,7 @@ claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
 ```
 
-Este comando foi testado em 23 de dezembro de 2026 com o Claude Code 2.1.356: o
+Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 `claude mcp list` encontrou então o servidor conectado, e com outro token disse que o
 servidor tinha rejeitado o cabeçalho. As
 [duas conversas com um assistente](conversations.md) foram por HTTP.
@@ -288,7 +288,7 @@ das correlações. A resposta é um objeto JSON:
 
 ```json title="answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "ok",
@@ -496,7 +496,7 @@ as chaves de toda resposta:
 
 ```json title="well-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "nodal",
   "status": "ok",
@@ -744,7 +744,7 @@ que amortece as hastes, e a folga e o comprimento do pistão:
 
 ```json title="pump-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "pump",
   "status": "ok",
@@ -931,7 +931,7 @@ propriedades:
 
 ```json title="cold-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "out_of_correlation_domain",

@@ -4,7 +4,7 @@
 # two versions to that of rodlift.
 [project]
 name = "rodlift-bundle"
-version = "1.0.0"
+version = "1.1.0"
 description = "The server of rodlift for AI assistants, as a bundle for desktop assistants."
 requires-python = ">=3.11"
-dependencies = ["rodlift-mcp==1.0.0"]
+dependencies = ["rodlift-mcp==1.1.0"]

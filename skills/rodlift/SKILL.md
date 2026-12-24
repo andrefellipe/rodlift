@@ -13,7 +13,7 @@ description: >-
 license: Apache-2.0
 compatibility: Needs Python 3.11 or later and a shell. rodlift is installed from PyPI or conda-forge.
 metadata:
-  rodlift: "1.0.0"
+  rodlift: "1.1.0"
 ---
 
 # Computing a well with rodlift

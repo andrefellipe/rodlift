@@ -260,8 +260,44 @@ def test_what_a_user_installs_is_checked_on_each_system_from_the_files_of_the_bu
     attach = release.partition("\n  bundle:\n")[2]
     assert "    needs: publish\n" in attach
     assert "      contents: write" in attach
-    assert 'gh release upload "$TAG" bundle-dist/*.mcpb bundle-dist/rodlift-skill-*.zip' in attach
+    assert (
+        "          for file in bundle-dist/*.mcpb bundle-dist/rodlift-skill-*.zip; do\n" in attach
+    )
     assert (ROOT / "tests" / "installed.py").is_file()
+
+
+def test_a_job_of_a_release_that_uploads_can_run_a_second_time() -> None:
+    """A release is made once: its tag stays where it is, PyPI takes a file once and the
+    registry a version once. So a job that failed with a part of its files uploaded ends
+    when it is run again (#484). From its second attempt on, the upload to PyPI leaves
+    the files that PyPI has; the first attempt fails on one, as the action advises for
+    PyPI. The files of the release go up one at a time, those that the release does not
+    have, and none is ever replaced or deleted: the registry has the SHA-256 of the
+    bundle, which its job takes from the file of the release and not from that of the
+    build. At a file whose upload did not end, the job stops."""
+    release = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
+    publish = release.partition("\n  publish:\n")[2].partition("\n  bundle:\n")[0]
+    attach = release.partition("\n  bundle:\n")[2].partition("\n  registry:\n")[0]
+    registry = release.partition("\n  registry:\n")[2]
+    upload = publish.partition("      - uses: pypa/gh-action-pypi-publish@")[2]
+    assert upload.partition("\n")[2].startswith(
+        "        with:\n          skip-existing: ${{ github.run_attempt != '1' }}\n"
+    )
+    assert "--clobber" not in release
+    assert "gh release delete" not in release
+    for state, names in (("==", "whole"), ("!=", "unfinished")):
+        listed = f"""{names}=$(jq -r '.assets[] | select(.state {state} "uploaded") | .name' <<<"""
+        assert f"          {listed}" in attach, names
+    there = attach.index('            if grep -qxF "$name" <<< "$whole"; then\n')
+    cut_short = attach.index('            elif grep -qxF "$name" <<< "$unfinished"; then\n')
+    stops = attach.index("              exit 1\n            else\n")
+    assert attach.count("gh release upload") == 1
+    added = attach.index('gh release upload "$TAG" "$file" --repo "$GITHUB_REPOSITORY"\n')
+    assert there < cut_short < stops < added
+    assert "download-artifact" not in registry
+    fetched = registry.index('--output "$RUNNER_TEMP/$bundle" "$url"')
+    hashed = registry.index('sha256=$(sha256sum "$RUNNER_TEMP/$bundle"')
+    assert fetched < hashed < registry.index("fileSha256: $sha256")
 
 
 def test_the_hooks_run_the_locked_ruff() -> None:

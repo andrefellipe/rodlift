@@ -188,7 +188,7 @@ With `--json` a command writes one JSON object, on one line of the standard outp
 ```console
 $ rodlift convert "2500 psi" --to MPa --json | python -m json.tool
 {
-    "rodlift": "1.0.0",
+    "rodlift": "1.1.0",
     "format_version": 1,
     "command": "convert",
     "status": "ok",

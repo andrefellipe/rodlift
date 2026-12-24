@@ -6,6 +6,58 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+rodlift from a file, from a terminal and from an AI assistant. A well can be written as
+data: a *case*, a file of TOML or of JSON in which a number comes with the name of its
+unit (#380, #381). The command `rodlift` computes a case, with no Python to write
+(#382, #383, #384). `rodlift-mcp` is a server of the Model Context Protocol, with which
+an AI assistant calls the same calculations as tools (#184, #185, #186). The assistant
+starts it, or it is served over HTTP (#187), and it comes as a bundle for Claude Desktop
+(#385) and in the official registry of MCP servers. For one well, a command and a tool
+write the same JSON: the version, the status, the inputs, the methods, the result with
+the unit of each quantity, and the warnings. A skill tells a coding agent that has a
+shell how to use the library and the command (#386). The documentation gains a page on
+a table of wells, with pandas and with Apache Spark, and one on Databricks (#190).
+rodlift is on conda-forge (#108). The library alone still needs NumPy and nothing else.
+
+A server takes the calls of others, so the work of one call has a bound. A rod pump, a
+traverse or a number far from any well ends in a refusal or in a status, where it took
+minutes or gigabytes, or failed in the arithmetic of Python (#435, #448, #428, #429).
+Whether a model uses the tools well is measured with questions whose answers are known:
+with the tools, a model passed 45 of 45 conversations, and the same model without them
+24 of 39 (#188).
+
+**Upgrading from 1.0.0.** No public name is removed or renamed. The numbers of
+`diagnose` move in their last digits, with both of its methods: finite differences carry
+the load down the string (#437), and the Fourier method takes its products in real
+arithmetic (#436). Four more changes can reach a program that ran with 1.0.0:
+
+- **Results.** `RodPumpResult.to_dict()["motion"]` has one key more, `"type"` (#381). A
+  traverse that cannot meet its tolerance stops trying sooner, and the numbers of such a
+  result, whose status is `"not_converged"`, can differ (#428). A fluid with an empty
+  `viscosity_reference` is the fluid without one, where every method of the dead-oil
+  viscosity that uses no measured point ended in an `IndexError` (#420).
+- **Errors.** `InvalidInputError` for a rod string that a stress wave takes longer than
+  one pumping cycle to travel, and from `simulate` for a pumping speed of 400 strokes/min
+  or more when `cycles` is not given (#435); for a length or a diameter of a pipe, and
+  for a number of a rod pump, of its motion or of a surface card, below 1e-30 or above
+  1e30 (#429); for an inflow relationship whose maximum rate is zero or infinite (#429);
+  for a damping with which the numbers of `diagnose` at the pump are not finite, where
+  it gave NaN (#429); and for a whole number beyond a float, where Python raised a
+  `ValueError` or an `OverflowError` (#423). `CorrelationDomainError` where a correlation
+  has no value at a state and the arithmetic of Python failed (#429), and from
+  `simulate` for an intake pressure at which the fluid model has no value (#433).
+- **Warnings.** `diagnose` gives a `UnitsWarning` or a `SimulationWarning` for a surface
+  card that is probably a mistake (#434). A correlation that is outside its chart says so
+  once for a traverse, with the range of what was read, where it said so at each step
+  (#427). A traverse that stops trying to meet its tolerance says so with a
+  `ConvergenceWarning` (#428).
+- **Time and memory.** A diagnosis takes the memory of its card and not of its whole
+  grid, with the same results to the last bit (#448). A long text is refused as a
+  quantity or as the designation of a pumping unit in a time in proportion to its
+  length (#461, #432).
+
 ### Added
 
 - **A value with the name of its unit, to SI and back** (#380). `units.to_si(150.0,
@@ -160,7 +212,6 @@ All notable changes to this project are documented here. The format follows
   well the two write the same JSON. *rodlift from the command line* shows the rod-pumped
   well of *Getting started* through the commands, and *Scope and limitations* says what
   they leave out.
-
 - **The server for AI assistants by its own name, from the program and as a bundle**
   (#385). `pip install rodlift-mcp` installs the server, and `uvx rodlift-mcp` runs it
   without installing it first: `rodlift-mcp` is a distribution of the same version as
@@ -171,7 +222,6 @@ All notable changes to this project are documented here. The format follows
   for Claude Desktop, `rodlift-X.Y.Z.mcpb`, with which the application installs
   `rodlift-mcp` of that version with uv; the format calls its servers of this type
   experimental. *rodlift from an AI assistant* says how to install the bundle.
-
 - **The server for AI assistants over HTTP** (#187). `rodlift-mcp --http` serves the same
   tools at an address, with the transport *Streamable HTTP* of the protocol, for a client
   that calls a server instead of starting it, and for a team behind a gateway. It listens
@@ -378,6 +428,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A job of a release that uploads can run a second time** (#484). The library is not
+  changed. The release of 1.1.0 is the first that uploads two projects to PyPI and that
+  adds files to its page on GitHub. A job that failed with a part of its files uploaded
+  would fail again at the first of them, and a release cannot be made a second time.
+  From its second attempt on, the upload to PyPI leaves the files that PyPI has. The
+  bundle and the skill are added to the release where they are missing, and a file that
+  is there is never replaced: at an empty file that an upload left when it did not end,
+  the job stops and says so. The entry of the registry takes the SHA-256 of the bundle
+  from the file of the release.
+- **Questions with known answers for a model that has the tools** (#188). The library is
+  not changed. The tests of the server show that a tool gives what the library computes,
+  and not that a model picks the right tool, gives it the quantities of the user in their
+  units and says the number that came back, with its warnings. `tests/assistant.py` puts
+  15 questions, whose answers a test holds to the library, three times each to a model
+  that has the tools and to the same model without them. It is run by hand, because a run
+  costs money, and `tests/assistant_record.json` keeps the scores of a run with its date,
+  its client and its model. On 23 December 2026, with `claude-opus-5-6` in Claude Code
+  2.1.357: 45 of 45 conversations with the tools, and 24 of 39 without them. The skill for
+  coding agents is measured with the same questions (#386): 44 of 45 with it, and 35 of
+  45 with a shell alone.
 - **A property test of the schema of a case holds for every unit** (#451). The library is
   not changed. A measured viscosity of the dead oil is dynamic or kinematic, as a flag of
   the fluid says, and the schema of the point takes the units of both; the reader takes
@@ -3480,7 +3550,8 @@ publications; see [Verification status](https://rodlift.andrefellipelabs.com/ver
   surface and downhole dynamometer cards, load and stress envelopes, valve spacing,
   pump displacement and surface liquid rate.
 
-[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/andrefellipe/rodlift/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/andrefellipe/rodlift/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/andrefellipe/rodlift/compare/v0.7.0...v1.0.0
 [0.7.0]: https://github.com/andrefellipe/rodlift/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/andrefellipe/rodlift/compare/v0.5.0...v0.6.0

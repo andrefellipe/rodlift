@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "rodlift",
   "display_name": "rodlift",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Calculations of rodlift, a Python library of published methods of production engineering: black-oil fluid properties, multiphase flow in wells, inflow and sucker-rod pumping.",
   "author": {
     "name": "Andre Fellipe",
