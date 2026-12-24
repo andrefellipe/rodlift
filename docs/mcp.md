@@ -51,7 +51,7 @@ Others take it on a command line, as Claude Code does:
 claude mcp add rodlift -- rodlift-mcp
 ```
 
-This command was tried on 18 December 2026 with Claude Code 2.1.351: `claude mcp list`
+This command was tried on 24 December 2026 with Claude Code 2.1.357: `claude mcp list`
 then found the server connected.
 
 - **Where the assistant does not find the command**, give its whole path, which
@@ -128,7 +128,7 @@ claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
 ```
 
-This command was tried on 23 December 2026 with Claude Code 2.1.356: `claude mcp list`
+This command was tried on 24 December 2026 with Claude Code 2.1.357: `claude mcp list`
 then found the server connected, and with another token it said that the server had
 rejected the header. The [two conversations with an assistant](conversations.md) went
 over HTTP.

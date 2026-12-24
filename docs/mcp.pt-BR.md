@@ -52,7 +52,7 @@ Outros o recebem em uma linha de comando, como o Claude Code:
 claude mcp add rodlift -- rodlift-mcp
 ```
 
-Este comando foi testado em 18 de dezembro de 2026 com o Claude Code 2.1.351: o
+Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 `claude mcp list` encontrou então o servidor conectado.
 
 - **Onde o assistente não encontra o comando**, dê o seu caminho inteiro, que
@@ -129,7 +129,7 @@ claude mcp add --transport http rodlift http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer $RODLIFT_MCP_TOKEN"
 ```
 
-Este comando foi testado em 23 de dezembro de 2026 com o Claude Code 2.1.356: o
+Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 `claude mcp list` encontrou então o servidor conectado, e com outro token disse que o
 servidor tinha rejeitado o cabeçalho. As
 [duas conversas com um assistente](conversations.md) foram por HTTP.
