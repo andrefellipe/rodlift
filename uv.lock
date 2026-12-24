@@ -2780,7 +2780,7 @@ wheels = [
 
 [[package]]
 name = "rodlift"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -2892,7 +2892,7 @@ test = [
 
 [[package]]
 name = "rodlift-mcp"
-version = "1.0.0"
+version = "1.1.0"
 source = { editable = "packages/rodlift-mcp" }
 dependencies = [
     { name = "mcp" },

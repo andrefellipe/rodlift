@@ -10,14 +10,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rodlift-mcp"
-version = "1.0.0"
+version = "1.1.0"
 description = "The server of rodlift for AI assistants: sucker-rod pumping, multiphase well flow and black-oil fluid properties as tools of the Model Context Protocol."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Andre Fellipe" }]
 requires-python = ">=3.11"
-dependencies = ["rodlift==1.0.0", "mcp>=2.3,<3"]
+dependencies = ["rodlift==1.1.0", "mcp>=2.3,<3"]
 keywords = [
     "petroleum engineering",
     "artificial lift",

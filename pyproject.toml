@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rodlift"
-version = "1.0.0"
+version = "1.1.0"
 description = "Sucker-rod pumping, multiphase well flow and black-oil fluid properties in Python."
 readme = "README.md"
 license = "Apache-2.0"
@@ -44,7 +44,7 @@ classifiers = [
 # official SDK. The distribution rodlift-mcp of the same version (packages/rodlift-mcp)
 # requires the SDK and has the command rodlift-mcp; this extra requires it, so that
 # `pip install "rodlift[mcp]"` installs the server. The library itself needs NumPy alone.
-mcp = ["rodlift-mcp==1.0.0"]
+mcp = ["rodlift-mcp==1.1.0"]
 
 [project.scripts]
 rodlift = "rodlift._cli:main"

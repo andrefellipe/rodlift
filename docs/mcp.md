@@ -280,7 +280,7 @@ choice of the correlations. The answer is one JSON object:
 
 ```json title="answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "ok",
@@ -488,7 +488,7 @@ answer has the keys of every answer:
 
 ```json title="well-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "nodal",
   "status": "ok",
@@ -734,7 +734,7 @@ barrel:
 
 ```json title="pump-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "pump",
   "status": "ok",
@@ -918,7 +918,7 @@ properties:
 
 ```json title="cold-answer.json"
 {
-  "rodlift": "1.0.0",
+  "rodlift": "1.1.0",
   "format_version": 1,
   "command": "fluid",
   "status": "out_of_correlation_domain",
