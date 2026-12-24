@@ -33,7 +33,7 @@ References
    pressure drop in two-phase flow: B. An approach through similarity analysis."
    *AIChE J.*, 10(1), 44-51.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations

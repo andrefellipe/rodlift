@@ -35,6 +35,7 @@ from rodlift._calculations import (
     methods,
 )
 from rodlift._catalogue import CITATIONS, KINDS, with_what_they_cite
+from rodlift._data import Given
 from rodlift._validate import require_number
 from rodlift.case import FORMAT_VERSION, Case, Well, schema
 from rodlift.exceptions import (
@@ -50,6 +51,7 @@ from rodlift.flow import correlation_limits
 from rodlift.inflow import VogelIPR
 from rodlift.pvt import BlackOil, Correlations, FluidProperties, PVTTable
 from rodlift.traverse import Pipe
+from tool_arguments import one_unit, unit_names
 
 FLUID = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.4)
 CASE = Case(fluid=FLUID)
@@ -333,6 +335,37 @@ def test_the_fluid_in_oilfield_units_has_every_quantity_in_the_unit_of_its_kind(
     assert written["inputs"]["temperature"]["unit"] == "degF"
 
 
+@pytest.mark.parametrize("kind", units.UNITS_BY_KIND)
+def test_an_input_in_the_unit_in_which_it_was_given_has_the_number_that_was_given(
+    kind: str,
+) -> None:
+    """In every unit, by every name of it: elsewhere the input is a conversion (issue #425)."""
+    names = unit_names(kind)
+    for unit in names:
+        for number in (0.1, 0.3, 0.7, 1.0, 1.5, 7.0, 15.0, 30.0, 158.0, 2175.0):
+            in_si = float(units.to_si(number, unit, kind=kind))
+            answer = Answer("a", inputs={"it": Quantity(in_si, kind), "start": "inlet"})
+            for shown in names:
+                units_ = Units("si", {kind: shown})
+                converted = answer.written(units_)["inputs"]
+                found = answer.written(units_, given={"it": Given(number, unit)})["inputs"]
+                if not one_unit(unit, shown, kind):
+                    assert found == converted
+                    continue
+                as_given = number if shown == "1" else {"value": number, "unit": shown}
+                assert found == {"it": as_given, "start": "inlet"}
+
+
+def test_what_was_given_changes_an_input_that_is_a_quantity_and_nothing_else() -> None:
+    answer = Answer(
+        "a", {"pressure": Quantity(1.0e6, "pressure")}, inputs={"factor": 0.5, "file": "a.csv"}
+    )
+    given_ = {name: Given(2.0, "bar") for name in ("factor", "file", "pressure")}
+    assert answer.written(Units("si", {"pressure": "bar"}), given=given_) == answer.written(
+        Units("si", {"pressure": "bar"})
+    )
+
+
 WITH_A_POUR_POINT = BlackOil(
     api=30.0,
     gas_sg=0.7,
@@ -534,6 +567,11 @@ def test_the_kinds_of_method_come_with_their_methods_and_where_each_is_chosen() 
     }
     defaults = {place["default"] for place in kinds["pressure_gradient"]["chosen_in"]}
     assert defaults == {"beggs_brill", "aziz_govier_fogarasi"}
+    assert kinds["inflow_relationship"]["chosen_in"] == [  # and none by default
+        {"where": "rodlift.case.Case", "argument": "inflow", "in_a_case": "inflow.type"},
+        {"where": "rodlift.nodal.operating_point", "argument": "inflow"},
+        {"where": "rodlift.nodal.rod_pump_operating_point", "argument": "inflow"},
+    ]
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -582,6 +620,21 @@ def test_a_flow_correlation_says_what_it_was_developed_for_and_its_inclinations(
     in_si = methods("pressure_gradient").written()["result"]["methods"]["hagedorn_brown"]
     assert in_si["inclination"] == {"value": [math.pi / 4, math.pi / 2], "unit": "rad"}
     assert list(methods("liquid_holdup").written()["result"]["methods"]["eaton"]) == ["sources"]
+
+
+def test_an_inflow_relationship_says_what_it_is_for() -> None:
+    described = methods("inflow_relationship").written()["result"]["methods"]
+    assert list(described) == [
+        "LinearIPR", "VogelIPR", "FetkovichIPR", "WigginsIPR", "CompositeIPR",
+    ]  # fmt: skip
+    assert all(list(each) == ["developed_for", "sources"] for each in described.values())
+    vogel = methods("inflow_relationship", "VogelIPR").written()["result"]
+    assert vogel["methods"]["VogelIPR"] == {
+        "developed_for": "solution-gas drive below the bubble point, also in a damaged or a "
+        "stimulated well",
+        "sources": ["Vogel1968", "Standing1970"],
+    }
+    assert list(vogel["references"]) == ["Vogel1968", "Standing1970"]
 
 
 def test_one_method_comes_with_its_own_references_alone() -> None:

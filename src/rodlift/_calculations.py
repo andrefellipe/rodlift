@@ -13,15 +13,15 @@ What an answer has, whatever the calculation:
   ``"ok"`` for a calculation that succeeded; another one for a calculation that ran and
   has something else to say, with a ``message``. An input that the library refuses is
   no answer: the :class:`~rodlift.exceptions.InvalidInputError` leaves the function.
-- ``inputs``: what was asked, beside the case.
+- ``inputs``: what was asked, beside the case. A quantity that is written in the unit in
+  which it was given has the number that was given.
 - ``methods``: the method used for each choice that the calculation made, by the kinds
   of ``rodlift._catalogue``.
 - ``result``: the numbers. A quantity is a :class:`Quantity`, a number in the SI unit of
   its kind, until it is written.
-- ``warnings``: what the library reported about the result, each text once, in order.
-  A pressure traverse says the same thing at each of its steps, and the search of an
-  operating point at each of its rates, with the numbers of each: of the reports that
-  differ only in their numbers, the first is kept.
+- ``warnings``: what the library reported about the result, each text once, in order. Of
+  the reports that differ only in their numbers, as those of the steps of a traverse that
+  did not converge, the first is kept.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ import numpy as np
 
 from rodlift import __version__, nodal, rodpump, traverse, units
 from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
-from rodlift._data import listed, nearest, short
+from rodlift._data import Given, listed, nearest, short
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
 from rodlift._results import Result
@@ -48,6 +48,7 @@ from rodlift._validate import require_count, require_instance, require_number
 from rodlift.case import FORMAT_VERSION, Case, SurfaceCard, schema
 from rodlift.exceptions import CorrelationDomainError, Diagnostic, InvalidInputError
 from rodlift.flow import correlation_limits
+from rodlift.inflow import InflowPerformance
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     AirCounterbalance,
@@ -222,17 +223,38 @@ def _in_unit(value: Any, kind: str, unit: str) -> Any:
         return _number(float(units.from_si(float(value), unit, kind=kind)))
 
 
+def _with_its_unit(number: Any, unit: str) -> Any:
+    """A number of an answer, or a list of them, with its unit; a fraction is a number alone."""
+    return number if unit == _NO_UNIT else {"value": number, "unit": unit}
+
+
 def _written(value: Any, shown: Units) -> Any:
     """Plain data for ``json.dumps``: every :class:`Quantity` in its unit, with the unit."""
     if isinstance(value, Quantity):
         unit = shown.of(value.kind)
-        number = _in_unit(value.value, value.kind, unit)
-        return number if unit == _NO_UNIT else {"value": number, "unit": unit}
+        return _with_its_unit(_in_unit(value.value, value.kind, unit), unit)
     if isinstance(value, Mapping):
         return {str(key): _written(item, shown) for key, item in value.items()}
     if isinstance(value, list | tuple):
         return [_written(item, shown) for item in value]
     return _number(value)
+
+
+def _inputs(inputs: Mapping[str, Any], shown: Units, given: Mapping[str, Given]) -> dict[str, Any]:
+    """The inputs as plain data, each quantity of ``given`` with the number that was given.
+
+    The number of a conversion to SI and back can differ from it in the last digits, and
+    158 °F was written as 158.00000000000006. A quantity that is written in another unit
+    than its own is a conversion of its value in SI, with every digit.
+    """
+    written: dict[str, Any] = _written(inputs, shown)
+    for name, each in given.items():
+        asked = inputs.get(name)
+        if isinstance(asked, Quantity):
+            unit = shown.of(asked.kind)
+            if units._find_unit(unit, asked.kind) is units._find_unit(each.unit, asked.kind):
+                written[name] = _with_its_unit(each.value, unit)
+    return written
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,13 +269,18 @@ class Answer:
     methods: Mapping[str, str] = field(default_factory=dict)
     warnings: tuple[Diagnostic, ...] = ()
 
-    def written(self, shown: Units | None = None) -> dict[str, Any]:
+    def written(
+        self, shown: Units | None = None, *, given: Mapping[str, Given] | None = None
+    ) -> dict[str, Any]:
         """The answer as plain data, ready for ``json.dumps(..., allow_nan=False)``.
 
         Parameters
         ----------
         shown
             The unit of each kind of quantity. SI by default.
+        given
+            The quantities of ``inputs`` as the caller gave them, by their names. One that
+            is written in its own unit has the number that was given.
 
         Returns
         -------
@@ -274,7 +301,7 @@ class Answer:
         }
         if self.status != "ok":
             written["message"] = self.message if self.message else MEANINGS[self.status]
-        written["inputs"] = _written(self.inputs, shown)
+        written["inputs"] = _inputs(self.inputs, shown, given or {})
         written["methods"] = dict(self.methods)
         written["result"] = _written(self.result, shown)
         written["warnings"] = [
@@ -413,16 +440,23 @@ def _flow_methods(chosen: Mapping[str, str], fluid: BlackOil) -> dict[str, str]:
     return {**of_the_traverse, **_fluid_methods(fluid)}
 
 
+def _inflow_method(relationship: InflowPerformance) -> dict[str, str]:
+    """The inflow relationship by its kind: nothing for a class that is not of rodlift."""
+    name = type(relationship).__name__
+    known = name in KINDS["inflow_relationship"].names
+    return {"inflow_relationship": name} if known else {}
+
+
 _A_NUMBER: Final = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
 
 
 def _once_whatever_the_numbers(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
     """The reports without those that repeat an earlier one with other numbers.
 
-    A traverse reads one chart at each of its steps, and the traverses of one search are
-    of one well at many rates: each step and each rate says what the others say, with its
-    own numbers. These are hundreds of reports that a reader needs once, and the first of
-    them is kept, as it was made.
+    The library gives a number that was read at many states as one range. What names a
+    place stays apart, as each segment of a traverse that did not converge, or where each
+    traverse of a search stopped. These can be hundreds of reports that a reader needs
+    once, and the first of them is kept, as it was made.
     """
     kept: dict[tuple[type[Warning], str], Diagnostic] = {}
     for each in reports:
@@ -746,7 +780,13 @@ def inflow(
     }
     if curve is not None:
         result["curve"] = curve
-    return Answer("inflow", result, inputs=asked, warnings=distinct(said))
+    return Answer(
+        "inflow",
+        result,
+        inputs=asked,
+        methods=_inflow_method(relationship),
+        warnings=distinct(said),
+    )
 
 
 def operating_point(case: Case, *, method: str | None = None, curves: bool = False) -> Answer:
@@ -847,11 +887,19 @@ def operating_point(case: Case, *, method: str | None = None, curves: bool = Fal
         "nodal",
         result,
         status=found.status,
-        methods=_flow_methods(chosen, fluid),
+        methods={**_inflow_method(relationship), **_flow_methods(chosen, fluid)},
         warnings=distinct(
             [
                 *said[:before],
-                *_once_whatever_the_numbers([*said[before:], *found.diagnostics]),
+                *_once_whatever_the_numbers(
+                    [
+                        *(
+                            nodal._of_the_inflow(each, relationship.max_rate)
+                            for each in said[before:]
+                        ),
+                        *found.diagnostics,
+                    ]
+                ),
             ]
         ),
     )
@@ -1252,7 +1300,7 @@ def rod_pump_operating_point(
             message = str(error)
     asked = _asked(_OF_AN_OPERATING_POINT, given)
     slips = {} if plunger_clearance is None else {"plunger_slippage": method}
-    used = _pump_methods(pumped, tubing=True, **slips)
+    used = {**_inflow_method(relationship), **_pump_methods(pumped, tubing=True, **slips)}
     if found is None:
         return Answer(
             "pump",
@@ -1759,6 +1807,8 @@ def _one_of(what: str, name: object, names: Mapping[str, object] | tuple[str, ..
 def _method(kind: str, name: str) -> dict[str, Any]:
     """One method of a kind: its sources, and for a flow correlation what it was made for."""
     described: dict[str, Any] = {}
+    if name in KINDS[kind].developed_for:
+        described["developed_for"] = KINDS[kind].developed_for[name]
     if kind == "pressure_gradient":
         limits = correlation_limits(name)
         described["developed_for"] = limits.developed_for
@@ -1782,7 +1832,8 @@ def methods(kind: str | None = None, method: str | None = None) -> Answer:
         and, after them, those that the text of a reference cites. The methods of the
         pressure gradient also say what they were developed for and the pipe
         inclinations (from the horizontal, in the direction of flow) in which they are
-        used without a warning (:func:`rodlift.flow.correlation_limits`).
+        used without a warning (:func:`rodlift.flow.correlation_limits`), and the
+        inflow relationships what each is for.
 
     Raises
     ------
@@ -1817,7 +1868,8 @@ def _kind(kind: str) -> dict[str, Any]:
     chosen = []
     for use in entry.uses:
         place: dict[str, Any] = {"where": use.where, "argument": use.argument}
-        place["default"] = default_of(use)
+        if not entry.are_classes:
+            place["default"] = default_of(use)
         if use.in_a_case is not None:
             place["in_a_case"] = use.in_a_case
         chosen.append(place)

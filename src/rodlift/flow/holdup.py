@@ -46,7 +46,7 @@ References
 .. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
    6th ed. University of Tulsa.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations

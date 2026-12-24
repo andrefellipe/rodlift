@@ -23,7 +23,7 @@ import numpy as np
 from hypothesis import strategies as st
 
 from rodlift import units
-from rodlift._calculations import Units
+from rodlift._calculations import Answer, Quantity, Units
 from rodlift._tools import TOOLS
 from rodlift.case import Case, Well, schema
 from rodlift.inflow import CompositeIPR
@@ -52,12 +52,14 @@ __all__ = [
     "VALID_ROD_PUMP",
     "WELL",
     "at",
+    "one_unit",
     "put",
     "quantity",
     "quantity_in",
     "shown_units",
     "unit_names",
     "with_units",
+    "written_as_given",
 ]
 
 CASE_SCHEMA: Final = schema()
@@ -425,6 +427,26 @@ VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
 # --------------------------------------------------------------------------- #
 def unit_names(kind: str) -> list[str]:
     return [*UNITS_BY_KIND[kind], *units._spellings(kind)]
+
+
+def one_unit(name: str, other: str, kind: str) -> bool:
+    """Whether two names are of one unit of ``kind``: two spellings, or ``cP`` and ``mPa.s``."""
+    return units._find_unit(name, kind) is units._find_unit(other, kind)
+
+
+def written_as_given(answer: Answer, shown: Units, given: dict[str, Any]) -> dict[str, Any]:
+    """The answer of a calculation in the units ``shown``, as the command and the tool write it.
+
+    ``given`` has the quantities as they were given, by their names. An input that is
+    written in the unit in which it was given has the number that was given.
+    """
+    written = answer.written(shown)
+    for name, asked in answer.inputs.items():
+        if isinstance(asked, Quantity) and one_unit(
+            shown.of(asked.kind), given[name]["unit"], asked.kind
+        ):
+            written["inputs"][name] = quantity(given[name]["value"], shown.of(asked.kind))
+    return written
 
 
 def at(data: Any, path: Path) -> Any:

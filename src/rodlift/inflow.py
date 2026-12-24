@@ -10,18 +10,18 @@ conditions (the published relationships use ratios of pressures and rates, so th
 indifferent to the units).
 
 * :class:`LinearIPR` — constant productivity index, for single-phase liquid inflow
-  (above the bubble point, or water) [Takacs2015]_ Eq. 2.51.
+  (above the bubble point, or water) [Takacs2015]_, §2.4, Eq. 2.51.
 * :class:`VogelIPR` — Vogel's [Vogel1968]_ curve for solution-gas drive below the bubble
   point, ``q/q_max = 1 − 0.2 x − 0.8 x²`` with ``x = p_wf/p_r``, with Standing's
   [Standing1970]_ flow efficiency for damaged or stimulated wells.
 * :class:`FetkovichIPR` — Fetkovich's [Fetkovich1973]_ back-pressure equation
   ``q = C (p_r² − p_wf²)^n``, fitted to multi-rate tests.
-* :class:`CompositeIPR` — Brown's composite curve for oil and water (constant
+* :class:`CompositeIPR` — Brown's [Brown1984]_ composite curve for oil and water (constant
   productivity index above the bubble point, Vogel below it, weighted by the water cut)
-  as given by Takacs [Takacs2015]_ Eqs. 2.53-2.62, with the slope of its last interval
-  taken as the derivative of the curve where it begins; with no water it is the usual
-  combination of a constant productivity index and Vogel's curve for undersaturated
-  reservoirs.
+  as given by Takacs [Takacs2015]_, §2.4, Eqs. 2.53-2.62, with the slope of its last
+  interval taken as the derivative of the curve where it begins; with no water it is the
+  usual combination of a constant productivity index and Vogel's curve for
+  undersaturated reservoirs.
 * :class:`WigginsIPR` — Wiggins' [Wiggins1994]_ separate generalized curves for oil and
   water in three-phase flow.
 
@@ -45,7 +45,7 @@ References
 .. [Brown1984] Brown, K.E. (1984). *The Technology of Artificial Lift Methods*, Vol. 4.
    PennWell, Tulsa (composite IPR; apud Takacs 2015).
 .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
-   Publishing, Waltham, MA, §2.4.
+   Publishing, Waltham, MA.
 """
 
 from __future__ import annotations

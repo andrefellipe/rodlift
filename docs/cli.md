@@ -216,7 +216,7 @@ Every command writes the same keys:
 | `format_version` | The version of the format of the data, which is that of a [case](case.md#the-version-of-the-format) |
 | `command` | The command |
 | `status` | `"ok"`, or the reason why the calculation gives no result, or a part of one. With another status than `"ok"`, a key `message` comes after it and says the reason in words |
-| `inputs` | What the command was asked, in the units of the result |
+| `inputs` | What the command was asked, in the units of the result. A quantity that was given in that same unit has the number that was given |
 | `methods` | The methods that the calculation used, by their names |
 | `result` | The result. A quantity is its `value` and its `unit`; a number without a unit, such as a volume factor, is the number alone; a number without a value is `null` |
 | `warnings` | What the library said about the result: the `category` and the `message` of each warning |
@@ -334,13 +334,15 @@ pressure that the tubing needs.
 ```console
 $ rodlift inflow flowing.toml --pressure "12 MPa" --units pressure=MPa,liquid_rate=m3/d
 inputs
-  pressure            12 MPa
+  pressure             12 MPa
 result
-  relationship        CompositeIPR
-  reservoir_pressure  15 MPa
-  max_rate            98.8514 m3/d
-  pressure            12 MPa
-  rate                30.7785 m3/d
+  relationship         CompositeIPR
+  reservoir_pressure   15 MPa
+  max_rate             98.8514 m3/d
+  pressure             12 MPa
+  rate                 30.7785 m3/d
+methods
+  inflow_relationship  CompositeIPR
 $ rodlift nodal flowing.toml --units pressure=MPa,liquid_rate=m3/d
 result
   relationship                  CompositeIPR
@@ -348,6 +350,7 @@ result
   pressure                      9.48843 MPa
 ...
 methods
+  inflow_relationship           CompositeIPR
   pressure_gradient             aziz_govier_fogarasi
 ...
 ```
@@ -425,6 +428,7 @@ result
     discharge_pressure              11.7738 MPa
 ...
 methods
+  inflow_relationship               CompositeIPR
   pressure_gradient                 aziz_govier_fogarasi
   plunger_slippage                  patterson_2007
 ...
@@ -642,7 +646,9 @@ distance (m),elevation (m),pressure (MPa),temperature (K),holdup,regime
 
 Many calculations of rodlift take a published method by its name. `rodlift methods`
 lists the kinds of method, `rodlift methods KIND` the methods of one kind with their
-sources, and `rodlift methods KIND METHOD` one method:
+sources, and `rodlift methods KIND METHOD` one method. The inflow relationships are a kind
+too, `inflow_relationship`: their names are those that a case writes in the `type` of its
+part `inflow`.
 
 ```console
 $ rodlift methods solution_gor
@@ -698,7 +704,7 @@ hagedorn_brown  upward flow in vertical wells  45 to 90 deg  HagedornBrown1965, 
 
 references
   HagedornBrown1965   Hagedorn, A.R. and Brown, K.E. (1965). "Experimental study of pressure gradients occurring during continuous two-phase flow in small-diameter vertical conduits." *J. Pet. Technol.*, 17(4), 475-484.
-  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph 17, Society of Petroleum Engineers, Richardson, TX.
+  BrillMukherjee1999  Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph Vol. 17, Richardson, TX.
 ```
 
 ## Converting a quantity

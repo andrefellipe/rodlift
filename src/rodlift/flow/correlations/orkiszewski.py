@@ -14,7 +14,7 @@ References
 .. [DunsRos1963] Duns, H. Jr. and Ros, N.C.J. (1963). "Vertical flow of gas and liquid
    mixtures in wells." *Proc. 6th World Petroleum Congress*, Frankfurt, 451-465.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
-   Wells*. SPE Monograph 17, Society of Petroleum Engineers.
+   Wells*. SPE Monograph Vol. 17, Richardson, TX.
 """
 
 from __future__ import annotations

@@ -85,6 +85,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `tests/crosscheck/` | Comparisons with other open-source packages, and with one installed from its repository by a workflow of its own (see [Tests](#tests)) |
 | `crosscheck_gpl/` | Comparisons with a package under the GPL, kept out of the distributions (see [Tests](#tests)) |
 | `tests/mutation.py`, `tests/mutation_contexts.py`, `tests/mutation_record.json` | The check that the tests notice a changed constant, its plugin for pytest, and the constants that the tests do not hold (see [Tests](#tests)) |
+| `tests/assistant.py`, `tests/assistant_questions.toml` | The check that a model uses the tools of the server well, which is run by hand because it costs money, and its questions with their known answers (see [Tests](#tests)) |
 | `tests/installed.py` | The check of what a user installs, from the files of a build (see [Continuous integration](#continuous-integration) and [Releases](#releases)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
@@ -122,6 +123,9 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       An entry is written `.. [Name2000] Author (2000). Title.` and cited as
       `[Name2000]_`. On the API pages the citation becomes a link to the entry, and the
       build fails when a citation has no entry in its docstring, its class or its module.
+      The entry of a publication is the same text in every docstring, which
+      `tests/test_catalogue.py` checks: the section, the page or the equation goes into
+      the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
 - [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
       K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
       equations in the units of the paper inside the function.
@@ -279,6 +283,31 @@ with fourteen processes. All of them take ten hours of processor time. The *Muta
 workflow looks only for what got worse, with `--trust-record`: a change that the record
 says no test notices is not tried again, which leaves a little more than one hour (see
 [Continuous integration](#continuous-integration)).
+
+**Questions for an assistant.** The tests of the server for AI assistants show that a tool
+gives what the library computes, and not that a model picks the right tool, gives it the
+quantities of the user in their units and says the number that came back, with its
+warnings. `tests/assistant.py` asks a model: it puts the questions of
+`tests/assistant_questions.toml`, whose answers are known, several times to a model that
+has the tools and to the same model without them, and counts the conversations that pass.
+
+```bash
+uv run python tests/assistant.py --budget 20 --out talks.jsonl
+uv run python tests/assistant.py --from talks.jsonl
+```
+
+A run costs money, on the account of the client, which is Claude Code. `--budget` is the
+most that it may spend, in US dollars at list prices, and has no default. The second
+command scores the same conversations again, without a model. The tool is run by hand,
+before a release of the server and when the name, the description or the schema of a tool
+changes: such a change is made for a model, so its pull request shows the table of a run
+before it and of one after it. `--update` writes the scores to
+`tests/assistant_record.json`, with the versions of rodlift, of the client and of its
+model. An AI agent does not start a run without a budget that a maintainer gave for it.
+
+`tests/test_assistant.py` holds the questions to the library, in the CI and without a
+model. A new tool needs a question. A question is written as an engineer would ask it,
+names no tool, and has its source: a published example where there is one.
 
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
@@ -468,7 +497,7 @@ to write those that the library did not report among the warnings of the result.
   stack. A helper or a wrapper more between your function and the user changes nothing.
 - A function that runs other functions of rodlift many times wraps them in
   `with collect() as said:`. What they report then goes to the list `said` and is not a
-  warning; the function passes on what concerns its own result, once, with `report`.
+  warning; the function passes on what concerns its own result, once, with `repeat`.
   `pressure_traverse` does this for the hundreds of states of a march, and
   `rod_pump_operating_point` for the simulations of its search, whose reports it also
   keeps in the `diagnostics` of the result.
@@ -481,8 +510,11 @@ to write those that the library did not report among the warnings of the result.
   the function that entered it is running: what an interrupted block left behind is not
   used. Entered by a helper that returns before the block ends, such as
   `contextlib.ExitStack`, it would collect nothing. A test holds the package to this.
-- Write one fixed text for a condition that many states of a calculation share (not the
-  value at each state), so that a traverse says it once.
+- Write one fixed text for a condition that many states of a calculation share, so that a
+  traverse says it once. Where the value at the state is worth saying, as how far a flow
+  is from a chart, use `report_reading(template, category, value)`: the reports of many
+  states become one, with the range of the values. Say on which side of the chart the
+  value is, so that a range is not of both sides.
 
 A test of a warning checks its place too: `assert [w.filename for w in record] == [__file__]`.
 

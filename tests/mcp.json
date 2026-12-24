@@ -12351,6 +12351,7 @@
        "liquid_viscosity",
        "liquid_density",
        "temperature_profile",
+       "inflow_relationship",
        "plunger_slippage",
        "allowable_rod_stress",
        "pump_card"
@@ -12465,7 +12466,7 @@
                 "type": "string"
                },
                "default": {
-                "description": "The method used when none is named.",
+                "description": "The method used when none is named. Not where one has to be given.",
                 "type": "string"
                },
                "in_a_case": {
@@ -12475,8 +12476,7 @@
               },
               "required": [
                "where",
-               "argument",
-               "default"
+               "argument"
               ],
               "additionalProperties": false
              }
@@ -12525,7 +12525,7 @@
              "type": "string"
             },
             "default": {
-             "description": "The method used when none is named.",
+             "description": "The method used when none is named. Not where one has to be given.",
              "type": "string"
             },
             "in_a_case": {
@@ -12535,8 +12535,7 @@
            },
            "required": [
             "where",
-            "argument",
-            "default"
+            "argument"
            ],
            "additionalProperties": false
           }
@@ -12548,7 +12547,7 @@
            "type": "object",
            "properties": {
             "developed_for": {
-             "description": "The flow that a pressure-gradient correlation was developed for.",
+             "description": "The flow that a pressure-gradient correlation was developed for, or the wells that an inflow relationship is for.",
              "type": "string"
             },
             "inclination": {

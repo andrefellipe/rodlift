@@ -479,6 +479,17 @@ def test_a_result_is_written_in_the_units_asked_for(
             assert shown[name] == f"{value:.6g}", name
 
 
+@pytest.mark.usefixtures("well")
+def test_the_answer_repeats_an_input_as_it_was_given(run: Callable[..., Ran]) -> None:
+    """158 °F was written as 158.00000000000006 (issue #425); the last of two options counts."""
+    words = ("--pressure", "3 bar", "--pressure", " 230psig", "--temperature", "158 °F")
+    ran = run(*FLUID[:2], *words, "--units", "field,pressure=psig", "--json")
+    assert strict(ran.out)["inputs"] == {
+        "pressure": {"value": 230.0, "unit": "psig"},
+        "temperature": {"value": 158.0, "unit": "degF"},
+    }
+
+
 def test_oilfield_units_are_those_of_the_library(well: Case, run: Callable[..., Ran]) -> None:
     assert well.fluid is not None
     direct = well.fluid.properties(PRESSURE, TEMPERATURE)
@@ -1221,6 +1232,23 @@ def test_the_methods_of_a_kind_come_in_a_table_with_their_references(
     )
 
 
+def test_the_inflow_relationships_come_with_what_each_is_for(run: Callable[..., Ran]) -> None:
+    ran = run("methods", "inflow_relationship")
+    assert (ran.status, ran.err) == (OK, "")
+    head, table, _ = ran.out.rstrip("\n").split("\n\n")
+    assert head.splitlines()[1:] == [  # a place without a default
+        "  chosen in rodlift.case.Case(inflow), in a case inflow.type",
+        "  chosen in rodlift.nodal.operating_point(inflow)",
+        "  chosen in rodlift.nodal.rod_pump_operating_point(inflow)",
+    ]
+    cells = [re.split(" {2,}", row) for row in table.splitlines()]
+    assert cells[0] == ["method", "developed for", "sources"]
+    entry = KINDS["inflow_relationship"]
+    assert cells[1:] == [
+        [name, entry.developed_for[name], ", ".join(entry.sources[name])] for name in entry.names
+    ]
+
+
 def test_an_inclination_is_written_in_the_unit_asked_for(run: Callable[..., Ran]) -> None:
     ran = run("methods", "pressure_gradient", "hagedorn_brown", "--units", "angle=deg")
     assert (ran.status, ran.err) == (OK, "")
@@ -1910,6 +1938,18 @@ def test_python_m_rodlift_runs_the_program_and_exits_with_its_status(
     with pytest.raises(SystemExit) as refused:
         runpy.run_module("rodlift", run_name="__main__")
     assert refused.value.code == REFUSED
+
+
+def test_the_entry_module_is_imported_without_running_the_program(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # What walks the modules of the package imports this one as any other: the program
+    # does not run, whatever the command line of the process says.
+    monkeypatch.delitem(sys.modules, "rodlift.__main__", raising=False)
+    monkeypatch.setattr(sys, "argv", ["rodlift", "convert", "2500 psi", "--to", "MPa"])
+    entry = importlib.import_module("rodlift.__main__")
+    assert entry.main is _cli.main
+    assert capsys.readouterr().out == ""
 
 
 def test_the_package_declares_the_command() -> None:

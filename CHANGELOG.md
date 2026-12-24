@@ -194,6 +194,15 @@ All notable changes to this project are documented here. The format follows
   the well, as with the points in the reverse order of time. `estimate_damping`,
   `rodlift diagnose` and the tool `rod_pump_diagnose` give them too. No number of a
   result has changed.
+- **An answer repeats an input as it was given** (#425). The `inputs` of an answer of the
+  command line and of the server have, for a quantity that is written in the unit in which
+  it was given, the number that was given: 158 °F was written as 158.00000000000006, by its
+  conversion to SI and back. No number of a result has changed.
+- **The inflow relationships among the methods** (#430). `rodlift methods
+  inflow_relationship`, and the tool `methods` of the server, list `LinearIPR`,
+  `VogelIPR`, `FetkovichIPR`, `WigginsIPR` and `CompositeIPR` with what each is for and
+  its sources. The answers of `rodlift inflow`, `rodlift nodal` and `rodlift pump` name
+  the one of the well under `methods`, with the correlations.
 
 ### Changed
 
@@ -245,6 +254,13 @@ All notable changes to this project are documented here. The format follows
   their turn, where forty could run. Python runs one of them at a time, and the heaviest
   simulations hold each other up: eight at once, on the finest grid, took seven times as
   long as one after another.
+- **A traverse and a search say each thing once** (#427). A correlation that is outside
+  its chart said so at each step, with the number of the step: a traverse with `eaton`
+  gave 185 warnings, and gives 3. `eaton`, `lockhart_martinelli`, `poettmann_carpenter`,
+  `baxendell_thomas` and `fancher_brown` now give the range of what was read, and say
+  whether it is below or above the chart. Where the maximum rate of an inflow is far above
+  what the tubing carries, as when it was given in m³/d, `operating_point` says so once in
+  its `diagnostics`, about the inflow, and not at each of its rates.
 
 ### Fixed
 
@@ -330,6 +346,10 @@ All notable changes to this project are documented here. The format follows
   the calculation: with `--card-points 5000`, a cycle of 1,500 points gives 1,500. The
   descriptions of five tools of the server, the help of five commands and the guides now
   say it. What a count gives has not changed.
+- **A publication has one text wherever the API reference cites it** (#416). API Spec 11E,
+  Brill & Mukherjee (1999) and Takacs (2015) had three, five and four, which differed in
+  the publisher or in the section cited. The section is now in the sentence that cites
+  it, and a test compares the references of every docstring.
 
 ### Internal
 

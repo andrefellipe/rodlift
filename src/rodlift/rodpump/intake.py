@@ -63,9 +63,9 @@ def _chamber_volume(
     ``fluid`` is the fluid admitted to the pump and ``pressure`` an increasing array of
     chamber pressures (Pa) whose first value is the intake pressure ``p_i``. While both
     valves are closed the fluid keeps the composition it has at the intake: in the
-    fraction of a second that the compression or the expansion lasts no gas goes into
-    or out of solution [Takacs2015]_. Its free gas follows the real-gas law at the pump
-    temperature, the oil the compressibility ``c_o`` with which
+    fraction of a second that the compression or the expansion lasts no gas goes into or
+    out of solution ([Takacs2015]_, §6.4, Eq. 6.44). Its free gas follows the real-gas
+    law at the pump temperature, the oil the compressibility ``c_o`` with which
     :class:`~rodlift.pvt.BlackOil` compresses an undersaturated oil of its solution GOR
     (its bubble point is the intake pressure, or that of the fluid if lower), the water
     its own compressibility ``c_w``:
@@ -87,7 +87,7 @@ def _chamber_volume(
     References
     ----------
     .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
-       Publishing. Sec. 6.4 (gas interference), Eq. 6.44.
+       Publishing, Waltham, MA.
     """
     intake = float(pressure[0])
     props = fluid.properties(intake, temperature)

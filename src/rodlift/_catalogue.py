@@ -8,9 +8,14 @@ public API, read here from the alias, so that a method cannot be listed that no 
 takes. The default of each place where a method is chosen is read from the function or
 from the class.
 
+The inflow relationships are classes of the public API, and not names that a function
+takes: an object of the class has the reservoir of a well. The names of that kind are
+those of the classes, as the ``type`` of the part ``inflow`` of a case writes them, and
+where one is chosen there is no default.
+
 The sources of a method are the publications that its documentation cites, by the keys
 of the docstrings, in the order in which they are cited. :data:`CITATIONS` has each
-reference as a docstring of the package writes it, with the marks of the docstring: a
+reference as the docstrings of the package write it, with the marks of a docstring: a
 title between asterisks, and another reference by its key, in square brackets with an
 underscore after them. A reference that another one cites in this way is in
 :data:`CITATIONS` too, and :func:`with_what_they_cite` adds such references to a list
@@ -33,6 +38,7 @@ from typing import Any, Final, NamedTuple, get_args
 from rodlift.flow.correlations import CorrelationName
 from rodlift.flow.holdup import HoldupMethod
 from rodlift.flow.oil_water import LiquidDensityMethod
+from rodlift.inflow import CompositeIPR, FetkovichIPR, LinearIPR, VogelIPR, WigginsIPR
 from rodlift.pvt.liquid import LiquidViscosityMethod
 from rodlift.pvt.oil import (
     DeadOilViscosityMethod,
@@ -69,10 +75,15 @@ class Kind(NamedTuple):
 
     what: str
     names: tuple[str, ...]
-    """The names, in the order of the documentation: those of the alias of the public API."""
+    """The names, in the order of the documentation: those of the alias of the public API, or
+    of the classes where the method is a class."""
     uses: tuple[Use, ...]
     sources: Mapping[str, tuple[str, ...]]
     """For each name, the keys in :data:`CITATIONS` of what its documentation cites."""
+    are_classes: bool = False
+    """Whether a method is a class, of which an object is given where the kind is chosen."""
+    developed_for: Mapping[str, str] = MappingProxyType({})
+    """For each name, what the method is for, where the kind says so here."""
 
 
 def default_of(use: Use) -> str:
@@ -104,6 +115,27 @@ def with_what_they_cite(keys: Iterable[str]) -> tuple[str, ...]:
         found.extend(dict.fromkeys(key for key in cited if key not in found))
         position += 1
     return tuple(found)
+
+
+_INFLOWS: Final[Mapping[type, tuple[str, tuple[str, ...]]]] = MappingProxyType(
+    {
+        LinearIPR: ("a liquid of one phase: above the bubble point, or water", ("Takacs2015",)),
+        VogelIPR: (
+            "solution-gas drive below the bubble point, also in a damaged or a stimulated well",
+            ("Vogel1968", "Standing1970"),
+        ),
+        FetkovichIPR: (
+            "oil wells, with an exponent fitted to multi-rate tests",
+            ("Fetkovich1973",),
+        ),
+        WigginsIPR: ("wells that produce oil, water and gas", ("Wiggins1994",)),
+        CompositeIPR: (
+            "oil and water, above and below the bubble point",
+            ("Brown1984", "Takacs2015"),
+        ),
+    }
+)
+"""What each inflow relationship is for, and the keys of its sources."""
 
 
 def _kind(
@@ -337,6 +369,21 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
                 "shiu_beggs": ("ShiuBeggs1980", "Ramey1962"),
             },
         ),
+        "inflow_relationship": Kind(
+            "rate that a reservoir delivers at a flowing bottomhole pressure, by a class of "
+            "rodlift.inflow",
+            tuple(each.__name__ for each in _INFLOWS),
+            (
+                Use("rodlift.case.Case", "inflow", "inflow.type"),
+                Use("rodlift.nodal.operating_point", "inflow"),
+                Use("rodlift.nodal.rod_pump_operating_point", "inflow"),
+            ),
+            MappingProxyType({each.__name__: keys for each, (_, keys) in _INFLOWS.items()}),
+            are_classes=True,
+            developed_for=MappingProxyType(
+                {each.__name__: made_for for each, (made_for, _) in _INFLOWS.items()}
+            ),
+        ),
         "plunger_slippage": _kind(
             "liquid that leaks back past the plunger of a rod pump",
             SlippageMethod,
@@ -426,7 +473,11 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "BrillMukherjee1999": (
             "Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in Wells*. SPE Monograph "
-            "17, Society of Petroleum Engineers, Richardson, TX."
+            "Vol. 17, Richardson, TX."
+        ),
+        "Brown1984": (
+            "Brown, K.E. (1984). *The Technology of Artificial Lift Methods*, Vol. 4. "
+            "PennWell, Tulsa (composite IPR; apud Takacs 2015)."
         ),
         "BrownBeggs1977": (
             "Brown, K.E. and Beggs, H.D. (1977). *The Technology of Artificial Lift Methods*, "
@@ -502,6 +553,10 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
         "FancherBrown1963": (
             'Fancher, G.H. Jr. and Brown, K.E. (1963). "Prediction of pressure gradients for '
             'multiphase flow in tubing." *Soc. Pet. Eng. J.*, 3(1), 59-69.'
+        ),
+        "Fetkovich1973": (
+            'Fetkovich, M.J. (1973). "The isochronal testing of oil wells." Paper SPE 4529, '
+            "48th SPE Annual Fall Meeting, Las Vegas."
         ),
         "Garcia2005": (
             'García, F., García, J.M. and Joseph, D.D. (2005). "Composite power law holdup '
@@ -707,6 +762,10 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
             'Standing, M.B. (1947). "A pressure-volume-temperature correlation for mixtures '
             'of California oils and gases." *Drilling and Production Practice*, API, 275-287.'
         ),
+        "Standing1970": (
+            'Standing, M.B. (1970). "Inflow performance relationships for damaged wells '
+            'producing by solution-gas drive." *J. Pet. Technol.*, 22(11), 1399-1400.'
+        ),
         "Standing1977": (
             "Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field Hydrocarbon "
             "Systems*. SPE, Dallas."
@@ -728,7 +787,15 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
             'Vazquez, M. and Beggs, H.D. (1980). "Correlations for fluid physical property '
             'prediction." *J. Pet. Technol.*, 32(6), 968-970.'
         ),
+        "Vogel1968": (
+            'Vogel, J.V. (1968). "Inflow performance relationships for solution-gas drive '
+            'wells." *J. Pet. Technol.*, 20(1), 83-92.'
+        ),
         "Wallis1969": ("Wallis, G.B. (1969). *One-Dimensional Two-Phase Flow*. McGraw-Hill."),
+        "Wiggins1994": (
+            'Wiggins, M.L. (1994). "Generalized inflow performance relationships for '
+            'three-phase flow." *SPE Reservoir Engineering*, 9(3), 181-182.'
+        ),
         "Woelflin1942": (
             'Woelflin, W. (1942). "The viscosity of crude-oil emulsions." *Drilling and '
             "Production Practice*, API, 148-153."

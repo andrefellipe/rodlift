@@ -62,7 +62,7 @@ from typing import Final
 import numpy as np
 
 from rodlift._interp import interp2
-from rodlift._report import once, report
+from rodlift._report import once, report, report_reading
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
@@ -178,18 +178,20 @@ def eaton(state: FlowState) -> GradientResult:
     x = _ABSCISSA_COEF * math.sqrt(s.wg * wm) / (s.mu_g * float(s.d**2.25))
     log_x = math.log10(x)
     if log_x < _LOG_X[0]:
-        report(
-            f"Eaton friction-chart abscissa {x:.4g} is below the chart, which starts at 4000; "
+        report_reading(
+            "Eaton friction-chart abscissa {:.4g} is below the chart, which starts at 4000; "
             "using the friction factor of the homogeneous mixture",
             CorrelationRangeWarning,
+            x,
         )
         f = moody_friction_factor(s.re_ns, s.ed)
     else:
         if log_x > _LOG_X[-1]:
-            report(
-                f"Eaton friction-chart abscissa {x:.4g} is above the chart, which ends at 2e6; "
+            report_reading(
+                "Eaton friction-chart abscissa {:.4g} is above the chart, which ends at 2e6; "
                 "using the end of the curve",
                 CorrelationRangeWarning,
+                x,
             )
             log_x = float(_LOG_X[-1])
         elif x < _X_CURVES:

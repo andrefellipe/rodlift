@@ -82,6 +82,7 @@ from tool_arguments import (
     quantity_in,
     shown_units,
     with_units,
+    written_as_given,
 )
 
 FLOW: Final = ("pressure_traverse", "temperature_profile", "inflow", "operating_point")
@@ -207,7 +208,8 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says() -> None:
     assert value(written, "rate") == pytest.approx(30.8, abs=0.05)  # m³/d at 12 MPa
     assert value(written, "max_rate") == pytest.approx(99.0, abs=0.5)
     assert written["result"]["pressure"] == quantity(12.0, "MPa")
-    assert (written["methods"], written["warnings"]) == ({}, [])
+    assert written["methods"] == {"inflow_relationship": "CompositeIPR"}
+    assert written["warnings"] == []
 
 
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page() -> None:
@@ -456,6 +458,7 @@ INFLOWS: Final[dict[str, dict[str, Any]]] = {
 def test_every_inflow_relationship_gives_what_the_library_gives(name: str) -> None:
     relationship = case_of({"inflow": INFLOWS[name]}).need("inflow")
     assert type(relationship).__name__ == name
+    assert answered("inflow", {"inflow": INFLOWS[name]})["methods"] == {"inflow_relationship": name}
     reservoir, most = relationship.reservoir_pressure, relationship.max_rate
     alone = answered("inflow", {"inflow": INFLOWS[name]})
     assert alone["result"] == {
@@ -1549,6 +1552,16 @@ def test_what_a_relationship_says_of_a_point_is_in_the_answer_of_the_inflow(
     ]
 
 
+def test_an_inflow_of_a_class_that_rodlift_does_not_have_is_not_named_as_a_method() -> None:
+    """The catalogue has no such method: the result alone has the name of the class."""
+
+    class OfTheUser(LinearIPR):
+        pass
+
+    answer = calculations.inflow(Case(inflow=OfTheUser(15.0e6, 1.0e-10)), pressure=10.0e6)
+    assert (dict(answer.methods), answer.result["relationship"]) == ({}, "OfTheUser")
+
+
 def test_what_a_traverse_notes_without_a_warning_is_in_the_answer() -> None:
     """A change of flow regime inside its segments: a note of the result of the library."""
     case = case_of(DOWN)
@@ -1596,7 +1609,7 @@ def test_what_a_traverse_says_at_every_step_is_in_the_answer_once() -> None:
             method="eaton",
         )
     reported = distinct([*said, *direct.diagnostics])
-    assert len(reported) > 50  # one for each step, with the number of the step
+    assert len(reported) == 3  # one for each thing, with the range of its numbers
     asked = {**DOWN, "liquid_rate": quantity(0.5, "m3/d"), "method": "eaton"}
     written = answered("pressure_traverse", asked)
     assert written["result"]["end_pressure"] == quantity(direct.end_pressure, "Pa")
@@ -1610,15 +1623,14 @@ def test_what_a_traverse_says_at_every_step_is_in_the_answer_once() -> None:
         ["eaton", "was"],
         ["Eaton's", "holdup"],
     ]
-    # Each is the first of those that say the same, as the library wrote it.
-    first = next(message for _, message in reported if message.startswith("Eaton friction"))
-    assert kept[0] == ("CorrelationRangeWarning", first)
+    assert kept == [(category.__name__, message) for category, message in reported]
     assert len(text_of(written).encode()) < 2500
 
 
-def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
+@pytest.mark.parametrize("curves", [False, True])
+def test_what_a_search_says_at_every_rate_is_in_the_answer_once(curves: bool) -> None:
     """A rate that looks like one in another unit, at each of the rates of the search."""
-    asked = {"fluid": FLUID, "well": WELL, "inflow": FAR_TOO_PROLIFIC}
+    asked = {"fluid": FLUID, "well": WELL, "inflow": FAR_TOO_PROLIFIC, "curves": curves}
     case = case_of(asked)
     well = case.need("well")
     assert well.wellhead_pressure is not None
@@ -1630,7 +1642,7 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
         surface_temperature=well.surface_temperature,
     )
     direct = rodlift.nodal.operating_point(case.need("inflow"), outflow)
-    assert len(direct.diagnostics) > 40  # one for each rate, with the numbers of the rate
+    assert len(direct.diagnostics) == 3  # one for each thing, whatever the number of rates
     written = answered("operating_point", asked)
     assert written["status"] == direct.status == "outflow_undefined"
     kept = [(each["category"], each["message"]) for each in written["warnings"]]
@@ -1643,8 +1655,8 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once() -> None:
         "CorrelationRangeWarning",
         "RodliftWarning",
     ]
-    assert kept[0][1].startswith("liquid_rate = 0.5787 m³/s is a liquid velocity of 192 m/s")
-    assert len(text_of(written).encode()) < 2500
+    assert kept[0][1].startswith("the maximum rate of the inflow, 23.15 m³/s, is a liquid velocity")
+    assert len(text_of(written).encode()) < (4000 if curves else 2500)
 
 
 def test_the_warnings_at_the_operating_point_come_before_those_of_the_search(
@@ -1799,7 +1811,7 @@ def test_any_traverse_in_any_units_is_what_the_calculation_gives(
         methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
-    assert written == expected.written(units_[1])
+    assert written == written_as_given(expected, units_[1], arguments)
     assert wrong_answer("pressure_traverse", written) == []
     assert written["status"] in TOOLS["pressure_traverse"].statuses
     assert json.loads(text_of(written)) == written
@@ -1857,10 +1869,11 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
         direct.command,
         direct.result,
         inputs=direct.inputs,
+        methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
     written = call("inflow", arguments)
-    assert written == expected.written(units_[1])
+    assert written == written_as_given(expected, units_[1], arguments)
     assert wrong_answer("inflow", written) == []
     assert written["result"]["relationship"] == name
     assert len(text_of(written).encode()) < MOST_TOKENS

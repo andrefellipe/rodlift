@@ -15,10 +15,22 @@ from typing import Any
 
 import numpy as np
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 import rodlift
 from rodlift import _report
-from rodlift._report import collect, distinct, emit, once, relay, report
+from rodlift._report import (
+    Reading,
+    collect,
+    distinct,
+    emit,
+    once,
+    plain,
+    relay,
+    report,
+    report_reading,
+)
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationRangeWarning,
@@ -36,6 +48,7 @@ from rodlift.pvt.gas import z_factor
 from rodlift.traverse import Pipe
 
 SRC = Path(rodlift.__file__).parent
+FINITE = st.floats(allow_nan=False, allow_infinity=False)
 
 
 def test_a_report_is_a_warning_at_the_line_of_the_caller() -> None:
@@ -409,6 +422,71 @@ def test_a_function_that_says_a_thing_many_times_passes_it_on_once() -> None:
     with pytest.warns(RodliftWarning) as passed_on, pytest.raises(ZeroDivisionError):
         reads_a_chart_at_three_states(fails=True)
     assert [(w.category, str(w.message)) for w in passed_on] == expected
+
+
+def test_the_readings_of_many_states_are_one_report_with_their_range() -> None:
+    below, above = (
+        "the abscissa {:.4g} is below the chart",
+        "the abscissa {:.4g} is above the chart",
+    )
+
+    @once
+    def read_many() -> None:
+        for number in (731.23, 12.5, 3990.0, 12.5):
+            report_reading(below, CorrelationRangeWarning, number)
+            report("the chart is old", CorrelationRangeWarning)
+        report_reading(above, CorrelationRangeWarning, 2.0e6)
+        report_reading(below, UnitsWarning, 1.0)
+
+    with collect() as said:
+        read_many()
+        read_many()
+        report_reading(below, CorrelationRangeWarning, 5000.0)
+    expected = [
+        "the abscissa 12.5 to 3990 is below the chart",
+        "the chart is old",
+        "the abscissa 2e+06 is above the chart",
+        "the abscissa 1 is below the chart",
+    ]
+    assert [each.message for each in said] == [
+        *expected, *expected, "the abscissa 5000 is below the chart",
+    ]  # fmt: skip
+    # A function around them joins the ranges that they have, and not only single numbers.
+    assert plain(distinct(said)) == (
+        Diagnostic(CorrelationRangeWarning, "the abscissa 12.5 to 5000 is below the chart"),
+        *(Diagnostic(said[k].category, expected[k]) for k in (1, 2, 3)),
+    )
+    assert {type(each) for each in plain(said)} == {Diagnostic}
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        read_many()
+    assert [str(each.message) for each in caught] == expected
+    assert {each.filename for each in caught} == {__file__}
+
+
+@given(
+    readings=st.lists(
+        st.tuples(st.sampled_from(["x = {:g}", "y = {:g} in {:g}"]), FINITE, FINITE), max_size=20
+    )
+)
+def test_a_range_is_that_of_all_the_numbers_in_any_grouping(
+    readings: list[tuple[str, float, float]],
+) -> None:
+    def said_of(some: list[tuple[str, float, float]]) -> tuple[Diagnostic, ...]:
+        with collect() as said:
+            for text, *numbers in some:
+                report_reading(text, RodliftWarning, *numbers[: text.count("{")])
+        return distinct(said)
+
+    whole = said_of(readings)
+    assert len(whole) == len({text for text, *_ in readings})
+    for text, *numbers in readings:
+        found = next(each for each in whole if each.message.startswith(text[0]))
+        assert isinstance(found, Reading)
+        for number, (low, high) in zip(numbers, found.values, strict=False):
+            assert low <= number <= high
+    for cut in (1, len(readings) // 2):
+        assert distinct([*said_of(readings[:cut]), *said_of(readings[cut:])]) == whole
 
 
 def test_a_warning_of_another_package_is_not_collected() -> None:

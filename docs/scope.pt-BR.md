@@ -993,8 +993,8 @@ mostra, método por método, como cada um foi conferido.
   um aviso e um campo `status`.
 - O que o modelo de fluido informa sobre um estado de um perfil de pressão (uma
   temperatura fora dos dados de uma correlação, por exemplo) ele informa sobre a maioria
-  deles: `pressure_traverse` emite cada aviso distinto do fluido uma só vez, na linha
-  que o chamou.
+  deles: `pressure_traverse` emite cada um desses avisos uma só vez, na linha que o
+  chamou. Um aviso que tem o número lido em cada estado traz a faixa dos números.
 - Todo aviso do rodlift é emitido na linha do seu código que chamou a biblioteca, de
   modo que o filtro padrão do Python o mostra uma vez para cada uma dessas linhas. A
   biblioteca não altera os filtros de avisos, que pertencem ao processo inteiro:
@@ -1002,7 +1002,9 @@ mostra, método por método, como cada um foi conferido.
 - Uma busca que executa um cálculo muitas vezes (`operating_point`,
   `rod_pump_operating_point`) emite como avisos apenas o que diz respeito ao ponto que
   ela retorna. O que os pontos de tentativa informaram fica em `diagnostics` do
-  resultado, cada categoria e mensagem distintas uma só vez.
+  resultado, cada categoria e mensagem distintas uma só vez, e um número lido em muitos
+  pontos como a faixa deles. Uma vazão máxima do influxo muito acima da que o tubo
+  carrega, como uma em m³/d, é uma só entrada, sobre o influxo.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Um perfil de pressão também relata uma vazão de líquido que sozinha
@@ -1256,10 +1258,10 @@ deixa de fora:
   ([Bombeio mecânico](#bombeio-mecanico), *O que uma simulação e um diagnóstico
   aceitam*). Uma ferramenta faz essa recusa, e a de uma velocidade de bombeio a partir de
   400 ciclos/min, antes de calcular, e diz qual é o argumento.
-- **Um aviso uma vez.** Um perfil de pressão diz a mesma coisa em cada um dos seus
-  passos, e a busca de um ponto de operação em cada uma das suas vazões, com os números
-  de cada um. Uma resposta tem o primeiro dos avisos que só diferem nos seus números,
-  onde a biblioteca dá todos. Os avisos do ponto de operação de um bombeio mecânico são
+- **Um aviso uma vez.** Alguns avisos da biblioteca dizem um lugar, como o passo de um
+  perfil de pressão que não convergiu, ou onde parou um perfil de uma busca, e podem ser
+  muitos. Uma resposta tem o primeiro dos avisos que só diferem nos seus números, onde a
+  biblioteca dá todos. Os avisos do ponto de operação de um bombeio mecânico são
   os da simulação no ponto que é devolvido: o que as simulações do caminho disseram fica
   de fora, e também os diagnósticos da busca.
 - **Nenhum limite para o tempo de uma chamada.** Um ponto de operação são uns sessenta

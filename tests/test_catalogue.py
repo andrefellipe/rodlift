@@ -4,28 +4,32 @@
 the references that each one cites. Nothing of it is kept by hand alone: the names are
 those of the ``Literal`` aliases of the public API, the places where a method is chosen
 are arguments and fields that take those names, and the sources are the references that
-the documentation of each method cites, in the words of the docstring that defines them.
+the documentation of each method cites, in the words of the docstrings that define them.
+The methods of one kind, the inflow relationships, are classes: their names are those that
+the reader of a case takes.
 """
 
 from __future__ import annotations
 
+import ast
 import dataclasses
 import importlib
 import inspect
 import json
-import pkgutil
 import re
+import textwrap
 import types
 import typing
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeAlias
 
 import pytest
 
 import rodlift
-from rodlift import _catalogue
+from rodlift import _catalogue, _data, inflow
 from rodlift._catalogue import CITATIONS, KINDS, Use, default_of, with_what_they_cite
-from rodlift.case import Case
+from rodlift.case import Case, schema
 from rodlift.flow import available_correlations, get_correlation, holdup
 from rodlift.flow.correlations import CorrelationName
 from rodlift.flow.oil_water import LiquidDensityMethod
@@ -85,22 +89,47 @@ _DEFINITION = re.compile(
     r"^\.\. \[(?P<key>\w+)\] (?P<text>.*?)(?=^\.\. \[|^\S|\Z)", re.MULTILINE | re.DOTALL
 )
 _CITED = re.compile(r"\[(\w+)\]_")
+_Texts: TypeAlias = dict[str, list[str]]
+"""The texts of a reference, and the docstrings that have each."""
 PUBLIC = json.loads(Path(__file__).with_name("public_api.json").read_text(encoding="utf-8"))
 
 
-def _defined(module: types.ModuleType) -> dict[str, str]:
-    """The references that the docstring of a module defines, each in one line."""
-    doc = module.__doc__ or ""
+def _definitions(doc: str) -> dict[str, str]:
+    """The references that a docstring defines, each in one line."""
     return {found["key"]: " ".join(found["text"].split()) for found in _DEFINITION.finditer(doc)}
 
 
-def _every_definition() -> dict[str, set[str]]:
-    """Every text that a docstring of the package gives for a key."""
-    texts: dict[str, set[str]] = {}
-    for info in pkgutil.walk_packages(rodlift.__path__, "rodlift."):
-        for key, text in _defined(importlib.import_module(info.name)).items():
-            texts.setdefault(key, set()).add(text)
+def _defined(module: types.ModuleType) -> dict[str, str]:
+    """The references that the docstring of a module defines."""
+    return _definitions(module.__doc__ or "")
+
+
+def _every_definition(sources: Iterable[tuple[str, str]] | None = None) -> dict[str, _Texts]:
+    """Every text of a reference in the docstrings, by its key, with the places of each text.
+
+    The docstrings are those of the modules, the classes and the functions of the package,
+    read in its source so that no private one is left out, or those of ``sources``, as
+    pairs of a name and the source of a module.
+    """
+    if sources is None:
+        root = Path(rodlift.__path__[0])
+        sources = [
+            (str(path.relative_to(root)), path.read_text(encoding="utf-8"))
+            for path in sorted(root.rglob("*.py"))
+        ]
+    texts: dict[str, _Texts] = {}
+    for name, source in sources:
+        for node in ast.walk(ast.parse(source)):
+            if isinstance(node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+                place = name if isinstance(node, ast.Module) else f"{name}, {node.name}"
+                for key, text in _definitions(ast.get_docstring(node) or "").items():
+                    texts.setdefault(key, {}).setdefault(text, []).append(place)
     return texts
+
+
+def _written_twice(definitions: dict[str, _Texts]) -> dict[str, _Texts]:
+    """The references that have more than one text."""
+    return {key: texts for key, texts in definitions.items() if len(texts) > 1}
 
 
 def _cited(text: str) -> tuple[str, ...]:
@@ -130,18 +159,20 @@ def _names_taken(hint: Any) -> set[str]:
     return set().union(*(_names_taken(inner) for inner in typing.get_args(hint)))
 
 
-USES = [(kind, use) for kind, entry in KINDS.items() for use in entry.uses]
+CLASSES = [kind for kind, entry in KINDS.items() if entry.are_classes]
+USES = [(kind, use) for kind in KINDS if kind not in CLASSES for use in KINDS[kind].uses]
 METHODS = [(kind, name) for kind, entry in KINDS.items() for name in entry.names]
 
 
 def test_the_kinds_are_those_that_the_tests_know() -> None:
-    assert list(KINDS) == list(ALIASES)
+    assert CLASSES == ["inflow_relationship"]
+    assert [kind for kind in KINDS if kind not in CLASSES] == list(ALIASES)
     assert set(DESCRIBED_IN) | set(DEFINED_IN) | {"pressure_gradient", "liquid_holdup"} == set(
-        KINDS
+        ALIASES
     )
 
 
-@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("kind", ALIASES)
 def test_the_methods_of_a_kind_are_the_names_of_its_alias(kind: str) -> None:
     names = typing.get_args(ALIASES[kind])
     assert KINDS[kind].names == names
@@ -169,6 +200,46 @@ def test_a_method_is_chosen_where_the_catalogue_says(kind: str, use: Use) -> Non
         assert use.argument in {field.name for field in dataclasses.fields(owner)}
     else:
         assert use.argument in inspect.signature(owner).parameters
+
+
+def test_an_inflow_relationship_is_a_class_that_a_case_names_by_its_type() -> None:
+    """Every name is a ``type`` that the reader takes, and every ``type`` is of one name."""
+    entry = KINDS["inflow_relationship"]
+    assert set(entry.names) <= set(PUBLIC["rodlift.inflow"])
+    types_ = [
+        each["$ref"].rpartition("/")[2] for each in schema()["$defs"]["InflowPerformance"]["oneOf"]
+    ]
+    assert set(entry.names) <= set(types_)
+    assert {each.partition(".")[0] for each in types_} == set(entry.names)
+    (family,) = [each for each in _data._formats().families if each.name == "InflowPerformance"]
+    assert entry.names == tuple(each.__name__ for each in family.classes)
+    assert tuple(entry.sources) == tuple(entry.developed_for) == entry.names
+    assert not any(each.endswith(".") for each in entry.developed_for.values())
+
+
+@pytest.mark.parametrize("use", KINDS["inflow_relationship"].uses, ids=lambda use: use.where)
+def test_an_inflow_relationship_is_given_where_the_catalogue_says(use: Use) -> None:
+    """The argument takes an object of any of the classes, and has no default among them."""
+    module, _, name = use.where.rpartition(".")
+    assert name in PUBLIC[module]
+    hints = [
+        typing.get_type_hints(each)[use.argument]
+        for each in (typing.get_overloads(_named(use.where)) or [_named(use.where)])
+    ]
+    assert all(inflow.InflowPerformance in (hint, *typing.get_args(hint)) for hint in hints)
+    with pytest.raises(TypeError, match="has no default method in inflow"):
+        default_of(use)
+    assert use.in_a_case in (None, "inflow.type")
+
+
+@pytest.mark.parametrize("name", KINDS["inflow_relationship"].names)
+def test_an_inflow_relationship_has_the_sources_that_its_documentation_cites(name: str) -> None:
+    """In the list of the module: from its class to the next one, or to the end of the list."""
+    (said,) = re.findall(
+        rf"^\* :class:`{name}`(.*?)(?=^\* |^\S|^$)", inflow.__doc__ or "", re.MULTILINE | re.DOTALL
+    )
+    assert KINDS["inflow_relationship"].sources[name] == _cited(said)
+    assert set(KINDS["inflow_relationship"].sources[name]) <= set(_defined(inflow))
 
 
 def test_the_first_place_of_each_kind_is_the_one_that_a_calculation_uses() -> None:
@@ -273,12 +344,49 @@ def _cited_by_a_method() -> set[str]:
     return {key for entry in KINDS.values() for keys in entry.sources.values() for key in keys}
 
 
-def test_every_citation_is_written_as_a_docstring_writes_it() -> None:
+def test_a_reference_has_one_text_in_every_docstring() -> None:
+    """The book or the paper; the section or the page is in the sentence that cites it."""
+    definitions = _every_definition()
+    assert _written_twice(definitions) == {}
+    assert {"Takacs2015", "SnyderGoldstein1965"} <= set(definitions)  # of a module, a function
+
+
+def test_a_reference_with_two_texts_is_found_wherever_it_is() -> None:
+    source = '''\
+    """One [A1]_.
+
+    .. [A1] Author (2001). *Book*.
+       Publisher.
+    .. [B2] Other (2002). *Paper*.
+    """
+
+
+    class Table:
+        """Another.
+
+        .. [A1] Author (2001). *Book*. Publisher.
+        """
+
+        def _read(self):
+            """A third.
+
+            .. [A1] Author (2001). *Book*, §3. Publisher.
+            """
+    '''
+    assert _written_twice(_every_definition([("a.py", textwrap.dedent(source))])) == {
+        "A1": {
+            "Author (2001). *Book*. Publisher.": ["a.py", "a.py, Table"],
+            "Author (2001). *Book*, §3. Publisher.": ["a.py, _read"],
+        }
+    }
+
+
+def test_every_citation_is_written_as_the_docstrings_write_it() -> None:
     definitions = _every_definition()
     assert set(CITATIONS) == set(with_what_they_cite(sorted(_cited_by_a_method())))
-    for key, text in CITATIONS.items():
-        assert text in definitions[key], key
-        assert text == " ".join(text.split())
+    assert {key: [text] for key, text in CITATIONS.items()} == {
+        key: list(definitions[key]) for key in CITATIONS
+    }
 
 
 def test_a_reference_that_another_one_cites_is_listed_too() -> None:

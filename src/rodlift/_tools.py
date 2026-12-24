@@ -75,6 +75,7 @@ from rodlift._calculations import (
 from rodlift._catalogue import KINDS, Use, default_of
 from rodlift._data import (
     SchemaBuilder,
+    as_given,
     documented,
     listed,
     nearest,
@@ -1584,10 +1585,13 @@ _PLACE: Final = _closed(
     {
         "where": {"description": "The function or the class of rodlift.", **_TEXT},
         "argument": {"description": "Its argument that takes the name.", **_TEXT},
-        "default": {"description": "The method used when none is named.", **_TEXT},
+        "default": {
+            "description": "The method used when none is named. Not where one has to be given.",
+            **_TEXT,
+        },
         "in_a_case": {"description": "The same choice in the data of a case.", **_TEXT},
     },
-    optional=("in_a_case",),
+    optional=("default", "in_a_case"),
 )
 _KIND: Final[Mapping[str, Any]] = MappingProxyType(
     {
@@ -1602,7 +1606,10 @@ _KIND: Final[Mapping[str, Any]] = MappingProxyType(
 _METHOD: Final = _closed(
     {
         "developed_for": {
-            "description": "The flow that a pressure-gradient correlation was developed for.",
+            "description": (
+                "The flow that a pressure-gradient correlation was developed for, or the "
+                "wells that an inflow relationship is for."
+            ),
             **_TEXT,
         },
         "inclination": {
@@ -2605,7 +2612,10 @@ def call(name: str, arguments: object = None) -> dict[str, Any]:
     with collect() as said:
         answer = tool.run(given)
     answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings]))
-    return answer.written(written_in)
+    asked = {name: as_given(given.get(name)) for name in answer.inputs}
+    return answer.written(
+        written_in, given={name: each for name, each in asked.items() if each is not None}
+    )
 
 
 def text_of(written: Mapping[str, Any]) -> str:

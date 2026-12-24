@@ -70,6 +70,7 @@ from tool_arguments import (
     quantity,
     quantity_in,
     shown_units,
+    written_as_given,
 )
 
 #: The tools of flow, and the command of each.
@@ -317,7 +318,8 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says(
     assert result["reservoir_pressure"] == quantity(15.0, "MPa")
     assert result["rate"]["value"] == pytest.approx(30.8, abs=0.05)  # m³/d at 12 MPa
     assert result["max_rate"]["value"] == pytest.approx(99.0, abs=0.5)
-    assert (answer["methods"], answer["warnings"]) == ({}, [])
+    assert answer["methods"] == {"inflow_relationship": "CompositeIPR"}
+    assert answer["warnings"] == []
 
 
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page(
@@ -1617,14 +1619,18 @@ def test_any_traverse_in_any_units_is_what_the_calculation_gives(
         assert refused(*words) == f"rodlift traverse: error: {one_line(str(direct))}"
         assert not file.exists()
         return
-    expected = Answer(
-        direct.command,
-        direct.result,
-        status=direct.status,
-        inputs=direct.inputs,
-        methods=direct.methods,
-        warnings=distinct([*said, *direct.warnings]),
-    ).written(units_[1])
+    expected = written_as_given(
+        Answer(
+            direct.command,
+            direct.result,
+            status=direct.status,
+            inputs=direct.inputs,
+            methods=direct.methods,
+            warnings=distinct([*said, *direct.warnings]),
+        ),
+        units_[1],
+        {"liquid_rate": rate_given, "pressure": pressure_given},
+    )
     answer = written(*words)
     if not to_a_file:
         assert answer == expected
@@ -1673,14 +1679,17 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
     file.write_text(json.dumps(case), encoding="utf-8")
     words = ["inflow", str(file)]
     asked: dict[str, float] = {}
+    given_: dict[str, Any] = {}
     if which == "pressure":
-        given_, asked["pressure"] = quantity_in(
+        given_["pressure"], asked["pressure"] = quantity_in(
             data.draw, where * relationship.reservoir_pressure, "pressure"
         )
-        words += ["--pressure", f"{given_['value']!r} {given_['unit']}"]
     elif which == "rate":
-        given_, asked["rate"] = quantity_in(data.draw, where * relationship.max_rate, "liquid_rate")
-        words += ["--rate", f"{given_['value']!r} {given_['unit']}"]
+        given_["rate"], asked["rate"] = quantity_in(
+            data.draw, where * relationship.max_rate, "liquid_rate"
+        )
+    for each, value in given_.items():
+        words += [f"--{each}", f"{value['value']!r} {value['unit']}"]
     words += [*(() if points is None else ("--curve-points", str(points))), *as_option(units_[0])]
     with collect() as said:
         read = load(file)
@@ -1695,8 +1704,9 @@ def test_any_inflow_in_any_units_is_what_the_calculation_gives(
         direct.command,
         direct.result,
         inputs=direct.inputs,
+        methods=direct.methods,
         warnings=distinct([*said, *direct.warnings]),
     )
     answer = written(*words)
-    assert answer == expected.written(units_[1])
+    assert answer == written_as_given(expected, units_[1], given_)
     assert answer["result"]["relationship"] == name

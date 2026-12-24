@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from typing import Any
 
@@ -37,7 +38,7 @@ from rodlift.rodpump import (
     simulate,
     surface_liquid_rate,
 )
-from rodlift.traverse import Pipe
+from rodlift.traverse import Pipe, Rates, pressure_traverse
 
 PSI = units.PSI
 BPD = units.BBL / 86_400.0
@@ -177,6 +178,60 @@ def test_an_outflow_curve_that_a_cold_heavy_oil_cannot_climb_is_undefined() -> N
     assert r.status == "outflow_undefined"
     assert math.isnan(r.last_rate)
     assert r.diagnostics  # what the traverses said, kept and not warned
+
+
+#: The search of issue #427: the inflow is far above what the tubing carries.
+TOO_PROLIFIC = LinearIPR(40.0e6, 50.0 * units.M3_PER_DAY / 1.0e3)
+FLOWING_WELL = Pipe.vertical_well(depth=1500.0, diameter=2.441 * units.INCH)
+LIGHT = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.10)
+ABOUT_THE_INFLOW = (
+    "the maximum rate of the inflow, 23.15 m³/s, is a liquid velocity of 7.67e+03 m/s in the "
+    "widest section of the pipe, and the search goes through the rates up to it; rodlift "
+    "expects rates in m³/s (was the inflow given in m³/d or bbl/d?)"
+)
+
+
+@pytest.mark.parametrize("points", [2, 40])
+@pytest.mark.parametrize("own", [False, True])
+def test_a_search_says_once_that_the_inflow_looks_like_one_in_another_unit(
+    points: int, own: bool
+) -> None:
+    """And not once for each of its rates, which the caller did not give (issue #427)."""
+
+    def of_the_user(rate: float) -> float:
+        """An outflow curve of the user's own, on the streams of oil and water."""
+        return pressure_traverse(
+            FLOWING_WELL, LIGHT, rates=Rates.from_liquid(rate, 0.1), pressure=0.5e6, start="outlet",
+            inlet_temperature=343.15, outlet_temperature=298.15,
+        ).end_pressure  # fmt: skip
+
+    outflow = tubing_outflow(
+        FLOWING_WELL, LIGHT, wellhead_pressure=0.5e6, bottomhole_temperature=343.15,
+        surface_temperature=298.15,
+    )  # fmt: skip
+    r = operating_point(TOO_PROLIFIC, of_the_user if own else outflow, points=points)
+    assert r.status == "outflow_undefined"
+    said = [each.message for each in r.diagnostics if each.category is UnitsWarning]
+    assert said == [ABOUT_THE_INFLOW]
+    assert len(r.diagnostics) <= 4
+    assert {type(each) for each in r.diagnostics} == {Diagnostic}
+
+
+def test_a_search_says_of_a_chart_once_with_the_range_of_its_rates() -> None:
+    outflow = tubing_outflow(
+        FLOWING_WELL, LIGHT, wellhead_pressure=0.5e6, bottomhole_temperature=343.15,
+        surface_temperature=298.15, method="poettmann_carpenter",
+    )  # fmt: skip
+    r = operating_point(LinearIPR(15.0e6, 2.0e-10), outflow)
+    assert r.ok
+    (said,) = r.diagnostics
+    found = re.fullmatch(
+        r"log10\(d v rho\) = (\S+) to (\S+) is below the end of the correlation chart, 0.2946; "
+        "extrapolating",
+        said.message,
+    )
+    assert found is not None
+    assert float(found[1]) < float(found[2]) < 0.2946
 
 
 def test_inflow_above_outflow_everywhere() -> None:

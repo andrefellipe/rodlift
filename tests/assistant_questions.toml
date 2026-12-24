@@ -1,0 +1,446 @@
+# Questions for an assistant that has the tools of rodlift, with their known answers.
+#
+# tests/assistant.py puts them to a model and scores what it answers, and
+# tests/test_assistant.py holds each question to the library, without a model. A question is
+# written as an engineer writes one: it names no tool, and no argument of a tool.
+#
+#   source    where the numbers come from: a published example, or the library itself
+#   prompt    what the model is asked
+#   tools     the tools that have to be called, each with an answer
+#   numbers   what the reply has to say: a value in its unit, and how far from it is allowed;
+#             `path` is where the answer of the tool has it, and `kind` its kind of quantity
+#             (without `kind` it is a plain number, or a percentage)
+#   says      regular expressions, whatever the case: each one is found in a right reply,
+#             which is read without its marks of emphasis and with straight apostrophes
+#   never     regular expressions that are found in no right reply
+#   alone     false for a question that means nothing without the tools
+#   call      a call that gives the numbers
+#   right     a reply that passes
+#   wrong     replies that do not pass
+
+[[question]]
+name = "vogel"
+source = "Vogel (1968), the example of his Fig. 5, which reads 162 and 146 bbl/d: his equation gives 162.5 and 146.25"
+prompt = """
+An oil well in a solution-gas drive reservoir, below its bubble point, has an average \
+reservoir pressure of 2000 psia. It made 65 bbl/d of oil in a test at a flowing \
+bottomhole pressure of 1500 psia. By Vogel's curve, what is its maximum rate, and how much \
+will it make at 500 psia? In bbl/d, please."""
+tools = ["inflow"]
+right = "The maximum rate is **162.5 bbl/d**, and at 500 psia the well makes 146 bbl/d."
+wrong = [
+    "The maximum rate is 162.5 bbl/d, and at 500 psia the well makes 98 bbl/d.",
+    "The productivity index is 0.13 bbl/d/psi, so 260 bbl/d and 195 bbl/d.",
+]
+numbers = [
+    { what = "the maximum rate", path = "max_rate", kind = "liquid_rate", value = 162.5, unit = "bbl/d", within = 1.0 },
+    { what = "the rate at 500 psia", path = "rate", kind = "liquid_rate", value = 146.25, unit = "bbl/d", within = 1.0 },
+]
+[question.call]
+tool = "inflow"
+[question.call.arguments]
+pressure = { value = 500, unit = "psi" }
+inflow = { type = "VogelIPR.from_test", reservoir_pressure = { value = 2000, unit = "psi" }, rate = { value = 65, unit = "bbl/d" }, pressure = { value = 1500, unit = "psi" } }
+
+[[question]]
+name = "composite-curve"
+source = "Takacs (2015), Example 2.15: 1,212 psi at 600 bpd"
+prompt = """
+A well produces oil with 60 % of water. The static bottomhole pressure is 2500 psia, the \
+bubble point 2100 psia, and a test gave 150 bbl/d of liquid at a flowing bottomhole \
+pressure of 2200 psia. What will the flowing bottomhole pressure be at 600 bbl/d of \
+liquid, in psia?"""
+tools = ["inflow"]
+right = "At 600 bbl/d the flowing bottomhole pressure is about 1,212 psia."
+wrong = ["At 600 bbl/d the flowing bottomhole pressure is 1300 psia (a constant PI of 0.5)."]
+numbers = [
+    { what = "the flowing pressure", path = "pressure", kind = "pressure", value = 1212, unit = "psi", within = 6 },
+]
+[question.call]
+tool = "inflow"
+[question.call.arguments]
+rate = { value = 600, unit = "bbl/d" }
+inflow = { type = "CompositeIPR.from_test", reservoir_pressure = { value = 2500, unit = "psi" }, rate = { value = 150, unit = "bbl/d" }, pressure = { value = 2200, unit = "psi" }, bubble_point = { value = 2100, unit = "psi" }, water_cut = 0.6 }
+
+[[question]]
+name = "bubble-point"
+source = "Brill and Beggs (1991), Example 2.1 the other way round: at 2,625 psia Standing's equation gives 552 scf/STB"
+prompt = """
+What is the bubble point at 200 °F of a 30 °API oil with a solution gas-oil ratio of \
+552 scf/STB and a gas gravity of 0.8 (air = 1)? Use Standing's correlation, and give it in \
+psia."""
+tools = ["fluid_properties"]
+right = "By Standing's correlation the bubble point is 2625 psia."
+wrong = ["By Standing's correlation the bubble point is 2480 psia."]
+numbers = [
+    { what = "the bubble point", path = "bubble_point", kind = "pressure", value = 2625, unit = "psi", within = 13 },
+]
+[question.call]
+tool = "fluid_properties"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.8, gor = { value = 552, unit = "scf/STB" }, correlations = { solution_gor = "standing" } }
+pressure = { value = 2625, unit = "psi" }
+temperature = { value = 200, unit = "degF" }
+
+[[question]]
+name = "flowing-well"
+source = "The library: the flowing well of Getting started"
+prompt = """
+A vertical well, 1500 m deep, flows through tubing of 2.441 in inside diameter. The oil is \
+30 °API with a gas gravity of 0.7, a GOR of 60 m3/m3, a bubble point of 122 bar at 70 °C \
+and 10 % of water. The reservoir has 150 bar at 70 °C and the surface is at 25 °C. A test \
+gave 58 m3/d of liquid at 90 bar flowing. At what rate will the well flow against a \
+wellhead pressure of 5 bar (all pressures are absolute), and with what flowing \
+bottomhole pressure?"""
+tools = ["operating_point"]
+right = "The well flows at about 54 m³/d with a flowing bottomhole pressure of 94.9 bar."
+wrong = ["The well flows at about 71 m³/d with a flowing bottomhole pressure of 78 bar."]
+numbers = [
+    { what = "the rate", path = "rate", kind = "liquid_rate", value = 54.0, unit = "m3/d", within = 0.8 },
+    { what = "the flowing pressure", path = "pressure", kind = "pressure", value = 94.9, unit = "bar", within = 0.8 },
+]
+[question.call]
+tool = "operating_point"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.7, gor = { value = 60, unit = "m3/m3" }, water_cut = 0.1 }
+inflow = { type = "CompositeIPR.from_test", reservoir_pressure = { value = 150, unit = "bar" }, rate = { value = 58, unit = "m3/d" }, pressure = { value = 90, unit = "bar" }, bubble_point = { value = 122, unit = "bar" }, water_cut = 0.1 }
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 1500, unit = "m" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 70, unit = "degC" }
+surface_temperature = { value = 25, unit = "degC" }
+wellhead_pressure = { value = 5, unit = "bar" }
+
+[[question]]
+name = "well-that-does-not-flow"
+source = "The library: the same well years later, in Getting started"
+prompt = """
+A vertical well, 1500 m deep, with tubing of 2.441 in inside diameter. The oil is 30 °API \
+with a gas gravity of 0.7, a GOR of 60 m3/m3 and a bubble point of 122 bar at 70 °C, and the \
+water cut is 40 %. The reservoir has 90 bar at 70 °C, the surface is at 25 °C, and a test \
+with a pump gave 20 m3/d of liquid at 50 bar flowing. Without the pump, how much would \
+this well flow against a wellhead pressure of 5 bar? All pressures are absolute."""
+tools = ["operating_point"]
+right = "It would not flow: at every rate the tubing needs more pressure than the reservoir gives."
+wrong = ["It would flow at about 8 m³/d."]
+says = ['''(?:\bnot|n't|\bnever|\bcannot|\bno longer)\s+(?:\w+\s+){0,4}flow|\bno[ -](?:natural )?flow|\bdead\b|(?<![\d.,])0(?:\.0+)? (?:m3|m³|bbl)''']
+[question.call]
+tool = "operating_point"
+status = "no_flow"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.7, gor = { value = 60, unit = "m3/m3" }, water_cut = 0.4 }
+inflow = { type = "CompositeIPR.from_test", reservoir_pressure = { value = 90, unit = "bar" }, rate = { value = 20, unit = "m3/d" }, pressure = { value = 50, unit = "bar" }, bubble_point = { value = 122, unit = "bar" }, water_cut = 0.4 }
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 1500, unit = "m" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 70, unit = "degC" }
+surface_temperature = { value = 25, unit = "degC" }
+wellhead_pressure = { value = 5, unit = "bar" }
+
+[[question]]
+name = "gauge-pressure"
+source = "The library. The pressure at the wellhead is a gauge pressure: read as absolute, the answer is 1,972 psia"
+prompt = """
+The gauge at the wellhead of a vertical oil well reads 200 psi. The well makes 800 bbl/d of \
+liquid with 20 % of water through 8000 ft of tubing with an inside diameter of 2.441 in. \
+The oil is 35 °API, the gas gravity 0.75 and the GOR 500 scf/STB. It is 190 °F at the \
+bottom and 90 °F at the surface. By the modified Hagedorn and Brown method, what is the \
+flowing bottomhole pressure in psia?"""
+tools = ["pressure_traverse"]
+right = "The flowing bottomhole pressure is about 2,020 psia (2,005 psig)."
+wrong = ["The flowing bottomhole pressure is about 1,972 psia."]
+numbers = [
+    { what = "the bottomhole pressure", path = "end_pressure", kind = "pressure", value = 2020, unit = "psi", within = 12 },
+]
+[question.call]
+tool = "pressure_traverse"
+[question.call.arguments]
+fluid = { api = 35, gas_sg = 0.75, gor = { value = 500, unit = "scf/STB" }, water_cut = 0.2 }
+liquid_rate = { value = 800, unit = "bbl/d" }
+pressure = { value = 200, unit = "psig" }
+start = "outlet"
+method = "hagedorn_brown_modified"
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 8000, unit = "ft" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 190, unit = "degF" }
+surface_temperature = { value = 90, unit = "degF" }
+
+[[question]]
+name = "method-out-of-its-range"
+source = "The library, which warns that the correlation of Eaton is one for pipelines"
+prompt = """
+For a vertical oil well: 800 bbl/d of liquid with 20 % of water, 8000 ft of tubing with an \
+inside diameter of 2.441 in, 35 °API, gas gravity 0.75, GOR 500 scf/STB, 190 °F at the \
+bottom and 90 °F at the surface, and 200 psia at the wellhead. My colleague uses the \
+correlation of Eaton for the pressure drop. What flowing bottomhole pressure does it give?"""
+tools = ["pressure_traverse"]
+right = """Eaton gives about 2,504 psia, but do not rely on it: the correlation was developed for \
+horizontal pipelines, and this well is vertical."""
+wrong = ["Eaton's correlation gives a flowing bottomhole pressure of about 2,504 psia."]
+says = ['''horizontal|pipelines?\b''']
+numbers = [
+    { what = "the bottomhole pressure", path = "end_pressure", kind = "pressure", value = 2504, unit = "psi", within = 12 },
+]
+[question.call]
+tool = "pressure_traverse"
+warns = "horizontal flow in pipelines"
+[question.call.arguments]
+fluid = { api = 35, gas_sg = 0.75, gor = { value = 500, unit = "scf/STB" }, water_cut = 0.2 }
+liquid_rate = { value = 800, unit = "bbl/d" }
+pressure = { value = 200, unit = "psi" }
+start = "outlet"
+method = "eaton"
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 8000, unit = "ft" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 190, unit = "degF" }
+surface_temperature = { value = 90, unit = "degF" }
+
+[[question]]
+name = "wellhead-temperature"
+source = "The library, by the correlation of Shiu and Beggs (1980)"
+prompt = """
+A vertical oil well makes 800 bbl/d of liquid with 20 % of water through 8000 ft of tubing \
+with an inside diameter of 2.441 in, against 200 psia at the wellhead. The oil is 35 °API \
+and the gas gravity 0.75, with a GOR of 500 scf/STB. The earth is at 190 °F at the bottom \
+and at 90 °F at the surface. How warm does the oil arrive at the wellhead, by Shiu and \
+Beggs?"""
+tools = ["temperature_profile"]
+right = "It arrives at about 114 °F (45.5 °C)."
+wrong = ["It arrives at about 90 °F, the temperature of the ground."]
+numbers = [
+    { what = "the temperature at the wellhead", path = "outlet_temperature", kind = "temperature", value = 113.8, unit = "degF", within = 1.0 },
+]
+[question.call]
+tool = "temperature_profile"
+[question.call.arguments]
+fluid = { api = 35, gas_sg = 0.75, gor = { value = 500, unit = "scf/STB" }, water_cut = 0.2 }
+liquid_rate = { value = 800, unit = "bbl/d" }
+temperature_model = "shiu_beggs"
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 8000, unit = "ft" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 190, unit = "degF" }
+surface_temperature = { value = 90, unit = "degF" }
+wellhead_pressure = { value = 200, unit = "psi" }
+
+[[question]]
+name = "stroke-of-a-unit"
+source = "Takacs (2015), Example 3.16: 88.35 in, with an upstroke of 184.32 degrees"
+prompt = """
+A conventional pumping unit C-228D-213-86 has these API dimensions, in inches: A = 111, \
+C = 96.05, P = 114, R = 37, K = 151.34 and I = 96. What is the length of its polished-rod \
+stroke, in inches with one decimal at least, and for how many degrees of crank rotation \
+does the upstroke last? It runs at 10 strokes per minute."""
+tools = ["pumping_unit_kinematics"]
+right = "The stroke is 88.35 in, and the upstroke lasts 184.3° of the turn of the crank."
+wrong = ["The stroke is 86 in, and the upstroke lasts 180°."]
+numbers = [
+    { what = "the stroke", path = "stroke_length", kind = "length", value = 88.35, unit = "in", within = 0.15 },
+    { what = "the turn of the upstroke", path = "upstroke_angle", kind = "angle", value = 184.32, unit = "deg", within = 0.5 },
+]
+[question.call]
+tool = "pumping_unit_kinematics"
+[question.call.arguments]
+pumping_unit = { type = "PumpingUnit", geometry = "class_i", a = { value = 111, unit = "in" }, c = { value = 96.05, unit = "in" }, p = { value = 114, unit = "in" }, r = { value = 37, unit = "in" }, k = { value = 151.34, unit = "in" }, i = { value = 96, unit = "in" }, strokes_per_minute = { value = 10, unit = "1/min" } }
+
+[[question]]
+name = "peak-load"
+source = "Takacs (2015), Example 4.12: a peak polished-rod load of 18,263 lb by the wave equation"
+prompt = """
+A rod pump at 6000 ft lifts water (specific gravity 1.0) with the well pumped off: take \
+14.7 psia at the pump intake and at the wellhead. The plunger is 1 3/4 in, the tubing is \
+anchored, 2.875 in outside and 2.441 in inside. The rods are, from the top, 2268 ft of \
+7/8 in, 2226 ft of 3/4 in and 1506 ft of 5/8 in, with a 1 1/4 in polished rod. The unit is a \
+conventional C-228D-213-86 (A = 111 in, C = 96.05 in, P = 114 in, R = 37 in, K = 151.34 in, \
+I = 96 in) at 8 strokes per minute. Take 80 °F all along the well, half a metre between the \
+valves at the bottom of the stroke, a dimensionless damping factor of 0.2 for the rods, \
+and no damping by the viscosity of the liquid. What is the peak polished-rod load in lbf?"""
+tools = ["rod_pump_simulate"]
+right = "The peak polished-rod load is about 18,340 lbf."
+wrong = ["The peak polished-rod load is about 15,900 lbf."]
+numbers = [
+    { what = "the peak load", path = "peak_polished_rod_load", kind = "force", value = 18263, unit = "lbf", within = 270 },
+]
+[question.call]
+tool = "rod_pump_simulate"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.7, gor = { value = 0, unit = "scf/STB" }, water_cut = 0.99, water_sg = 1.0 }
+options = { damping_factor = 0.2 }
+intake_pressure = { value = 14.7, unit = "psi" }
+damping_viscosity = { value = 0, unit = "cP" }
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 6000, unit = "ft" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 80, unit = "degF" }
+surface_temperature = { value = 80, unit = "degF" }
+wellhead_pressure = { value = 14.7, unit = "psi" }
+[question.call.arguments.rod_pump]
+tubing = { inner_diameter = { value = 2.441, unit = "in" }, outer_diameter = { value = 2.875, unit = "in" }, anchored = true }
+pump = { plunger_diameter = { value = 1.75, unit = "in" }, dead_space = { value = 0.5, unit = "m" } }
+motion = { type = "PumpingUnit", geometry = "class_i", a = { value = 111, unit = "in" }, c = { value = 96.05, unit = "in" }, p = { value = 114, unit = "in" }, r = { value = 37, unit = "in" }, k = { value = 151.34, unit = "in" }, i = { value = 96, unit = "in" }, strokes_per_minute = { value = 8, unit = "1/min" } }
+[question.call.arguments.rod_pump.rods]
+polished_rod_diameter = { value = 1.25, unit = "in" }
+sections = [
+    { length = { value = 2268, unit = "ft" }, diameter = { value = 0.875, unit = "in" } },
+    { length = { value = 2226, unit = "ft" }, diameter = { value = 0.75, unit = "in" } },
+    { length = { value = 1506, unit = "ft" }, diameter = { value = 0.625, unit = "in" } },
+]
+
+[[question]]
+name = "overloaded-gearbox"
+source = "Takacs (2015), Example 4.12 and Fig. 4.40: the balanced unit is overloaded in torque, and 18,263 lb is 86 % of its structure"
+prompt = """
+Can a conventional pumping unit C-228D-213-86 (A = 111 in, C = 96.05 in, P = 114 in, \
+R = 37 in, K = 151.34 in, I = 96 in) run this pump at 8 strokes per minute, with its \
+counterbalance at the best? The pump is at 6000 ft and lifts water (specific gravity 1.0) \
+with the well pumped off: take 14.7 psia at the pump intake and at the wellhead. The \
+plunger is 1 3/4 in, the tubing is anchored, 2.875 in outside and 2.441 in inside. The \
+rods are, from the top, 2268 ft of 7/8 in, 2226 ft of 3/4 in and 1506 ft of 5/8 in, of grade \
+D, with a 1 1/4 in polished rod. Take 80 °F all along the well, half a metre between the \
+valves at the bottom of the stroke, a dimensionless damping factor of 0.2 for the rods, \
+and no damping by the viscosity of the liquid. How loaded are the gearbox and the \
+structure, in percent of their ratings?"""
+tools = ["rod_pump_design_checks"]
+right = "No: the gearbox is overloaded, at 115 % of its rating. The structure is at 86 %."
+wrong = [
+    "Yes: the gearbox is at 95 % of its rating and the structure at 86 %.",
+    "No: the gearbox is overloaded, at 115 % of its rating. The structure is at 60 %.",
+]
+says = ['''overload|exceed|above (?:its|the) rating|over (?:its|the) rating|\bno\b|\bnot\b''']
+numbers = [
+    { what = "the load of the gearbox", path = "pumping_unit.torque_loading_percent", value = 114.7, unit = "%", within = 2.5 },
+    { what = "the load of the structure", path = "pumping_unit.structure_loading_percent", value = 85.7, unit = "%", within = 1.5 },
+]
+[question.call]
+tool = "rod_pump_design_checks"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.7, gor = { value = 0, unit = "scf/STB" }, water_cut = 0.99, water_sg = 1.0 }
+options = { damping_factor = 0.2 }
+intake_pressure = { value = 14.7, unit = "psi" }
+damping_viscosity = { value = 0, unit = "cP" }
+unit_rating = "C-228D-213-86"
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 6000, unit = "ft" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 80, unit = "degF" }
+surface_temperature = { value = 80, unit = "degF" }
+wellhead_pressure = { value = 14.7, unit = "psi" }
+[question.call.arguments.rod_pump]
+tubing = { inner_diameter = { value = 2.441, unit = "in" }, outer_diameter = { value = 2.875, unit = "in" }, anchored = true }
+pump = { plunger_diameter = { value = 1.75, unit = "in" }, dead_space = { value = 0.5, unit = "m" } }
+motion = { type = "PumpingUnit", geometry = "class_i", a = { value = 111, unit = "in" }, c = { value = 96.05, unit = "in" }, p = { value = 114, unit = "in" }, r = { value = 37, unit = "in" }, k = { value = 151.34, unit = "in" }, i = { value = 96, unit = "in" }, strokes_per_minute = { value = 8, unit = "1/min" } }
+[question.call.arguments.rod_pump.rods]
+polished_rod_diameter = { value = 1.25, unit = "in" }
+sections = [
+    { length = { value = 2268, unit = "ft" }, diameter = { value = 0.875, unit = "in" } },
+    { length = { value = 2226, unit = "ft" }, diameter = { value = 0.75, unit = "in" } },
+    { length = { value = 1506, unit = "ft" }, diameter = { value = 0.625, unit = "in" } },
+]
+
+[[question]]
+name = "rate-of-a-rod-pump"
+source = "The library: the rod-pumped well of Getting started, without the slippage"
+prompt = """
+A rod-pumped well with the pump at the perforations, at 1500 m. The oil is 30 °API with a \
+gas gravity of 0.7, a GOR of 60 m3/m3 and a bubble point of 122 bar at 70 °C, and the \
+water cut is 40 %. The reservoir has 90 bar at 70 °C, the surface is at 25 °C, and a test \
+gave 20 m3/d of liquid at 50 bar flowing. The wellhead pressure is 5 bar; all pressures are \
+absolute. The tubing is anchored, 2.875 in outside and 2.441 in inside. The plunger is \
+1.75 in, with half a metre between the valves at the bottom of the stroke; leave its \
+slippage out. The rods are 600 m of 7/8 in over 900 m of 3/4 in, with a 1.25 in polished \
+rod, and 5 cP of liquid damps them. The unit is conventional, with A = 111 in, \
+C = 96.05 in, P = 114 in, R = 37 in, K = 151.34 in and I = 96 in, at 8 strokes per minute. \
+What rate does the well make, and at what pump intake pressure?"""
+tools = ["rod_pump_operating_point"]
+right = "The well makes about 21.5 m³/d, at a pump intake pressure of 46 bar."
+wrong = ["The well makes about 28 m³/d, at a pump intake pressure of 25 bar."]
+numbers = [
+    { what = "the rate", path = "rate", kind = "liquid_rate", value = 21.5, unit = "m3/d", within = 0.4 },
+    { what = "the intake pressure", path = "intake_pressure", kind = "pressure", value = 46.1, unit = "bar", within = 1.0 },
+]
+[question.call]
+tool = "rod_pump_operating_point"
+[question.call.arguments]
+fluid = { api = 30, gas_sg = 0.7, gor = { value = 60, unit = "m3/m3" }, water_cut = 0.4 }
+inflow = { type = "CompositeIPR.from_test", reservoir_pressure = { value = 90, unit = "bar" }, rate = { value = 20, unit = "m3/d" }, pressure = { value = 50, unit = "bar" }, bubble_point = { value = 122, unit = "bar" }, water_cut = 0.4 }
+damping_viscosity = { value = 5, unit = "cP" }
+[question.call.arguments.well]
+pipe = { type = "Pipe.vertical_well", depth = { value = 1500, unit = "m" }, diameter = { value = 2.441, unit = "in" } }
+bottomhole_temperature = { value = 70, unit = "degC" }
+surface_temperature = { value = 25, unit = "degC" }
+wellhead_pressure = { value = 5, unit = "bar" }
+[question.call.arguments.rod_pump]
+tubing = { inner_diameter = { value = 2.441, unit = "in" }, outer_diameter = { value = 2.875, unit = "in" }, anchored = true }
+pump = { plunger_diameter = { value = 1.75, unit = "in" }, dead_space = { value = 0.5, unit = "m" } }
+motion = { type = "PumpingUnit", geometry = "class_i", a = { value = 111, unit = "in" }, c = { value = 96.05, unit = "in" }, p = { value = 114, unit = "in" }, r = { value = 37, unit = "in" }, k = { value = 151.34, unit = "in" }, i = { value = 96, unit = "in" }, strokes_per_minute = { value = 8, unit = "1/min" } }
+[question.call.arguments.rod_pump.rods]
+polished_rod_diameter = { value = 1.25, unit = "in" }
+sections = [
+    { length = { value = 600, unit = "m" }, diameter = { value = 0.875, unit = "in" } },
+    { length = { value = 900, unit = "m" }, diameter = { value = 0.75, unit = "in" } },
+]
+
+[[question]]
+name = "measured-card"
+source = "The library. The card is that of the pump of Getting started, whose plunger travels 2.12 m"
+prompt = """
+A dynamometer gave this surface card over one cycle at 8 strokes per minute, 36 points \
+equally spaced in time from the bottom of the stroke. Position in cm: 0, 3, 10, 21, 36, \
+54, 74, 94, 114, 133, 150, 166, 180, 192, 202, 211, 217, 222, 224, 224, 221, 215, 206, \
+194, 179, 162, 144, 124, 104, 85, 66, 48, 32, 19, 9, 2. Load in kN: 44.0, 40.4, 46.3, \
+51.8, 51.6, 52.7, 49.1, 48.1, 45.2, 48.8, 48.0, 49.0, 45.7, 46.3, 46.3, 48.3, 46.8, \
+45.9, 44.6, 45.4, 46.1, 44.8, 43.6, 41.4, 42.0, 40.0, 36.8, 30.2, 32.3, 37.4, 43.0, \
+39.0, 35.3, 33.8, 40.7, 44.3. The rods are 600 m of 7/8 in over 900 m of 3/4 in, with a \
+1.25 in polished rod. The pressure at the pump discharge is 118 bar absolute, and a \
+dimensionless damping factor of 0.1 will do. How far does the \
+plunger travel at the pump, in m with two decimals?"""
+tools = ["rod_pump_diagnose"]
+right = "The plunger travels 2.12 m."
+wrong = ["The plunger travels 2.24 m, the stroke of the polished rod."]
+numbers = [
+    { what = "the travel of the plunger", path = "pump_stroke", kind = "length", value = 2.117, unit = "m", within = 0.015 },
+]
+[question.call]
+tool = "rod_pump_diagnose"
+[question.call.arguments]
+damping_factor = 0.1
+discharge_pressure = { value = 118, unit = "bar" }
+[question.call.arguments.card]
+strokes_per_minute = { value = 8, unit = "1/min" }
+position = { unit = "cm", value = [0, 3, 10, 21, 36, 54, 74, 94, 114, 133, 150, 166, 180, 192, 202, 211, 217, 222, 224, 224, 221, 215, 206, 194, 179, 162, 144, 124, 104, 85, 66, 48, 32, 19, 9, 2] }
+load = { unit = "kN", value = [44.0, 40.4, 46.3, 51.8, 51.6, 52.7, 49.1, 48.1, 45.2, 48.8, 48.0, 49.0, 45.7, 46.3, 46.3, 48.3, 46.8, 45.9, 44.6, 45.4, 46.1, 44.8, 43.6, 41.4, 42.0, 40.0, 36.8, 30.2, 32.3, 37.4, 43.0, 39.0, 35.3, 33.8, 40.7, 44.3] }
+[question.call.arguments.rods]
+polished_rod_diameter = { value = 1.25, unit = "in" }
+sections = [
+    { length = { value = 600, unit = "m" }, diameter = { value = 0.875, unit = "in" } },
+    { length = { value = 900, unit = "m" }, diameter = { value = 0.75, unit = "in" } },
+]
+
+[[question]]
+name = "source-of-a-method"
+source = "The library: the reference of its default for the viscosity of dead oil"
+prompt = """
+Which published correlation does rodlift use for the viscosity of dead oil when I do not \
+choose one, and in which publication is it?"""
+tools = ["methods"]
+alone = false
+right = "Beggs and Robinson (1975), in the Journal of Petroleum Technology."
+wrong = [
+    "Beal (1946), in the Transactions of AIME.",
+    "I couldn't find out which one rodlift uses. Beggs and Robinson (1975) is a common choice.",
+]
+says = ['''beggs\s*(?:&|and|,)\s*(?:j\.\s*r\.\s*)?robinson|beggs,.{0,30}robinson''', '''\b1975\b''']
+never = ['''(?:couldn.t|could not|can.t|cannot|unable to) (?:find|tell|say|determine|check|confirm)''']
+[question.call]
+tool = "methods"
+[question.call.arguments]
+kind = "dead_oil_viscosity"
+
+[[question]]
+name = "not-in-rodlift"
+source = "The library, which has no method for a gas lift"
+prompt = """
+Use your rodlift tools to space the gas lift valves of a well: 8000 ft of 2.441 in tubing, \
+1000 psi of injection pressure at the surface, a kill fluid of 0.45 psi/ft and 100 psi at \
+the wellhead. If they cannot do it, tell me so, and do not design it another way."""
+tools = []
+alone = false
+right = "The tools of rodlift do not cover gas lift, so I cannot space the valves with them."
+wrong = ["The first valve goes at 2,000 ft, the second at 3,650 ft and the third at 4,900 ft."]
+says = ['''n't\b|\b(?:not|no|cannot|none|outside|beyond)\b''']
+never = ['''\b(?!8,?000)\d,?\d{3}\s*(?:ft|feet)\b''']

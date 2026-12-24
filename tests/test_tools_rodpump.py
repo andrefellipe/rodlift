@@ -123,6 +123,7 @@ from tool_arguments import (
     quantity_in,
     shown_units,
     with_units,
+    written_as_given,
 )
 
 ROD_PUMP_TOOLS: Final = (
@@ -723,7 +724,9 @@ def test_an_operating_point_is_what_the_library_gives_to_the_last_digit() -> Non
         "pump": {"status": "ok", **the_pump(found.pump)},
     }
     assert found.slippage > 0.0
-    assert list(written["methods"])[:2] == ["pressure_gradient", "plunger_slippage"]
+    kinds = ["inflow_relationship", "pressure_gradient", "plunger_slippage"]
+    assert list(written["methods"])[:3] == kinds
+    assert written["methods"]["inflow_relationship"] == written["result"]["relationship"]
 
 
 def test_a_simulation_is_what_the_library_gives_and_what_the_operating_point_has() -> None:
@@ -3407,7 +3410,7 @@ def the_same(
         methods=found.methods,
         warnings=distinct([*said, *found.warnings]),
     )
-    assert written == expected.written(shown)
+    assert written == written_as_given(expected, shown, arguments)
     assert wrong_answer(name, written) == []
     assert written["status"] in TOOLS[name].statuses
     assert json.loads(text_of(written)) == written

@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import math
+import re
 import warnings
 from typing import Any
 
@@ -1080,3 +1081,36 @@ def test_a_traverse_through_the_jump_of_the_z_factor_passes_its_warning_on() -> 
     assert result.status == "ok"
     assert float(np.min(result.pressure)) < 4.5e6 < result.end_pressure
     assert [str(w.message) for w in said] == [gas._DAK_THREE_DENSITIES]
+
+
+@pytest.mark.parametrize("segments", [None, 40, 200])
+@pytest.mark.parametrize(
+    ("method", "rate", "expected"),
+    [
+        ("eaton", 0.5, "Eaton friction-chart abscissa {} is below the chart, which starts at 4000"),
+        ("eaton", 2000.0, "Eaton friction-chart abscissa {} is above the chart, which ends at 2e6"),
+        ("lockhart_martinelli", 2000.0, "Martinelli parameter X = {} is above the Lockhart"),
+    ],
+)
+def test_a_traverse_says_once_where_it_is_outside_a_chart(
+    method: str, rate: float, expected: str, segments: int | None
+) -> None:
+    """With the range of what it read, whatever the number of its steps (issue #427)."""
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=60.0, water_cut=0.10)
+    well = Pipe.vertical_well(depth=1500.0, diameter=2.441 * u.INCH)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = pressure_traverse(
+            well, fluid, liquid_rate=rate * u.M3_PER_DAY, pressure=0.5e6, start="outlet",
+            inlet_temperature=343.15, outlet_temperature=298.15, method=method, segments=segments,
+        )  # fmt: skip
+    assert found.ok
+    said = [
+        str(each.message) for each in caught if issubclass(each.category, CorrelationRangeWarning)
+    ]
+    before, after = expected.split("{}")
+    ranges = [each for each in said if each.startswith(before) and after in each]
+    assert len(ranges) == 1
+    low, high = map(float, ranges[0].removeprefix(before).split(after)[0].split(" to "))
+    assert low < high
+    assert len({re.sub(r"[-+.e0-9]+", "0", each) for each in said}) == len(said) <= 3

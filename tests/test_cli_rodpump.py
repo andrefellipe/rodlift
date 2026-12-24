@@ -939,6 +939,60 @@ def test_every_option_of_a_simulation_is_what_the_calculation_is_given(
     }
 
 
+#: For each command with a pump, options whose numbers a conversion to SI and back changes.
+AS_GIVEN: Final[dict[str, dict[str, tuple[float, str, str]]]] = {
+    "pump": {
+        "damping_viscosity": (2.0, "cP", "viscosity"),
+        "pressure_below_pump": (11.0, "psi", "pressure_difference"),
+        "minimum_intake_pressure": (115.0, "psig", "pressure"),
+        "plunger_clearance": (0.007, "in", "length"),
+        "plunger_length": (48.0, "in", "length"),
+        "slippage_viscosity": (1.0, "cP", "viscosity"),
+    },
+    "simulate": {
+        "intake_pressure": (115.0, "psig", "pressure"),
+        "damping_viscosity": (2.0, "cP", "viscosity"),
+        "discharge_pressure": (455.0, "psig", "pressure"),
+    },
+    "checks": {
+        "intake_pressure": (115.0, "psig", "pressure"),
+        "damping_viscosity": (2.0, "cP", "viscosity"),
+        "structural_unbalance": (-15.0, "lbf", "force"),
+        "tensile_strength": (91_000.0, "psi", "stress"),
+    },
+    "diagnose": {
+        "discharge_pressure": (1700.0, "psig", "pressure"),
+        "wellhead_pressure": (115.0, "psig", "pressure"),
+        "damping_coefficient": (0.3, "1/s", "damping_coefficient"),
+    },
+}
+
+
+@pytest.mark.parametrize("command", AS_GIVEN)
+def test_a_command_repeats_every_input_as_it_was_given(
+    command: str, well: Callable[[str], str], card: str
+) -> None:
+    """The number of the option, and not that of a conversion to SI and back (issue #425)."""
+    options = AS_GIVEN[command]
+    words = [
+        command,
+        well("shallow"),
+        *((card, "--strokes-per-minute", "12 spm") * (command == "diagnose")),
+    ]
+    for name, (number, unit, _) in options.items():
+        words += [f"--{name.replace('_', '-')}", f"{number!r} {unit}"]
+    shown = {kind: unit for _, unit, kind in options.values()}
+    answer = written(*words, "--units", ",".join(f"{kind}={unit}" for kind, unit in shown.items()))
+    for name, (number, unit, _) in options.items():
+        assert answer["inputs"][name] == quantity(number, unit)
+    changed = [
+        name
+        for name, (number, unit, kind) in options.items()
+        if units.from_si(units.to_si(number, unit, kind=kind), unit, kind=kind) != number
+    ]
+    assert changed  # the test sees the difference
+
+
 #: The checks of the shallow well with every option that is not of a counterbalance.
 EVERY_CHECK: Final = (
     *AT_10_BAR, "--discharge-pressure", "400 psig", "--unit-rating", UNIT_DESIGNATION,

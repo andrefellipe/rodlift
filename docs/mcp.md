@@ -212,7 +212,7 @@ asks who calls.
 | `rod_pump_design_checks` | Whether the rods, the gear reducer and the structure of the pumping unit carry a simulated cycle: the rod stresses on the modified Goodman diagram, the gearbox torque, and the unit against the ratings of its API designation; the torque over the cycle on request |
 | `rod_pump_diagnose` | The pump card that a measured surface card gives, with the stroke of the plunger and the loads on the bottom rod |
 | `pumping_unit_kinematics` | The stroke that the dimensions of a pumping unit give; the position, the velocity and the torque factor over one turn of the crank on request |
-| `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity, with their sources |
+| `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity or the inflow relationship of a well, with their sources |
 
 The [reference of the tools](api/mcp.md) lists them with the description that a model
 reads and with their arguments. [Two conversations with an assistant](conversations.md)
@@ -360,7 +360,9 @@ These are the numbers of the first step of *Getting started*: a bubble point of
   client can check against the schema of the tool, and as text, which is the same JSON
   on one line. No sentence is written beside it.
 - **`inputs` is there to be checked.** It is what rodlift understood of the call: the
-  place to see that the state is the one that was meant.
+  place to see that the state is the one that was meant. A quantity that is written in
+  the unit in which it was given has the number that was given. In another unit it is a
+  conversion, with every digit.
 
 ## A quantity carries its unit
 
@@ -473,6 +475,7 @@ answer has the keys of every answer:
   "status": "ok",
   "inputs": {},
   "methods": {
+    "inflow_relationship": "CompositeIPR",
     "pressure_gradient": "aziz_govier_fogarasi",
     "temperature_profile": "linear",
     "liquid_viscosity": "volumetric",
@@ -731,6 +734,7 @@ barrel:
     }
   },
   "methods": {
+    "inflow_relationship": "CompositeIPR",
     "pressure_gradient": "aziz_govier_fogarasi",
     "plunger_slippage": "patterson_2007",
     "solution_gor": "standing",

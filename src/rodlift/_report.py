@@ -14,6 +14,9 @@ package calls :func:`warnings.warn` for it, counts frames, or changes the warnin
   belongs to the context of the call (:mod:`contextvars`): two threads, or two tasks,
   do not see or lose each other's warnings, which a change of the process-wide filters
   of :mod:`warnings` could not promise.
+- What is said of one state often has a number of that state (the abscissa at which a chart
+  was read). :func:`report_reading` says it: where the reports of many states are passed on
+  as one, they become one with the range of the numbers, and not one for each state.
 - A call can be interrupted at any point, by ``KeyboardInterrupt`` or by another
   exception raised from a signal handler: also between two steps of a block of
   :func:`collect`, where no ``finally`` is armed yet or the one that there was has just
@@ -30,16 +33,66 @@ import warnings
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from types import FrameType
-from typing import NamedTuple, ParamSpec, TypeVar
+from typing import NamedTuple, ParamSpec, TypeVar, cast
 
 from rodlift.exceptions import Diagnostic
 
-__all__ = ["collect", "distinct", "emit", "once", "relay", "report"]
+__all__ = [
+    "Reading",
+    "collect",
+    "distinct",
+    "emit",
+    "once",
+    "plain",
+    "relay",
+    "repeat",
+    "report",
+    "report_reading",
+]
 
 _PACKAGE = __name__.partition(".")[0]
 
 _P = ParamSpec("_P")
 _T = TypeVar("_T")
+
+
+class _Range(NamedTuple):
+    """The lowest and the highest of the numbers that were read."""
+
+    low: float
+    high: float
+
+    def __format__(self, spec: str) -> str:
+        """The one number, or ``low to high`` where the two are not written the same."""
+        low, high = format(self.low, spec), format(self.high, spec)
+        return low if low == high else f"{low} to {high}"
+
+
+class Reading(Diagnostic):
+    """A report with numbers of the state, or of the states, that it was made at.
+
+    ``template`` is its message with a field of :meth:`str.format` for each number, and
+    ``values`` the range of each. It is a :class:`~rodlift.exceptions.Diagnostic` with the
+    numbers written in, and only the functions of this module know more of it.
+    """
+
+    template: str
+    values: tuple[_Range, ...]
+
+    def __new__(cls, category: type[Warning], template: str, values: tuple[_Range, ...]) -> Reading:
+        reading = super().__new__(cls, category, template.format(*values))
+        reading.template, reading.values = template, values
+        return reading
+
+    @classmethod
+    def over(cls, readings: list[Reading]) -> Reading:
+        """One report for all of ``readings``, which have the same text around their numbers."""
+        first = readings[0]
+        ranges = tuple(
+            _Range(min(each.low for each in several), max(each.high for each in several))
+            for several in zip(*(each.values for each in readings), strict=True)
+        )
+        return cls(first.category, first.template, ranges)
 
 
 class _Collector(NamedTuple):
@@ -136,11 +189,34 @@ def report(message: str, category: type[Warning]) -> None:
     It becomes a warning at the line of the caller of rodlift, unless a function further
     up is collecting (see :func:`collect`): then it is that function's to pass on.
     """
+    _say(Diagnostic(category, message))
+
+
+def report_reading(template: str, category: type[Warning], *numbers: float) -> None:
+    """Say something with ``numbers`` of the state that is being computed.
+
+    ``template`` has a field of :meth:`str.format` for each number, in their order, as in
+    ``"the abscissa {:.4g} is below the chart"``. Where the reports of several states are
+    passed on as one, each field has the range: *the abscissa 731 to 3990 is below the
+    chart*. The text says on which side of a chart the number is, so that a range is not
+    of the two sides.
+    """
+    _say(Reading(category, template, tuple(_Range(each, each) for each in numbers)))
+
+
+def repeat(reports: Iterable[Diagnostic]) -> None:
+    """Pass on what a block of :func:`collect` has: each thing once (:func:`distinct`)."""
+    for each in distinct(reports):
+        _say(each)
+
+
+def _say(said: Diagnostic) -> None:
+    """A warning at the line of the caller of rodlift, or one more report of a collector."""
     collected = _collecting()
     if collected is None:
-        emit(message, category)
+        emit(said.message, said.category)
     else:
-        collected.append(Diagnostic(category, message))
+        collected.append(said)
 
 
 class _Block:
@@ -185,12 +261,28 @@ def collect() -> _Block:
 
 
 def distinct(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
-    """The reports without repetitions, each at the place where it came first."""
-    return tuple(dict.fromkeys(reports))
+    """The reports without repetitions, each at the place where it came first.
+
+    Those of :func:`report_reading` that have the same text around their numbers are one
+    report, with the range of the numbers.
+    """
+    kept: dict[Diagnostic | tuple[type[Warning], str], list[Diagnostic]] = {}
+    for each in reports:
+        same = (each.category, each.template) if isinstance(each, Reading) else each
+        kept.setdefault(same, []).append(each)
+    return tuple(
+        Reading.over(cast("list[Reading]", said)) if isinstance(said[0], Reading) else said[0]
+        for said in kept.values()
+    )
+
+
+def plain(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:
+    """The reports as the fields of a result have them: of the public class alone."""
+    return tuple(Diagnostic(*each) for each in reports)
 
 
 def once(function: Callable[_P, _T]) -> Callable[_P, _T]:
-    """Decorator: what the function reports is passed on when it ends, each text once.
+    """Decorator: what the function reports is passed on when it ends, each thing once.
 
     For a function that reads one chart at several states, such as a flow state and the
     two ends of its segment: every reading says the same thing. The reports keep their
@@ -207,8 +299,7 @@ def once(function: Callable[_P, _T]) -> Callable[_P, _T]:
             with collect() as said:
                 return function(*args, **kwargs)
         finally:
-            for category, message in distinct(said):
-                report(message, category)
+            repeat(said)
 
     return wrapper
 

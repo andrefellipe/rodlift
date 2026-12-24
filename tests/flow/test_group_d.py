@@ -586,7 +586,7 @@ def test_lockhart_martinelli_is_continued_beyond_the_chart(
     assert (re_l > lm._RE_VISCOUS, re_g > lm._RE_VISCOUS) == curve
     liquid_end = x_end == 100.0
     assert x > x_end if liquid_end else x < x_end
-    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+    with pytest.warns(CorrelationRangeWarning, match="(above|below) the Lockhart"):
         r = get_correlation("lockhart_martinelli")(s)
     dp_l, dp_g = _alone(s)
     c = (lm._phi_l2(curve, x_end) - 1.0 - 1.0 / x_end**2) * x_end  # meets the fit at the end
@@ -614,7 +614,7 @@ def test_lockhart_martinelli_is_continuous_at_the_ends_of_the_chart(
     vsg = _vsg_where(x_end, _martinelli_x, vsl, **kw)  # X falls as the gas velocity rises
     inside, outside = (1.0 + 1e-6, 1.0 - 1e-6) if x_end == 100.0 else (1.0 - 1e-6, 1.0 + 1e-6)
     a = get_correlation("lockhart_martinelli")(_state(vsl, vsg * inside, **kw))  # no warning
-    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+    with pytest.warns(CorrelationRangeWarning, match="(above|below) the Lockhart"):
         b = get_correlation("lockhart_martinelli")(_state(vsl, vsg * outside, **kw))
     assert b.friction == pytest.approx(a.friction, rel=1e-4)
 
@@ -625,7 +625,7 @@ def test_lockhart_martinelli_is_continuous_at_the_ends_of_the_chart(
 def test_lockhart_martinelli_tends_to_a_phase_alone(vsl: float, vsg: float, liquid: bool) -> None:
     """As a phase vanishes the friction gradient becomes that of the other one alone."""
     s = _state(vsl, vsg)
-    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+    with pytest.warns(CorrelationRangeWarning, match="(above|below) the Lockhart"):
         r = get_correlation("lockhart_martinelli")(s)
     dp_l, dp_g = _alone(s)
     assert r.friction == pytest.approx(dp_l if liquid else dp_g, rel=1e-3)
@@ -684,7 +684,7 @@ def test_lockhart_martinelli_meets_single_phase_liquid(d: float, vm: float, mu_l
     liquid = pressure_gradient(_handover(d, vm, mu_l, 0.9991), method="lockhart_martinelli")
     assert liquid.regime is FlowRegime.LIQUID
     assert liquid == single_phase_gradient(_handover(d, vm, mu_l, 0.9991))
-    with pytest.warns(CorrelationRangeWarning, match="outside the Lockhart"):
+    with pytest.warns(CorrelationRangeWarning, match="(above|below) the Lockhart"):
         r = pressure_gradient(_handover(d, vm, mu_l, 0.9989), method="lockhart_martinelli")
     assert r.friction == pytest.approx(liquid.friction, rel=0.03)
     assert r.friction > liquid.friction
