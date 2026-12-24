@@ -3907,7 +3907,21 @@ stress wave takes longer than the cycle of the card to travel the rod string
               <div class="doc-md-description">
                 <p>If the card is not one whole cycle: the polished rod rises and falls more than
 once in it, or its last point does not lead back to its first, with 1 % of a
-cycle or more missing or repeated between them (see the Notes).</p>
+cycle or more missing or repeated between them (see the Notes). Also if the
+polished rod does not move in it, or takes power out of the well, as it does with
+the points in the reverse order of time.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For numbers that are probably in another unit: a pressure outside 5000 Pa to
+1 GPa, a mean load below half of the weight of the rods in the fluid, and a
+stroke whose acceleration at the pumping speed is above that of gravity.</p>
               </div>
             </td>
           </tr>
@@ -4241,7 +4255,18 @@ not converge, or for what <a class="autorefs autorefs-internal" title="diagnose"
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If the card is not one whole cycle, as in <a class="autorefs autorefs-internal" title="diagnose" href="#rodlift.rodpump.diagnose.diagnose"><code>diagnose</code></a>, once for the card.</p>
+                <p>If the card is not one whole cycle, does not move or takes power out of the well,
+as in <a class="autorefs autorefs-internal" title="diagnose" href="#rodlift.rodpump.diagnose.diagnose"><code>diagnose</code></a>, once for the card.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="UnitsWarning (rodlift.exceptions.UnitsWarning)" href="../exceptions/#rodlift.exceptions.UnitsWarning">UnitsWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>For numbers that are probably in another unit, as in <a class="autorefs autorefs-internal" title="diagnose" href="#rodlift.rodpump.diagnose.diagnose"><code>diagnose</code></a>.</p>
               </div>
             </td>
           </tr>

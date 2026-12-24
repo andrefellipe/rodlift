@@ -3440,7 +3440,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <tr>
 <td><code>--profile-points COUNT</code></td>
 <td>no</td>
-<td>How many nodes of the march the result has as its profile, with the pressure, the temperature, the liquid holdup and the flow regime of each, from 2 to 10000; without it, the result has no profile.</td>
+<td>How many nodes of the march the result has as its profile, with the pressure, the temperature, the liquid holdup and the flow regime of each, from 2 to 10000, or every node where the march has fewer; without it, the result has no profile.</td>
 </tr>
 <tr>
 <td><code>--profile-csv FILE</code></td>
@@ -3692,7 +3692,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <tr>
 <td><code>--card-points COUNT</code></td>
 <td>no</td>
-<td>How many points of the cycle the result has as the two cards of the pump, its surface card and its pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no cards.</td>
+<td>How many points of the cycle the result has as the two cards of the pump, its surface card and its pump card, evenly by their order, the first and the last among them, from 2 to 10000, or every point where the cycle has fewer; without it, the result has no cards.</td>
 </tr>
 <tr>
 <td><code>--card-csv FILE</code></td>
@@ -3755,7 +3755,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <tr>
 <td><code>--card-points COUNT</code></td>
 <td>no</td>
-<td>How many points of the cycle the result has as the surface card and the pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no cards.</td>
+<td>How many points of the cycle the result has as the surface card and the pump card, evenly by their order, the first and the last among them, from 2 to 10000, or every point where the cycle has fewer; without it, the result has no cards.</td>
 </tr>
 <tr>
 <td><code>--card-csv FILE</code></td>
@@ -3878,7 +3878,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <tr>
 <td><code>--torque-points COUNT</code></td>
 <td>no</td>
-<td>How many points of the cycle the result has as the torque over the cycle: the crank angle, and the torques of the rod load, of the counterbalance and net, from 2 to 10000; without it, the result has no torque over the cycle.</td>
+<td>How many points of the cycle the result has as the torque over the cycle: the crank angle, and the torques of the rod load, of the counterbalance and net, from 2 to 10000, or every point where the cycle has fewer; without it, the result has no torque over the cycle.</td>
 </tr>
 <tr>
 <td><code>--torque-csv FILE</code></td>
@@ -3961,7 +3961,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <tr>
 <td><code>--card-points COUNT</code></td>
 <td>no</td>
-<td>How many points of the cycle the result has as the pump card, evenly by their order, the first and the last among them, from 2 to 10000; without it, the result has no card.</td>
+<td>How many points of the cycle the result has as the pump card, evenly by their order, the first and the last among them, from 2 to 10000, or every point where the card has fewer; without it, the result has no card.</td>
 </tr>
 <tr>
 <td><code>--card-csv FILE</code></td>

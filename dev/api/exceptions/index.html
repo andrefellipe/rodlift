@@ -3512,7 +3512,8 @@ as documented on each function) but should be treated with caution.</p>
         <p>A rod-pump simulation or diagnosis ran but its result needs attention.</p>
 <p>For example the plunger reaches the standing valve, the pump does not pump, the
 polished-rod load becomes negative, or the surface card given to
-<a class="autorefs autorefs-internal" title="rodlift.rodpump.diagnose" href="../rodpump_diagnose/#rodlift.rodpump.diagnose"><code>diagnose</code></a> is not one whole cycle. The message says which.</p>
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.diagnose" href="../rodpump_diagnose/#rodlift.rodpump.diagnose"><code>diagnose</code></a> is not one whole cycle, or not in the order of time.
+The message says which.</p>
 
 
 
@@ -3549,8 +3550,9 @@ polished-rod load becomes negative, or the surface card given to
 
 
         <p>An input looks as if it were given in other units than rodlift's SI units.</p>
-<p>For example a temperature below 200 K (°C or °F passed instead of kelvin) or an
-absolute pressure below 5 kPa (psi or bar passed instead of pascal).</p>
+<p>For example a temperature below 200 K (°C or °F passed instead of kelvin), an
+absolute pressure below 5 kPa (psi or bar passed instead of pascal) or a surface card
+whose loads do not carry the rods (kN or lbf passed instead of newtons).</p>
 
 
 

@@ -4095,6 +4095,14 @@ Reynolds number of 3,000 below it and at that of 8,000 above it.</p>
   position alone, and a jump has to stand out from the noise of the position and from
   the reversals of the motion to be reported. Whether the points are equally spaced in
   time is not checked, and a card of fewer than 24 points is not checked for its cycle.</li>
+<li><strong>The units and the order of a surface card.</strong> <code>diagnose</code> also reports a card whose
+  mean load is below half of the weight of the rods in the fluid, such as one in kN or
+  lbf; a stroke that would accelerate the polished rod more than gravity, such as most
+  in inches; and a polished rod that does not move, or that takes power out of the well,
+  as with the points in the reverse order of time. It does not see a position in feet,
+  loads that are too large, or the reverse order in the card of a well that does not
+  pump. A pump that gives power to the rods is not reported: with an assumed damping it
+  is common in wells that hardly pump.</li>
 <li><strong>What a simulation and a diagnosis take.</strong> Both divide the rod string into cells that a
   stress wave crosses in one step of time. The cells are as many as the steps that a wave
   takes along the string: more with a longer string and with a higher pumping speed.
@@ -4276,13 +4284,12 @@ Reynolds number of 3,000 below it and at that of 8,000 above it.</p>
   or more in the widest section of the pipe, such as one in m³/d, and says nothing of
   the units of the states that it tries on its way. Rod-pump simulations that need
   attention emit <code>SimulationWarning</code>, and so does the diagnosis of a surface card that
-  is not one whole cycle.
-  The functions of one correlation in <code>rodlift.pvt</code> check their state as the fluid
-  model does: a pressure outside 5 kPa to 1 GPa or a temperature outside 200 to 700 K
-  is reported, and a pressure, a temperature or an oil or gas gravity that is not
-  positive is refused. NaN, a value that is not known, is taken and gives NaN. When
-  the fluid model, a traverse or a rod-pump calculation evaluates them, the state is
-  checked once, by the calculation.</li>
+  is not one whole cycle or not in the order of time. The functions of one correlation
+  in <code>rodlift.pvt</code> check their state as the fluid model does: a pressure outside 5 kPa
+  to 1 GPa or a temperature outside 200 to 700 K is reported, and a pressure, a
+  temperature or an oil or gas gravity that is not positive is refused. NaN, a value
+  that is not known, is taken and gives NaN. When the fluid model, a traverse or a
+  rod-pump calculation evaluates them, the state is checked once, by the calculation.</li>
 <li>In the rod pump a value that is not known has no place. The state at the pump intake
   (<code>free_gas_fraction</code>, <code>surface_liquid_rate</code>, <code>pump_fluid</code>, <code>pump_intake_pressure</code>,
   <code>discharge_pressure</code>), a crank angle (of <code>gearbox_torque</code>, <code>permissible_load</code>,

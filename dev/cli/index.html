@@ -3830,7 +3830,7 @@ the result, or in a CSV file that the option names.</p>
 <tbody>
 <tr>
 <td><code>rodlift traverse</code></td>
-<td><code>--profile-points N</code>: N nodes of the march</td>
+<td><code>--profile-points N</code>: N nodes of the march, or every node where it has fewer</td>
 <td><code>--profile-csv FILE</code>: every node of the march, or N of them with <code>--profile-points N</code></td>
 </tr>
 <tr>
@@ -3850,22 +3850,22 @@ the result, or in a CSV file that the option names.</p>
 </tr>
 <tr>
 <td><code>rodlift pump</code></td>
-<td><code>--card-points N</code>: N points of the cycle of the pump at the operating point, with its surface card and its pump card</td>
+<td><code>--card-points N</code>: N points of the cycle of the pump at the operating point, or every point where it has fewer, with its surface card and its pump card</td>
 <td><code>--card-csv FILE</code>: every point of the cycle, or N of them with <code>--card-points N</code></td>
 </tr>
 <tr>
 <td><code>rodlift simulate</code></td>
-<td><code>--card-points N</code>: N points of the cycle, with the surface card and the pump card</td>
+<td><code>--card-points N</code>: N points of the cycle, or every point where it has fewer, with the surface card and the pump card</td>
 <td><code>--card-csv FILE</code>: every point of the cycle, or N of them</td>
 </tr>
 <tr>
 <td><code>rodlift checks</code></td>
-<td><code>--torque-points N</code>: N points of the gearbox torque over the cycle, with its two parts</td>
+<td><code>--torque-points N</code>: N points of the gearbox torque over the cycle, or every point where the cycle has fewer, with its two parts</td>
 <td><code>--torque-csv FILE</code>: every point of the cycle, or N of them</td>
 </tr>
 <tr>
 <td><code>rodlift diagnose</code></td>
-<td><code>--card-points N</code>: N points of the pump card</td>
+<td><code>--card-points N</code>: N points of the pump card, or every point where it has fewer</td>
 <td><code>--card-csv FILE</code>: every point of the card, or N of them</td>
 </tr>
 <tr>
