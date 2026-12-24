@@ -43,6 +43,13 @@
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/conversations/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/databricks/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/databricks/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/databricks/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/design/</loc>
         <lastmod>2026-12-24</lastmod>
         <changefreq>daily</changefreq>
@@ -76,6 +83,20 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/scope/"/>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/scope/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/skill/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/skill/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/skill/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/tables/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/dev/tables/"/>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/devpt-BR/tables/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/units/</loc>
@@ -596,6 +617,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devconversations/"/>
     </url>
     <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/databricks/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/databricks/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devdatabricks/"/>
+    </url>
+    <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/design/</loc>
         <lastmod>2026-12-24</lastmod>
         <changefreq>daily</changefreq>
@@ -629,6 +657,20 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/scope/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devscope/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/skill/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/skill/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devskill/"/>
+    </url>
+    <url>
+        <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/tables/</loc>
+        <lastmod>2026-12-24</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="pt-BR" href="https://rodlift.andrefellipelabs.com/dev/pt-BR/tables/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://rodlift.andrefellipelabs.com/devtables/"/>
     </url>
     <url>
         <loc>https://rodlift.andrefellipelabs.com/dev/pt-BR/units/</loc>
