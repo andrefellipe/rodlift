@@ -789,6 +789,15 @@ documentation and is archived by Zenodo under the project's DOI. The alias `late
 the documentation moves to the release when it is the newest version, and stays where it
 is for a patch of an older one.
 
+A release is made once: its tag does not move, PyPI takes a file once, and the registry
+a version once. So a job of that workflow that fails after a part of its files went up
+is run again, with *Re-run failed jobs*. The second attempt of the upload to PyPI leaves
+the files that PyPI has. The bundle and the skill are added to the release where they
+are missing, and a file that is there is never replaced: at an empty file that an upload
+left when it did not end, the job stops and says so, and a maintainer deletes that file
+before the job is run again. The entry of the registry takes the SHA-256 of the bundle
+from the file of the release.
+
 The package of conda-forge follows from a repository of its own,
 [conda-forge/rodlift-feedstock](https://github.com/conda-forge/rodlift-feedstock). A bot
 of conda-forge opens a pull request there when PyPI has a new version, which can take

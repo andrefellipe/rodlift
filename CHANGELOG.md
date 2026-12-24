@@ -378,6 +378,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A job of a release that uploads can run a second time** (#484). The library is not
+  changed. The release of 1.1.0 is the first that uploads two projects to PyPI and that
+  adds files to its page on GitHub. A job that failed with a part of its files uploaded
+  would fail again at the first of them, and a release cannot be made a second time.
+  From its second attempt on, the upload to PyPI leaves the files that PyPI has. The
+  bundle and the skill are added to the release where they are missing, and a file that
+  is there is never replaced: at an empty file that an upload left when it did not end,
+  the job stops and says so. The entry of the registry takes the SHA-256 of the bundle
+  from the file of the release.
 - **A property test of the schema of a case holds for every unit** (#451). The library is
   not changed. A measured viscosity of the dead oil is dynamic or kinematic, as a flag of
   the fluid says, and the schema of the point takes the units of both; the reader takes
