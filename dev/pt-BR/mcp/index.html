@@ -3488,14 +3488,14 @@ assistente. Muitos o recebem como JSON, na forma que o Claude Desktop lê do seu
 <span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>Este arquivo foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+<p>Este arquivo foi testado em 24 de dezembro de 2026 com o Claude Desktop 19.56994.1, no
 macOS, com o <code>rodlift-mcp</code> instalado pelo <code>uv tool install</code>, que põe o comando em
 <code>~/.local/bin</code>: o aplicativo o encontrou ali, e uma pergunta em um chat foi respondida
 pela ferramenta <code>fluid_properties</code>.</p>
 <p>Outros o recebem em uma linha de comando, como o Claude Code:</p>
 <div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>rodlift<span class="w"> </span>--<span class="w"> </span>rodlift-mcp
 </code></pre></div>
-<p>Este comando foi testado em 18 de dezembro de 2026 com o Claude Code 2.1.351: o
+<p>Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 <code>claude mcp list</code> encontrou então o servidor conectado.</p>
 <ul>
 <li><strong>Onde o assistente não encontra o comando</strong>, dê o seu caminho inteiro, que
@@ -3523,12 +3523,12 @@ sua própria versão, e o seu manifesto tem o servidor do tipo <code>uv</code>, 
 acrescentou na sua versão 0.4 e chama de experimental: o aplicativo instala o que o
 bundle nomeia com o <a href="https://docs.astral.sh/uv/">uv</a>, e não precisa de um Python seu. O
 GitHub mostra o SHA-256 de cada arquivo de uma versão publicada ao lado dele.</p>
-<p>O bundle foi testado em 18 de dezembro de 2026 com o Claude Desktop 19.28495.1, no
+<p>O bundle foi testado em 24 de dezembro de 2026 com o Claude Desktop 19.56994.1, no
 macOS: o aplicativo encontrou o uv instalado na máquina, fez um ambiente com um Python
 próprio e listou as ferramentas do servidor, uma das quais respondeu a uma pergunta em
 um chat. Instale o bundle ou escreva o arquivo de configuração, não os dois: com o
-bundle instalado, mesmo desligado, essa versão do aplicativo tomou o servidor <code>rodlift</code>
-do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.</p>
+bundle instalado, mesmo desligado, a versão 19.28495.1 do aplicativo tomou o servidor
+<code>rodlift</code> do arquivo de configuração pelo bundle, e não conseguiu iniciá-lo.</p>
 <h2 id="por-http">Por HTTP<a class="headerlink" href="#por-http" title="Permanent link">&para;</a></h2>
 <p>Um servidor na entrada e na saída padrão pertence ao único assistente que o iniciou, na
 mesma máquina. Com <code>--http</code>, o comando serve as mesmas ferramentas em um endereço, pelo
@@ -3560,7 +3560,7 @@ rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
 <div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>rodlift<span class="w"> </span>http://127.0.0.1:8000/mcp<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--header<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$RODLIFT_MCP_TOKEN</span><span class="s2">"</span>
 </code></pre></div>
-<p>Este comando foi testado em 23 de dezembro de 2026 com o Claude Code 2.1.356: o
+<p>Este comando foi testado em 24 de dezembro de 2026 com o Claude Code 2.1.357: o
 <code>claude mcp list</code> encontrou então o servidor conectado, e com outro token disse que o
 servidor tinha rejeitado o cabeçalho. As
 <a href="../conversations/">duas conversas com um assistente</a> foram por HTTP.</p>
@@ -3752,7 +3752,7 @@ entre eles: esse assistente não os dá ao seu modelo.</p>
 <p><code>fluid</code> tem a forma do fluido de um <a href="../case/">caso</a>: os mesmos nomes, e a mesma escolha
 das correlações. A resposta é um objeto JSON:</p>
 <div class="highlight"><span class="filename">answer.json</span><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fluid"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
@@ -3983,7 +3983,7 @@ pontas, e a pressão na cabeça do poço. Quando lhe perguntam com que vazão o 
 <p>O ponto de bolha do influxo é o que <code>fluid_properties</code> deu para este óleo. A resposta tem
 as chaves de toda resposta:</p>
 <div class="highlight"><span class="filename">well-answer.json</span><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nodal"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
@@ -4225,7 +4225,7 @@ que amortece as hastes, e a folga e o comprimento do pistão:</p>
 <span class="p">}</span>
 </code></pre></div>
 <div class="highlight"><span class="filename">pump-answer.json</span><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pump"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
@@ -4406,7 +4406,7 @@ propriedades:</p>
 <span class="p">}</span>
 </code></pre></div>
 <div class="highlight"><span class="filename">cold-answer.json</span><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"rodlift"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.1.0"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"format_version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fluid"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"out_of_correlation_domain"</span><span class="p">,</span>
