@@ -15,6 +15,7 @@ assistants (``bundle/``). Each names the version of rodlift.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import tomllib
@@ -110,7 +111,7 @@ def test_the_extra_of_the_server_is_its_distribution_which_is_rodlift_and_the_sd
     project, server, version = _pyproject(), _toml(SERVER / "pyproject.toml"), _version()
     assert server["project"]["name"] == "rodlift-mcp"
     assert server["project"]["version"] == version
-    assert project["project"]["optional-dependencies"] == {"mcp": [f"rodlift-mcp=={version}"]}
+    assert project["project"]["optional-dependencies"]["mcp"] == [f"rodlift-mcp=={version}"]
     rodlift_itself, sdk = server["project"]["dependencies"]
     assert rodlift_itself == f"rodlift=={version}"
     assert re.fullmatch(r"mcp>=2\.\d+,<3", sdk)
@@ -123,6 +124,29 @@ def test_the_extra_of_the_server_is_its_distribution_which_is_rodlift_and_the_sd
     assert workspace == {"members": ["packages/rodlift-mcp"], "exclude": ["bundle"]}
     assert project["tool"]["uv"]["sources"] == {"rodlift-mcp": {"workspace": True}}
     assert server["tool"]["uv"]["sources"] == {"rodlift": {"workspace": True}}
+
+
+def test_the_extra_of_the_plots_is_matplotlib_as_the_tests_and_the_documentation_name_it() -> None:
+    """``pip install "rodlift[plot]"`` adds Matplotlib, which nothing else of rodlift needs.
+
+    ``rodlift.plot`` is the one module that imports Matplotlib. The group of the tests
+    names it in the words of the extra: every job of CI that runs the tests runs those of
+    the plots, and the job with the lowest versions runs them with the oldest Matplotlib
+    that the extra allows. The group of the documentation, whose figures the plots draw,
+    names the same, and the module says the same to a reader.
+    """
+    project = _pyproject()
+    assert sorted(project["project"]["optional-dependencies"]) == ["mcp", "plot"]
+    (plots,) = project["project"]["optional-dependencies"]["plot"]
+    oldest = re.fullmatch(r"matplotlib>=(3\.\d+)", plots)
+    assert oldest is not None
+    assert plots in project["dependency-groups"]["test"]
+    assert plots in project["dependency-groups"]["docs"]
+    module = importlib.util.find_spec("rodlift.plot")  # found, and not imported
+    assert module is not None
+    assert module.origin is not None
+    said = " ".join(Path(module.origin).read_text(encoding="utf-8").split())
+    assert f"installs Matplotlib, {oldest[1]} or later" in said
 
 
 def test_the_distribution_of_the_server_is_described_as_rodlift_is() -> None:

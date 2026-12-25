@@ -45,6 +45,10 @@ classifiers = [
 # requires the SDK and has the command rodlift-mcp; this extra requires it, so that
 # `pip install "rodlift[mcp]"` installs the server. The library itself needs NumPy alone.
 mcp = ["rodlift-mcp==1.1.0"]
+# The plots (rodlift.plot) are drawn with Matplotlib, which nothing else in the package
+# imports. The lower bound is that of the group `docs`, whose figures the module draws, and
+# the job with the lowest versions runs the tests of the module with it.
+plot = ["matplotlib>=3.8"]
 
 [project.scripts]
 rodlift = "rodlift._cli:main"
@@ -62,7 +66,17 @@ Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
 # rodlift-mcp and the SDK of the Model Context Protocol, in the words of its requirement:
 # the tests of the server run wherever the tests run, the type check reads the server
 # with its SDK, and the job with the lowest versions has the oldest SDK that it allows.
-test = ["pytest>=8.3", "pytest-cov>=6.0", "coverage>=7.5", "hypothesis>=6.120", "rodlift-mcp"]
+# Matplotlib is here for the same reasons, in the words of the extra `plot`: the tests of
+# rodlift.plot run wherever the tests run, the type check reads the module with the types
+# of Matplotlib, and the job with the lowest versions has the oldest one that the extra allows.
+test = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "coverage>=7.5",
+    "hypothesis>=6.120",
+    "rodlift-mcp",
+    "matplotlib>=3.8",
+]
 lint = ["ruff>=0.8", "mypy>=1.13"]
 docs = [
     "mkdocs-material>=9.5",
@@ -125,7 +139,15 @@ addopts = ["-ra", "--strict-markers", "--strict-config", "--doctest-modules"]
 testpaths = ["src", "tests"]
 pythonpath = ["tests"]
 xfail_strict = true
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # Matplotlib 3.8, the oldest that the extra `plot` allows, calls pyparsing by names that
+    # pyparsing 3.3 deprecated ("'parseString' deprecated - use 'parse_string'"), and the
+    # job with the lowest versions installs the two together. The warning is of one package
+    # to the other, and Python does not show it to a user: it is ignored where it comes
+    # from a module of Matplotlib, so that the tests of rodlift.plot run with that version.
+    "ignore:'\\w+' deprecated - use '\\w+':DeprecationWarning:matplotlib",
+]
 markers = ["slow: takes more than a few seconds (deselect with '-m \"not slow\"')"]
 
 [tool.coverage.run]

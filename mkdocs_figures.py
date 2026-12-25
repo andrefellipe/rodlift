@@ -10,6 +10,11 @@ line the figure is drawn from the variables that the page has defined by then. S
 figure cannot show another well than the text beside it, and a change of the library
 changes the figure with the next build.
 
+A figure is a plot of ``rodlift.plot``: the lines that a reader gets from the same call,
+on the same axes. What this file adds is the look of the site: its colours, the name of
+every line written at the line, and the Portuguese texts of the pages in that language
+(the English pages show the texts of the package).
+
 Each figure is drawn four times: for the light and the dark colour scheme of the site,
 and with the labels of each language. The files are SVG, written to a temporary folder
 that MkDocs copies into the site; nothing is written into ``docs/``. The line in the page
@@ -44,7 +49,10 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import ScalarFormatter
 from mkdocs.structure.files import File
 
+import rodlift.plot
+
 if TYPE_CHECKING:
+    from matplotlib.lines import Line2D
     from mkdocs.config.defaults import MkDocsConfig
     from mkdocs.structure.files import Files
     from mkdocs.structure.pages import Page
@@ -54,8 +62,6 @@ MARKER = re.compile(
 )
 _FENCE = re.compile(r"^(?P<indent>[ \t]*)```python[ \t]*$")
 _SKIP = "<!-- skip-test -->"
-
-IN, LBF = 0.0254, 4.4482216152605
 
 
 @dataclass(frozen=True)
@@ -74,33 +80,19 @@ THEMES = (
     Theme("dark", "#efefef", "#9c9c9c", "#4a4a4a", ("#338ced", "#e76624", "#00a888", "#d28e05")),
 )
 
-# The words of the figures, in the two languages of the guides.
+# The words of the figures, in the two languages of the guides. The English pages show a
+# plot with the texts of the package, so English has only the words that a figure adds to
+# its plot. Portuguese has those, and a text of its own for every text of a plot.
 WORDS: dict[str, dict[str, str]] = {
     "en": {
         "decimal_mark": ".",
-        "pressure_mpa": "Pressure, MPa",
-        "depth_m": "Depth, m",
-        "position_m": "Position, m",
-        "load_kn": "Load, kN",
-        "surface": "Surface card",
-        "pump": "Pump card",
-        "crank": "Crank angle, degrees",
-        "torque_knm": "Torque, kN·m",
-        "net": "Net",
-        "rod": "Rod load",
-        "counterbalance": "Counterbalance",
-        "rate": "Liquid rate, m³/d",
-        "bottomhole_mpa": "Flowing bottomhole pressure, MPa",
-        "inflow": "Inflow",
-        "outflow": "Outflow",
         "operating_point": "operating point",
-        "position_in": "Position, in",
-        "load_lbf": "Load, lbf",
         "published_peak": "published peak load",
         "published_minimum": "published minimum load",
         "alt_traverse": "Pressure against depth in the well, for four correlations",
         "alt_cards": "Surface and pump dynamometer cards of the example",
         "alt_torque": "Gearbox torque over one turn of the crank",
+        "alt_rod_loading": "Highest and lowest stress along the rod string, with its limits",
         "alt_simulation_cards": "Surface and pump dynamometer cards of the simulation",
         "alt_simulation_torque": "Gearbox torque of the simulation over one turn of the crank",
         "alt_nodal": "Inflow and outflow curves and their intersection",
@@ -119,6 +111,10 @@ WORDS: dict[str, dict[str, str]] = {
         "net": "Líquido",
         "rod": "Carga das hastes",
         "counterbalance": "Contrabalanceio",
+        "stress_mpa": "Tensão, MPa",
+        "maximum_stress": "Tensão máxima",
+        "minimum_stress": "Tensão mínima",
+        "allowable_stress": "Tensão admissível",
         "rate": "Vazão de líquido, m³/d",
         "bottomhole_mpa": "Pressão de fluxo no fundo, MPa",
         "inflow": "Reservatório (IPR)",
@@ -131,6 +127,7 @@ WORDS: dict[str, dict[str, str]] = {
         "alt_traverse": "Pressão ao longo da profundidade do poço, para quatro correlações",
         "alt_cards": "Cartas dinamométricas de superfície e de fundo do exemplo",
         "alt_torque": "Torque no redutor ao longo de uma volta da manivela",
+        "alt_rod_loading": "Tensões máxima e mínima ao longo da coluna de hastes, com seus limites",
         "alt_simulation_cards": "Cartas dinamométricas de superfície e de fundo da simulação",
         "alt_simulation_torque": "Torque no redutor da simulação ao longo de uma volta da manivela",
         "alt_nodal": "Curvas do reservatório e da coluna e o ponto em que se cruzam",
@@ -199,8 +196,18 @@ class _DecimalComma(ScalarFormatter):
         return str(super().__call__(x, pos)).replace(".", ",")
 
 
-def axes(theme: Theme, xlabel: str, ylabel: str, *, decimal_mark: str = ".") -> tuple[Figure, Axes]:
-    """A figure with one plot in the colours of a theme: thin axes, a quiet grid."""
+def texts(words: dict[str, str], **names: str) -> dict[str, str]:
+    """The texts of a plot that a language has words for, by the names that the plot takes.
+
+    ``position="position_m"`` gives the text ``position`` of the plot the words
+    ``position_m``. English has no words for the texts of a plot, and shows it with those
+    of the package.
+    """
+    return {name: words[word] for name, word in names.items() if word in words}
+
+
+def axes(theme: Theme, *, decimal_mark: str = ".") -> tuple[Figure, Axes]:
+    """A figure with one empty plot in the colours of a theme: thin axes, a quiet grid."""
     figure, plot = plt.subplots(figsize=(6.6, 4.0))
     if decimal_mark == ",":
         plot.xaxis.set_major_formatter(_DecimalComma())
@@ -215,9 +222,20 @@ def axes(theme: Theme, xlabel: str, ylabel: str, *, decimal_mark: str = ".") -> 
     plot.grid(True, color=theme.grid, linewidth=0.6)
     plot.set_axisbelow(True)
     plot.tick_params(colors=theme.secondary, labelsize=9, width=0.8)
-    plot.set_xlabel(xlabel, color=theme.text, fontsize=10)
-    plot.set_ylabel(ylabel, color=theme.text, fontsize=10)
+    for label in (plot.xaxis.label, plot.yaxis.label):  # the plot writes their texts
+        label.set_color(theme.text)
+        label.set_fontsize(10)
     return figure, plot
+
+
+def painted(line: Line2D, colour: str) -> tuple[Any, Any]:
+    """Give a line of a plot a colour of the theme and the width of the figures.
+
+    Returns the points of the line, in the units of the axes.
+    """
+    line.set_color(colour)
+    line.set_linewidth(2)
+    return line.get_xdata(), line.get_ydata()
 
 
 def legend(plot: Axes, theme: Theme, **where: Any) -> None:
@@ -230,16 +248,16 @@ def legend(plot: Axes, theme: Theme, **where: Any) -> None:
 def traverse(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """Pressure against depth for the correlations of ``profiles``."""
     profiles = variables["profiles"]
-    figure, plot = axes(
-        theme, words["pressure_mpa"], words["depth_m"], decimal_mark=words["decimal_mark"]
-    )
+    figure, plot = axes(theme, decimal_mark=words["decimal_mark"])
+    named = texts(words, pressure="pressure_mpa", depth="depth_m")
     ends = []
     for colour, (method, result) in zip(theme.series, profiles.items(), strict=True):
-        depth = result.elevation.max() - result.elevation
-        plot.plot(result.pressure / 1e6, depth, color=colour, linewidth=2, label=method)
-        ends.append((float(result.pressure[np.argmax(depth)]) / 1e6, method))
-    plot.invert_yaxis()
-    deepest = plot.get_ylim()[0]
+        rodlift.plot.traverse(
+            result, ax=plot, units={"pressure": "MPa"}, labels=named | {"traverse": method}
+        )
+        pressure, depth = painted(plot.get_lines()[-1], colour)
+        ends.append((float(pressure[np.argmax(depth)]), method))
+    deepest = plot.get_ylim()[0]  # the plot has the depth downwards
     # The names under the ends of the lines, in the order of their pressures, each one
     # line lower than the one before, so that two ends close together stay apart.
     for place, (pressure, method) in enumerate(sorted(ends)):
@@ -261,24 +279,25 @@ def traverse(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
 
 
 def _cards(
-    result: Any, words: dict[str, str], theme: Theme, *, length: float, force: float,
-    xlabel: str, ylabel: str,
-) -> tuple[Figure, Axes]:  # fmt: skip
-    figure, plot = axes(theme, xlabel, ylabel, decimal_mark=words["decimal_mark"])
-    for colour, name, position, load in (
-        (theme.series[0], "surface", result.surface_position, result.surface_load),
-        (theme.series[1], "pump", result.pump_position, result.pump_load),
-    ):
-        x = np.append(position, position[0]) / length
-        y = np.append(load, load[0]) / force
-        plot.plot(x, y, color=colour, linewidth=2, label=words[name])
-        if name == "surface":  # above its highest point
+    result: Any, words: dict[str, str], theme: Theme, *, length: str, force: str
+) -> tuple[Figure, Axes]:
+    """The two cards of a simulation in the units named, each with its name at the card."""
+    figure, plot = axes(theme, decimal_mark=words["decimal_mark"])
+    named = texts(
+        words, position=f"position_{length}", load=f"load_{force.lower()}",
+        surface="surface", pump="pump",
+    )  # fmt: skip
+    rodlift.plot.cards(result, ax=plot, units={"length": length, "force": force}, labels=named)
+    surface, pump = plot.get_lines()
+    for colour, card in ((theme.series[0], surface), (theme.series[1], pump)):
+        x, y = painted(card, colour)
+        if card is surface:  # above its highest point
             top = int(np.argmax(y))
             where, offset, side = (x[top], y[top]), (0, 6), "bottom"
         else:  # inside the card, under the middle of its top
             where, offset, side = (0.5 * (x.min() + x.max()), y.max()), (0, -6), "top"
         plot.annotate(
-            words[name], where, xytext=offset, textcoords="offset points",
+            card.get_label(), where, xytext=offset, textcoords="offset points",
             ha="center", va=side, fontsize=9, color=theme.text,
         )  # fmt: skip
     legend(plot, theme, loc="lower left", ncols=2, bbox_to_anchor=(0.0, 1.04))
@@ -288,19 +307,13 @@ def _cards(
 
 def cards(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The surface card and the pump card of ``result``."""
-    figure, _ = _cards(
-        variables["result"], words, theme, length=1.0, force=1.0e3,
-        xlabel=words["position_m"], ylabel=words["load_kn"],
-    )  # fmt: skip
+    figure, _ = _cards(variables["result"], words, theme, length="m", force="kN")
     return figure
 
 
 def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The cards of ``example``, in the units of the handbook, with its published loads."""
-    figure, plot = _cards(
-        variables["example"], words, theme, length=IN, force=LBF,
-        xlabel=words["position_in"], ylabel=words["load_lbf"],
-    )  # fmt: skip
+    figure, plot = _cards(variables["example"], words, theme, length="in", force="lbf")
     # The name of each load on the side of its line that is inside the surface card.
     for load, name, offset, side in (
         (variables["published_peak"], "published_peak", -4, "top"),
@@ -318,25 +331,28 @@ def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
 
 def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The net torque at the gearbox over the cycle, with its two parts."""
-    analysis = variables["torque"]
-    figure, plot = axes(
-        theme, words["crank"], words["torque_knm"], decimal_mark=words["decimal_mark"]
+    figure, plot = axes(theme, decimal_mark=words["decimal_mark"])
+    named = texts(
+        words, angle="crank", torque="torque_knm",
+        net="net", rod="rod", counterbalance="counterbalance",
+    )  # fmt: skip
+    rodlift.plot.torque(
+        variables["torque"], ax=plot, units={"angle": "deg", "torque": "kN.m"}, labels=named
     )
-    order = np.argsort(analysis.theta)
-    angle = np.degrees(analysis.theta)[order]
-    late = angle > 240.0
-    # Each line has its name where the other two leave room: the rod load above its peak,
-    # the counterbalance under its trough, the net torque above its last crest.
-    net, rod, balance = analysis.net[order], analysis.rod[order], analysis.counterbalance[order]
-    for colour, name, values, at, above in (
-        (theme.series[0], "net", net, int(np.argmax(np.where(late, net, -np.inf))), True),
-        (theme.series[1], "rod", rod, int(np.argmax(rod)), True),
-        (theme.series[2], "counterbalance", balance, int(np.argmin(balance)), False),
-    ):
-        y = values / 1.0e3
-        plot.plot(angle, y, color=colour, linewidth=2, label=words[name])
+    lines = plot.get_lines()
+    assert len(lines) == 3, "the figure has no place for the torque of an articulating inertia"
+    # Each line has its name where the other two leave room: the net torque above its last
+    # crest, the rod load above its peak, the counterbalance under its trough.
+    places = ("last crest", "peak", "trough")
+    for colour, part, place in zip(theme.series[:3], lines, places, strict=True):
+        angle, y = painted(part, colour)
+        if place == "last crest":
+            at = int(np.argmax(np.where(angle > 240.0, y, -np.inf)))
+        else:
+            at = int(np.argmax(y) if place == "peak" else np.argmin(y))
+        above = place != "trough"
         plot.annotate(
-            words[name], (angle[at], y[at]), xytext=(0, 6 if above else -6),
+            part.get_label(), (angle[at], y[at]), xytext=(0, 6 if above else -6),
             textcoords="offset points", ha="center", va="bottom" if above else "top",
             fontsize=9, color=theme.text,
         )  # fmt: skip
@@ -349,28 +365,62 @@ def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fi
     return figure
 
 
+def rod_loading(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
+    """The stresses along the rods of ``result``, with the allowable ones of ``rods_check``."""
+    figure, plot = axes(theme, decimal_mark=words["decimal_mark"])
+    named = texts(
+        words, stress="stress_mpa", depth="depth_m",
+        maximum="maximum_stress", minimum="minimum_stress", allowable="allowable_stress",
+    )  # fmt: skip
+    rodlift.plot.rod_loading(
+        variables["result"], variables["rods_check"], ax=plot, units={"stress": "MPa"},
+        labels=named,
+    )  # fmt: skip
+    highest, lowest, allowable = plot.get_lines()
+    ends = allowable.get_ydata()  # of each section, top first
+    top, bottom = 0.5 * (ends[0] + ends[1]), 0.5 * (ends[-2] + ends[-1])
+    # Each name beside its line, on the side where the other lines leave room: the highest
+    # stress on the right at the middle of the bottom section, where its limit is furthest;
+    # the lowest stress and the allowable one on the left at the middle of the top section.
+    for colour, line, depth, right in (
+        (theme.series[0], highest, bottom, True),
+        (theme.series[1], lowest, top, False),
+        (theme.series[2], allowable, top, False),
+    ):
+        stress, depths = painted(line, colour)
+        plot.annotate(
+            line.get_label(), (float(np.interp(depth, depths, stress)), depth),
+            xytext=(6 if right else -6, 0), textcoords="offset points",
+            ha="left" if right else "right", va="center", fontsize=9, color=theme.text,
+        )  # fmt: skip
+    legend(plot, theme, loc="lower left", ncols=3, bbox_to_anchor=(0.0, 1.04))
+    figure.subplots_adjust(top=0.86, bottom=0.13)
+    return figure
+
+
 def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The inflow curve, the outflow curve and the operating point ``r``."""
     inflow, outflow, point = variables["inflow"], variables["outflow"], variables["r"]
-    figure, plot = axes(
-        theme, words["rate"], words["bottomhole_mpa"], decimal_mark=words["decimal_mark"]
-    )
+    figure, plot = axes(theme, decimal_mark=words["decimal_mark"])
+    named = texts(words, rate="rate", pressure="bottomhole_mpa", inflow="inflow", outflow="outflow")
+    # The curves up to a little more than twice the rate of the point, where they meet.
     rates = np.linspace(0.02, 1.0, 120) * min(inflow.max_rate, 2.2 * point.rate)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        needed = np.array([outflow(float(rate)) for rate in rates])
-    delivered = np.asarray(inflow.pressure(rates))
-    for colour, name, values in (
-        (theme.series[0], "inflow", delivered),
-        (theme.series[1], "outflow", needed),
-    ):
-        plot.plot(rates * 86400, values / 1e6, color=colour, linewidth=2, label=words[name])
+        rodlift.plot.nodal(
+            inflow, outflow, point, rates=rates, ax=plot,
+            units={"liquid_rate": "m3/d", "pressure": "MPa"}, labels=named,
+        )  # fmt: skip
+    delivered, needed, marker = plot.get_lines()  # a page shows a point that was found
+    for colour, curve in ((theme.series[0], delivered), (theme.series[1], needed)):
+        rate, pressure = painted(curve, colour)
         plot.annotate(
-            words[name], (rates[-1] * 86400, values[-1] / 1e6), xytext=(5, 0),
+            curve.get_label(), (rate[-1], pressure[-1]), xytext=(5, 0),
             textcoords="offset points", ha="left", va="center", fontsize=9, color=theme.text,
         )  # fmt: skip
-    x, y = point.rate * 86400, point.pressure / 1e6
-    plot.plot([x], [y], "o", markersize=8, color=theme.text, markeredgecolor="none")
+    # The point in the colour of the text, with its numbers beside it and not in the legend.
+    marker.set(markersize=8, color=theme.text, markeredgecolor="none", label="_nolegend_")
+    (x,), (y,) = marker.get_xdata(), marker.get_ydata()
     plot.annotate(
         f"{words['operating_point']}\n{number(x, '.0f', words)} m³/d, "
         f"{number(y, '.1f', words)} MPa", (x, y), xytext=(8, 12),
@@ -389,6 +439,7 @@ FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = 
     "traverse": traverse,
     "cards": cards,
     "torque": torque,
+    "rod_loading": rod_loading,
     "nodal": nodal,
     "handbook": handbook,
     "simulation_cards": cards,

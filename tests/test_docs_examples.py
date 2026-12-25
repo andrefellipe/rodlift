@@ -36,7 +36,8 @@ unchecked without a word:
   (``tests/test_docs_tools.py``), because its last digits change with the platform.
 
 The examples of a page of ``NEEDS`` import a package that rodlift does not require, and
-are skipped where it is not installed. The job ``crosscheck`` of the CI has pandas.
+are skipped where it is not installed. The job ``crosscheck`` of the CI has pandas, and
+every job that runs the tests has Matplotlib, which the group of the tests names.
 
 A translated page (``page.pt-BR.md``) is not run again: its code must be the code of the
 English page, with only the comments translated and every number in them kept, and so
@@ -79,7 +80,11 @@ SLOW_PAGES = {
     "skills/rodlift/references/python.md",
 }
 # Pages whose examples import a package that rodlift does not require.
-NEEDS = {"docs/mcp.md": "mcp", "docs/tables.md": "pandas"}
+NEEDS = {
+    "docs/getting-started.md": "matplotlib",  # its last step draws with rodlift.plot
+    "docs/mcp.md": "mcp",
+    "docs/tables.md": "pandas",
+}
 # A source distribution holds the tests without the documentation.
 pytestmark = pytest.mark.skipif(not (ROOT / "docs").is_dir(), reason="no docs folder")
 

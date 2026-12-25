@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Plots of the results** (#118): `rodlift.plot`, which comes with the extra `plot`
+  (`pip install "rodlift[plot]"`, Matplotlib 3.8 or later). `cards` draws the surface
+  card and the pump card of a simulation, or the pump card of a diagnosis, with the
+  measured surface card where it is given; `rod_loading` the highest and the lowest stress
+  along the rod string with the allowable stress of each section; `traverse` the pressure
+  against the depth; `nodal` the inflow and the outflow curve with the operating point;
+  and `torque` the net torque at the gearbox and its parts over the crank angle. Each
+  takes what the library returned, draws on the Matplotlib `Axes` that it is given or on
+  that of a new figure, and returns it. The axes are in SI units unless `units` names
+  another unit by kind of quantity (`units={"length": "in", "force": "lbf"}`), the texts
+  are in English unless `labels` replaces them, and no style is set. The library itself
+  still requires NumPy alone: `import rodlift` does not import Matplotlib, and
+  `import rodlift.plot` without it says how to install it. The figures of the guides are
+  now drawn with these functions, and *Getting started* has one more, the stresses of
+  the rods with their limits. In the English pages the angle of the torque figures is
+  labelled "Crank angle, deg", the text of the package.
+
 ### Internal
 
 - **The weekly run of the CI draws new examples** (#487). The library is not changed.

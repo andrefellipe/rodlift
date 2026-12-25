@@ -75,6 +75,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `src/rodlift/rodpump/` | Sucker-rod pumping: simulation, kinematics, torque, diagnostics, slippage |
 | `src/rodlift/inflow.py`, `src/rodlift/nodal.py` | Inflow performance relationships and nodal analysis |
 | `src/rodlift/units.py` | Unit conversions (the public API is SI) |
+| `src/rodlift/plot.py` | The plots of the results, which need Matplotlib (the extra `plot`) and which nothing else in the package imports |
 | `src/rodlift/_cli.py`, `src/rodlift/_calculations.py`, `src/rodlift/_catalogue.py` | The command-line program `rodlift`, the calculations that it writes as data, and the methods that are chosen by a name, with their sources |
 | `src/rodlift/mcp.py`, `src/rodlift/_tools.py` | The server for AI assistants `rodlift-mcp`, which needs the SDK of the protocol, and its tools as data that need no SDK: their descriptions, their schemas and their calls |
 | `packages/rodlift-mcp/` | The distribution `rodlift-mcp`, which the extra `mcp` installs: the command of the server, with rodlift and the SDK as its requirements and no code of its own |
@@ -90,7 +91,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `tests/installed.py` | The check of what a user installs, from the files of a build (see [Continuous integration](#continuous-integration) and [Releases](#releases)) |
 | `docs/` | Documentation (MkDocs Material; API pages are generated from docstrings) |
 | `mkdocs.yml`, `mkdocs_hooks.py` | Configuration of the documentation, and the checks that run when it is built |
-| `mkdocs_figures.py` | The figures of the guides, drawn from their examples when the documentation is built |
+| `mkdocs_figures.py` | The figures of the guides, drawn from their examples with the plots of `rodlift.plot` when the documentation is built |
 | `mkdocs_commands.py` | The reference page of the command-line program, written from its parser when the documentation is built |
 | `mkdocs_tools.py` | The reference page of the tools of the server for AI assistants, written from what the server publishes when the documentation is built |
 | `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
@@ -438,15 +439,20 @@ on a line of its own, and KaTeX renders it in the browser (`docs/javascripts/kat
 A figure of a guide is drawn when the documentation is built, from the variables of the
 examples of its page (`mkdocs_figures.py`). No image of a result is committed: a figure
 that is a file goes out of date without anyone noticing, and one that is drawn from the
-example cannot show another well than the text beside it.
+example cannot show another well than the text beside it. A figure is a plot of
+`rodlift.plot`, the one that a reader gets from the same call: the hook gives it the
+colours of the site, writes the name of every line at the line, and passes the texts of
+the Portuguese pages (`tests/test_docs_figures.py` holds that the lines are the same).
 
 - A line `<!-- figure: name -->` in a page stands for the figure `name`. The Python
   blocks above it are run as the tests run them, and the function `name` of
   `mkdocs_figures.py` draws from their variables. The translation of the page has the
   same lines in the same order.
-- A new figure is a function there, its entry in `FIGURES`, and its words in both
-  languages in `WORDS`, with the text that replaces the image for a reader who does not
-  see it (`alt_name`).
+- A new figure is a function there, its entry in `FIGURES`, and its words in `WORDS`.
+  The English pages show a plot with the texts of the package, so English has the words
+  that the figure adds to its plot, and Portuguese has those and a text for every text
+  of the plot. Both have the text that replaces the image for a reader who does not see
+  it (`alt_name`).
 - Every figure is drawn for the light and the dark colour scheme. The colours of the lines
   are a fixed list in a fixed order, checked for readers with a colour vision deficiency:
   take the next one of the list and do not choose another. A figure has one pair of axes,
@@ -642,6 +648,14 @@ tests: the group `test` names `rodlift-mcp`, the distribution of the server in t
 workspace, which brings the SDK in the words of its own requirement
 (`tests/test_release_metadata.py` holds both), and `lowest-deps` runs them with the
 oldest SDK that it allows.
+Matplotlib is a requirement of the tests, as Hypothesis is: the group `test` names it in
+the words of the extra `plot` (`tests/test_release_metadata.py`), so every job that runs
+the tests runs those of the plots, and `lowest-deps` runs them with the oldest Matplotlib
+that the extra allows. That one calls pyparsing by names that pyparsing has deprecated
+since, and the configuration of pytest ignores that warning where it comes from a module
+of Matplotlib. Where Matplotlib is not installed, `tests/test_plot.py` skips itself, and
+the tests that import every public module fail at `rodlift.plot` with its message, which
+says how to install it.
 A `uv run` installs the default groups before it runs, so a step of a workflow that
 runs with less names its groups (`--no-default-groups --group test`), or keeps what its
 job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds this for every
