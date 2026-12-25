@@ -54,6 +54,27 @@ All notable changes to this project are documented here. The format follows
   property test fifty times its examples names that profile:
   `HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`.
 
+- **The record of what the tests hold is written again, and a stored output is not a
+  test in it** (#492). The library is not changed. For every constant of the fluid
+  properties and of the flow correlations, *Verification* says what notices the constant
+  10 % and 1 % off: a test, the reference data alone, or nothing. A test that compares
+  what the library gives with a stored copy of what it gave counted as a test there: the
+  examples of a page of the guide, a recorded conversation, a snapshot of the public
+  interface. Such a test fails with every constant that its output passes through,
+  whether the value is the published one or not, so the record followed the pages. Five
+  of the six constants that the weekly run of 19 December named had been held by the
+  examples of two pages of the guide, and were not after the pages changed. These tests
+  now count with the reference data. The table is that of runs of the tool made on 25
+  December 2026, which tried every change: of 3,178 constants a test holds 1,129, the
+  reference data alone hold 1,418, and 631 can be changed at one of the two sizes with
+  no test failing. The run made for 0.7.0, which counted a stored output as a test, had
+  785 of 3,165 held. The equations of the method of Orkiszewski that Brill & Mukherjee
+  (1999) print have tests of their own now: the boundaries of bubble, slug and mist
+  flow, the slip velocity of bubble flow, the friction of slug flow and the bounds of
+  its liquid distribution coefficient. *Releases* in `CONTRIBUTING.md` has a step that
+  reads the runs that the schedule started: the run of 19 December had no issue for six
+  days.
+
 ## [1.1.0] - 2026-12-24
 
 rodlift from a file, from a terminal and from an AI assistant. A well can be written as
