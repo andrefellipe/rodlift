@@ -87,6 +87,7 @@ def catalog() -> dict[str, tuple[Callable[..., Any], list[str]]]:
     return found
 
 
+@pytest.mark.stored_output
 def test_the_function_of_the_catalog_gives_the_number_of_the_page(
     catalog: dict[str, tuple[Callable[..., Any], list[str]]],
 ) -> None:

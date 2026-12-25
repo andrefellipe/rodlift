@@ -674,6 +674,36 @@ PROJECT = {
 
         def width(x, factor=1.5):
             return factor * x
+
+
+        def girth(x):
+            return 11.0 * x
+
+
+        def span(x):
+            return 12.0 * x
+
+
+        def reach(x):
+            return 13.0 * x
+
+
+        def breadth(x):
+            \"\"\"Fourteen times ``x``.
+
+            >>> breadth(1.0)
+            14.0
+            \"\"\"
+            return 14.0 * x
+        """
+    ),
+    # The examples of the docstrings are run with the tests, as in rodlift.
+    "pytest.ini": textwrap.dedent(
+        """\
+        [pytest]
+        addopts = --doctest-modules
+        markers =
+            stored_output: compares with a stored output
         """
     ),
     "tests/refdata.py": "AREA_OF_TWO = 5.5\n",
@@ -713,6 +743,41 @@ PROJECT = {
 
         def test_area_is_that_of_the_reference_data():
             assert area(2.0) == refdata.AREA_OF_TWO
+        """
+    ),
+    # What a page shows: a test with the marker compares what the functions give with what
+    # they gave, and says that a number is what it was. A test of the same file without the
+    # marker is a test like any other.
+    "tests/test_page.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import girth, span
+
+
+        @pytest.mark.stored_output
+        def test_the_page_shows_what_the_functions_give():
+            assert (girth(1.0), span(1.0)) == (11.0, 12.0)
+
+
+        def test_span_to_five_per_cent():
+            assert span(1.0) == pytest.approx(12.0, rel=0.05)
+        """
+    ),
+    # The marker on every test of a file, and a case whose name is not given to pytest on a
+    # command line: the test is then run by all its cases.
+    "tests/test_record.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import reach
+
+        pytestmark = pytest.mark.stored_output
+
+
+        @pytest.mark.parametrize("text", ["{}"])
+        def test_a_record_has_the_answer_that_it_had(text):
+            assert reach(1.0) == 13.0
         """
     ),
     # A constant that no function reads, and a test that looks at it.
@@ -857,6 +922,15 @@ TRUTH = {
     "thickness: 2.0": "10 %: none, 1 %: not tried",
     # No test runs the function, and a test looks at its default, to 5 %, in the signature.
     "width: 1.5": "10 %: a test, 1 %: none",
+    # Only the test that compares with what a page shows sees this: a stored output, which
+    # counts with the reference data.
+    "girth: 11.0": "10 %: reference data, 1 %: reference data",
+    # A test of that file without the marker sees the larger change, to 5 %.
+    "span: 12.0": "10 %: a test, 1 %: reference data",
+    # The marker is on the file of the test, and the name of its case is not one for pytest.
+    "reach: 13.0": "10 %: reference data, 1 %: reference data",
+    # Only the example of the docstring sees this, and what a docstring shows is an output.
+    "breadth: 14.0": "10 %: reference data, 1 %: reference data",
 }
 
 
@@ -869,6 +943,19 @@ def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> Non
         "tests/test_formula.py::test_area_to_five_per_cent",
         "tests/test_reference.py::test_area_is_that_of_the_reference_data",
     )
+    assert killers["span: 12.0"] == (
+        "tests/test_page.py::test_span_to_five_per_cent",
+        "tests/test_page.py::test_the_page_shows_what_the_functions_give",
+    )
+    assert (
+        killers["girth: 11.0"]
+        == ("tests/test_page.py::test_the_page_shows_what_the_functions_give",) * 2
+    )
+    assert (
+        killers["reach: 13.0"]
+        == ("tests/test_record.py::test_a_record_has_the_answer_that_it_had[{}]",) * 2
+    )
+    assert killers["breadth: 14.0"] == ("src/toy/formula.py::toy.formula.breadth",) * 2
     shared = (
         "length: 3.0",
         "weight: 6.0",
@@ -902,6 +989,11 @@ def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project
             "length: 3.0": "10 %: none, 1 %: not tried",
             # As the tests do: the tests against the reference data are run, and no other.
             "area: 0.5": "10 %: reference data, 1 %: reference data",
+            # As the tests do, where the test compares with a stored output.
+            "girth: 11.0": "10 %: reference data, 1 %: reference data",
+            "span: 12.0": "10 %: a test, 1 %: reference data",
+            "reach: 13.0": "10 %: reference data, 1 %: reference data",
+            "breadth: 14.0": "10 %: reference data, 1 %: reference data",
             # More than the tests do: found out.
             "never_run: 7.0": "10 %: reference data, 1 %: reference data",
             "weight: 6.0": "10 %: a test, 1 %: reference data",

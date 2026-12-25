@@ -262,10 +262,17 @@ run, as *Cross-check (ResX)* does with `tests/crosscheck/requirements-resx.txt`.
 `rodlift.flow.correlations`, one at a time, by 10 % and by 1 %, and runs the tests that
 can notice it: those that run the constant, those that use a value which their file or a
 shared fixture computed with it, and those of a file of tests that reads it by its name.
-A constant is *held* when a test fails at both sizes, and that test is not one against
-the reference data. The constants that are not held are listed in
-`tests/mutation_record.json`, each with what happened: `a test`, `reference data` (only a
-test against `tests/reference/` fails) or `none`. A change can keep a loop from ending:
+A constant is *held* when a test fails at both sizes, and that test says more than that
+a number is what it was: it is not one against the reference data, and not one that
+compares what the library gives with a stored copy of what it gave. The examples of the
+docstrings are such tests. So is a test that reads what it expects from a page of the
+guide, from a recorded conversation or from another file that is written from what the
+library gives: it has the marker `stored_output`, and a new test of that kind gets it
+(`@pytest.mark.stored_output`). It fails with every constant that its output passes
+through, whether the value is the published one or not. The constants that are not held
+are listed in `tests/mutation_record.json`, each with what happened: `a test`,
+`reference data` (only a test against `tests/reference/` or against a stored output
+fails) or `none`. A change can keep a loop from ending:
 tests that give no result in four times their usual time are run again with nothing else
 at work, and when they do not end then either the change counts as one that a test
 notices, and the report names it. When you add a constant, or change the tests of a
@@ -744,6 +751,18 @@ The pull request:
 7. sets the version in `skills/rodlift/SKILL.md`, in its `metadata`.
 
 A test (`tests/test_release_metadata.py`) fails while these files disagree.
+
+The workflows that the schedule starts (*Weekly*, *Mutation*, *Benchmarks*, *Scorecard*
+and the cross-checks) are no part of a pull request, and a run of theirs that fails stops
+nothing. So before that pull request is merged, a maintainer reads their runs since the
+release before:
+
+```bash
+gh run list --event schedule --limit 40
+```
+
+A run that failed has an issue with what it found, or gets one, before the release is
+published.
 
 Before the release is published, a maintainer tries the server by hand in Claude
 Desktop, on macOS or on Windows, from the branch of that pull request:

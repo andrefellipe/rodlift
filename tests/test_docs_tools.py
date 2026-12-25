@@ -268,6 +268,7 @@ def calls_of(guide: Path) -> dict[str, tuple[dict[str, Any], str, Any]]:
     return found
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize("guide", GUIDES, ids=lambda path: path.name)
 def test_a_call_of_the_guide_gives_what_the_guide_shows(guide: Path) -> None:
     calls = calls_of(guide)

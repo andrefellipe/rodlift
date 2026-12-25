@@ -314,6 +314,7 @@ def _pages() -> list[object]:
     return params
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize("page", _pages())
 def test_page_examples_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     files = _files(page)
@@ -382,6 +383,7 @@ def _run_sessions(page: Path, folder: Path, monkeypatch: pytest.MonkeyPatch) -> 
         )
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize("page", _sessions())
 def test_page_commands_run(page: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     _run_sessions(page, tmp_path, monkeypatch)
