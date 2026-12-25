@@ -3,12 +3,15 @@ name: Weekly
 # What a pull request does not run, once a week:
 #   - the tests with the newest NumPy, pre-releases included, which say ahead of a
 #     release of NumPy what it will break;
-#   - the tests with fifty times the examples of every property test, which meet the
-#     cases that the runs of a pull request seldom draw (tests/conftest.py).
-# A failure here is a finding and not a broken pull request: it gets an issue. GitHub
-# sends the notice of a failed scheduled run to whoever created this file or last changed
-# the schedule below, and switches the schedule off when the repository has had no
-# activity for 60 days.
+#   - the tests with new examples, and fifty times as many for every property test. A
+#     pull request and the build of a release run fixed examples, so that they fail for
+#     what they change: this job is where the CI meets the cases that they do not draw
+#     (the profile `weekly` of tests/conftest.py).
+# A failure here is a finding and not a broken pull request: it gets an issue. A property
+# test that fails prints its example, and the `@reproduce_failure` line that replays it.
+# GitHub sends the notice of a failed scheduled run to whoever created this file or last
+# changed the schedule below, and switches the schedule off when the repository has had
+# no activity for 60 days.
 
 on:
   schedule:
@@ -45,7 +48,7 @@ jobs:
       - run: uv run --no-sync pytest  # --no-sync: keep the NumPy installed above
 
   more-examples:
-    name: tests (fifty times the examples)
+    name: tests (new examples, fifty times as many)
     runs-on: ubuntu-latest
     timeout-minutes: 240  # it has taken 44 to 95 minutes, with the speed of the runner
     steps:
@@ -59,4 +62,5 @@ jobs:
       - run: uv sync --locked  # every development tool, as in the jobs `test` of ci.yml
       - run: uv run pytest
         env:
+          HYPOTHESIS_PROFILE: weekly  # new examples at every run: see tests/conftest.py
           HYPOTHESIS_EXAMPLES_FACTOR: "50"

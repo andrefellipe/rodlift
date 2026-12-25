@@ -8,6 +8,24 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A rod-pump run whose cycles differ in turn ends as periodic** (#216). The default
+  run of some pumps that tag took its 100 cycles and ended with the
+  `ConvergenceWarning` of a run that is not periodic, although each cycle was within
+  0.1 % of the one before it. Its cycles went between two, 0.06 % of the range of the
+  loads apart: the travelling valve opened for an instant in every other cycle, while
+  the plunger was all but held at the top of the stroke, and the rod-fluid damping
+  follows the valve. The stop rule read the differences from one cycle to the next,
+  which did not shrink. It now reads the differences over two cycles as well, by the
+  same two conditions, for a run that is seen to take turns, each of its last cycles
+  being nearer to the cycle two before it than to the one before it, and whose last
+  cycle is within 0.1 % of the one before. In 4,000 random wells, 6 runs are not
+  periodic after 100 cycles where 9 were, 34 end sooner, by 1 to 86 cycles, and none
+  later. No result of the others moves, and the peak and minimum loads of the 34 by at
+  most 0.03 % of their range. The chamber of a pump that tags is not changed. The
+  return of its bottom to the standing valve in one time step, which the issue named,
+  is not the cause: with the bottom kept where the plunger left it, the well goes
+  between the same two cycles.
+
 - **`"astm_d341"`: a measured point of 1.83 cSt is returned without a `ConvergenceWarning`**
   (#490). The equation of ASTM D341 has six terms for thin oils, and each was left out
   above the viscosity at which it falls to 10⁻¹⁰: 8.23, 1.83, 0.76, 0.48, 0.31 and
@@ -19,6 +37,22 @@ All notable changes to this project are documented here. The format follows
   it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
+
+### Internal
+
+- **The weekly run of the CI draws new examples** (#487). The library is not changed.
+  Where Hypothesis finds the variables of a CI server it loads settings of its own, with
+  fixed examples and no limit of time for one, and the profiles of `tests/conftest.py`
+  took them. So the weekly run, which gives every property test fifty times its
+  examples, drew the same ones each week, where the guide said that it met the cases
+  that a pull request seldom draws, and the 200 ms of an example were asked for on a
+  contributor's machine alone. Every profile is now written out, and a test reads them
+  with the variables of a CI and without them. A pull request and the build of a release
+  keep fixed examples and no limit of time, so that a pull request fails for what it
+  changes. The weekly run has a profile of its own, with new examples at every run, and
+  a failure there prints the line that replays it. The command that gives a new
+  property test fifty times its examples names that profile:
+  `HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`.
 
 ## [1.1.0] - 2026-12-24
 

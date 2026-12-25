@@ -331,11 +331,21 @@ names no tool, and has its source: a published example where there is one.
 Warnings are errors in the test suite (`filterwarnings = error`): assert the warnings
 you expect with `pytest.warns`, and silence only those you have checked.
 
-A property test draws other examples at every run, a few dozen or a few hundred of them,
-so a case that it draws seldom can pass for weeks. Once a week the CI gives every
-property test fifty times its examples (`tests/conftest.py`). Do the same with a new
-property before you open the pull request:
-`HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/test_inflow.py`.
+A property test draws a few dozen or a few hundred examples at a run. On your machine
+they are other examples at every run. In the CI and in the build of a release they are
+fixed: a run tests what the run before it tested, until the test, Hypothesis or Python
+changes, so a pull request fails for what it changes and not for a case that it was the
+first to draw. A case that a test draws seldom can then pass for a long time. One job is
+there for it: once a week the CI draws new examples, fifty times as many for every
+property test, and what fails there gets an issue. A test that sets no limit of time for
+an example has the 200 ms of Hypothesis on your machine, and none in the CI, where the
+runners differ in speed. `tests/conftest.py` has these settings as profiles of
+Hypothesis, and `HYPOTHESIS_PROFILE` names the one of a run. Do as the weekly job does
+with a new property before you open the pull request:
+
+```bash
+HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/test_inflow.py
+```
 
 Pull requests are expected to cover all the lines they change (the Codecov *patch*
 check).
@@ -693,8 +703,9 @@ Three more workflows do not decide a merge:
 
 - **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
   repository, on `main` and once a week.
-- **Weekly** runs the tests with the newest NumPy, pre-releases included, and with fifty
-  times the examples of every property test. What it finds gets an issue.
+- **Weekly** runs the tests with the newest NumPy, pre-releases included, and with new
+  examples, fifty times as many for every property test: the other runs of the CI have
+  fixed examples (see [Tests](#tests)). What it finds gets an issue.
 - **Paper** builds the PDF of the paper with the journal's own action, on a pull request
   that changes `paper/` and on `main`. The PDF is the artifact of the run. A citation
   without its entry does not stop the build: `tests/test_paper.py` checks the citations,
