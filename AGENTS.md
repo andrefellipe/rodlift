@@ -80,7 +80,8 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   the field takes in data, and the schema of the data has a snapshot,
   `tests/case_schema.json` ([Input classes](CONTRIBUTING.md#input-classes)).
 - **A new property test runs with fifty times its examples** before the pull request, as
-  the weekly run of the CI does: `HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`
+  the weekly run of the CI does, which draws new ones:
+  `HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`
   ([Tests](CONTRIBUTING.md#tests)).
 - **The check with a model costs money** (`tests/assistant.py`): do not start a run
   without a budget that a maintainer gave for it ([Tests](CONTRIBUTING.md#tests)).
