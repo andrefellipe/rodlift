@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import time
 import warnings
 from collections.abc import Sequence
 
@@ -12,6 +11,7 @@ import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
+from refusal_time import LIMIT, times_as_long
 from rodlift import units
 from rodlift.exceptions import InvalidInputError, RodliftWarning
 from rodlift.pvt import BlackOil
@@ -784,16 +784,11 @@ RUNS = (
 def test_a_long_run_of_spaces_is_refused_in_proportion_to_its_length(shape: str) -> None:
     """Sixteen times the spaces took 256 times as long after the geometry letter (#432)."""
 
-    def took(spaces: int) -> float:
-        text, fastest = shape.replace("{}", " " * spaces), math.inf
-        for _ in range(5):
-            start = time.perf_counter()
-            with pytest.raises(InvalidInputError, match="cannot read pumping-unit designation"):
-                parse_unit_designation(text)
-            fastest = min(fastest, time.perf_counter() - start)
-        return fastest
+    def refuse(text: str) -> None:
+        with pytest.raises(InvalidInputError, match="cannot read pumping-unit designation"):
+            parse_unit_designation(text)
 
-    assert took(64_000) < 64.0 * took(4_000)  # 16 times in proportion, 256 as the square
+    assert times_as_long(refuse, shape) < LIMIT  # 64 times in proportion, 4,096 as the square
 
 
 def test_the_spaces_and_the_hyphen_after_the_letter_are_optional() -> None:

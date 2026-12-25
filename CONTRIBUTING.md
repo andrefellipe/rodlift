@@ -340,6 +340,14 @@ week and shows each time beside that of the last run and the median of the runs 
 machine, run it on the first with `--output before.json` and on the second with
 `--history before.json`. A claim about speed in a pull request comes with such a table.
 
+Two tests do read a clock and can fail by it: that `parse_quantity` and
+`parse_unit_designation` refuse a text with a long run of white space in a time that
+grows with its length, and not with the square. Nothing counts the work of a regular
+expression. So that what else the machine is doing does not decide them,
+`tests/refusal_time.py` measures the two lengths in turn and keeps the fastest refusal of
+each, the limit is eight times away from both answers, and a measurement above it is made
+again, twice. A new test of this kind uses that module.
+
 `tests/flow/pattern_jumps.json` holds the jumps of the pressure-gradient correlations:
 the place and the size of every step of a method along lines of constant velocity, at
 its flow-pattern boundaries and inside a pattern (`tests/flow/test_pattern_jumps.py`

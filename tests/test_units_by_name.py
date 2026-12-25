@@ -13,7 +13,6 @@ from __future__ import annotations
 import itertools
 import math
 import re
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -23,6 +22,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from refusal_time import LIMIT, times_as_long
 from rodlift import units
 from rodlift._typing import ArrayLike, FloatOrArray
 from rodlift.exceptions import InvalidInputError
@@ -623,16 +623,11 @@ RUNS = ("{}", "{}x", "1{}", "1{}x", "{}1 m x", "1 m{}x", "1 m{}x{}y", "1 m{}\nx"
 def test_a_long_run_of_spaces_is_refused_in_proportion_to_its_length(shape: str) -> None:
     """Sixteen times the spaces took 256 times as long inside the unit (#461)."""
 
-    def took(spaces: int) -> float:
-        text, fastest = shape.replace("{}", " " * spaces), math.inf
-        for _ in range(5):
-            start = time.perf_counter()
-            with pytest.raises(InvalidInputError):
-                parse_quantity(text)
-            fastest = min(fastest, time.perf_counter() - start)
-        return fastest
+    def refuse(text: str) -> None:
+        with pytest.raises(InvalidInputError):
+            parse_quantity(text)
 
-    assert took(64_000) < 64.0 * took(4_000)  # 16 times in proportion, 256 as the square
+    assert times_as_long(refuse, shape) < LIMIT  # 64 times in proportion, 4,096 as the square
 
 
 def test_a_text_is_divided_as_the_shortest_unit_before_white_space_divides_it() -> None:
