@@ -230,6 +230,7 @@ def test_the_server_says_who_it_is_in_both_forms_of_the_protocol(mode: str, prot
     assert offered == {"tools": {"list_changed": False}}
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize("mode", MODES)
 def test_the_tools_are_listed_as_the_snapshot_has_them_in_their_order(mode: str) -> None:
     async def scenario(client: Client) -> list[types.ListToolsResult]:
@@ -990,6 +991,29 @@ COMMANDS: Final = {"rodlift-mcp": COMMAND, "rodlift mcp": [sys.executable, "-m",
 """The two commands that start the server: that of its own, and that of the program."""
 
 
+def as_started(command: list[str]) -> StdioServerParameters:
+    """What the client of the SDK needs to start ``command`` with the package of this process.
+
+    That client gives a server a few variables of its own environment, and ``PYTHONPATH`` is
+    not one of them. Where a run has the package from that variable, as the copies of
+    ``tests/mutation.py`` have theirs, the server would be the installed package: a test that
+    compares its answers with those of this process would compare two copies of the library.
+    """
+    here = {name: os.environ[name] for name in ("PYTHONPATH",) if name in os.environ}
+    return StdioServerParameters(command=command[0], args=command[1:], env=here)
+
+
+def test_a_server_of_the_client_has_the_package_path_of_this_process(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PYTHONPATH", "a/copy/src")
+    server = as_started(COMMAND)
+    assert (server.command, server.args) == (sys.executable, ["-m", "rodlift.mcp"])
+    assert server.env == {"PYTHONPATH": "a/copy/src"}
+    monkeypatch.delenv("PYTHONPATH")
+    assert as_started(COMMAND).env == {}  # the variables that the client gives, and no other
+
+
 def started() -> subprocess.Popen[bytes]:
     """The server as a process that has answered the first request of a client."""
     process = subprocess.Popen(
@@ -1019,6 +1043,9 @@ def ended(process: subprocess.Popen[bytes]) -> tuple[int, bytes]:
                     stream.close()
 
 
+# The tools that the process lists are read against the snapshot, so for the record of
+# tests/mutation.py this test compares with a stored output (*Tests* in CONTRIBUTING.md).
+@pytest.mark.stored_output
 @pytest.mark.parametrize("command", COMMANDS)
 @pytest.mark.parametrize("mode", MODES)
 def test_the_command_serves_a_client_over_its_standard_input_and_output(
@@ -1030,9 +1057,7 @@ def test_the_command_serves_a_client_over_its_standard_input_and_output(
 
     async def session() -> tuple[types.ListToolsResult, list[types.CallToolResult], str]:
         with log.open("w", encoding="utf-8") as errors:
-            process = stdio_client(
-                StdioServerParameters(command=started[0], args=started[1:]), errlog=errors
-            )
+            process = stdio_client(as_started(started), errlog=errors)
             async with Client(process, mode=mode) as client:
                 listed = await client.list_tools()
                 results = [await client.call_tool(name, arguments) for name, arguments in CALLS]
