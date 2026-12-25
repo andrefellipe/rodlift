@@ -1968,6 +1968,152 @@ def test_stop_rule_bounds_what_is_left(changes: list[float]) -> None:
         assert last * slowest / (1.0 - slowest) <= TOL * (1.0 + 1e-12)
 
 
+def test_stop_rule_on_a_run_that_goes_between_two_cycles() -> None:
+    """A run whose cycles repeat every other time has nothing left to change (issue #216).
+
+    Its changes from one cycle to the next do not shrink, and never end it. Its changes
+    over two cycles are judged as those over one are, once its two cycles are within the
+    tolerance of each other, for as long as each cycle is nearer to the one two before
+    it than to the one before it.
+    """
+    is_periodic = simulator._is_periodic
+    turns = [0.6 * TOL] * WINDOW
+    assert not is_periodic(turns)
+    assert not is_periodic(turns, [])
+    # Each cycle is the one two before it, to rounding or not at all.
+    assert is_periodic(turns, [1e-13] * WINDOW)
+    assert is_periodic(turns, [0.0, 0.0])
+    assert not is_periodic(turns, [0.5 * TOL, 0.5 * TOL])
+    assert not is_periodic(turns, [0.4 * TOL, 0.5 * TOL])
+    # Two cycles that come closer every other time: what is to come has to be small ...
+    assert is_periodic(turns, [0.4 * TOL, 0.1 * TOL])
+    assert not is_periodic(turns, [0.5 * TOL / 0.99, 0.5 * TOL])
+    assert is_periodic([TOL] * WINDOW, [0.9 * TOL, 0.57 * TOL])  # 0.57 · 0.63 / 0.37 = 0.98
+    assert not is_periodic([TOL] * WINDOW, [0.9 * TOL, 0.58 * TOL])  # 0.58 · 0.64 / 0.36 = 1.05
+    # ... and one change over two cycles does not say that it shrinks.
+    assert not is_periodic(turns, [0.0])
+    assert not is_periodic(turns, [0.1 * TOL])
+    # The two cycles are no further apart than the tolerance.
+    assert is_periodic([TOL] * WINDOW, [0.0, 0.0])
+    assert not is_periodic([1.01 * TOL] * WINDOW, [0.0, 0.0])
+    assert not is_periodic([0.6 * TOL, 1.01 * TOL], [0.0, 0.0])
+    # Every cycle is nearer to the one two before it than to the one before it: the last
+    # one alone does not show a run that takes turns.
+    assert is_periodic(turns, [0.59 * TOL, 0.0])
+    assert not is_periodic(turns, [0.6 * TOL, 0.0])
+    assert not is_periodic(turns, [3.96 * TOL, 0.99 * TOL, 0.0])
+    assert not is_periodic([TOL, 0.4 * TOL, 0.6 * TOL, 0.6 * TOL], [0.5 * TOL, 0.1 * TOL, 0.0])
+
+
+def test_stop_rule_leaves_a_run_from_one_side_to_its_own_changes() -> None:
+    """The changes over two cycles of a drifting run can shrink fast while it is far away.
+
+    Cycles 3 to 8, to four digits, of a pump with free gas whose dead space is a
+    thousandth above the one at which a run of 60 cycles first tags (a well of the
+    sample of issue #216). Its changes over two cycles pass the two conditions at cycle
+    8, with that cycle within the tolerance of the one before it. The run is then 4.7
+    tolerances from its cycle, cycle 9 changes by 1.9 of them, and the changes from
+    cycle to cycle end it at cycle 16, 0.2 away. No cycle before the eighth is nearer to
+    the one two before it than to the one before it.
+    """
+    changes = [7.193e-2, 2.890e-2, 8.385e-3, 3.309e-3, 1.037e-3, 9.422e-4]
+    over_two = [2.145e-1, 5.602e-2, 2.338e-2, 6.095e-3, 2.619e-3, 9.011e-4]
+    assert changes[-1] <= TOL
+    assert simulator._settles(over_two)
+    assert not simulator._settles(changes)
+    assert not simulator._is_periodic(changes, over_two)
+    nearer = [two < one for one, two in zip(changes, over_two, strict=True)]
+    assert nearer == [False, False, False, False, False, True]
+
+
+_changes_over_two = st.lists(st.floats(0.0, 3.0 * TOL), max_size=WINDOW + 2)
+
+
+@given(changes=_changes, over_two=_changes_over_two)
+def test_changes_over_two_cycles_end_a_run_only_within_the_tolerance(
+    changes: list[float], over_two: list[float]
+) -> None:
+    """They add one way for a run to stop, and take none away.
+
+    A run that stops on them has its last two cycles within the tolerance of each other,
+    and two changes over two cycles or more, which pass the rule taken alone and are
+    each smaller than the change of the same cycle from the one before it.
+    """
+    alone = simulator._is_periodic(changes)
+    stops = simulator._is_periodic(changes, over_two)
+    if alone:
+        assert stops
+    assert simulator._is_periodic(changes, over_two[:1]) == alone
+    if stops and not alone:
+        assert changes[-1] <= TOL
+        assert len(over_two) > 1
+        assert simulator._is_periodic(over_two)
+        assert all(two < one for one, two in zip(changes[::-1], over_two[::-1], strict=False))
+
+
+@given(
+    changes=st.lists(st.floats(1e-9, TOL), min_size=2, max_size=WINDOW),
+    parts=st.lists(st.floats(0.0, 0.999), min_size=WINDOW, max_size=WINDOW),
+    other=st.none() | st.tuples(st.integers(0, WINDOW - 2), st.floats(1.0, 4.0)),
+)
+@example(changes=[0.6 * TOL] * WINDOW, parts=[0.0] * WINDOW, other=None)
+@example(changes=[0.6 * TOL] * WINDOW, parts=[0.5] * WINDOW, other=None)
+@example(changes=[0.6 * TOL] * WINDOW, parts=[0.0] * WINDOW, other=(WINDOW - 2, 1.0))
+@example(changes=[0.6 * TOL] * WINDOW, parts=[0.0] * WINDOW, other=(0, 1.0))
+def test_run_seen_to_take_turns_is_judged_by_its_changes_over_two_cycles(
+    changes: list[float], parts: list[float], other: tuple[int, float] | None
+) -> None:
+    """With every cycle nearer to the one two before it, those changes decide. Not otherwise.
+
+    The last cycle is within the tolerance of the one before it. ``parts`` gives the
+    change of each cycle over two as a part of its change over one, for all the cycles
+    but the first, and ``other`` one cycle that is not nearer to the one two before it.
+    """
+    over_two = [part * one for part, one in zip(parts, changes[1:], strict=False)]
+    if other is not None and other[0] < len(over_two):
+        over_two[other[0]] = other[1] * changes[1 + other[0]]
+    alone = simulator._is_periodic(changes)
+    stops = simulator._is_periodic(changes, over_two)
+    takes_turns = all(two < one for one, two in zip(changes[1:], over_two, strict=True))
+    assert takes_turns == (other is None or other[0] >= len(over_two))
+    if takes_turns and len(over_two) > 1:
+        assert stops == (alone or simulator._settles(over_two))
+    else:
+        assert stops == alone
+
+
+@given(
+    first=st.floats(1e-6, 1.0),
+    ratio=st.floats(0.01, 1.0),
+    count=st.integers(4, WINDOW + 3),
+)
+@example(first=0.6 * TOL, ratio=1.0, count=4)
+@example(first=1.0, ratio=0.75, count=28)
+def test_run_that_closes_in_from_both_sides_stops_when_two_cycles_tell(
+    first: float, ratio: float, count: int
+) -> None:
+    """Cycles ``a (−r)ⁿ`` around the one that they are heading for, zero.
+
+    The last change is ``c = a rⁿ⁻¹ (1 + r)`` and the last one over two cycles
+    ``d = c (1 − r) / r``, which leaves ``d r / (1 − r) = c`` to come by the rule. Taken
+    by its changes from cycle to cycle, the run would have ``c r / (1 − r)`` to come: 99
+    times its change with 1 % less each cycle, and no end with ``r = 1``. It is
+    ``c r / (1 + r)`` from where it is heading, half its change at most. So it stops when
+    both ``c`` and ``d`` are within the tolerance, and no later than by its changes from
+    cycle to cycle.
+    """
+    cycles = [first * (-ratio) ** n for n in range(count)]
+    changes = [abs(b - a) for a, b in itertools.pairwise(cycles)][-WINDOW:]
+    over_two = [abs(c - a) for a, c in zip(cycles, cycles[2:], strict=False)][-WINDOW:]
+    last, two = changes[-1], over_two[-1]
+    assume(abs(last / TOL - 1.0) > 1e-4 and abs(two / TOL - 1.0) > 1e-4)
+    alone = simulator._is_periodic(changes)
+    expected = alone or (last <= TOL and two <= TOL)
+    assert simulator._is_periodic(changes, over_two) == expected
+    if expected:
+        assert abs(cycles[-1]) <= 0.5 * TOL * (1.0 + 1e-9)
+
+
 @given(changes=_changes)
 def test_more_cycles_to_look_back_on_never_end_a_run_sooner(changes: list[float]) -> None:
     """A run that may stop on the changes of its last cycles may stop on fewer of them."""
@@ -2034,6 +2180,143 @@ def test_run_goes_on_while_the_valve_spacing_still_changes() -> None:
     still = cast(Any, _DriftingSpacing(0.0))
     run = simulator._run_cycles(still, MOTION, points, 3, 12, adaptive=True)
     assert (run.cycle, run.settled, run.change) == (3, True, 0.0)
+
+
+class _TakingTurns(_DriftingSpacing):
+    """Every other cycle differs, in one of the three things that the run compares.
+
+    ``apart`` is the difference between the two cycles in the measure of the stop rule,
+    and ``drift`` what the same thing changes by from each cycle to the next.
+    """
+
+    tab_w = (2.0,)  # the fluid taken in counts twice: as plunger travel at the intake pressure
+
+    def __init__(self, what: str, apart: float, drift: float, stroke: float) -> None:
+        super().__init__(0.0)
+        self.what, self.apart, self.adrift, self.stroke = what, apart, drift, stroke
+        self.cycle = 0
+        self.extra = 0.0
+
+    def reset_extremes(self) -> None:
+        self.cycle += 1
+        self.extra = (self.apart * (self.cycle % 2) + self.adrift * self.cycle) * self.stroke
+
+    def step(self, _before: float, position: float, _after: float) -> None:
+        self.stv = 1.0 + position - (self.extra if self.what == "spacing" else 0.0)
+        self.surface_load = 1.0e4 * (position + (self.extra if self.what == "loads" else 0.0))
+        self.admitted = 1.0 + (self.extra / self.tab_w[0] if self.what == "fluid" else 0.0)
+
+
+@pytest.mark.parametrize("what", ["loads", "fluid", "spacing"])
+def test_run_that_goes_between_two_cycles_stops(what: str) -> None:
+    """The run reads each of the three things two cycles back, and stops at its fourth cycle.
+
+    By then it has two changes over two cycles, both nothing. Its changes from each cycle
+    to the next stay at 0.6 of the tolerance.
+    """
+    points = 60
+    stroke = float(np.ptp([MOTION.position(2.0 * math.pi * k / points) for k in range(points)]))
+
+    def cycles(apart: float, drift: float = 0.0) -> tuple[int, bool, float]:
+        model = cast(Any, _TakingTurns(what, apart * TOL, drift * TOL, stroke))
+        run = simulator._run_cycles(model, MOTION, points, 3, 12, adaptive=True)
+        return run.cycle, run.settled, run.change / TOL
+
+    cycle, settled, change = cycles(0.6)
+    assert (cycle, settled) == (4, True)
+    assert change == pytest.approx(0.6, rel=1e-9)
+    # Two cycles further apart than the tolerance are not one result.
+    cycle, settled, change = cycles(1.2)
+    assert (cycle, settled) == (12, False)
+    assert change == pytest.approx(1.2, rel=1e-9)
+    # A run that also drifts goes on while what it changes over two cycles does not
+    # shrink: here by 0.012 of the tolerance, where 0.01 would end it ...
+    cycle, settled, change = cycles(0.6, drift=0.006)
+    assert (cycle, settled) == (12, False)
+    assert change == pytest.approx(0.6 - 0.006, rel=1e-6)  # the drift is towards the other cycle
+    # ... and here by 0.008 of it.
+    assert cycles(0.6, drift=0.004)[:2] == (4, True)
+
+
+def test_well_that_goes_between_two_cycles_is_periodic() -> None:
+    """A tagging pump whose default run took its 100 cycles and warned (issue #216).
+
+    2,026 m of rods in 0.043 Pa·s of oil, a 2¼ in plunger that passes the standing valve
+    by 171 mm, 1,531 time steps per cycle. At the top of the stroke the chamber is full
+    of liquid, and the plunger is all but held while the rods above it, which move at up
+    to 1.1 m/s, pass the fluid load to the tubing; then the travelling valve opens. In
+    every other cycle it opens for an instant three steps before, and the rod-fluid
+    damping, which follows the valve, is the other one for that long. The two cycles are
+    0.064 % of the load range apart, and they leave the bottom of the chamber 0.125 mm
+    apart. The run now ends after 14 cycles, within the tolerance of both: from the
+    ninth on, each cycle is nearer to the one two before it than to the one before it.
+    """
+    rods = RodString(
+        (
+            RodSection(length=653.9098692069537, diameter=1.125 * IN),
+            RodSection(length=1371.7517886410294, diameter=1.0 * IN),
+        ),
+        polished_rod_diameter=1.5 * IN,
+    )
+
+    def well(**kw: Any) -> RodPumpResult:
+        return simulate(
+            rods,
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+            Pump(
+                plunger_diameter=2.25 * IN,
+                dead_space=0.08161709256440117,
+                gas_separation_efficiency=0.042990943579583774,
+            ),
+            SurfaceMotion(stroke_length=3.663789760106901, strokes_per_minute=7.841006732042373),
+            BlackOil(
+                api=24.939738810719742,
+                gas_sg=0.947708743758461,
+                gor=10.690908763139685,
+                water_cut=0.27018700131692724,
+            ),
+            intake_pressure=2796356.2547414456,
+            wellhead_pressure=644843.6662902572,
+            discharge_pressure=16353071.24712834,
+            pump_temperature=312.29647571776104,
+            surface_temperature=293.0832600185718,
+            damping_viscosity=0.042717433343412936,
+            **kw,
+        )
+
+    cycles: list[int] = []
+    run_cycles = simulator._run_cycles
+
+    def counting(*args: Any, **kwargs: Any) -> Any:
+        out = run_cycles(*args, **kwargs)
+        cycles.append(out.cycle)
+        return out
+
+    with pytest.MonkeyPatch.context() as patch, warnings.catch_warnings():
+        warnings.simplefilter("error", ConvergenceWarning)
+        warnings.simplefilter("ignore", SimulationWarning)  # the pump tags
+        warnings.simplefilter("ignore", CorrelationRangeWarning)  # the oil's compressibility
+        patch.setattr(simulator, "_run_cycles", counting)
+        result = well()
+        one, other, again = well(cycles=60), well(cycles=61), well(cycles=62)
+    assert len(result.surface_load) == 1531
+    assert cycles[0] <= 20  # 14
+    assert result.status == one.status == other.status == "pump_tagging"
+    load_range = float(np.ptp(one.surface_load))
+    stroke = float(np.ptp(one.surface_position))
+
+    def apart(a: RodPumpResult, b: RodPumpResult) -> float:
+        return float(np.max(np.abs(a.surface_load - b.surface_load))) / load_range
+
+    # The run of 60 cycles and that of 62 end on the same cycle, that of 61 on the other.
+    assert apart(again, one) < 1e-9
+    assert 0.3 * TOL < apart(other, one) < TOL
+    # The default run is within the tolerance of each. The spacing that the pump lacks is
+    # the lower of the two bottoms in both: a cycle starts on the bottom of the one before.
+    assert apart(result, one) < TOL
+    assert apart(result, other) < TOL
+    assert one.min_valve_spacing == other.min_valve_spacing == pytest.approx(-0.170996, abs=1e-6)
+    assert abs(result.min_valve_spacing - one.min_valve_spacing) < TOL * stroke
 
 
 def _near_gas_lock(

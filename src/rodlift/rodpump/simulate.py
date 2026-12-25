@@ -1162,8 +1162,31 @@ class _CycleRun:
     settled: bool
 
 
-def _is_periodic(changes: Sequence[float]) -> bool:
-    """Whether a run may stop, given the changes of its last cycles (the latest one last).
+def _cycle_change(
+    loads: FloatArray,
+    earlier: FloatArray,
+    taken_in_change: float,
+    spacing_change: float,
+    stroke_length: float,
+) -> float:
+    """How much a cycle differs from an earlier one, in the measure of the stop rule.
+
+    The largest of three changes: that of the surface loads (``loads`` against
+    ``earlier``, N) relative to their range, and those of the fluid taken in and of the
+    smallest valve spacing (m) relative to the polished-rod stroke. The fluid taken in
+    is counted as plunger travel at the intake pressure, and below the standing valve the
+    spacing is the lowest point that the plunger reached. The surface card alone settles
+    long before the pump chamber of a pump close to gas lock does.
+    """
+    return max(
+        float(np.max(np.abs(loads - earlier))) / (float(np.ptp(loads)) or 1.0),
+        abs(taken_in_change) / stroke_length,
+        abs(spacing_change) / stroke_length,
+    )
+
+
+def _settles(changes: Sequence[float]) -> bool:
+    """Whether the changes of the last cycles (the latest one last) leave nothing to come.
 
     Two conditions, both against ``_PERIODIC_TOL``. The last cycle changed by no more
     than the tolerance; and so will all the cycles to come together, if the changes go
@@ -1195,6 +1218,50 @@ def _is_periodic(changes: Sequence[float]) -> bool:
             return False  # a change that does not shrink says nothing about what is to come
         slowest = max(slowest, after / before)
     return change * slowest / (1.0 - slowest) <= _PERIODIC_TOL
+
+
+def _is_periodic(changes: Sequence[float], over_two: Sequence[float] = ()) -> bool:
+    """Whether a run may stop, given the changes of its last cycles (the latest one last).
+
+    ``changes`` holds the change of each cycle from the one before it, and ``over_two``
+    that of each from the cycle two before it. A run stops on the first by the two
+    conditions of ``_settles``.
+
+    It also stops on the second by the same two conditions, if its last cycle is within
+    the tolerance of the one before it and the run is seen to take turns: each of the
+    cycles given is nearer to the cycle two before it than to the one before it. That is
+    for the run whose cycles come to the periodic one from both sides in turn, or go
+    between two cycles for ever. Nearly half of the runs of random wells do the first,
+    most of them fast enough for the two conditions as they are. The slow ones are
+    mostly pumps that tag, in which the bottom that one cycle leaves is the chamber of
+    the next. The second happens where the travelling valve of such a pump opens for an
+    instant in one cycle and not in the next, while the plunger is all but held and the
+    rods above it move: the rod-fluid damping follows the valve, and the two cycles
+    differ by that instant of the other damping (issue #216).
+
+    The changes of such a run from one cycle to the next shrink slowly or not at all,
+    and the two conditions hold of them late or never. Yet they do not add up: each
+    takes back most of the one before it, and the cycle that the run is heading for lies
+    between two that follow each other. What can add up is what the run changes over two
+    cycles. At least two of those changes are needed, so that one is seen to shrink.
+
+    A run that comes from one side is left to its changes from cycle to cycle, which do
+    add up. Its changes over two cycles can shrink fast for a few cycles while it is far
+    from its cycle: one pump with free gas, a thousandth of its dead space above its
+    tagging limit, had the two conditions hold of them 4.7 tolerances away, eight cycles
+    before its own changes ended it. A run that takes turns and loses half of each
+    change or more is not seen to do so either, a cycle ``a (-r)^n`` being nearer to the
+    one two before it only if ``r > 1/2``; the two conditions end that one as soon as
+    its change is within the tolerance.
+    """
+    if _settles(changes):
+        return True
+    if changes[-1] > _PERIODIC_TOL or len(over_two) < 2:
+        return False
+    takes_turns = all(
+        two < one for one, two in zip(reversed(changes), reversed(over_two), strict=False)
+    )
+    return takes_turns and _settles(over_two)
 
 
 def _check_finite(run: _CycleRun) -> _CycleRun:
@@ -1242,15 +1309,18 @@ def _run_cycles(
     if not stroke_length > 0.0:
         msg = "the polished rod does not move: the motion has the same position at every angle"
         raise InvalidInputError(msg)
-    # Fluid taken in and smallest valve spacing in the cycle before, and the changes of
-    # the last cycles (one more than the ratios that ``_is_periodic`` looks at).
+    # Fluid taken in and smallest valve spacing in the cycle before and in the one before
+    # that, with the surface loads of the latter, and the changes of the last cycles from
+    # each of the two (one more than the ratios that ``_is_periodic`` looks at).
     taken_in, spacing = math.nan, math.nan
+    taken_in_earlier, spacing_earlier = math.nan, math.nan
     changes: deque[float] = deque(maxlen=_PERIODIC_CYCLES + 1)
+    over_two: deque[float] = deque(maxlen=_PERIODIC_CYCLES + 1)
     settled = not adaptive
     cycle = 0
     while cycle < n_max:
         cycle += 1
-        previous = card[1].copy()
+        earlier, previous = previous, card[1].copy()
         model.reset_extremes()
         model.admitted = model.discharged = 0.0
         u_min, u_max, lowest = math.inf, -math.inf, 0.0
@@ -1261,22 +1331,34 @@ def _run_cycles(
             lowest = min(lowest, model.floor)
             model.track_extremes()
             card[:, step - 1] = (position[step], model.surface_load, model.u_pump, model.pump_load)
-        # How much the cycle differs from the one before: the surface loads relative to
-        # their range, and the fluid taken in and the smallest valve spacing relative
-        # to the polished-rod stroke (below the standing valve, the lowest point that
-        # the plunger reached). The surface card alone settles long before the pump
-        # chamber of a pump close to gas lock does.
+        # How much the cycle differs from the one before, and from the one before that
+        # (the fluid taken in is in the measure of the model, at the highest pressure of
+        # its table: ``tab_w[0]`` makes it plunger travel at the intake pressure).
         closest = lowest if lowest < 0.0 else u_min
+        expansion = model.tab_w[0]
         if cycle > 1:
             changes.append(
-                max(
-                    float(np.max(np.abs(card[1] - previous))) / (float(np.ptp(card[1])) or 1.0),
-                    abs(model.admitted - taken_in) * model.tab_w[0] / stroke_length,
-                    abs(closest - spacing) / stroke_length,
+                _cycle_change(
+                    card[1],
+                    previous,
+                    (model.admitted - taken_in) * expansion,
+                    closest - spacing,
+                    stroke_length,
                 )
             )
+        if cycle > 2:
+            over_two.append(
+                _cycle_change(
+                    card[1],
+                    earlier,
+                    (model.admitted - taken_in_earlier) * expansion,
+                    closest - spacing_earlier,
+                    stroke_length,
+                )
+            )
+        taken_in_earlier, spacing_earlier = taken_in, spacing
         taken_in, spacing = model.admitted, closest
-        if adaptive and cycle >= n_min and changes and _is_periodic(changes):
+        if adaptive and cycle >= n_min and changes and _is_periodic(changes, over_two):
             settled = True
             break
     tagged = lowest < 0.0
@@ -1624,7 +1706,9 @@ def simulate(
         went on shrinking as slowly as they did at their slowest in the last five
         cycles: in the surface loads relative to their range, and in the effective
         plunger stroke and the smallest valve spacing relative to the polished-rod
-        stroke.
+        stroke. A run whose cycles differ from each other in turn, as those of a pump
+        that tags can, is also periodic when its differences over two cycles meet the
+        two conditions and its last cycle is within 0.1 % of the one before.
     damping_factor
         Gibbs' dimensionless damping factor.
     water_compressibility
