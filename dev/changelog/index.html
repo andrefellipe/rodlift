@@ -3018,6 +3018,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3077,7 +3094,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3160,7 +3177,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_1" class="md-nav__link">
+  <a href="#internal_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3221,7 +3238,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_2" class="md-nav__link">
+  <a href="#internal_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3329,6 +3346,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#internal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Internal
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3388,7 +3422,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal" class="md-nav__link">
+  <a href="#internal_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3471,7 +3505,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_1" class="md-nav__link">
+  <a href="#internal_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3532,7 +3566,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#internal_2" class="md-nav__link">
+  <a href="#internal_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Internal
@@ -3622,6 +3656,22 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v1.1.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>The weekly run of the CI draws new examples</strong> (#487). The library is not changed.
+  Where Hypothesis finds the variables of a CI server it loads settings of its own, with
+  fixed examples and no limit of time for one, and the profiles of <code>tests/conftest.py</code>
+  took them. So the weekly run, which gives every property test fifty times its
+  examples, drew the same ones each week, where the guide said that it met the cases
+  that a pull request seldom draws, and the 200 ms of an example were asked for on a
+  contributor's machine alone. Every profile is now written out, and a test reads them
+  with the variables of a CI and without them. A pull request and the build of a release
+  keep fixed examples and no limit of time, so that a pull request fails for what it
+  changes. The weekly run has a profile of its own, with new examples at every run, and
+  a failure there prints the line that replays it. The command that gives a new
+  property test fifty times its examples names that profile:
+  <code>HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…</code>.</li>
+</ul>
 <h2 id="110-2026-12-24"><a href="https://github.com/andrefellipe/rodlift/compare/v1.0.0...v1.1.0">1.1.0</a> - 2026-12-24<a class="headerlink" href="#110-2026-12-24" title="Permanent link">&para;</a></h2>
 <p>rodlift from a file, from a terminal and from an AI assistant. A well can be written as
 data: a <em>case</em>, a file of TOML or of JSON in which a number comes with the name of its
@@ -4039,7 +4089,7 @@ arithmetic (#436). Four more changes can reach a program that ran with 1.0.0:</p
   the publisher or in the section cited. The section is now in the sentence that cites
   it, and a test compares the references of every docstring.</li>
 </ul>
-<h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
+<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A job of a release that uploads can run a second time</strong> (#484). The library is not
   changed. The release of 1.1.0 is the first that uploads two projects to PyPI and that
@@ -4815,7 +4865,7 @@ other results with them. A traverse through a change of flow pattern can move by
   their address, and reached a page only through a script of the "Page not found" page.
   They now go to <code>/latest/</code>, and a test holds every such link to a version.</li>
 </ul>
-<h3 id="internal_1">Internal<a class="headerlink" href="#internal_1" title="Permanent link">&para;</a></h3>
+<h3 id="internal_2">Internal<a class="headerlink" href="#internal_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The workflow that re-runs CI asks for its permission on its job</strong> (#340). The library
   is not changed. <code>retry.yml</code> granted <code>actions: write</code> to the whole workflow; its one job
@@ -5215,7 +5265,7 @@ with nothing said (the holdup curve of Lockhart &amp; Martinelli and Chawla's ch
   choices of its design and what each costs; where the project stands; and what rodlift
   does not do.</li>
 </ul>
-<h3 id="internal_2">Internal<a class="headerlink" href="#internal_2" title="Permanent link">&para;</a></h3>
+<h3 id="internal_3">Internal<a class="headerlink" href="#internal_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference data that say where they come from</strong> (#101). Each of the 44 files of
   <code>tests/reference/</code> now has, beside its source, the date on which it was generated, a
@@ -5579,7 +5629,7 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   factor as <code>friction_geometry</code>. Three of the equations of the monograph are corrected,
   with the evidence in the documentation of the function.</li>
 </ul>
-<h3 id="internal_3">Internal<a class="headerlink" href="#internal_3" title="Permanent link">&para;</a></h3>
+<h3 id="internal_4">Internal<a class="headerlink" href="#internal_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The API snapshot covers every public module</strong> (#87): 52 modules where it had 13, with
   the types of the arguments, of the results and of the fields. A test fails when a
@@ -6397,7 +6447,7 @@ its authors expected a considerable error, and <code>eaton</code> in a pipe outs
 <li><code>TraverseResult.pressure_error</code>: the estimate of the error of the end pressure that
   the step size leaves, Pa (NaN with equal segments).</li>
 </ul>
-<h3 id="internal_4">Internal<a class="headerlink" href="#internal_4" title="Permanent link">&para;</a></h3>
+<h3 id="internal_5">Internal<a class="headerlink" href="#internal_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A test that failed on some CI machines</strong> (#171). A test of the integral of Trube's
   chart with a floor compared two numbers that are equal up to rounding, <code>475</code> and the
@@ -6597,7 +6647,7 @@ wells without a rod pump are unchanged.</p>
   the slippage. No result changes: the review of 0.3.0 had taken this for an error. The
   handbook's Examples 4.14 (leakage) and 4.15 (free gas) are now tests.</li>
 </ul>
-<h3 id="internal_5">Internal<a class="headerlink" href="#internal_5" title="Permanent link">&para;</a></h3>
+<h3 id="internal_6">Internal<a class="headerlink" href="#internal_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Release checks</strong> (#136). The release workflow now refuses a tag that does not match
   <code>CITATION.cff</code> and a dated changelog section, or that is not on <code>main</code>, and installs
