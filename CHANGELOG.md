@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A rod-pump run whose cycles differ in turn ends as periodic** (#216). The default
+  run of some pumps that tag took its 100 cycles and ended with the
+  `ConvergenceWarning` of a run that is not periodic, although each cycle was within
+  0.1 % of the one before it. Its cycles went between two, 0.06 % of the range of the
+  loads apart: the travelling valve opened for an instant in every other cycle, while
+  the plunger was all but held at the top of the stroke, and the rod-fluid damping
+  follows the valve. The stop rule read the differences from one cycle to the next,
+  which did not shrink. It now reads the differences over two cycles as well, by the
+  same two conditions, for a run that is seen to take turns, each of its last cycles
+  being nearer to the cycle two before it than to the one before it, and whose last
+  cycle is within 0.1 % of the one before. In 4,000 random wells, 6 runs are not
+  periodic after 100 cycles where 9 were, 34 end sooner, by 1 to 86 cycles, and none
+  later. No result of the others moves, and the peak and minimum loads of the 34 by at
+  most 0.03 % of their range. The chamber of a pump that tags is not changed. The
+  return of its bottom to the standing valve in one time step, which the issue named,
+  is not the cause: with the bottom kept where the plunger left it, the well goes
+  between the same two cycles.
+
 ### Internal
 
 - **The weekly run of the CI draws new examples** (#487). The library is not changed.
