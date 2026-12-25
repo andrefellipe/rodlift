@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Internal
+
+- **The weekly run of the CI draws new examples** (#487). The library is not changed.
+  Where Hypothesis finds the variables of a CI server it loads settings of its own, with
+  fixed examples and no limit of time for one, and the profiles of `tests/conftest.py`
+  took them. So the weekly run, which gives every property test fifty times its
+  examples, drew the same ones each week, where the guide said that it met the cases
+  that a pull request seldom draws, and the 200 ms of an example were asked for on a
+  contributor's machine alone. Every profile is now written out, and a test reads them
+  with the variables of a CI and without them. A pull request and the build of a release
+  keep fixed examples and no limit of time, so that a pull request fails for what it
+  changes. The weekly run has a profile of its own, with new examples at every run, and
+  a failure there prints the line that replays it. The command that gives a new
+  property test fifty times its examples names that profile:
+  `HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`.
+
 ## [1.1.0] - 2026-12-24
 
 rodlift from a file, from a terminal and from an AI assistant. A well can be written as

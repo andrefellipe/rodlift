@@ -15,6 +15,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
+from hypothesis import settings
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -151,6 +152,37 @@ def test_a_line_that_runs_a_part_of_the_tests_is_told_from_one_that_runs_them_al
     line: str, whole: bool
 ) -> None:
     assert runs_the_whole_suite(line) is whole
+
+
+def test_the_job_with_more_examples_is_the_one_that_draws_new_ones() -> None:
+    """A workflow names a profile of Hypothesis in two places (``tests/conftest.py``).
+
+    Without a name a run of the CI has fixed examples, so that a pull request fails for
+    what it changes, and the build of a release names the profile that repeats them. The
+    weekly job with fifty times the examples is where the CI draws new ones. Until #487
+    it named no profile: it drew the same examples every week, and passed.
+    """
+    named = {}
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        before, _, jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")
+        # No workflow names one for all its jobs.
+        assert not re.search(r"^ *HYPOTHESIS_", before, re.MULTILINE), workflow.name
+        for job in re.split(r"\n  (?=[\w-]+:\n)", jobs):
+            variables = dict(re.findall(r'^ +(HYPOTHESIS_\w+): "?(\w+)"?(?:  #.*)?$', job, re.M))
+            # Each as a variable of a step: one that is set another way is not read here.
+            assert len(variables) == len(re.findall(r"^[^#\n]*HYPOTHESIS_", job, re.M)), job
+            if variables:
+                named[f"{workflow.name}, {job.partition(':')[0].strip()}"] = variables
+    assert named == {
+        "release.yml, build": {"HYPOTHESIS_PROFILE": "release"},
+        "weekly.yml, more-examples": {
+            "HYPOTHESIS_PROFILE": "weekly",
+            "HYPOTHESIS_EXAMPLES_FACTOR": "50",
+        },
+    }
+    for job, variables in named.items():
+        fixed = settings.get_profile(variables["HYPOTHESIS_PROFILE"]).derandomize
+        assert fixed is ("HYPOTHESIS_EXAMPLES_FACTOR" not in variables), job
 
 
 def test_the_tests_that_skip_themselves_run_in_the_jobs_of_linux_and_windows() -> None:
