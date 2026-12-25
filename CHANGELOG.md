@@ -26,6 +26,21 @@ All notable changes to this project are documented here. The format follows
   the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The
   answers of `rodlift simulate` and `rodlift pump`, and of the tools `rod_pump_simulate`
   and `rod_pump_operating_point`, have `fillage` and `liquid_fraction`.
+- **Reading a pump card** (#111). `read_pump_card` takes from a pump card, of `simulate`
+  or of `diagnose`, what an analyst reads from one: the gross and the net stroke and the
+  fillage, the two load lines and the fluid load, the intake pressure that the fluid load
+  gives under the discharge pressure (Gibbs 2012, Eq. 4.18a) and, with the gravity of
+  the gas and the temperature, the parts of the net stroke that gas and liquid take (his
+  Eqs. 4.19 and 4.20, with the dead space of the pump as an argument). With tubing that
+  is not anchored the card is referred to the barrel first, and the result has the
+  stretch of the tubing. The condition is a full pump, gas interference or a fluid pound,
+  by limits that are arguments, with a flag for friction that the card still holds. The
+  function reports a fluid load that leaves no intake pressure, a card that the gas law
+  cannot give, a card without area (a gas lock) and a valve that opens where the lower
+  load line is read. *Scope* says what the reading does not tell: what the intake
+  pressure of a diagnosed card is worth, and the cards of Table 6.1 of Takacs (2015)
+  that have no class. It is a function of Python: the command-line program and the
+  server for AI assistants do not have it.
 
 ### Changed
 

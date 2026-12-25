@@ -4,9 +4,8 @@
 an operating point. This page runs it alone, at a pump intake pressure that is given, and
 goes through what it takes and what it returns: the gas in the pump, a pump that fills
 partly, the spacing of the valves, the slippage past the plunger, the motion of the
-polished rod, the grid, and the
-checks of the rods and of the pumping unit. Its well is another one, with the pump at
-1,300 m.
+polished rod, the grid, the checks of the rods and of the pumping unit, and the reading
+of a pump card. Its well is another one, with the pump at 1,300 m.
 
 ## The simulation
 
@@ -292,3 +291,58 @@ pip = pump_intake_pressure(
 pip.intake_pressure       # Pa (about 3.01e6)
 pip.gradient_correction   # mean liquid-gradient correction factor (about 0.76)
 ```
+
+## Reading a pump card
+
+`read_pump_card` takes from a pump card what an analyst reads from one: the strokes, the
+fluid load, the intake pressure that the fluid load gives, and whether the pump is full,
+held back by gas or pounding fluid. Here it reads the card of `result`, the first run of
+this page:
+
+```python
+from rodlift.rodpump import read_pump_card
+
+reading = read_pump_card(
+    result.pump_position, result.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=result.discharge_pressure,
+    gas_sg=fluid.gas_sg, pump_temperature=340.0,   # for the gas and the liquid stroke
+    dead_space=result.min_valve_spacing,
+)
+reading.intake_pressure / 1e6   # MPa (about 1.50): the pressure of the run
+reading.gross_stroke            # stroke of the plunger in the barrel, m (about 2.30)
+reading.net_stroke              # from the opening of the travelling valve down, m (about 1.34)
+reading.fillage                 # net stroke over gross stroke (about 58 %)
+reading.liquid_stroke           # the part of the net stroke that is liquid, m (about 1.25)
+reading.condition               # "gas_interference"
+```
+
+The fluid load is the distance between the two load lines of the card, and the intake
+pressure is the discharge pressure less the fluid load over the area of the plunger
+(Gibbs 2012). The travelling valve opens 1.34 m above the bottom of a stroke of 2.30 m:
+that is the fillage of the card, 58 %, in a pump that takes in all the fluid that it can.
+It is not the `fillage` of `simulate`, which is a part of the volume taken in: the card
+of `partly`, the run with `fillage=0.6`, has a fillage of 31 %. Part of the net stroke is
+still gas. With the gravity of the gas, the temperature and the distance between the
+valves, the function gives the liquid stroke: 1.25 m here, against the 1.27 m of liquid
+that the run takes in at the intake pressure.
+
+A card that `diagnose` computed is read in the same way. That of `unit_result`, from the
+note *Polished-rod motion*:
+
+```python
+measured = read_pump_card(
+    pump_card.pump_position, pump_card.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=unit_result.discharge_pressure,
+)
+measured.intake_pressure / 1e6  # MPa (about 1.42): the run was made at 1.5
+measured.fillage                # (about 57 %)
+```
+
+The intake pressure is a small difference of two large numbers: the fluid load of this
+card is 0.7 % larger than that of the card of the run, and that is the 0.08 MPa.
+[Scope and limitations](scope.md#sucker-rod-pumping) says what such a difference depends
+on, and what the reading does not tell.
+[The theory page](theory/rod-pump.md#reading-a-pump-card) has the equations, and the
+rules by which the load lines and the opening of the valve are read.

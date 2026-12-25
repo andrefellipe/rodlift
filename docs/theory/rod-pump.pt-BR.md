@@ -396,6 +396,79 @@ def work(position, load):
 work(result.pump_position, result.pump_load) / work(result.surface_position, result.surface_load)  # (cerca de 0.84)
 ```
 
+## A leitura de uma carta de fundo
+
+[`read_pump_card`](../api/rodpump_card.md) tira de uma carta de fundo os números que
+Gibbs (2012) e Takacs (2015) leem em uma. A carta é a carga na haste de fundo contra a
+posição do pistão: a de `simulate`, ou a de `diagnose`.
+
+**Os cursos.** O curso total $S_g$ é a diferença entre as duas posições extremas do
+pistão (Takacs 2015, p. 478). O curso útil $S_n$ é "the distance traveled by the pump
+from TV opening to the bottom of its stroke" (Gibbs 2012, p. 153), e o enchimento da
+carta é $S_n/S_g$ (a Eq. 4.4 dele, como fração).
+
+**A carga de fluido e a pressão de sucção.** A carga de fluido $F_f$ é a distância entre
+as duas linhas de carga da carta: a carga com a válvula de passeio fechada, no fim do
+curso ascendente, e com ela aberta, no fim do curso descendente. Com a pressão de
+descarga, que é dada,
+
+$$p_i = p_d - \frac{F_f}{A_p}$$
+
+(Gibbs 2012, Eq. 4.18a, em que a pressão de descarga é $p_a$; Takacs 2015, Eq. 6.52).
+
+**O gás e o líquido.** Quando a válvula de passeio abre, o gás que a bomba admitiu ainda
+está na camisa, comprimido. É o gás que a camisa continha no topo do curso, à pressão de
+sucção:
+
+$$\frac{p_i\,(S_{gas} + S_g - S_n)}{z_i} = \frac{p_d\,S_{gas}}{z_d}, \qquad
+  S_{gas} = -\frac{p_i\,(S_g - S_n)}{p_i - z_i\,p_d/z_d}, \qquad S_l = S_n - S_{gas}$$
+
+(Gibbs 2012, p. 169, Eqs. 4.19 e 4.20), com os fatores de compressibilidade do gás nas
+duas pressões e na temperatura da bomba. $S_l$ é o curso de líquido, a parte do curso
+útil que desloca líquido.
+
+**A coluna de produção que não é ancorada** se alonga sob a carga de fluido em
+$S_t = F_f\,L/(E_t A_t)$ (Takacs 2015, Eq. 6.36), e o pistão percorre esse tanto a mais em
+relação ao revestimento do que na camisa (Gibbs 2012, Eq. 3.42). A carta é referida à
+camisa antes de ser lida, ponto a ponto: cada posição menos o alongamento da coluna sob a
+carga do seu ponto, como na câmara do simulador.
+
+Os livros deixam as linhas de carga e a abertura da válvula ao olho: as linhas são
+"estimated by the analyst and their correct placement requires some experience" (Takacs
+2015, p. 478). As regras da função são dela:
+
+1. **As linhas de carga.** A linha superior é a mediana das cargas no último décimo da
+   subida do pistão, e a linha inferior a mediana no último décimo da descida. Uma carga
+   conta só do seu lado do meio das cargas da carta, e pela distância que o pistão
+   percorre no seu ponto.
+2. **A abertura da válvula.** A posição, na descida, em que a carga chega pela primeira
+   vez à linha inferior, a menos de 2 % da carga de fluido (um argumento). A pressão na
+   camisa ali é $p_d$ menos essa parte de $F_f/A_p$, e a lei dos gases é escrita com ela
+   no lugar de $p_d$: a lei vale em todo ponto da compressão.
+3. **O espaço morto.** A Eq. 4.19 é a de uma bomba sem volume entre as válvulas no fim do
+   curso. Com um espaço morto $d$, a câmara tem o comprimento $S_g + d$ no topo do curso
+   e $S_n + d$ na abertura, e a lei dos gases é aplicada a tudo o que ela contém. Com
+   $r = (p_i/z_i)/(p_d/z_d)$, a razão entre as massas específicas do gás nas duas
+   pressões (a da regra 2 no lugar de $p_d$), o líquido na câmara é
+   $L = \frac{(S_n + d) - r\,(S_g + d)}{1 - r}$, e o pistão desloca a parte
+   $S_n/(S_n + d)$ dele: $S_l = S_n\,L/(S_n + d)$. Com $d = 0$ essa é a Eq. 4.19.
+4. **A condição.** Bomba cheia a partir de um enchimento de 0,95. Abaixo dele, a carga
+   de fluido sobre a maior que a bomba pode ter, $A_p\,p_d$, distingue a pancada de
+   fluido (0,98 ou mais) da interferência de gás: "gas interference and fluid pound,
+   therefore, can be distinguished on the basis of the actual pump intake pressure"
+   (Takacs 2015, p. 484). Os limites são argumentos.
+
+**O que isso dá.** Com os fatores de compressibilidade do livro (0,795 e 0,685), as
+equações dão os números do Exemplo 4.5 de Gibbs: 926 psi na sucção, um curso de gás de
+23,7 in e um curso de líquido de 33,2 in; com os do rodlift (0,791 e 0,652), 22,1 e
+34,8 in. Em cartas feitas
+com as equações do exemplo do manual, o líquido é lido a 72 in do curso de 144 in onde
+quer que a válvula seja lida, a carta de 400 psi como interferência de gás e a de 10 psi
+como pancada de fluido. A carta de uma simulação devolve a sua pressão de sucção e o seu
+curso e, com o espaço morto, o seu líquido dentro de 0,8 % para água e de 1,6 % para
+óleo com gás. [Escopo e limitações](../scope.md#bombeio-mecanico) diz o que a leitura
+não diz: acima de tudo, o que vale a pressão de sucção de uma carta diagnosticada.
+
 ## Cálculos relacionados
 
 - **A carta de fundo a partir de uma carta de superfície medida**
@@ -442,6 +515,8 @@ work(result.pump_position, result.pump_load) / work(result.surface_position, res
   121-127.
 - Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping systems."
   *J. Pet. Technol.*, 15(7), 769-778.
+- Gibbs, S.G. (2012). *Rod Pumping: Modern Methods of Design, Diagnosis and
+  Surveillance*. ISBN 978-0-9849661-0-3.
 - Gibbs, S.G. and Neely, A.B. (1966). "Computer diagnosis of down-hole conditions in
   sucker rod pumping wells." *J. Pet. Technol.*, 18(1), 91-98.
 - Hasan, A.R., Kabir, C.S. and Rahman, R. (1988). "Predicting liquid gradient in a

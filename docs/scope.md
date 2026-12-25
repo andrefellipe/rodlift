@@ -786,6 +786,62 @@ each one has been checked.
   loads that are too large, or the reverse order in the card of a well that does not
   pump. A pump that gives power to the rods is not reported: with an assumed damping it
   is common in wells that hardly pump.
+- **Reading a pump card** (`read_pump_card`) takes from a pump card, of `simulate` or of
+  `diagnose`, the gross and the net stroke, the fillage, the two load lines and the fluid
+  load, the intake pressure that the fluid load gives under a discharge pressure that is
+  given, the gas and the liquid stroke, and one of three conditions: a full pump, gas
+  interference or a fluid pound (Gibbs 2012; Takacs 2015). The books leave the load lines
+  and the opening of the travelling valve to the eye of the analyst. The rules by which
+  the function reads them are its own, and
+  [the theory page](theory/rod-pump.md#reading-a-pump-card) states them. What the reading
+  does not tell:
+    - *The intake pressure is a small difference of two large numbers.* The card of a
+      simulation gives back the intake pressure of the run. Through `diagnose`, on the
+      runs of a test with 0.3, 1.5 and 3 MPa at the intake, the fluid load was read 0.6
+      to 1.1 % too large and the intake pressure 0.06 to 0.11 MPa too low: the simulator
+      has the damping of the rods in the fluid (`damping_viscosity`), which the
+      diagnosis does not take out of the card, and with next to none of it the fluid
+      loads agreed within 0.02 %. It is the error that Gibbs names: "the analyst will
+      read a fluid load that is too large, and this will result in a computed pump
+      intake pressure that is too low" (2012, p. 180). The damping factor of the
+      diagnosis counts for more: on a run with water and 3 MPa at the intake, each 0.01
+      between it and the factor of the simulation moved the fluid load by 1.7 % and the
+      intake pressure by 0.15 MPa. Too little damping in the diagnosis gives a larger
+      fluid load and a lower intake pressure. A measured card has the friction of its
+      well besides.
+    - *The discharge pressure is given*: `discharge_pressure` of a simulation, or the
+      function of that name. The procedure of Gibbs (2012, pp. 166-172), which finds it
+      together with the intake pressure, is not implemented.
+    - *The liquid stroke needs the distance between the valves* (`dead_space`). Without
+      it the equation of Gibbs (2012, Eq. 4.19) is of a pump that has none, and reads the
+      liquid low. On the simulated cards of the tests, of a pump with 0.35 to 0.49 m
+      between its valves at the bottom of a stroke of 2.1 to 2.4 m, the equation alone
+      read the liquid of a pump with water 1.6 to 1.8 % low where `simulate` had a
+      `fillage` of 0.5, and 4.5 to 5.4 % low with 0.3, under 0.3 MPa at the intake; 8.3
+      to 8.6 % and 35 to 36 % low under 3 MPa; and that of a pump with oil and gas 2.5
+      to 74 % low. With the dead space the liquid of those runs came back within 0.8 %
+      with water and 1.6 % with oil and gas. The compression of the liquid and the gas
+      that goes into solution in it are left out.
+    - *A fluid pound and gas interference are told apart by the fluid load alone*, as a
+      part of the largest that the pump can have (0.98 by default): a fluid load that is
+      read 1 % too large can take a card across that limit, as it did with one of the
+      diagnosed cards of the tests. A choked pump is not told from a pumped-off one:
+      its cards "are very similar to cards found in pumped-off conditions" (Takacs
+      2015, p. 487).
+    - *Leaks and mechanical faults have no class.* Of the twenty cards of Table 6.1 of
+      the handbook (Takacs 2015, pp. 489-490), the function reads the ideal card, the
+      full pump with unaccounted friction (as a flag, which needs `rod_diameter` for the
+      buoyancy line of a card of true loads), the slight and the severe fluid pound, the
+      well pumped off and gas interference. It does not read plunger tagging, a tubing
+      anchor that slips, a bent or sticking barrel, a worn or split barrel, a sticking
+      plunger, a gas-locked pump, a choked pump, a travelling valve or pump that leaks
+      or leaks badly, a standing valve that leaks or leaks badly, a worn-out pump, the
+      delayed closing of the travelling valve, or a hole in the barrel or a plunger that
+      pulls out of it. Such a card is read as one of the three conditions all the same.
+      Three kinds of card are reported or refused: one without area, as of a gas-locked
+      pump, and one whose travelling valve opens in the last tenth of the fall, where
+      the lower load line is read, get a `SimulationWarning`; one that has no load
+      line, such as a card whose load is off before the top of the stroke, is refused.
 - **What a simulation and a diagnosis take.** Both divide the rod string into cells that a
   stress wave crosses in one step of time. The cells are as many as the steps that a wave
   takes along the string: more with a longer string and with a higher pumping speed.
@@ -857,7 +913,8 @@ each one has been checked.
   opens late in the downstroke, as in a fluid pound (Takacs 2015, Sec. 6.4.2.3.1). That
   gas goes up the tubing with the fluid, except with water alone, for which the fluid
   model has no gas. The fillage is an input, as the intake pressure is, and it is that
-  of what the pump takes in: not the net stroke over the gross stroke of a pump card.
+  of what the pump takes in: not the net stroke over the gross stroke of a pump card
+  (the `fillage` that `read_pump_card` gives).
   Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,
   a pump whose intake is choked, and a fluid level that falls from stroke to stroke. A
   plunger that reaches the standing valve in
@@ -1024,8 +1081,11 @@ each one has been checked.
   `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s
   or more in the widest section of the pipe, such as one in m³/d, and says nothing of
   the units of the states that it tries on its way. Rod-pump simulations that need
-  attention emit `SimulationWarning`, and so does the diagnosis of a surface card that
-  is not one whole cycle or not in the order of time. The functions of one correlation
+  attention emit `SimulationWarning`, and so do the diagnosis of a surface card that
+  is not one whole cycle or not in the order of time, and the reading of a pump card
+  that needs attention (`read_pump_card`: a card without area, a fluid load that leaves
+  no intake pressure, a valve that opens where the lower load line is read, a card that
+  the gas law cannot give). The functions of one correlation
   in `rodlift.pvt` check their state as the fluid model does: a pressure outside 5 kPa
   to 1 GPa or a temperature outside 200 to 700 K is reported, and a pressure, a
   temperature or an oil or gas gravity that is not positive is refused. NaN, a value
@@ -1213,8 +1273,9 @@ out:
   pressure that is known, the checks of the rods and of the unit, the pump card of a
   measured card, and the motion of a pumping unit. The pump intake pressure from a fluid
   level (`pump_intake_pressure`), the free gas at the intake, the slippage past a plunger
-  by itself, the damping that a card gives (`estimate_damping`) and the loads that a
-  gear reducer permits (`permissible_load`) have no tool: they are called from Python.
+  by itself, the damping that a card gives (`estimate_damping`), the reading of a pump
+  card (`read_pump_card`) and the loads that a gear reducer permits (`permissible_load`)
+  have no tool: they are called from Python.
 - **One state, one well and one rate for a call.** `fluid_properties` takes one pressure
   and one temperature, `pressure_traverse` one liquid rate, and `rod_pump_simulate` one
   intake pressure. A range of them is as many calls, or an array or a loop in Python.

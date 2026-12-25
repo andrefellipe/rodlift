@@ -811,6 +811,62 @@ mostra, método por método, como cada um foi conferido.
   pés, cargas grandes demais, nem a ordem inversa na carta de um poço que não bombeia.
   Uma bomba que dá potência às hastes não é relatada: com um amortecimento suposto, isso
   é comum em poços que quase não bombeiam.
+- **A leitura de uma carta de fundo** (`read_pump_card`) tira de uma carta de fundo, de
+  `simulate` ou de `diagnose`, o curso total e o curso útil, o enchimento, as duas linhas
+  de carga e a carga de fluido, a pressão de sucção que a carga de fluido dá sob uma
+  pressão de descarga que é dada, o curso de gás e o de líquido, e uma de três condições:
+  bomba cheia, interferência de gás ou pancada de fluido (Gibbs 2012; Takacs 2015). Os
+  livros deixam as linhas de carga e a abertura da válvula de passeio ao olho do
+  analista. As regras pelas quais a função as lê são dela, e
+  [a página de teoria](theory/rod-pump.md#a-leitura-de-uma-carta-de-fundo) as enuncia. O
+  que a leitura não diz:
+    - *A pressão de sucção é uma diferença pequena entre dois números grandes.* A carta
+      de uma simulação devolve a pressão de sucção da simulação. Por `diagnose`, nas
+      simulações de um teste com 0,3, 1,5 e 3 MPa na sucção, a carga de fluido foi lida
+      0,6 a 1,1 % acima e a pressão de sucção 0,06 a 0,11 MPa abaixo: o simulador tem o
+      amortecimento das hastes no fluido (`damping_viscosity`), que o diagnóstico não
+      tira da carta, e com quase nada dele as cargas de fluido concordaram dentro de
+      0,02 %. É o erro que Gibbs aponta: "the analyst will read a fluid load that is too
+      large, and this will result in a computed pump intake pressure that is too low"
+      (2012, p. 180). O fator de amortecimento do diagnóstico pesa mais: em uma
+      simulação com água e 3 MPa na sucção, cada 0,01 entre ele e o fator da simulação
+      moveu a carga de fluido em 1,7 % e a pressão de sucção em 0,15 MPa. Amortecimento
+      de menos no diagnóstico dá uma carga de fluido maior e uma pressão de sucção
+      menor. Uma carta medida tem, além disso, o atrito do seu poço.
+    - *A pressão de descarga é dada*: `discharge_pressure` de uma simulação, ou a função
+      desse nome. O procedimento de Gibbs (2012, pp. 166-172), que a encontra junto com
+      a pressão de sucção, não está implementado.
+    - *O curso de líquido precisa da distância entre as válvulas* (`dead_space`). Sem
+      ela, a equação de Gibbs (2012, Eq. 4.19) é a de uma bomba que não tem nenhuma, e lê
+      o líquido abaixo. Nas cartas simuladas dos testes, de uma bomba com 0,35 a 0,49 m
+      entre as válvulas no fim de um curso de 2,1 a 2,4 m, a equação sozinha leu o
+      líquido de uma bomba com água 1,6 a 1,8 % abaixo onde `simulate` tinha um
+      `fillage` de 0,5, e 4,5 a 5,4 % abaixo com 0,3, sob 0,3 MPa na sucção; 8,3 a
+      8,6 % e 35 a 36 % abaixo sob 3 MPa; e o de uma bomba com óleo e gás 2,5 a 74 %
+      abaixo. Com o espaço morto, o líquido dessas simulações voltou dentro de 0,8 % com
+      água e de 1,6 % com óleo e gás. A compressão do líquido e o gás que entra em
+      solução nele ficam de fora.
+    - *Pancada de fluido e interferência de gás são distinguidas só pela carga de
+      fluido*, como parte da maior que a bomba pode ter (0,98 por padrão): uma carga de
+      fluido lida 1 % acima pode levar uma carta para o outro lado desse limite, como
+      levou uma das cartas diagnosticadas dos testes. Uma bomba com a sucção restringida
+      não é distinguida de uma em pump-off: as suas cartas "are very similar to cards
+      found in pumped-off conditions" (Takacs 2015, p. 487).
+    - *Vazamentos e falhas mecânicas não têm classe.* Das vinte cartas da Tabela 6.1 do
+      manual (Takacs 2015, pp. 489-490), a função lê a carta ideal, a bomba cheia com
+      atrito não contabilizado (como um indicador, que precisa de `rod_diameter` para a
+      linha de empuxo de uma carta de cargas reais), a pancada de fluido leve e a
+      severa, o poço em pump-off e a interferência de gás. Ela não lê o pistão que bate,
+      a âncora da coluna que escorrega, a camisa torta ou que prende, a camisa gasta ou
+      rachada, o pistão que prende, a bomba com bloqueio de gás, a bomba com a sucção
+      restringida, a válvula de passeio ou a bomba que vaza, pouco ou muito, a válvula
+      de pé que vaza, pouco ou muito, a bomba gasta, o fechamento atrasado da válvula
+      de passeio, nem o furo na camisa ou o pistão que sai dela. Uma carta dessas é
+      lida, mesmo assim, como uma das três condições. Três tipos de carta são relatados
+      ou recusados: a carta sem área, como a de uma bomba com bloqueio de gás, e a carta
+      cuja válvula de passeio abre no último décimo da descida, onde a linha de carga
+      inferior é lida, recebem um `SimulationWarning`; a carta que não tem linha de
+      carga, como uma cuja carga cai antes do topo do curso, é recusada.
 - **O que uma simulação e um diagnóstico aceitam.** Os dois dividem a coluna de hastes em
   células que uma onda de tensão atravessa em um passo de tempo. As células são tantas
   quantos os passos que uma onda leva ao longo da coluna: mais com uma coluna mais longa e
@@ -889,7 +945,8 @@ mostra, método por método, como cada um foi conferido.
   fluido (Takacs 2015, Seç. 6.4.2.3.1). Esse gás sobe pela coluna de produção com o
   fluido, exceto com água sozinha, para a qual o modelo de fluido não tem gás. O
   enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
-  não o curso útil sobre o curso total de uma carta de fundo. Não são modelados: um nível
+  não o curso útil sobre o curso total de uma carta de fundo
+  (o `fillage` que `read_pump_card` dá). Não são modelados: um nível
   de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída
   e um nível de fluido que cai de um ciclo para o outro. Um
   pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,
@@ -1070,7 +1127,10 @@ mostra, método por método, como cada um foi conferido.
   escoaria a 100 m/s ou mais na seção mais larga do tubo, como uma em m³/d, e nada diz
   das unidades dos estados que experimenta no caminho. Simulações de bombeio mecânico
   que pedem atenção emitem `SimulationWarning`, e também o diagnóstico de uma carta de
-  superfície que não é um ciclo inteiro ou não está na ordem do tempo. As funções de uma
+  superfície que não é um ciclo inteiro ou não está na ordem do tempo, e a leitura de
+  uma carta de fundo que pede atenção (`read_pump_card`: uma carta sem área, uma carga
+  de fluido que não deixa pressão de sucção, uma válvula que abre onde a linha de carga
+  inferior é lida, uma carta que a lei dos gases não dá). As funções de uma
   correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma pressão
   fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e uma
   pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva é
@@ -1268,8 +1328,9 @@ deixa de fora:
   e da unidade, a carta de fundo de uma carta medida, e o movimento de uma unidade de
   bombeio. A pressão de sucção a partir de um nível de fluido (`pump_intake_pressure`),
   o gás livre na sucção, o escorregamento no pistão sozinho, o amortecimento que uma
-  carta dá (`estimate_damping`) e as cargas que um redutor permite (`permissible_load`)
-  não têm ferramenta: são chamados em Python.
+  carta dá (`estimate_damping`), a leitura de uma carta de fundo (`read_pump_card`) e as
+  cargas que um redutor permite (`permissible_load`) não têm ferramenta: são chamados
+  em Python.
 - **Um estado, um poço e uma vazão por chamada.** `fluid_properties` recebe uma pressão
   e uma temperatura, `pressure_traverse` uma vazão de líquido, e `rod_pump_simulate` uma
   pressão de sucção. Uma faixa delas são outras tantas chamadas, ou um array ou um laço

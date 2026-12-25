@@ -136,3 +136,6 @@ Some names look alike but mean different things:
 - `damping_viscosity` is the viscosity used for the rod–fluid damping and
   `slippage_viscosity` the one used for plunger slippage; fluid properties themselves
   come from the black-oil model.
+- `fillage` of `simulate` is, of the volume that the pump takes in, the part that is the
+  fluid of the well; the `fillage` of a pump card (`read_pump_card`) is its net stroke
+  over its gross stroke.

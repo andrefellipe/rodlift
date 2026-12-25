@@ -1983,6 +1983,52 @@
     ]
    }
   },
+  "PumpCardReading": {
+   "fields": [
+    "gross_stroke:float",
+    "net_stroke:float",
+    "fillage:float",
+    "plunger_travel:float",
+    "tubing_stretch:float",
+    "upstroke_load:float",
+    "downstroke_load:float",
+    "fluid_load:float",
+    "fluid_load_ratio:float",
+    "intake_pressure:float",
+    "gas_stroke:float",
+    "liquid_stroke:float",
+    "condition:PumpCondition",
+    "unaccounted_friction:bool"
+   ],
+   "init": [
+    "gross_stroke:KEYWORD_ONLY:float",
+    "net_stroke:KEYWORD_ONLY:float",
+    "fillage:KEYWORD_ONLY:float",
+    "plunger_travel:KEYWORD_ONLY:float",
+    "tubing_stretch:KEYWORD_ONLY:float",
+    "upstroke_load:KEYWORD_ONLY:float",
+    "downstroke_load:KEYWORD_ONLY:float",
+    "fluid_load:KEYWORD_ONLY:float",
+    "fluid_load_ratio:KEYWORD_ONLY:float",
+    "intake_pressure:KEYWORD_ONLY:float",
+    "gas_stroke:KEYWORD_ONLY:float",
+    "liquid_stroke:KEYWORD_ONLY:float",
+    "condition:KEYWORD_ONLY:PumpCondition",
+    "unaccounted_friction:KEYWORD_ONLY:bool"
+   ],
+   "members": {
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
+  },
+  "PumpCondition": {
+   "literal": [
+    "full_pump",
+    "gas_interference",
+    "fluid_pound"
+   ]
+  },
   "PumpingUnit": {
    "fields": [
     "geometry:UnitGeometry",
@@ -2632,6 +2678,25 @@
    "y_h2s:KEYWORD_ONLY:float=0.0",
    "-> AnnulusPressure"
   ],
+  "read_pump_card": [
+   "pump_position:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "pump_load:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "plunger_diameter:KEYWORD_ONLY:float",
+   "discharge_pressure:KEYWORD_ONLY:float",
+   "rod_diameter:KEYWORD_ONLY:float | None=None",
+   "tubing:KEYWORD_ONLY:Tubing | None=None",
+   "pump_depth:KEYWORD_ONLY:float | None=None",
+   "gas_sg:KEYWORD_ONLY:float | None=None",
+   "pump_temperature:KEYWORD_ONLY:float | None=None",
+   "y_n2:KEYWORD_ONLY:float=0.0",
+   "y_co2:KEYWORD_ONLY:float=0.0",
+   "y_h2s:KEYWORD_ONLY:float=0.0",
+   "dead_space:KEYWORD_ONLY:float=0.0",
+   "opening_load_fraction:KEYWORD_ONLY:float=0.02",
+   "full_pump_fillage:KEYWORD_ONLY:float=0.95",
+   "fluid_pound_load_ratio:KEYWORD_ONLY:float=0.98",
+   "-> PumpCardReading"
+  ],
   "reducer_rating_speed": [
    "torque_rating:POSITIONAL_OR_KEYWORD:ArrayLike",
    "-> FloatOrArray"
@@ -2739,6 +2804,73 @@
    "y_co2:KEYWORD_ONLY:float=0.0",
    "y_h2s:KEYWORD_ONLY:float=0.0",
    "-> AnnulusPressure"
+  ]
+ },
+ "rodlift.rodpump.card": {
+  "PumpCardReading": {
+   "fields": [
+    "gross_stroke:float",
+    "net_stroke:float",
+    "fillage:float",
+    "plunger_travel:float",
+    "tubing_stretch:float",
+    "upstroke_load:float",
+    "downstroke_load:float",
+    "fluid_load:float",
+    "fluid_load_ratio:float",
+    "intake_pressure:float",
+    "gas_stroke:float",
+    "liquid_stroke:float",
+    "condition:PumpCondition",
+    "unaccounted_friction:bool"
+   ],
+   "init": [
+    "gross_stroke:KEYWORD_ONLY:float",
+    "net_stroke:KEYWORD_ONLY:float",
+    "fillage:KEYWORD_ONLY:float",
+    "plunger_travel:KEYWORD_ONLY:float",
+    "tubing_stretch:KEYWORD_ONLY:float",
+    "upstroke_load:KEYWORD_ONLY:float",
+    "downstroke_load:KEYWORD_ONLY:float",
+    "fluid_load:KEYWORD_ONLY:float",
+    "fluid_load_ratio:KEYWORD_ONLY:float",
+    "intake_pressure:KEYWORD_ONLY:float",
+    "gas_stroke:KEYWORD_ONLY:float",
+    "liquid_stroke:KEYWORD_ONLY:float",
+    "condition:KEYWORD_ONLY:PumpCondition",
+    "unaccounted_friction:KEYWORD_ONLY:bool"
+   ],
+   "members": {
+    "to_dict": [
+     "-> dict[str, Any]"
+    ]
+   }
+  },
+  "PumpCondition": {
+   "literal": [
+    "full_pump",
+    "gas_interference",
+    "fluid_pound"
+   ]
+  },
+  "read_pump_card": [
+   "pump_position:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "pump_load:POSITIONAL_OR_KEYWORD:ArrayLike",
+   "plunger_diameter:KEYWORD_ONLY:float",
+   "discharge_pressure:KEYWORD_ONLY:float",
+   "rod_diameter:KEYWORD_ONLY:float | None=None",
+   "tubing:KEYWORD_ONLY:Tubing | None=None",
+   "pump_depth:KEYWORD_ONLY:float | None=None",
+   "gas_sg:KEYWORD_ONLY:float | None=None",
+   "pump_temperature:KEYWORD_ONLY:float | None=None",
+   "y_n2:KEYWORD_ONLY:float=0.0",
+   "y_co2:KEYWORD_ONLY:float=0.0",
+   "y_h2s:KEYWORD_ONLY:float=0.0",
+   "dead_space:KEYWORD_ONLY:float=0.0",
+   "opening_load_fraction:KEYWORD_ONLY:float=0.02",
+   "full_pump_fillage:KEYWORD_ONLY:float=0.95",
+   "fluid_pound_load_ratio:KEYWORD_ONLY:float=0.98",
+   "-> PumpCardReading"
   ]
  },
  "rodlift.rodpump.damping": {

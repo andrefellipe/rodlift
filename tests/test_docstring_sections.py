@@ -55,6 +55,7 @@ from rodlift.rodpump import (
     optimum_counterbalance,
     plunger_clearance,
     plunger_slippage,
+    read_pump_card,
     simulate,
     torque_analysis,
 )
@@ -536,6 +537,93 @@ WARNED: list[tuple[object, Call, type[Warning], str]] = [
         "rises and falls more than once",
     ),
     (estimate_damping, _damping_of_a_cut_card, SimulationWarning, "not one whole cycle"),
+]
+
+
+def _pump_card(net: float, fluid_load: float = 18.0e3) -> tuple[Any, Any]:
+    """A pump card of straight lines, 2 m long, whose travelling valve opens ``net`` m up."""
+    position = np.concatenate(
+        [np.linspace(0.0, 2.0, 50), np.linspace(2.0, net, 50)[1:], np.linspace(net, 0.0, 50)[1:]]
+    )
+    load = np.concatenate(
+        [np.full(50, fluid_load), np.linspace(fluid_load, 0.0, 50)[1:], np.zeros(49)]
+    )
+    return position, load
+
+
+_PLUNGER: dict[str, Any] = {"plunger_diameter": 1.75 * IN, "discharge_pressure": 12.0e6}
+_GAS: dict[str, Any] = {"gas_sg": 0.7, "pump_temperature": 330.0}
+_A_LINE = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0])
+
+REFUSED += [
+    (
+        read_pump_card,
+        lambda: read_pump_card(_pump_card(1.0)[0][::-1], _pump_card(1.0)[1][::-1], **_PLUNGER),
+        InvalidInputError,
+        "travelled the wrong way",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(
+            *_pump_card(1.0),
+            tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False),
+            **_PLUNGER,
+        ),
+        InvalidInputError,
+        "tubing that is not anchored without ``pump_depth``",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(1.0), gas_sg=0.7, **_PLUNGER),
+        InvalidInputError,
+        "One of ``gas_sg`` and ``pump_temperature`` is given without the other",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(1.0), y_co2=0.05, **_PLUNGER),
+        InvalidInputError,
+        "a mole fraction without ``gas_sg``",
+    ),
+]
+WARNED += [
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(1.0), **{**_PLUNGER, "discharge_pressure": 10.0e6}),
+        SimulationWarning,
+        "The fluid load leaves no intake pressure",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(0.6, 6.0e6 * 1.552e-3), **{**_PLUNGER, **_GAS}),
+        SimulationWarning,
+        "The gas law cannot give the card",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(_A_LINE, 1.0e3 * _A_LINE, **_PLUNGER),
+        SimulationWarning,
+        "The card has next to no area",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(0.02), **_PLUNGER),
+        SimulationWarning,
+        "opens within the last tenth of the fall",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(1.0), **{**_PLUNGER, "discharge_pressure": 1740.0}),
+        UnitsWarning,
+        "``discharge_pressure``",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(
+            *_pump_card(1.95, 12.0e3), gas_sg=1.5, pump_temperature=300.0, **_PLUNGER
+        ),
+        CorrelationRangeWarning,
+        "z-factor of the gas",
+    ),
 ]
 
 

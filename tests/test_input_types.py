@@ -59,6 +59,7 @@ IN = 0.0254
 FLUID = BlackOil(api=30.0, gas_sg=0.75, gor=80.0, water_cut=0.3)
 RODS = RodString((RodSection(length=1000.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN)
 TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN)
+FREE_TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False)
 PUMP = Pump(plunger_diameter=1.75 * IN, dead_space=0.5)
 MOTION = SurfaceMotion(stroke_length=2.5, strokes_per_minute=8.0)
 UNIT = PumpingUnit(
@@ -336,6 +337,26 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
             "y_n2": 0.0,
             "y_co2": 0.0,
             "y_h2s": 0.0,
+        },
+    ),
+    "rodlift.rodpump.card.read_pump_card": lambda: (
+        lambda **kw: rodlift.rodpump.read_pump_card(tubing=FREE_TUBING, **kw),
+        {
+            "pump_position": RESULT.pump_position,
+            "pump_load": RESULT.pump_load,
+            "plunger_diameter": 1.75 * IN,
+            "discharge_pressure": RESULT.discharge_pressure,
+            "rod_diameter": 0.75 * IN,
+            "pump_depth": 1000.0,
+            "gas_sg": 0.75,
+            "pump_temperature": 340.0,
+            "y_n2": 0.0,
+            "y_co2": 0.0,
+            "y_h2s": 0.0,
+            "dead_space": 0.3,
+            "opening_load_fraction": 0.02,
+            "full_pump_fillage": 0.95,
+            "fluid_pound_load_ratio": 0.98,
         },
     ),
     "rodlift.rodpump.damping.annulus_k1": lambda: (

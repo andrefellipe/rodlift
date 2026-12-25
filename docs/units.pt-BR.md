@@ -135,3 +135,6 @@ Alguns nomes são parecidos, mas significam coisas diferentes:
 - `damping_viscosity` é a viscosidade usada no amortecimento entre as hastes e o fluido,
   e `slippage_viscosity` é a usada no escorregamento pelo pistão; as propriedades dos
   fluidos vêm do modelo black-oil.
+- `fillage` de `simulate` é, do volume que a bomba admite, a parte que é o fluido do
+  poço; o `fillage` de uma carta de fundo (`read_pump_card`) é o curso útil sobre o
+  curso total da carta.

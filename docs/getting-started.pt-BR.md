@@ -347,6 +347,23 @@ fluid_load = np.ptp(result.pump_load)                       # N
 np.abs(card.pump_load - result.pump_load).max() / fluid_load  # maior diferença (cerca de 1 %)
 ```
 
+`read_pump_card` lê o que a carta de fundo diz, por exemplo a pressão de sucção que a sua
+carga de fluido dá
+([A leitura de uma carta de fundo](rod-pump-simulation.md#a-leitura-de-uma-carta-de-fundo)):
+
+```python
+from rodlift.rodpump import read_pump_card
+
+reading = read_pump_card(
+    card.pump_position, card.pump_load,
+    plunger_diameter=system.pump.plunger_diameter,
+    discharge_pressure=result.discharge_pressure,
+)
+reading.intake_pressure / 1e6   # MPa, onde o ponto de operação tem 4.6 (cerca de 4.6)
+reading.fillage                 # curso útil sobre curso total da carta (cerca de 72 %)
+reading.condition               # "gas_interference"
+```
+
 ## Avisos
 
 O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
@@ -366,7 +383,8 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
 - `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
   campo `status` do resultado. `diagnose` emite esse aviso para uma carta de superfície
-  que não é um ciclo inteiro ou não está na ordem do tempo.
+  que não é um ciclo inteiro ou não está na ordem do tempo, e `read_pump_card` para uma
+  carta de fundo cuja leitura requer atenção, como uma sem área.
 - o próprio `RodliftWarning` — um perfil de pressão parou antes do fim (veja o campo
   `status` do resultado), ou alguma outra entrada ou resultado é incomum.
 

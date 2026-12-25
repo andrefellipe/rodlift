@@ -200,6 +200,7 @@ nav:
           - Torque and counterbalance: api/rodpump_torque.md
           - Design checks: api/rodpump_design.md
           - Diagnosis: api/rodpump_diagnose.md
+          - Pump card: api/rodpump_card.md
           - Plunger slippage: api/rodpump_slippage.md
           - Pump intake: api/rodpump_intake.md
           - Annulus pressures: api/rodpump_annulus.md
