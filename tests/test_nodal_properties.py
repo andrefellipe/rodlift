@@ -14,13 +14,14 @@ from hypothesis import strategies as st
 
 import rodlift.nodal
 from rodlift import units
-from rodlift.exceptions import RodliftWarning
+from rodlift.exceptions import ConvergenceWarning, SimulationWarning
 from rodlift.inflow import LinearIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
+    RodPumpStatus,
     RodSection,
     RodString,
     SurfaceMotion,
@@ -172,11 +173,44 @@ DISCHARGE = 1.2e7
     slope=st.floats(0.0, 10.0),  # m³/d per MPa of intake pressure
     tagging_below=st.one_of(st.none(), st.floats(0.0, 1.0)),  # x reservoir pressure
     jump=st.one_of(st.none(), st.tuples(st.floats(0.0, 1.0), st.floats(0.0, 100.0))),
+    locks_below=st.one_of(st.none(), st.floats(0.0, 1.0)),  # a fillage
+    flows_below=st.one_of(st.none(), st.floats(0.0, 1.0)),  # a fillage
 )
 # A pump that delivers nothing balances the reservoir at its static pressure.
-@example(reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=None, jump=None)
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=None, jump=None,
+    locks_below=None, flows_below=None,
+)  # fmt: skip
 # The delivery jumps past the supply where the pump tags: no balance, of either pump.
-@example(reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=1.0, jump=(0.5, 3.0))
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=0.0, slope=0.0, tagging_below=1.0, jump=(0.5, 3.0),
+    locks_below=None, flows_below=None,
+)  # fmt: skip
+# A pumped-off pump fills partly, to what the reservoir supplies; and one that is gas
+# locked at the fillage it would need has no fillage, whether it tags or not.
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=100.0, slope=0.0, tagging_below=None, jump=None,
+    locks_below=None, flows_below=None,
+)  # fmt: skip
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=100.0, slope=0.0, tagging_below=None, jump=None,
+    locks_below=0.5, flows_below=None,
+)  # fmt: skip
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=100.0, slope=0.0, tagging_below=1.0, jump=None,
+    locks_below=0.5, flows_below=None,
+)  # fmt: skip
+# A pumped-off pump whose gas has made the tubing light at the fillage it would need: the
+# well would flow through it, and the point has no fillage. With a tubing that is light
+# only below that fillage, it has one.
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=100.0, slope=0.0, tagging_below=None, jump=None,
+    locks_below=None, flows_below=0.5,
+)  # fmt: skip
+@example(
+    reservoir=2.0e6, max_rate=5.0, base=100.0, slope=0.0, tagging_below=None, jump=None,
+    locks_below=None, flows_below=0.01,
+)  # fmt: skip
 def test_rod_pump_ok_means_delivery_equals_inflow(
     reservoir: float,
     max_rate: float,
@@ -184,38 +218,69 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
     slope: float,
     tagging_below: float | None,
     jump: tuple[float, float] | None,
+    locks_below: float | None,
+    flows_below: float | None,
 ) -> None:
-    """With any pump behaviour (tagging range, jump in delivery), "ok" is a true balance."""
+    """With any pump behaviour (tagging range, jump in delivery, a fillage below which
+    the pump is gas locked, one below which the well would flow through it), "ok" is a
+    true balance, a pumped-off pump is filled to what the reservoir supplies as a pump
+    at work, and the search ends within its bound of simulations."""
     ipr = LinearIPR(reservoir, max_rate / 86_400 / reservoir)
     zeros = np.zeros(4)
+    fillages: list[float] = []
 
     def delivery(p: float) -> float:  # liquid delivered, m³/s, rising with the intake pressure
         step = jump[1] if jump is not None and p >= jump[0] * reservoir else 0.0
         return (base + slope * p / 1e6 + step) / 86_400
 
-    def fake(*args: Any, intake_pressure: float, **kwargs: Any) -> RodPumpResult:
+    def fake(*args: Any, intake_pressure: float, fillage: float, **kwargs: Any) -> RodPumpResult:
+        fillages.append(fillage)
         tagging = tagging_below is not None and intake_pressure < tagging_below * reservoir
+        # The liquid of a pump that fills partly is in proportion to its fillage, down to
+        # the fillage at which it is gas locked, if it has one.
+        locked = locks_below is not None and fillage < locks_below
         # A tagging pump has no delivery of its own: that of the pump with the spacing it
         # lacks goes on below the tagging limit as above it.
-        delivered = delivery(intake_pressure)
+        delivered = 0.0 if locked else fillage * delivery(intake_pressure)
         own = math.nan if tagging else delivered
+        status: RodPumpStatus = "pump_tagging" if tagging else "not_pumping" if locked else "ok"
+        # The gas of a pump that fills little enough has made the tubing light.
+        light = flows_below is not None and fillage < flows_below
         return RodPumpResult(
             surface_position=zeros, surface_load=zeros, pump_position=zeros, pump_load=zeros,
             depth=zeros, min_load=zeros, max_load=zeros, min_stress=zeros, max_stress=zeros,
             min_valve_spacing=-0.01 if tagging else 0.0, pump_displacement=own, liquid_rate=own,
-            discharge_pressure=DISCHARGE, status="pump_tagging" if tagging else "ok",
-            respaced_liquid_rate=delivered,
+            discharge_pressure=0.5 * intake_pressure if light else DISCHARGE,
+            status=status, respaced_liquid_rate=delivered,
             respaced_effective_pump_stroke=delivered * MOTION.period / PUMP.area,
+            fillage=fillage, liquid_fraction=fillage,
         )  # fmt: skip
 
     tolerance = 1e-3
-    with mock.patch.object(rodlift.nodal, "simulate", fake), warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
+    with (
+        mock.patch.object(rodlift.nodal, "simulate", fake),
+        warnings.catch_warnings(record=True) as caught,
+    ):
+        warnings.simplefilter("always")
         op = rod_pump_operating_point(
             ipr, RODS, TUBING, PUMP, MOTION, WATER, wellhead_pressure=1.0e6,
             pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
             tolerance=tolerance,
         )  # fmt: skip
+    # The first simulation, and thirty that halve an interval: of the intake pressure,
+    # or of the fillage at the lowest one, and never both.
+    assert len(fillages) <= 31
+    searched_the_fillage = any(fillage != 1.0 for fillage in fillages)
+    without_a_fillage = [
+        note for note in caught if str(note.message).startswith("no fillage balances")
+    ]
+    assert all(note.category is ConvergenceWarning for note in without_a_fillage)
+    not_at_work = [
+        note
+        for note in caught
+        if str(note.message).startswith("the fillage of the pumped-off pump was not found")
+    ]
+    assert all(note.category is SimulationWarning for note in not_at_work)
     assert op.ok == (op.status == "ok")
     if op.status == "not_converged":
         assert jump is not None  # the delivery jumps past the inflow
@@ -236,13 +301,49 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
         assert math.isnan(op.pump.liquid_rate)
     else:
         assert delivered == op.pump.liquid_rate
+    negligible = 1.01 * tolerance * ipr.max_rate  # a well that does not produce
     if op.intake_pressure == units.P_STANDARD:
+        # Pumped off: the pump could lift more than the reservoir supplies there.
         assert op.status in ("pumped_off", "pump_tagging")
-        assert delivered >= supplied
+        assert delivery(units.P_STANDARD) >= supplied
+        if math.isnan(op.fillage):
+            assert math.isnan(op.liquid_fraction)
+            assert len(without_a_fillage) + len(not_at_work) == 1
+            if without_a_fillage:
+                # No fillage at which the pump delivers the supply: it jumps past it
+                # where the pump locks, and the search says so once.
+                assert locks_below is not None
+                assert len(fillages) == 31
+                assert op.pump.fillage == pytest.approx(locks_below, abs=2e-9)
+                return
+            # The pump delivers the supply at a fillage at which the well would flow
+            # through it: that is not the fillage of a pump, and the search says so once.
+            assert flows_below is not None
+            assert op.pump.fillage == fillages[-1] < flows_below
+            assert op.pump.discharge_pressure <= op.intake_pressure
+            assert (
+                abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
+                or max(delivered, supplied) <= negligible
+            )
+            return
+        # The pump is filled to what the reservoir supplies, and it is a pump at work.
+        assert not without_a_fillage
+        assert not not_at_work
+        assert 0.0 < op.fillage <= 1.0
+        assert op.fillage == op.liquid_fraction == op.pump.fillage == fillages[-1]
+        assert op.pump.discharge_pressure > op.intake_pressure
+        assert (
+            abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
+            or max(delivered, supplied) <= negligible
+        )
         return
+    # Above the lowest pressure no fillage is tried: the pump fills.
+    assert not searched_the_fillage
+    assert not without_a_fillage
+    assert not not_at_work
+    assert op.fillage == op.liquid_fraction == 1.0
     # A balance, of the pump as it is or of the pump with the spacing it lacks.
     assert op.status in ("ok", "flowing", "pump_tagging")
-    negligible = 1.01 * tolerance * ipr.max_rate  # a well that does not produce
     assert (
         abs(delivered - supplied) <= 1.01 * tolerance * max(delivered, supplied)
         or max(delivered, supplied) <= negligible

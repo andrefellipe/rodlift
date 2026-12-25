@@ -161,17 +161,40 @@ $$q = q_{pump}\,\max\!\left(1 - \frac{q_{slip}}{V},\; 0\right) .$$
 With free gas at the intake, a volume of slippage takes the place of that volume of gas
 and liquid together, so the liquid delivered falls by less than the slippage.
 
+**A pumped-off well.** A pump that could lift more than the reservoir supplies at the
+lowest intake pressure allowed has no such balance. The well then produces what the
+reservoir supplies at that pressure, and the pump
+[fills partly](rod-pump.md#the-pump-that-fills-partly): the rest of what it takes in is
+gas at the intake pressure. The pump that fills delivers the supply or more, and a pump
+with no fluid of the well in what it takes in delivers nothing. A second bisection, on
+the fillage at that intake pressure, finds a fillage at which the delivery equals the
+supply, and the pump of the result is the simulation at that fillage. The delivery need
+not fall with the fillage at every step, so more than one fillage can balance the
+reservoir, and the search returns one of them. The slippage is shared with the fluid of
+the well as in a pump that fills.
+
+The gas is taken at the intake pressure in any amount: there is no gas balance of the
+annulus. It goes up the tubing with the fluid and lightens it: little where the level of
+the well is at the pump, with an intake pressure of a few bar, and much where a lowest
+intake pressure of several megapascals was asked for, since the gas that fills a volume
+is roughly in proportion to its pressure. The fillage that would deliver the supply can
+then leave the discharge pressure of the pump at or below its intake pressure. The well
+would flow through the pump, which the simulator does not model: the point has no
+fillage, and a warning says so.
+
 **What else can be found.** The result is `"ok"` only for a balance of a pump that runs
 normally. The other statuses:
 
 - `"pumped_off"`: at the lowest intake pressure allowed the pump could lift more than
   the reservoir supplies. The well produces what the reservoir delivers there, with a
-  pump that runs partly empty, which the simulator does not model.
+  pump that fills partly: the result has its `fillage`, and `pump` is the simulation of
+  the pump filled so.
 - `"flowing"`: the balance is at an intake pressure not below the discharge pressure of
   the pump, where both valves stay open and the well flows through the pump. The rate is
   a lower bound.
-- `"pump_tagging"`: the plunger reaches the standing valve at the balance. The point is
-  that of the same pump with the valve spacing that it lacks.
+- `"pump_tagging"`: the plunger reaches the standing valve at the balance, or in the
+  pump of a pumped-off well as it fills. The point is that of the same pump with the
+  valve spacing that it lacks.
 - `"not_pumping"`: no fluid goes through the valves at any intake pressure up to the
   static pressure: the well does not produce.
 - `"not_converged"`: the delivery jumps past the supply and no pressure balances them.
@@ -247,8 +270,10 @@ point.pressure / 1e6                                      # MPa (about 9.14)
   a composite curve made for another water cut than that of the fluid.
 - **The fluid below the pump** enters as one pressure difference that the user gives; it
   is not computed from a traverse of the casing.
-- **A pump that runs partly empty and a well that flows through its pump are reported,
-  not modelled.**
+- **A well that flows through its pump is reported, not modelled.**
+- **A pumped-off pump takes its gas at the intake pressure, in any amount.** No gas
+  balance of the annulus limits it, and the level of the well does not change from one
+  stroke to the next.
 - **One operating point.** The lower of two intersections of a flowing well is not
   returned, and nothing is said of how the well gets from one state to another.
 

@@ -432,8 +432,11 @@ def test_an_operating_point_is_what_the_library_gives_to_the_last_digit(
         "bottomhole_pressure": quantity(direct.bottomhole_pressure, "Pa"),
         "slippage": quantity(direct.slippage, "m3/s"),
         "last_intake_pressure": quantity(direct.last_intake_pressure, "Pa"),
+        "fillage": 1.0,
+        "liquid_fraction": direct.liquid_fraction,
         "pump": {"status": direct.pump.status, **the_pump(direct.pump)},
     }
+    assert direct.fillage == 1.0
     # Every point of the cycle in the file, digit for digit.
     for name, values in (
         ("surface_position (m)", direct.pump.surface_position),
@@ -462,6 +465,69 @@ def test_a_simulation_is_what_the_library_gives_to_the_last_digit(
     )  # fmt: skip
     assert answer["status"] == direct.status == "ok"
     assert answer["result"] == the_pump(direct, card_points=7)
+
+
+@pytest.mark.parametrize(("given", "repeated"), [("0.6", 0.6), ("60 %", 0.6), ("6e-1 1", 0.6)])
+def test_a_simulation_at_a_fillage_is_what_the_library_gives_to_the_last_digit(
+    well: Callable[[str], str], given: str, repeated: float
+) -> None:
+    """A pump that fills partly: the fillage as a number alone, or with its unit."""
+    case = case_of("shallow")
+    direct = rodlift.rodpump.simulate(
+        case.need("rod_pump"),
+        intake_pressure=1.0e6,
+        damping_viscosity=0.002,
+        fillage=0.6,
+        **conditions_of(case),
+        options=case.options,
+    )
+    words = ("--intake-pressure", "1e6 Pa", "--damping-viscosity", "0.002 Pa.s", "--fillage", given)
+    answer = written("simulate", well("shallow"), *words)
+    assert answer["status"] == direct.status == "ok"
+    assert answer["inputs"]["fillage"] == repeated
+    assert answer["result"] == the_pump(direct)
+    assert answer["result"]["fillage"] == 0.6
+    assert answer["result"] != written("simulate", well("shallow"), *words[:4])["result"]
+    # The checks of a design take the fillage of their simulation in the same way.
+    checked = written("checks", well("shallow"), *words)
+    assert checked["inputs"]["fillage"] == repeated
+    assert checked["result"]["peak_polished_rod_load"] == answer["result"]["peak_polished_rod_load"]
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        ("0", "fillage must be above 0 and at most 1, got 0.0"),
+        ("1.2", "fillage must be above 0 and at most 1, got 1.2"),
+        ("120 %", "fillage must be above 0 and at most 1, got 1.2"),
+        (
+            "half",
+            "argument --fillage: must be a finite number, as 0.5, or one with its unit, as "
+            "'50 %', got 'half'",
+        ),
+        (
+            "nan",
+            "argument --fillage: must be a finite number, as 0.5, or one with its unit, as "
+            "'50 %', got 'nan'",
+        ),
+        (
+            "1e999",
+            "argument --fillage: must be a finite number, as 0.5, or one with its unit, as "
+            "'50 %', got '1e999'",
+        ),
+        (
+            "50 psi",
+            "argument --fillage: unit must be a unit of fraction, one of 1, %, got 'psi', which "
+            "is a unit of pressure, of pressure_difference and of stress",
+        ),
+    ],
+)
+@pytest.mark.parametrize("command", ["simulate", "checks"])
+def test_a_fillage_that_is_not_one_is_refused(
+    well: Callable[[str], str], command: str, given: str, said: str
+) -> None:
+    words = (command, well("shallow"), *AT_10_BAR, "--fillage", given)
+    assert refused(*words) == f"rodlift {command}: error: {said}"
 
 
 def test_the_checks_are_those_of_the_library_to_the_last_digit(
@@ -928,13 +994,14 @@ def test_every_option_of_a_simulation_is_what_the_calculation_is_given(
     passed = recorder(monkeypatch, "rod_pump_simulate")
     written(
         "simulate", well("shallow"), *AT_10_BAR, "--discharge-pressure", "400 psig",
-        "--card-points", "5",
+        "--fillage", "0.8", "--card-points", "5",
     )  # fmt: skip
     assert passed.pop("positional") == (case_of("shallow"),)
     assert passed == {
         "intake_pressure": si(10.0, "bar", "pressure"),
         "damping_viscosity": si(2.0, "cP", "viscosity"),
         "discharge_pressure": si(400.0, "psig", "pressure"),
+        "fillage": 0.8,
         "card_points": 5,
     }
 
@@ -953,6 +1020,7 @@ AS_GIVEN: Final[dict[str, dict[str, tuple[float, str, str]]]] = {
         "intake_pressure": (115.0, "psig", "pressure"),
         "damping_viscosity": (2.0, "cP", "viscosity"),
         "discharge_pressure": (455.0, "psig", "pressure"),
+        "fillage": (57.0, "%", "fraction"),
     },
     "checks": {
         "intake_pressure": (115.0, "psig", "pressure"),
@@ -995,7 +1063,8 @@ def test_a_command_repeats_every_input_as_it_was_given(
 
 #: The checks of the shallow well with every option that is not of a counterbalance.
 EVERY_CHECK: Final = (
-    *AT_10_BAR, "--discharge-pressure", "400 psig", "--unit-rating", UNIT_DESIGNATION,
+    *AT_10_BAR, "--discharge-pressure", "400 psig", "--fillage", "90 %",
+    "--unit-rating", UNIT_DESIGNATION,
     "--structural-unbalance", "-500 lbf", "--tensile-strength", "90000 psi",
     "--service-factor", "0.65", "--goodman-method", "api", "--derating", "0.9",
     "--torque-points", "4",
@@ -1015,6 +1084,7 @@ def test_every_option_of_the_checks_is_what_the_calculation_is_given(
         "intake_pressure": si(10.0, "bar", "pressure"),
         "damping_viscosity": si(2.0, "cP", "viscosity"),
         "discharge_pressure": si(400.0, "psig", "pressure"),
+        "fillage": si(90.0, "%", "fraction"),
         "unit_rating": UNIT_DESIGNATION,
         # The phase of the counterweights that are given goes with their moment.
         "counterbalance": CrankCounterbalance(

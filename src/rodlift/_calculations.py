@@ -925,6 +925,8 @@ _PUMP_NUMBERS: Final = (
     "respaced_pump_stroke",
     "respaced_effective_pump_stroke",
     "respaced_liquid_rate",
+    "fillage",
+    "liquid_fraction",
 )
 """The fields of a :class:`~rodlift.rodpump.RodPumpResult` that are one number of an answer."""
 _OF_A_PUMP: Final[Mapping[str, str]] = MappingProxyType(
@@ -1055,9 +1057,11 @@ def _simulated(
     intake_pressure: float,
     damping_viscosity: float,
     discharge_pressure: float | None,
+    fillage: float | None,
 ) -> tuple[RodPumpResult | None, str | None]:
     """The simulation of the pump of a case at an intake pressure.
 
+    Without a ``fillage``, that of a pump that fills with the fluid of the well.
     Without a result where the fluid model has no value at a pressure of the pump
     chamber: the second item then says why.
     """
@@ -1070,6 +1074,7 @@ def _simulated(
             surface_temperature=pumped.surface_temperature,
             damping_viscosity=damping_viscosity,
             discharge_pressure=discharge_pressure,
+            fillage=1.0 if fillage is None else fillage,
             options=pumped.options,
         )
     except CorrelationDomainError as error:
@@ -1082,6 +1087,7 @@ _OF_A_SIMULATION: Final[Mapping[str, str | None]] = MappingProxyType(
         "intake_pressure": "pressure",
         "damping_viscosity": "viscosity",
         "discharge_pressure": "pressure",
+        "fillage": "fraction",
     }
 )
 """The kind of quantity of each number that a simulation is asked with."""
@@ -1093,6 +1099,7 @@ def rod_pump_simulate(
     intake_pressure: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
+    fillage: float | None = None,
     card_points: int | None = None,
 ) -> Answer:
     """The rod pump of a case at a pump intake pressure: its loads, its strokes and its rate.
@@ -1114,6 +1121,11 @@ def rod_pump_simulate(
     discharge_pressure
         Pump discharge pressure, Pa (absolute). Without it, the pressure that a traverse
         down the tubing gives, from the wellhead pressure.
+    fillage
+        The part of the volume that the pump takes in, at the intake pressure, that is
+        the fluid of the well, as a fraction above 0 and up to 1: the rest is gas at
+        that pressure, as in a pumped-off well. Without it, 1: the pump fills with the
+        fluid of the well.
     card_points
         How many points of the cycle the result has as its two cards, 2 at least.
         Without it, the result has no cards.
@@ -1145,6 +1157,7 @@ def rod_pump_simulate(
         intake_pressure=intake_pressure,
         damping_viscosity=damping_viscosity,
         discharge_pressure=discharge_pressure,
+        fillage=fillage,
     )
     with collect() as said:
         found, message = _simulated(
@@ -1152,6 +1165,7 @@ def rod_pump_simulate(
             intake_pressure=intake_pressure,
             damping_viscosity=damping_viscosity,
             discharge_pressure=discharge_pressure,
+            fillage=fillage,
         )
     asked = _asked(_OF_A_SIMULATION, given)
     used = _pump_methods(pumped, tubing=discharge_pressure is None)
@@ -1239,9 +1253,9 @@ def rod_pump_operating_point(
         where the fluid model has no value at a pressure of the pump chamber in one of
         its simulations. The result has ``relationship``, the name of the class of the
         inflow relationship; ``rate``, ``intake_pressure``, ``bottomhole_pressure``,
-        ``slippage`` and ``last_intake_pressure`` as in
-        :class:`~rodlift.nodal.RodPumpOperatingPoint`; and ``pump``, the simulation at
-        ``last_intake_pressure`` as :func:`rod_pump_simulate` gives one, with its own
+        ``slippage``, ``last_intake_pressure``, ``fillage`` and ``liquid_fraction`` as
+        in :class:`~rodlift.nodal.RodPumpOperatingPoint`; and ``pump``, the simulation
+        at ``last_intake_pressure`` as :func:`rod_pump_simulate` gives one, with its own
         ``status``.
 
         The warnings are those of the simulation that is returned. What the other
@@ -1317,6 +1331,8 @@ def rod_pump_operating_point(
         "bottomhole_pressure": Quantity(found.bottomhole_pressure, "pressure"),
         "slippage": Quantity(found.slippage, "liquid_rate"),
         "last_intake_pressure": Quantity(found.last_intake_pressure, "pressure"),
+        "fillage": Quantity(found.fillage, "fraction"),
+        "liquid_fraction": Quantity(found.liquid_fraction, "fraction"),
         "pump": {"status": found.pump.status, **_pump_summary(found.pump, card_points)},
     }
     return Answer(
@@ -1358,6 +1374,7 @@ def rod_pump_design_checks(
     intake_pressure: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
+    fillage: float | None = None,
     unit_rating: UnitRating | str | None = None,
     counterbalance: CrankCounterbalance | AirCounterbalance | None = None,
     counterbalance_phase: float | None = None,
@@ -1385,7 +1402,7 @@ def rod_pump_design_checks(
     case
         A case with the parts ``rod_pump`` and ``well``, as :func:`rod_pump_simulate`
         takes it.
-    intake_pressure, damping_viscosity, discharge_pressure
+    intake_pressure, damping_viscosity, discharge_pressure, fillage
         As in :func:`rod_pump_simulate`.
     unit_rating
         The ratings of the pumping unit: its API Spec 11E designation, as
@@ -1502,6 +1519,7 @@ def rod_pump_design_checks(
         intake_pressure=intake_pressure,
         damping_viscosity=damping_viscosity,
         discharge_pressure=discharge_pressure,
+        fillage=fillage,
         counterbalance_phase=counterbalance_phase,
         structural_unbalance=structural_unbalance,
         **of_the_rods,
@@ -1518,6 +1536,7 @@ def rod_pump_design_checks(
             intake_pressure=intake_pressure,
             damping_viscosity=damping_viscosity,
             discharge_pressure=discharge_pressure,
+            fillage=fillage,
         )
         if found is not None:
             result = _checked(

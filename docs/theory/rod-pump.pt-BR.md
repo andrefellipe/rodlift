@@ -142,6 +142,58 @@ pistão sobe, volta um pouco e sobe de novo dentro de um curso da haste polida, 
 bomba admite fluido a cada subida: o curso efetivo pode então passar o curso do
 pistão, em alguns por cento.
 
+### A bomba que enche parcialmente
+
+Um poço que fornece menos do que a sua bomba desloca não enche a camisa no curso
+ascendente. O resto da camisa fica com gás a baixa pressão, cuja compressão atrasa a
+abertura da válvula de passeio: uma pancada de fluido (Takacs 2015, Seç. 6.4.2.3.1).
+`simulate` recebe isso como o enchimento $\phi$ da bomba (`fillage`): do volume que a
+bomba admite, na pressão de sucção, a parte que é o fluido do poço. O resto é gás nessa
+pressão e na temperatura da bomba, com a densidade relativa do gás livre do fluido ali.
+Ele é comprimido e expandido com o fluido, pela mesma lei dos gases, e o volume do que
+está entre as válvulas é
+
+$$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
+
+por volume de líquido em condições de tanque, como antes, com a pressão de sucção $p_i$.
+Com um enchimento de 1, o padrão, ele é $v(p)$, e nenhum número de uma simulação muda.
+
+O manual comprime assim o gás do seu caso de exemplo (a sua Eq. 6.44): um pistão de 2 in
+com curso de 144 in, cheio pela metade de um líquido que não se comprime, sob um gás de
+densidade relativa 0,6 e com 1.600 psi acima do pistão. Com o fator de compressibilidade
+que o manual dá, o de Papay, a equação põe o pistão a menos de 0,3 in de onde a câmara o
+põe, em todas as pressões do gás e para as cinco pressões de sucção da figura do manual,
+de 10 a 400 psi.
+
+**O que isso dá.** No curso descendente a carga de fluido fica nas hastes até que o gás
+seja comprimido até a pressão de descarga, e então as deixa de uma vez. No caso de
+exemplo a válvula de passeio abre com o pistão 88,4 in acima do fim do seu curso
+descendente com uma pressão de sucção de 400 psi, onde o manual lê 87,5 in, e com 10 psi
+0,4 in acima do líquido, onde ele lê cerca de 0,5 in: quanto menor a pressão de sucção,
+mais perto do líquido. Enquanto o gás é comprimido o pistão perde velocidade, e as
+hastes acima dele podem entrar em compressão, o que, segundo o manual, em geral não
+aparece na carta de fundo: só a variação das cargas efetivas ao longo da coluna de
+hastes o indica (p. 486). No poço de um teste, com água e 0,3 MPa na sucção, a carga
+efetiva do fundo da coluna de hastes chega a 3,9 kN de compressão com um enchimento de
+0,8, e não fica abaixo de zero quando a bomba enche.
+[`rod_string_loading`](../api/rodpump.md) informa isso.
+
+A vazão de líquido é o líquido do fluido que entra: do volume admitido ao longo do curso
+efetivo, a parte do enchimento. O curso efetivo também muda com o enchimento. O gás que
+fica entre as válvulas no fim do curso descendente se expande antes que a válvula de pé
+abra, e a carga que fica nas hastes desloca o curso do pistão. No poço do
+[guia](../rod-pump-simulation.md), um enchimento de 0,6 deixa 46 % do líquido, e uma
+bomba que enche de menos fica bloqueada por gás. O resultado tem o `fillage` e a
+`liquid_fraction`, a parte líquida do volume admitido: o próprio enchimento para um
+fluido sem gás livre na sucção, e menos com gás livre. O enchimento que se lê em uma
+carta de fundo, o curso útil sobre o curso total do pistão, é outro número: o gás que
+ainda está na camisa quando a válvula de passeio abre o torna maior.
+
+O gás do enchimento sai da bomba com o fluido. Onde `simulate` calcula a pressão de
+descarga, a coluna de produção também tem esse gás, somado ao gás do fluido para cada
+volume do seu óleo. A água sozinha é a exceção: o modelo de fluido não tem gás sem óleo,
+e o perfil de pressão na coluna de produção é o mesmo com qualquer enchimento.
+
 ### A carga de fluido no tempo
 
 A carga de fluido entra na equação do movimento do pistão de forma implícita, como uma
@@ -376,6 +428,10 @@ work(result.pump_position, result.pump_load) / work(result.surface_position, res
   unidade não alteram o movimento da haste polida.
 - **O fluido na câmara é uniforme**, e nenhum gás se dissolve enquanto as válvulas estão
   fechadas.
+- **Uma bomba que enche parcialmente tem o seu gás misturado ao seu fluido**, na
+  quantidade que `fillage` dá. Não há um nível de líquido na camisa nem o impacto do
+  pistão sobre ele, nem uma bomba com a sucção obstruída, nem um enchimento que muda de
+  um ciclo para o outro.
 
 [Escopo e limitações](../scope.md) diz o que cada um desses pontos significa na prática.
 

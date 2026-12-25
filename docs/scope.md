@@ -852,8 +852,15 @@ each one has been checked.
   whose valves no fluid goes, such as a gas-locked pump, has the status
   `"not_pumping"`. Not modelled: gas and liquid separating inside the barrel, the
   plunger slippage that feeds a gas-locked pump, pressure drops and leaks at the
-  valves. The intake pressure is an input: a pumped-off well (fluid pound from a
-  falling fluid level) is not modelled. A plunger that reaches the standing valve in
+  valves. A pump that fills partly (`fillage`) takes in gas at the intake pressure
+  besides the fluid of the well, mixed with it as its free gas is: its travelling valve
+  opens late in the downstroke, as in a fluid pound (Takacs 2015, Sec. 6.4.2.3.1). That
+  gas goes up the tubing with the fluid, except with water alone, for which the fluid
+  model has no gas. The fillage is an input, as the intake pressure is, and it is that
+  of what the pump takes in: not the net stroke over the gross stroke of a pump card.
+  Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,
+  a pump whose intake is choked, and a fluid level that falls from stroke to stroke. A
+  plunger that reaches the standing valve in
   the periodic cycle is reported (`"pump_tagging"`), with the valve spacing that the
   pump lacks; the impact itself is not modelled.
 - **Pumps that tag.** A plunger that reaches the standing valve is taken to pass it, and
@@ -968,8 +975,23 @@ each one has been checked.
 - **Nodal analysis** (`rodlift.nodal`) finds a single operating point: for a flowing
   well at the bottom of the tubing (no chokes, flowline or separator), for a rod-pumped
   well at the pump intake, with the pump at the perforations or a fixed pressure
-  difference between them. A pumped-off well is reported, not simulated (the pump would
-  run partly empty). A result is `"ok"` only where the two sides actually agree; curves
+  difference between them. A pumped-off well has the status `"pumped_off"`, with the
+  rate that the reservoir supplies at the lowest intake pressure allowed and the
+  simulation of the pump at the fillage at which it delivers that rate. The gas that
+  fills the rest of the pump is taken at that pressure in any amount: there is no gas
+  balance of the annulus, so the tubing can hold more gas than the well produces, and it
+  is the lighter for it. That matters little at the intake pressure of a level that is
+  at the pump and much at a lowest pressure of several megapascals: with 6 MPa for the
+  well of [the command line](cli.md), the pump fills to 62 % and its discharge pressure
+  is 9.7 MPa, against 11.6 MPa when it fills. Where the pump would deliver the supply
+  only with the well flowing through it, the point has no fillage, and where the
+  delivery jumps past the supply as the fillage falls it has none either; a warning
+  says which. More than one fillage can balance a reservoir, and one of them is
+  returned: the delivery does not fall with the fillage everywhere. In 8 of 400 random
+  wells it rises somewhere as the fillage falls, between two neighbouring fillages of
+  twelve, and in a pump that is close to gas lock on a long string it was 14 times that
+  of the pump that fills, the load that stays on the rods having lengthened the stroke
+  of the plunger. A result is `"ok"` only where the two sides actually agree; curves
   that do not meet, an outflow curve that cannot be computed up to the crossing and a
   well that would flow through the pump are reported by their own `status`, not
   simulated further. For a pump that tags where it would balance the reservoir, the
@@ -1330,6 +1352,11 @@ result. What the calculation did reach is under a name that says so:
 | `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: those of the same pump with the valve spacing that it lacks |
 | `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, the rate at which the search ended (NaN for an outflow curve that has a value at no rate) |
 | `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, the intake pressure at which the search ended |
+
+The `fillage` and the `liquid_fraction` of the operating point of a pumped-off well are
+NaN where no fillage was found at which the pump delivers what the reservoir supplies:
+a warning says why, and `pump` is the simulation at the last fillage tried. The status
+of such a well is `pumped_off`, or `pump_tagging` if the pump that is returned tags.
 
 With every other status the values have a meaning, which the documentation of the result
 gives: a traverse that is `not_converged` reached the end of the pipe with its last

@@ -917,6 +917,7 @@ def _at_an_intake_pressure(given: Mapping[str, Any]) -> dict[str, Any]:
             given["damping_viscosity"], "viscosity", "damping_viscosity"
         ),
         "discharge_pressure": _one_quantity(given, "discharge_pressure", "pressure"),
+        "fillage": _one_quantity(given, "fillage", "fraction"),
     }
 
 
@@ -1294,6 +1295,15 @@ def _pump_properties() -> dict[str, Any]:
         "respaced_pump_stroke": _one("length", f"pump_stroke {respaced}"),
         "respaced_effective_pump_stroke": _one("length", f"effective_pump_stroke {respaced}"),
         "respaced_liquid_rate": _one("liquid_rate", f"liquid_rate {respaced}"),
+        "fillage": _one(
+            "fraction",
+            "The part of the volume that the pump takes in, at the intake pressure, that is "
+            "the fluid of the well: 1 for a pump that fills with it. The rest is gas.",
+        ),
+        "liquid_fraction": _one(
+            "fraction",
+            "The liquid part of the volume that the pump takes in, at the intake pressure.",
+        ),
         "points_per_cycle": _said("How many points each card of the simulation has.", _WHOLE),
         "cards": _said(
             "The surface card and the pump card: points of the cycle evenly by their order, "
@@ -1349,6 +1359,16 @@ def _rod_pump_point_result() -> dict[str, Any]:
                 "The intake pressure at which the search ended: intake_pressure, or with "
                 "not_converged the pressure at which the delivery of the pump jumps past "
                 "the supply of the reservoir.",
+            ),
+            "fillage": _one(
+                "fraction",
+                "The fillage of the pump at the point: 1, or for a pumped-off well the "
+                "one at which the pump delivers what the reservoir supplies (the status is "
+                "then pumped_off, or pump_tagging if the pump filled so tags). null where "
+                "none was found, which a warning says.",
+            ),
+            "liquid_fraction": _one(
+                "fraction", "The liquid fraction of pump. null where fillage is."
             ),
             "pump": _said("The simulation of the pump at last_intake_pressure.", pump),
         }
@@ -1677,6 +1697,11 @@ _DISCHARGE_PRESSURE: Final = (
 _DAMPING_VISCOSITY: Final = (
     "The viscosity of the fluid around the rods, for the damping of the rod string by the fluid."
 )
+_FILLAGE: Final = (
+    "The fillage of a pump that fills partly, as in a pumped-off well: the part of the "
+    "volume that it takes in, at the intake pressure, that is the fluid of the well, above "
+    "0 and up to 1. The rest is gas at that pressure. Without it, 1."
+)
 _CARDS_ON_REQUEST: Final = (
     "How many points of the cycle the answer has as the surface card and the pump card"
 )
@@ -1725,8 +1750,9 @@ def _simulation_inputs() -> dict[str, Any]:
             "intake_pressure": _ONE_QUANTITY,
             "damping_viscosity": _ONE_QUANTITY,
             "discharge_pressure": _ONE_QUANTITY,
+            "fillage": _of_a_kind("fraction"),
         },
-        optional=("discharge_pressure",),
+        optional=("discharge_pressure", "fillage"),
     )
 
 
@@ -2082,7 +2108,9 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "In the answer, status is ok at a balance of the pump and the "
                     "reservoir. With pumped_off the pump could lift more than the "
                     "reservoir supplies at the lowest intake pressure: the well produces "
-                    "what the reservoir delivers there, and the pump runs partly empty. "
+                    "what the reservoir delivers there, and the pump fills partly, the rest "
+                    "of what it takes in being gas (a fluid pound): fillage is the part "
+                    "that is the fluid of the well, and pump the pump filled so. "
                     "With flowing the well flows through the pump, and rate is a lower "
                     "bound. With pump_tagging the plunger reaches the standing valve: the "
                     "point is that of the same pump with the valve spacing that it lacks, "
@@ -2092,8 +2120,9 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "rate, intake_pressure and bottomhole_pressure are null. With "
                     "out_of_correlation_domain the fluid model has no value at a pressure "
                     "of the pump, and result is null. For the checks of the rods and of "
-                    "the unit at the point, give its intake_pressure to the tool "
-                    "rod_pump_design_checks. A well that flows by itself is the tool "
+                    "the unit at the point, give its intake_pressure, and its fillage "
+                    "where that is below 1, to the tool rod_pump_design_checks. A well "
+                    "that flows by itself is the tool "
                     "operating_point. card_points asks for the surface card and the pump "
                     "card."
                 ),
@@ -2167,6 +2196,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "viscosity",
                     "force",
                     "pumping_speed",
+                    "fraction",
                 ),
                 inputs=lambda: _closed(
                     {
@@ -2208,7 +2238,9 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     f"and damping_viscosity. {_THE_ROD_PUMP} Without discharge_pressure, "
                     "the pressure above the pump is that of a pressure traverse down the "
                     "tubing from the wellhead pressure, with the correlation "
-                    "options.tubing_correlation. "
+                    "options.tubing_correlation. With fillage the pump fills partly, the "
+                    "rest of what it takes in being gas, and its travelling valve opens "
+                    "late in the downstroke (a fluid pound). "
                     "In the answer, status is ok for a normal cycle. With pump_tagging the "
                     "plunger reaches the standing valve: pump_stroke, "
                     "effective_pump_stroke, pump_displacement and liquid_rate are null, "
@@ -2231,12 +2263,19 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     _quantity(
                         "discharge_pressure", "pressure", _DISCHARGE_PRESSURE, required=False
                     ),
+                    _quantity("fillage", "fraction", _FILLAGE, required=False),
                     _points("card_points", _CARDS_ON_REQUEST, "cards", fewer=_FEWER_IN_THE_CYCLE),
                 ),
                 run=_rod_pump_simulate,
                 statuses=(*_PUMP_STATUSES, "out_of_correlation_domain"),
                 kinds=_ordered(
-                    "pressure", "length", "liquid_rate", "viscosity", "force", "pumping_speed"
+                    "pressure",
+                    "length",
+                    "liquid_rate",
+                    "viscosity",
+                    "force",
+                    "pumping_speed",
+                    "fraction",
                 ),
                 inputs=_simulation_inputs,
                 result=_rod_pump_result,
@@ -2256,7 +2295,8 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "damping_viscosity, which are those of the tool rod_pump_simulate: the "
                     "pump is simulated in the same way at intake_pressure. For the checks "
                     "at the operating point of a well, give the intake_pressure that "
-                    "rod_pump_operating_point returned. "
+                    "rod_pump_operating_point returned, and its fillage where that is "
+                    "below 1. "
                     "rod_string has the stresses of each section of the rod string on the "
                     "modified Goodman diagram, from the top section down: loading_percent "
                     "is the maximum stress as a percent of the allowable one, and "
@@ -2292,6 +2332,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     _quantity(
                         "discharge_pressure", "pressure", _DISCHARGE_PRESSURE, required=False
                     ),
+                    _quantity("fillage", "fraction", _FILLAGE, required=False),
                     Argument(
                         "unit_rating",
                         _UNIT_RATING,
@@ -2371,6 +2412,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     "stress",
                     "pumping_speed",
                     "angle",
+                    "fraction",
                 ),
                 inputs=lambda: _closed(
                     {
@@ -2383,6 +2425,7 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     },
                     optional=(
                         "discharge_pressure",
+                        "fillage",
                         "counterbalance_phase",
                         "structural_unbalance",
                         "tensile_strength",

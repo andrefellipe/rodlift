@@ -883,8 +883,15 @@ mostra, método por método, como cada um foi conferido.
   uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
   status `"not_pumping"`. Não são modelados: a segregação de gás e líquido dentro da
   camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
-  de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
-  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. Um
+  de pressão e vazamentos nas válvulas. Uma bomba que enche parcialmente (`fillage`)
+  admite gás na pressão de sucção além do fluido do poço, misturado a ele como o seu gás
+  livre: a sua válvula de passeio abre tarde no curso descendente, como em uma pancada de
+  fluido (Takacs 2015, Seç. 6.4.2.3.1). Esse gás sobe pela coluna de produção com o
+  fluido, exceto com água sozinha, para a qual o modelo de fluido não tem gás. O
+  enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
+  não o curso útil sobre o curso total de uma carta de fundo. Não são modelados: um nível
+  de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída
+  e um nível de fluido que cai de um ciclo para o outro. Um
   pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,
   batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
   si não é modelado.
@@ -1011,7 +1018,22 @@ mostra, método por método, como cada um foi conferido.
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
   bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
-  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
+  pump-off tem o status `"pumped_off"`, com a vazão que o reservatório fornece na menor
+  pressão de sucção permitida e a simulação da bomba com o enchimento em que ela entrega
+  essa vazão. O gás que enche o resto da bomba é tomado nessa pressão em qualquer
+  quantidade: não há balanço de gás do anular, de modo que a coluna de produção pode
+  ter mais gás do que o poço produz, e fica mais leve por isso. Isso importa pouco na
+  pressão de sucção de um nível que está na bomba e muito em uma menor pressão de
+  vários megapascals: com 6 MPa para o poço da [linha de comando](cli.md), a bomba enche
+  até 62 % e a sua pressão de descarga é de 9,7 MPa, contra 11,6 MPa quando ela enche.
+  Onde a bomba só entregaria a vazão fornecida com o poço surgindo através dela, o
+  ponto não tem enchimento, e onde a vazão entregue salta por cima da fornecida quando o
+  enchimento cai também não; um aviso diz qual dos dois. Mais de um enchimento pode
+  equilibrar um reservatório, e um deles é devolvido: a vazão entregue não cai com o
+  enchimento em toda parte. Em 8 de 400 poços aleatórios ela sobe em algum trecho
+  quando o enchimento cai, entre dois enchimentos vizinhos de doze, e numa bomba perto
+  do bloqueio por gás, numa coluna longa, chegou a 14 vezes a da bomba que enche, porque
+  a carga que fica nas hastes alongou o curso do pistão. Um
   resultado só é `"ok"` onde os dois lados de fato coincidem; curvas que não se
   encontram, uma curva de pressão requerida que não pode ser calculada até o
   cruzamento e um poço que surgiria através da bomba são sinalizados pelo seu próprio
@@ -1394,6 +1416,12 @@ resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:
 | `RodPumpResult` | `pump_tagging` | `pump_stroke`, `effective_pump_stroke`, `pump_displacement`, `liquid_rate` | `respaced_pump_stroke`, `respaced_effective_pump_stroke`, `respaced_liquid_rate`: os da mesma bomba com o espaçamento entre as válvulas que lhe falta |
 | `NodalResult` | `inflow_above_outflow`, `outflow_undefined`, `discontinuous` | `rate`, `pressure` | `last_rate`, a vazão em que a busca terminou (NaN para uma curva de pressão requerida sem valor em nenhuma vazão) |
 | `RodPumpOperatingPoint` | `not_converged` | `rate`, `intake_pressure`, `bottomhole_pressure` | `last_intake_pressure`, a pressão de sucção em que a busca terminou |
+
+O `fillage` e a `liquid_fraction` do ponto de operação de um poço em pump-off são NaN
+onde não foi encontrado um enchimento em que a bomba entrega o que o reservatório
+fornece: um aviso diz por quê, e `pump` é a simulação com o último enchimento tentado. O
+status de um poço assim é `pumped_off`, ou `pump_tagging` se a bomba devolvida toca a
+válvula de pé.
 
 Com qualquer outro status os valores têm significado, dado na documentação do resultado:
 um perfil `not_converged` chegou ao fim do tubo com a sua última estimativa, uma bomba

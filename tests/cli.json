@@ -745,6 +745,8 @@
       "bottomhole_pressure": "quantity in Pa",
       "slippage": "quantity in m3/s",
       "last_intake_pressure": "quantity in Pa",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "pump": {
        "status": "text",
        "peak_polished_rod_load": "quantity in N",
@@ -760,6 +762,8 @@
        "respaced_pump_stroke": "quantity in m",
        "respaced_effective_pump_stroke": "quantity in m",
        "respaced_liquid_rate": "quantity in m3/s",
+       "fillage": "number",
+       "liquid_fraction": "number",
        "points_per_cycle": "whole number"
       }
      },
@@ -793,6 +797,8 @@
       "bottomhole_pressure": "quantity in Pa",
       "slippage": "quantity in m3/s",
       "last_intake_pressure": "quantity in Pa",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "pump": {
        "status": "text",
        "peak_polished_rod_load": "quantity in N",
@@ -808,6 +814,8 @@
        "respaced_pump_stroke": "quantity in m",
        "respaced_effective_pump_stroke": "quantity in m",
        "respaced_liquid_rate": "quantity in m3/s",
+       "fillage": "number",
+       "liquid_fraction": "number",
        "points_per_cycle": "whole number",
        "cards": {
         "surface_position": "quantity in m",
@@ -845,6 +853,8 @@
       "bottomhole_pressure": "quantity in Pa",
       "slippage": "quantity in m3/s",
       "last_intake_pressure": "quantity in Pa",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "pump": {
        "status": "text",
        "peak_polished_rod_load": "quantity in N",
@@ -860,6 +870,59 @@
        "respaced_pump_stroke": "quantity in m",
        "respaced_effective_pump_stroke": "quantity in m",
        "respaced_liquid_rate": "quantity in m3/s",
+       "fillage": "number",
+       "liquid_fraction": "number",
+       "points_per_cycle": "whole number"
+      }
+     },
+     "warnings": []
+    },
+    "rodlift pump pumped.toml --damping-viscosity '5 mPa.s' --minimum-intake-pressure '6 MPa' --json": {
+     "rodlift": "text",
+     "format_version": "whole number",
+     "command": "text",
+     "status": "text",
+     "message": "text",
+     "inputs": {
+      "damping_viscosity": "quantity in Pa.s",
+      "minimum_intake_pressure": "quantity in Pa"
+     },
+     "methods": {
+      "inflow_relationship": "text",
+      "pressure_gradient": "text",
+      "solution_gor": "text",
+      "oil_fvf": "text",
+      "oil_compressibility": "text",
+      "dead_oil_viscosity": "text",
+      "live_oil_viscosity": "text",
+      "undersaturated_oil_viscosity": "text"
+     },
+     "result": {
+      "relationship": "text",
+      "rate": "quantity in m3/s",
+      "intake_pressure": "quantity in Pa",
+      "bottomhole_pressure": "quantity in Pa",
+      "slippage": "quantity in m3/s",
+      "last_intake_pressure": "quantity in Pa",
+      "fillage": "number",
+      "liquid_fraction": "number",
+      "pump": {
+       "status": "text",
+       "peak_polished_rod_load": "quantity in N",
+       "minimum_polished_rod_load": "quantity in N",
+       "stroke_length": "quantity in m",
+       "strokes_per_minute": "quantity in 1/min",
+       "pump_stroke": "quantity in m",
+       "effective_pump_stroke": "quantity in m",
+       "pump_displacement": "quantity in m3/s",
+       "liquid_rate": "quantity in m3/s",
+       "discharge_pressure": "quantity in Pa",
+       "min_valve_spacing": "quantity in m",
+       "respaced_pump_stroke": "quantity in m",
+       "respaced_effective_pump_stroke": "quantity in m",
+       "respaced_liquid_rate": "quantity in m3/s",
+       "fillage": "number",
+       "liquid_fraction": "number",
        "points_per_cycle": "whole number"
       }
      },
@@ -892,6 +955,8 @@
       "bottomhole_pressure": "quantity in Pa",
       "slippage": "quantity in m3/s",
       "last_intake_pressure": "quantity in Pa",
+      "fillage": "nothing",
+      "liquid_fraction": "nothing",
       "pump": {
        "status": "text",
        "peak_polished_rod_load": "quantity in N",
@@ -907,10 +972,17 @@
        "respaced_pump_stroke": "quantity in m",
        "respaced_effective_pump_stroke": "quantity in m",
        "respaced_liquid_rate": "quantity in m3/s",
+       "fillage": "number",
+       "liquid_fraction": "number",
        "points_per_cycle": "whole number"
       }
      },
-     "warnings": []
+     "warnings": [
+      {
+       "category": "text",
+       "message": "text"
+      }
+     ]
     }
    }
   },
@@ -930,6 +1002,10 @@
     },
     "--discharge-pressure": {
      "value": "QUANTITY",
+     "required": false
+    },
+    "--fillage": {
+     "value": "FRACTION",
      "required": false
     },
     "--card-points": {
@@ -986,6 +1062,8 @@
       "respaced_pump_stroke": "quantity in m",
       "respaced_effective_pump_stroke": "quantity in m",
       "respaced_liquid_rate": "quantity in m3/s",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "points_per_cycle": "whole number"
      },
      "warnings": []
@@ -1022,6 +1100,8 @@
       "respaced_pump_stroke": "quantity in m",
       "respaced_effective_pump_stroke": "quantity in m",
       "respaced_liquid_rate": "quantity in m3/s",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "points_per_cycle": "whole number",
       "cards": {
        "surface_position": "quantity in m",
@@ -1065,6 +1145,8 @@
       "respaced_pump_stroke": "quantity in m",
       "respaced_effective_pump_stroke": "quantity in m",
       "respaced_liquid_rate": "quantity in m3/s",
+      "fillage": "number",
+      "liquid_fraction": "number",
       "points_per_cycle": "whole number"
      },
      "warnings": []
@@ -1087,6 +1169,10 @@
     },
     "--discharge-pressure": {
      "value": "QUANTITY",
+     "required": false
+    },
+    "--fillage": {
+     "value": "FRACTION",
      "required": false
     },
     "--unit-rating": {

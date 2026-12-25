@@ -433,6 +433,23 @@ def test_rod_pump_operating_point_simulations(monkeypatch: pytest.MonkeyPatch) -
     assert counter.calls <= BUDGETS["rod_pump_operating_point"]
 
 
+def test_rod_pump_pumped_off_point_simulations(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A pumped-off point is a search of the fillage, and each fillage a simulation."""
+    counter = _Counter(simulate)
+    monkeypatch.setattr(rodlift.nodal, "simulate", counter)
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=20.0, water_cut=0.4)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        r = rod_pump_operating_point(
+            LinearIPR(6.0e6, 5 / 86_400 / 2.0e6), RODS, TUBING, PUMP, MOTION, fluid,
+            pressure_below_pump=1.0e5, minimum_intake_pressure=2.0e6, **CONDITIONS,
+        )  # fmt: skip
+    assert r.status == "pumped_off"
+    assert 0.4 < r.fillage < 0.6
+    print(f"rod_pump_operating_point, pumped off: {counter.calls} simulations")
+    assert counter.calls <= BUDGETS["rod_pump_pumped_off"]
+
+
 BUDGETS: dict[str, int] = {  # measured count in the comment
     # 1: the properties of the fluid admitted, at the intake pressure. (With the discharge
     # pressure left to the simulator, its tubing traverse adds about 150.)
@@ -454,4 +471,7 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "far_search": 11_500,  # 9,360
     # 12 on the default grid, about 0.04 s each.
     "rod_pump_operating_point": 15,
+    # 12: the pump that fills, and eleven fillages at the lowest intake pressure (until
+    # 1.2 a pumped-off point was that first simulation alone).
+    "rod_pump_pumped_off": 15,
 }

@@ -524,16 +524,43 @@ result
 ```
 
 Uma bomba que não concorda com o reservatório é um resultado com o seu status. Aqui a
-pressão de sucção não pode cair abaixo de 8 MPa, onde a bomba poderia elevar mais do que
+pressão de sucção não pode cair abaixo de 6 MPa, onde a bomba poderia elevar mais do que
 o reservatório entrega:
 
 ```console
-$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --minimum-intake-pressure "8 MPa" --units pressure=MPa,liquid_rate=m3/d,force=kN
+$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --minimum-intake-pressure "6 MPa" --units pressure=MPa,liquid_rate=m3/d,force=kN
 status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed
+inputs
+  damping_viscosity                 0.005 Pa.s
+  minimum_intake_pressure           6 MPa
+result
+  relationship                      CompositeIPR
+  rate                              15.712 m3/d
+  intake_pressure                   6 MPa
+  bottomhole_pressure               6 MPa
+  slippage                          0 m3/d
+  last_intake_pressure              6 MPa
+  fillage                           0.616211
+  liquid_fraction                   0.455986
+  pump
+    status                          ok
+    peak_polished_rod_load          49.2852 kN
+    minimum_polished_rod_load       31.3774 kN
+    stroke_length                   2.24399 m
+    strokes_per_minute              8 1/min
+    pump_stroke                     2.19179 m
+    effective_pump_stroke           2.06376 m
+    pump_displacement               39.1818 m3/d
+    liquid_rate                     15.7201 m3/d
+    discharge_pressure              9.68529 MPa
 ...
 $ echo $?
 1
 ```
+
+O poço produz os 15,7 m³/d que o reservatório fornece a 6 MPa, e a bomba enche
+parcialmente: 62 % do que ela admite é o fluido do poço e o resto é gás nessa pressão.
+`pump` é a simulação da bomba com esse enchimento.
 
 - **O amortecimento das hastes** pelo fluido em volta delas vem da viscosidade de
   `--damping-viscosity`, que o caso não guarda: `rodlift pump`, `rodlift simulate` e
@@ -543,6 +570,10 @@ $ echo $?
   `--plunger-length` são dados, e deixado de fora onde não são.
 - **`rodlift simulate`** recebe a pressão de sucção como `rodlift checks`, e dá o ciclo
   que `rodlift pump` dá no seu bloco `pump`.
+- **Uma bomba que enche parcialmente** é `--fillage` de `rodlift simulate` e de
+  `rodlift checks`: a parte do volume que a bomba admite que é o fluido do poço, como
+  `0.6` ou `"60 %"`, sendo o resto gás na pressão de sucção. Para o ciclo de um poço em
+  pump-off, dê a eles a pressão de sucção e o enchimento que `rodlift pump` encontrou.
 - **O contrabalanceio** de `rodlift checks` é, sem nenhuma opção, o de contrapesos na
   manivela cujo momento iguala os dois picos do torque. `--counterbalance-moment` dá o
   momento dos contrapesos, e `--counterbalance-phase` a sua fase, com o momento ou

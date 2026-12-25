@@ -60,7 +60,7 @@ from rodlift.rodpump import (
     simulate,
     surface_liquid_rate,
 )
-from rodlift.rodpump.intake import WATER_COMPRESSIBILITY, _chamber_volume
+from rodlift.rodpump.intake import WATER_COMPRESSIBILITY, _chamber_fluid, _chamber_volume
 
 simulator = sys.modules["rodlift.rodpump.simulate"]
 MODEL = simulator._RodModel  # the simulator's own model, before any test replaces it
@@ -336,12 +336,12 @@ def test_the_error_names_the_lowest_pressure_without_a_value(
 ) -> None:
     """The first pressure of the table, from the intake, at which the volume is not finite."""
 
-    def volume_with_gaps(*args: Any) -> np.ndarray:
-        volume = np.asarray(_chamber_volume(*args), dtype=float)
+    def fluid_with_gaps(*args: Any) -> tuple[np.ndarray, float]:
+        volume, liquid_fraction = _chamber_fluid(*args)
         volume[[100, 180]] = missing
-        return volume
+        return volume, liquid_fraction
 
-    monkeypatch.setattr(simulator, "_chamber_volume", volume_with_gaps)
+    monkeypatch.setattr(simulator, "_chamber_fluid", fluid_with_gaps)
     pressure = INTAKE * (DISCHARGE / INTAKE) ** (100 / 256)
     at, value = re.escape(f"{pressure:.6g} Pa,"), re.escape(f"{missing!r}.")
     with pytest.raises(
@@ -358,9 +358,9 @@ def test_cards_that_are_not_finite_are_never_ok(monkeypatch: pytest.MonkeyPatch)
     """
     table = simulator._chamber_table
 
-    def table_of_nan(*args: Any) -> tuple[np.ndarray, np.ndarray]:
-        pressure, volume = table(*args)
-        return pressure, np.full_like(volume, math.nan)
+    def table_of_nan(*args: Any) -> tuple[np.ndarray, np.ndarray, float]:
+        pressure, volume, liquid_fraction = table(*args)
+        return pressure, np.full_like(volume, math.nan), liquid_fraction
 
     monkeypatch.setattr(simulator, "_chamber_table", table_of_nan)
     with pytest.raises(RodliftError, match="cards that are not finite") as caught:

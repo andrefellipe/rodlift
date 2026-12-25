@@ -530,8 +530,9 @@ class RodPumpOperatingPoint(Result):
 
         * ``"pumped_off"``: the pump could lift more than the reservoir supplies even
           at the lowest intake pressure allowed: the well then produces what the
-          reservoir delivers at that pressure and the pump runs partly empty (fluid
-          pound), which the simulator does not model;
+          reservoir delivers at that pressure, and the pump fills partly (a fluid
+          pound). ``pump`` is the simulation at the ``fillage`` at which the pump
+          delivers that supply;
         * ``"flowing"``: delivery and supply balance at an intake pressure that is not
           below the pump discharge pressure, where both valves stay open and the well
           flows through the pump, which the simulator does not model (it counts the
@@ -558,6 +559,19 @@ class RodPumpOperatingPoint(Result):
         Intake pressure at which the search ended, Pa: ``intake_pressure`` when a point
         was found, and the pressure at which the delivery jumps past the supply when
         none was. NaN for a result built without it.
+    fillage
+        The part of the volume that the pump takes in, at the intake pressure, that is
+        the fluid of the well, as a fraction 0-1 (``fillage`` of
+        :func:`~rodlift.rodpump.simulate`): 1 for a pump that fills with it. For a
+        pumped-off well, the fillage at which the pump delivers what the reservoir
+        supplies, the rest of what it takes in being gas at the intake pressure. NaN if
+        no such fillage was found (a warning says so; ``pump`` is then the simulation at
+        the last fillage tried), and for a result built without it.
+    liquid_fraction
+        Liquid part of the volume that the pump takes in, at the intake pressure, as a
+        fraction 0-1 (``liquid_fraction`` of ``pump``): below the fillage where the
+        fluid of the well has free gas of its own at the intake. NaN where the fillage
+        is, and for a result built without it.
     diagnostics
         What the simulations of the search reported, each distinct
         :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search. Only
@@ -581,6 +595,8 @@ class RodPumpOperatingPoint(Result):
     status: OperatingPointStatus = "ok"
     last_intake_pressure: float = field(default=math.nan, metadata=of_kind("pressure"))
     diagnostics: tuple[Diagnostic, ...] = ()
+    fillage: float = field(default=math.nan, metadata=of_kind("fraction"))
+    liquid_fraction: float = field(default=math.nan, metadata=of_kind("fraction"))
 
     def __post_init__(self) -> None:
         require_status(self, get_args(OperatingPointStatus))
@@ -671,6 +687,27 @@ def rod_pump_operating_point(
     rate rises with ``p`` while the supply falls, and the intake pressure where they
     agree is found by bisection.
 
+    A pump that could lift more than the reservoir supplies at
+    ``minimum_intake_pressure`` has no such pressure: the well is pumped off. It
+    produces what the reservoir supplies there, and the pump fills partly: the rest of
+    what it takes in is gas at the intake pressure (``fillage`` of
+    :func:`~rodlift.rodpump.simulate`). The pump that fills delivers that supply or
+    more, and a pump with none of the well's fluid in what it takes in delivers nothing:
+    a fillage between the two at which the delivery equals the supply is found by
+    bisection too, at that intake pressure. The delivery need not fall with the fillage
+    all the way (the load that stays on the rods moves the bottom of the plunger's
+    stroke), so more than one fillage can balance the reservoir, and the search returns
+    one of them. The simulation returned is that of the pump filled so, with the late
+    drop of the load on its downstroke, and every fillage tried is a whole simulation.
+
+    The gas that fills the rest of the pump is there in any amount, at the intake
+    pressure: the search has no gas balance of the annulus. It goes up the tubing with
+    the fluid and lightens it. At a lowest intake pressure of several megapascals that
+    is much gas, and the discharge pressure can fall to the intake pressure: the well
+    would then flow through the pump, which the simulator does not model. A fillage
+    found there is not one of a pump at work, and the point has none (NaN), which a
+    :class:`~rodlift.exceptions.SimulationWarning` says.
+
     The liquid that slips past the plunger on the upstroke comes back into the barrel
     and fills part of it in place of fluid from the well. The volume that the pump takes
     in is therefore shared between the two, as in Takacs' Eq. 4.91 [Takacs2015]_, and
@@ -730,7 +767,8 @@ surface_temperature, damping_viscosity, points_per_cycle
         absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
         the operating point. ``status`` is ``"ok"`` only for a balance of pump and
         reservoir; for example it is ``"pumped_off"`` when the pump could lift more
-        than the reservoir supplies at ``minimum_intake_pressure``.
+        than the reservoir supplies at ``minimum_intake_pressure``, and the result
+        then has the ``fillage`` of the pump.
 
     Raises
     ------
@@ -757,9 +795,13 @@ surface_temperature, damping_viscosity, points_per_cycle
         the pump).
     SimulationWarning
         If the plunger reaches the standing valve where the pump would balance the
-        reservoir (``status`` ``"pump_tagging"``).
+        reservoir (``status`` ``"pump_tagging"``), or if a pumped-off pump delivers
+        what the reservoir supplies only with the well flowing through it (``fillage``
+        is NaN).
     ConvergenceWarning
-        If no balance was found (``status`` ``"not_converged"``).
+        If no balance was found (``status`` ``"not_converged"``), or, for a pumped-off
+        well, no fillage at which the pump delivers what the reservoir supplies
+        (``fillage`` is NaN).
     UnitsWarning
         If a pressure or temperature looks like psi/bar or °C/°F.
 
@@ -802,7 +844,7 @@ surface_temperature, damping_viscosity, points_per_cycle
 
     searched: list[Diagnostic] = []  # what the simulations of the search reported
 
-    def pumped(p: float) -> _Trial:
+    def pumped(p: float, fillage: float = 1.0) -> _Trial:
         with collect() as said:
             result = simulate(
                 well,
@@ -811,6 +853,7 @@ surface_temperature, damping_viscosity, points_per_cycle
                 pump_temperature=pump_temperature,
                 surface_temperature=surface_temperature,
                 damping_viscosity=damping_viscosity,
+                fillage=fillage,
                 options=options,
             )
             slip = 0.0
@@ -839,7 +882,12 @@ surface_temperature, damping_viscosity, points_per_cycle
     def supplied(p: float) -> float:
         return float(inflow.rate(min(p + pressure_below_pump, inflow.reservoir_pressure)))
 
-    def point(trial: _Trial, status: OperatingPointStatus) -> RodPumpOperatingPoint:
+    def point(
+        trial: _Trial, status: OperatingPointStatus, *, filled: bool = True
+    ) -> RodPumpOperatingPoint:
+        # ``filled``: the fillage of the trial, and its liquid fraction, are those of the
+        # point (they are not where no fillage was found at which a pumped-off pump
+        # delivers the supply).
         messages = trial.warnings
         if trial.result.status == "pump_tagging" and status != "not_converged":
             # Whatever point the search found, it is of the pump with the spacing it lacks.
@@ -856,6 +904,8 @@ surface_temperature, damping_viscosity, points_per_cycle
             status=status,
             last_intake_pressure=trial.pressure,
             diagnostics=plain(distinct(searched)),
+            fillage=trial.result.fillage if filled else math.nan,
+            liquid_fraction=trial.result.liquid_fraction if filled else math.nan,
         )
 
     def balanced(trial: _Trial) -> bool:
@@ -870,7 +920,8 @@ surface_temperature, damping_viscosity, points_per_cycle
 
     lo = pumped(lowest)
     if lo.rate >= supplied(lo.pressure):
-        return point(lo, "pumped_off")
+        partly, found = _partly_filled(lo, pumped, supplied(lo.pressure), balanced)
+        return point(partly, "pumped_off", filled=found)
     # Bisection on the intake pressure: at ``lo`` the pump delivers less than the
     # reservoir supplies, or the simulation failed there (no delivery); at ``hi_p`` it
     # delivers more (at the top pressure the reservoir supplies nothing).
@@ -900,6 +951,61 @@ surface_temperature, damping_viscosity, points_per_cycle
         ConvergenceWarning,
     )
     return point(best, "not_converged")
+
+
+def _partly_filled(
+    full: _Trial,
+    pumped: Callable[[float, float], _Trial],
+    supply: float,
+    balanced: Callable[[_Trial], bool],
+) -> tuple[_Trial, bool]:
+    """The pumped-off pump at the fillage at which it delivers the supply.
+
+    ``full`` is the pump that fills, at the lowest intake pressure of the search: it
+    delivers ``supply``, what the reservoir gives there, or more. With no fluid of the
+    well in what it takes in, the pump delivers nothing. The fillage between the two at
+    which the delivery and the supply agree is found by bisection, each fillage a
+    simulation (``pumped``, of the intake pressure and the fillage). Returns the trial
+    at which the search ended, and whether that is the pump of the point: the two agree
+    there (``balanced``), with the intake pressure below the discharge pressure. A
+    :class:`~rodlift.exceptions.ConvergenceWarning` says so where they do not agree, and
+    a :class:`~rodlift.exceptions.SimulationWarning` where they agree only with the well
+    flowing through the pump, which the gas of the fillage has made light enough.
+    """
+    if balanced(full):
+        return full, True
+    less, more = 0.0, 1.0  # the fillages between which the delivery passes the supply
+    best, fillage = full, 1.0
+    while more - less > 1e-9:  # thirty halvings
+        fillage = 0.5 * (less + more)
+        best = pumped(full.pressure, fillage)
+        if balanced(best):
+            discharge = best.result.discharge_pressure
+            if best.pressure < discharge:
+                return best, True
+            report(
+                f"the fillage of the pumped-off pump was not found: at {fillage:.6g}, "
+                "where the liquid that the plunger displaces is what the reservoir "
+                f"supplies, the pump intake pressure ({best.pressure:.6g} Pa) is not below "
+                f"the discharge pressure ({discharge:.6g} Pa), and the well would flow "
+                "through the pump, which the simulator does not model. The simulation "
+                "returned is that one, and the fillage of the point has no value (NaN)",
+                SimulationWarning,
+            )
+            return best, False
+        if best.rate < supply:
+            less = fillage
+        else:
+            more = fillage
+    report(
+        "no fillage balances the pumped-off pump and the reservoir at "
+        f"{best.pressure:.6g} Pa: at a fillage of {fillage:.6g} the pump "
+        f"delivers {best.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s. "
+        "The simulation returned is that one, and the fillage of the point has no "
+        "value (NaN)",
+        ConvergenceWarning,
+    )
+    return best, False
 
 
 def _check_water_cut(inflow: InflowPerformance, fluid: BlackOil) -> None:
@@ -1001,6 +1107,9 @@ def _warn_about_tagging(trial: _Trial, found: OperatingPointStatus) -> tuple[Dia
         "pumped_off": "which could lift more than the reservoir supplies there",
         "flowing": "through which the well would flow",
     }.get(found, "which balances the reservoir there")
+    if found == "pumped_off" and trial.result.fillage < 1.0:
+        # The pumped-off pump was simulated as it fills: partly.
+        what += f" and fills partly (simulated at a fillage of {trial.result.fillage:.3g})"
     report(
         f"{_TAGGING} at the intake pressure of the point returned, {trial.pressure:.6g} Pa "
         f"(status 'pump_tagging'), and would pass it by {-trial.result.min_valve_spacing:.3g} "

@@ -138,6 +138,57 @@ the chamber at the intake pressure. In some fast wells the plunger rises, falls 
 rises again within one stroke of the polished rod, and the pump takes in fluid on each
 rise: the effective stroke can then pass the plunger stroke, by a few percent.
 
+### The pump that fills partly
+
+A well that supplies less than its pump displaces does not fill the barrel on the
+upstroke. The rest of the barrel holds gas at a low pressure, whose compression delays
+the opening of the travelling valve: a fluid pound (Takacs 2015, Sec. 6.4.2.3.1).
+`simulate` takes it as the `fillage` $\phi$ of the pump: of the volume that the pump
+takes in, at the intake pressure, the part that is the fluid of the well. The rest is
+gas at that pressure and at the temperature of the pump, with the gravity of the free
+gas of the fluid there. It is compressed and expanded with the fluid, by the same gas
+law, and the volume of what is between the valves is
+
+$$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
+
+per volume of stock-tank liquid as before, with the intake pressure $p_i$. With a
+fillage of 1, the default, it is $v(p)$, and no number of a run changes.
+
+The handbook compresses the gas of its sample case in this way (its Eq. 6.44): a plunger
+of 2 in with a stroke of 144 in, half full of a liquid that does not compress, under a
+gas of gravity 0.6 and with 1,600 psi above the plunger. With the deviation factor that
+the handbook gives, Papay's, the equation has the plunger within 0.3 in of where the
+chamber has it, at every pressure of the gas and for the five intake pressures of the
+handbook's figure, 10 to 400 psi.
+
+**What this gives.** On the downstroke the fluid load stays on the rods until the gas is
+compressed to the discharge pressure, and then leaves them at once. In the sample case
+the travelling valve opens with the plunger 88.4 in above the bottom of its stroke at an
+intake pressure of 400 psi, where the handbook reads 87.5 in, and at 10 psi 0.4 in above
+the liquid, where it reads about 0.5 in: the lower the intake pressure, the nearer to
+the liquid. While the gas is compressed the plunger slows, and the rods above it can go
+into compression, which the handbook notes "cannot usually be detected on the pump card;
+only the variation of effective loads along the rod string gives a proper indication"
+(p. 486). In the well of a test, with water and 0.3 MPa at the intake, the effective load
+of the bottom rods goes 3.9 kN into compression at a fillage of 0.8, and not below zero
+when the pump fills. [`rod_string_loading`](../api/rodpump.md) reports it.
+
+The liquid rate is the liquid of the fluid that comes in: of the volume taken in over
+the effective stroke, the fillage's part. The effective stroke changes with the fillage
+too. The gas left between the valves at the bottom of the stroke expands before the
+standing valve opens, and the load that stays on the rods moves the stroke of the
+plunger. In the well of [the guide](../rod-pump-simulation.md), a fillage of 0.6 leaves
+46 % of the liquid, and a pump that fills too little is gas-locked. The result has the
+`fillage` and the `liquid_fraction`, the liquid part of the volume taken in: the fillage
+itself for a fluid without free gas at the intake, and less with free gas. The fillage
+that is read from a pump card, the net stroke over the gross stroke, is another number:
+the gas still in the barrel when the travelling valve opens makes it larger.
+
+The gas of the fillage leaves the pump with the fluid. Where `simulate` computes the
+discharge pressure, the tubing has that gas too, added to the gas of the fluid for every
+volume of its oil. Water alone is the exception: the fluid model has no gas without oil,
+and the traverse of the tubing is the same at any fillage.
+
 ### The fluid load in time
 
 The fluid load enters the equation of motion of the plunger implicitly, as a weighted
@@ -365,6 +416,10 @@ work(result.pump_position, result.pump_load) / work(result.surface_position, res
   not change the polished-rod motion.
 - **The fluid in the chamber is uniform**, and no gas dissolves while the valves are
   closed.
+- **A pump that fills partly holds its gas mixed with its fluid**, in the amount that
+  `fillage` gives. There is no level of the liquid in the barrel and no impact of the
+  plunger on it, no pump whose intake is choked, and no fillage that changes from one
+  stroke to the next.
 
 [Scope and limitations](../scope.md) says what each of these means in practice.
 

@@ -83,7 +83,9 @@ op.pump.peak_polished_rod_load / 1e3      # kN (about 54)
 ```
 
 `op.pump` is the simulation at that point, with the two cards: `surface_position` and
-`surface_load`, `pump_position` and `pump_load`.
+`surface_load`, `pump_position` and `pump_load`. With `"pumped_off"` the pump fills
+partly: `op.fillage` is the part of what it takes in that is the fluid of the well, and
+`op.pump` the simulation at that fillage, as `simulate(..., fillage=op.fillage)` gives.
 
 ## Do the unit and the rods carry it?
 

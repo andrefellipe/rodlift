@@ -795,6 +795,8 @@ que amortece as hastes, e a folga e o comprimento do pistão:
       "value": 4.637563623046875,
       "unit": "MPa"
     },
+    "fillage": 1.0,
+    "liquid_fraction": 0.6428097177033889,
     "pump": {
       "status": "ok",
       "peak_polished_rod_load": {
@@ -849,6 +851,8 @@ que amortece as hastes, e a folga e o comprimento do pistão:
         "value": 21.578726740773753,
         "unit": "m3/d"
       },
+      "fillage": 1.0,
+      "liquid_fraction": 0.6428097177033889,
       "points_per_cycle": 1500
     }
   },
@@ -874,6 +878,12 @@ nessa pressão de sucção, com um `status` próprio.
   `not_pumping`, a resposta tem o ponto que a biblioteca devolve com cada um, que a
   descrição da ferramenta explica. Com `not_converged`, a vazão e as pressões do ponto
   são `null`.
+- **Uma bomba que enche parcialmente.** Com `pumped_off`, a resposta tem o `fillage`
+  com que a bomba entrega o que o reservatório fornece: a parte do que ela admite que é
+  o fluido do poço, sendo o resto gás na pressão de sucção. `pump` é a simulação da
+  bomba com esse enchimento. `rod_pump_simulate` e `rod_pump_design_checks` também
+  recebem um `fillage`: para o ciclo e as verificações desse ponto, recebem a sua
+  `intake_pressure` e o seu `fillage`.
 - **As cartas e o torque vêm quando pedidos.** `card_points` pede a carta de superfície
   e a carta de fundo, e `torque_points` o torque ao longo do ciclo: 100 pontos no
   máximo, distribuídos por igual entre os do ciclo, e todos os pontos de um ciclo que tem

@@ -97,7 +97,8 @@ from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
     WATER_COMPRESSIBILITY,
-    _chamber_volume,
+    _chamber_fluid,
+    _with_gas_of_the_fillage,
     free_gas_fraction,
     pump_fluid,
 )
@@ -120,11 +121,11 @@ RodPumpStatus: TypeAlias = Literal["ok", "pump_tagging", "not_pumping"]
 _G: float = 9.80665
 _DISCHARGE_ARGUMENTS = (
     "liquid_rate", "wellhead_pressure", "pump_temperature", "surface_temperature",
-    "gas_separation_efficiency", "roughness",
+    "gas_separation_efficiency", "roughness", "fillage",
 )  # fmt: skip
 _SIMULATE_NUMBERS = (
     "intake_pressure", "wellhead_pressure", "pump_temperature", "surface_temperature",
-    "damping_viscosity",
+    "damping_viscosity", "fillage",
 )  # fmt: skip
 _P_ATM: float = units.P_STANDARD
 
@@ -183,6 +184,15 @@ class RodPumpResult(Result):
         through the standing valve in a cycle, over the period. NaN for a tagging pump.
     discharge_pressure
         Pump discharge pressure used, Pa.
+    fillage
+        The ``fillage`` of the run: the fraction of the volume that the pump takes in,
+        at the intake pressure, that is the fluid of the well. 1 for a pump that fills
+        with that fluid; below 1 the rest is gas at the intake pressure (see
+        :func:`simulate`). NaN for a result built without it.
+    liquid_fraction
+        Liquid part of the volume that the pump takes in, at the intake pressure, as a
+        fraction 0-1: the oil and the water of the fluid admitted, over that fluid with
+        its free gas and with the gas of the fillage. NaN for a result built without it.
     status
         ``"ok"``; ``"pump_tagging"`` if the plunger reaches the standing valve in the
         last cycle. The contact is not modelled: the run goes on as if the standing
@@ -283,6 +293,8 @@ class RodPumpResult(Result):
     stroke_length: float = field(default=math.nan, metadata=of_kind("length"))
     motion: PolishedRodMotion | None = None
     rods: RodString | None = None
+    fillage: float = field(default=math.nan, metadata=of_kind("fraction"))
+    liquid_fraction: float = field(default=math.nan, metadata=of_kind("fraction"))
 
     def __post_init__(self) -> None:
         require_status(self, get_args(RodPumpStatus))
@@ -319,6 +331,7 @@ def discharge_pressure(
     surface_temperature: float,
     gas_separation_efficiency: float = 0.0,
     intake_pressure: float | None = None,
+    fillage: float = 1.0,
     method: CorrelationMethod = "aziz_govier_fogarasi",
     roughness: float = COMMERCIAL_STEEL_ROUGHNESS,
 ) -> float:
@@ -332,8 +345,10 @@ def discharge_pressure(
     (:func:`~rodlift.flow.friction.annulus_friction_geometry`). The fluid is the produced
     one less the gas
     vented downhole (see :func:`~rodlift.rodpump.pump_fluid`), which needs the pump
-    ``intake_pressure`` (Pa) when ``gas_separation_efficiency`` is positive. The traverse
-    chooses its steps (see :func:`~rodlift.traverse.pressure_traverse`).
+    ``intake_pressure`` (Pa) when ``gas_separation_efficiency`` is positive. A pump that
+    fills partly (``fillage`` below 1) sends up the tubing the gas that filled the rest
+    of its barrel, which needs the intake pressure as well. The traverse chooses its
+    steps (see :func:`~rodlift.traverse.pressure_traverse`).
 
     Parameters
     ----------
@@ -353,7 +368,15 @@ def discharge_pressure(
         Fraction of the free gas at the pump intake vented to the casing, 0-1.
     intake_pressure
         Pump intake pressure, Pa (absolute); needed only when
-        ``gas_separation_efficiency`` is positive.
+        ``gas_separation_efficiency`` is positive or ``fillage`` is below 1.
+    fillage
+        Fraction of the volume that the pump takes in, at the intake pressure, that is
+        the fluid of the well, above 0 and at most 1 (see
+        :func:`~rodlift.rodpump.simulate`). The rest is gas at the intake pressure, which
+        goes up the tubing with the fluid: it is added to the gas of the fluid, with
+        which the oil is in equilibrium at every pressure of the tubing. ``liquid_rate``
+        is the liquid that the pump delivers with that fillage. Water alone carries no
+        gas in the fluid model, and its traverse is the same at any fillage.
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
@@ -370,7 +393,8 @@ def discharge_pressure(
     Raises
     ------
     InvalidInputError
-        If ``gas_separation_efficiency`` is positive without an ``intake_pressure``, or
+        If ``gas_separation_efficiency`` is positive, or ``fillage`` below 1, without an
+        ``intake_pressure``; if ``fillage`` is not above 0 and at most 1; or
         if the traverse stops before the pump depth (the message names the traverse
         status, e.g. ``"out_of_correlation_domain"``): its last pressure is then not
         the discharge pressure.
@@ -398,11 +422,12 @@ def discharge_pressure(
     """
     (
         liquid_rate, wellhead_pressure, pump_temperature, surface_temperature,
-        gas_separation_efficiency, roughness,
+        gas_separation_efficiency, roughness, fillage,
     ) = require_numbers(
         _DISCHARGE_ARGUMENTS, liquid_rate, wellhead_pressure, pump_temperature,
-        surface_temperature, gas_separation_efficiency, roughness,
+        surface_temperature, gas_separation_efficiency, roughness, fillage,
     )  # fmt: skip
+    _require_fillage(fillage)
     if intake_pressure is not None:
         intake_pressure = require_number("intake_pressure", intake_pressure, finite=False)
     if gas_separation_efficiency > 0.0:
@@ -418,6 +443,13 @@ def discharge_pressure(
         )
     else:
         tubing_fluid = fluid
+    if fillage < 1.0:
+        if intake_pressure is None:
+            msg = "intake_pressure is needed when fillage is below 1"
+            raise InvalidInputError(msg)
+        tubing_fluid = _with_gas_of_the_fillage(
+            tubing_fluid, intake_pressure, pump_temperature, fillage
+        )
     _check_rods_fit(rods, tubing)
     depth = rods.length
     # The pipe goes from the pump up; the rod sections are listed from the top down.
@@ -461,6 +493,13 @@ def discharge_pressure(
 
 
 _tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of that name
+
+
+def _require_fillage(fillage: float) -> None:
+    """Refuse a fillage that is not above 0 and at most 1 (NaN is refused too)."""
+    if not 0.0 < fillage <= 1.0:
+        msg = f"fillage must be above 0 and at most 1, got {fillage!r}"
+        raise InvalidInputError(msg)
 
 
 def _check_rods_fit(rods: RodString, tubing: Tubing) -> None:
@@ -627,17 +666,20 @@ def _chamber_table(
     discharge: float,
     temperature: float,
     water_compressibility: float,
-) -> tuple[FloatArray, FloatArray]:
-    """Pressures (Pa) and the volume of the chamber fluid at them.
+    fillage: float = 1.0,
+) -> tuple[FloatArray, FloatArray, float]:
+    """Pressures (Pa), the volume of the chamber fluid at them, and its liquid fraction.
 
-    ``fluid`` is the fluid admitted to the pump; the volume is per unit volume of its
-    stock-tank liquid (see :func:`rodlift.rodpump.intake._chamber_volume`). The
+    ``fluid`` is the fluid admitted to the pump, with the gas that fills the rest of
+    what the pump takes in when ``fillage`` is below 1; the volume is per unit volume of
+    its stock-tank liquid (see :func:`rodlift.rodpump.intake._chamber_volume`). The
     pressures run from the intake to the discharge pressure in ``_CHAMBER_INTERVALS``
     intervals of equal ratio; there is a single entry when the intake is not below the
     discharge pressure, where both valves are open all the time. The volume never rises
     with the pressure. A volume that is not finite raises
     :class:`~rodlift.exceptions.CorrelationDomainError`, which names the lowest pressure
-    at which the fluid model has no value: the run would march its cycles on NaN.
+    at which the fluid model has no value: the run would march its cycles on NaN. The
+    last number is the liquid part of the volume at the intake pressure.
     """
     if discharge > intake:
         steps = np.arange(_CHAMBER_INTERVALS + 1) / _CHAMBER_INTERVALS
@@ -645,7 +687,9 @@ def _chamber_table(
         pressure[-1] = discharge
     else:
         pressure = np.array([intake])
-    volume = _chamber_volume(fluid, pressure, temperature, water_compressibility)
+    volume, liquid_fraction = _chamber_fluid(
+        fluid, pressure, temperature, water_compressibility, fillage
+    )
     missing = ~np.isfinite(volume)
     if np.any(missing):
         first = int(np.argmax(missing))
@@ -656,7 +700,7 @@ def _chamber_table(
             f"{float(volume[first])!r}. The warnings of the fluid model say where it failed"
         )
         raise CorrelationDomainError(msg)
-    return pressure, np.minimum.accumulate(volume)
+    return pressure, np.minimum.accumulate(volume), liquid_fraction
 
 
 class _RodModel:
@@ -691,6 +735,7 @@ class _RodModel:
         damping_viscosity: float,
         damping_factor: float,
         water_compressibility: float,
+        fillage: float = 1.0,
     ) -> None:
         self.pump, self.dt, self.cells = pump, dt, cells
         self.pd, self.psuc = pd, psuc
@@ -743,8 +788,11 @@ class _RodModel:
         self.p_col, self.static = self._static_loads(wellhead_pressure)
 
         # Chamber fluid: its volume per unit volume of stock-tank liquid at pressures
-        # from the intake to the discharge pressure.
-        pressure, volume = _chamber_table(fluid, psuc, pd, pump_temperature, water_compressibility)
+        # from the intake to the discharge pressure. In a pump that fills partly it has
+        # the gas that fills the rest of what the pump takes in.
+        pressure, volume, self.liquid_fraction = _chamber_table(
+            fluid, psuc, pd, pump_temperature, water_compressibility, fillage
+        )
         self.tab_p: list[float] = pressure.tolist()
         # Volume relative to the one at the highest pressure of the table (exactly 1 there).
         self.tab_w: list[float] = (volume / volume[-1]).tolist()
@@ -1504,12 +1552,13 @@ def _check_inputs(
     water_compressibility: float,
     damping_viscosity: float,
     damping_factor: float,
-) -> tuple[float, float, float, float, float, float | None]:
+    fillage: float,
+) -> tuple[float, float, float, float, float, float | None, float]:
     """Validate the scalar inputs of :func:`simulate` (warn on suspicious units).
 
     Returns the intake pressure, the wellhead pressure, the pump and the surface
-    temperatures, the damping viscosity and the discharge pressure (None when not given),
-    as floats.
+    temperatures, the damping viscosity, the discharge pressure (None when not given)
+    and the fillage, as floats.
     """
     if points_per_cycle is not None:
         require_count(
@@ -1517,12 +1566,14 @@ def _check_inputs(
         )
     if cycles is not None:
         require_count("cycles", cycles)
-    intake_pressure, wellhead_pressure, pump_temperature, surface_temperature, damping_viscosity = (
-        require_numbers(
-            _SIMULATE_NUMBERS, intake_pressure, wellhead_pressure, pump_temperature,
-            surface_temperature, damping_viscosity,
-        )
+    (
+        intake_pressure, wellhead_pressure, pump_temperature, surface_temperature,
+        damping_viscosity, fillage,
+    ) = require_numbers(
+        _SIMULATE_NUMBERS, intake_pressure, wellhead_pressure, pump_temperature,
+        surface_temperature, damping_viscosity, fillage,
     )  # fmt: skip
+    _require_fillage(fillage)
     if discharge_pressure is not None:
         discharge_pressure = require_number("discharge_pressure", discharge_pressure, finite=False)
     for name, value in (
@@ -1552,7 +1603,7 @@ def _check_inputs(
     check_temperature("surface_temperature", surface_temperature)
     return (
         intake_pressure, wellhead_pressure, pump_temperature, surface_temperature,
-        damping_viscosity, discharge_pressure,
+        damping_viscosity, discharge_pressure, fillage,
     )  # fmt: skip
 
 
@@ -1564,17 +1615,18 @@ def _warn_about_result(
     cycles: tuple[int, int],
     *,
     free_gas: float,
+    fillage: float,
     min_valve_spacing: float,
     drift: float | None,
 ) -> None:
     """Warn about results that are not a normal, periodic pumping cycle.
 
     ``previous`` holds the surface loads of the cycle before the last; ``cycles`` is
-    ``(cycles simulated, largest number of cycles)``; ``free_gas`` is the free-gas
-    fraction of the fluid admitted at the intake (used for a pump that does not pump),
-    ``min_valve_spacing`` the smallest valve spacing of the last cycle, m, and ``drift``
-    the relative change of the last cycle of a run that was to stop by itself and did
-    not (``None`` otherwise).
+    ``(cycles simulated, largest number of cycles)``; ``free_gas`` is the gas fraction
+    of what the pump takes in at the intake and ``fillage`` the fillage of the pump
+    (both used for a pump that does not pump), ``min_valve_spacing`` the smallest valve
+    spacing of the last cycle, m, and ``drift`` the relative change of the last cycle of
+    a run that was to stop by itself and did not (``None`` otherwise).
     """
     cycle, n_cycles = cycles
     if status == "pump_tagging":
@@ -1589,11 +1641,16 @@ def _warn_about_result(
         )
     if status == "not_pumping":
         if free_gas > 0.0:
+            # The gas of a pump that fills partly is not one that a separator vents.
+            gas, cure = "free gas by volume at the intake", "a gas separator"
+            if fillage < 1.0:
+                gas = f"gas by volume at the intake, at a fillage of {fillage:.3g}"
+                cure = "a pump that fills more"
             why = (
-                f"the fluid in the chamber ({100.0 * free_gas:.3g} % free gas by volume at "
-                "the intake) is compressed and expanded without reaching the discharge and "
-                "the intake pressures (gas lock); a smaller dead space, a longer stroke, a "
-                "higher intake pressure or a gas separator would let the pump work"
+                f"the fluid in the chamber ({100.0 * free_gas:.3g} % {gas}) is compressed "
+                "and expanded without reaching the discharge and the intake pressures (gas "
+                "lock); a smaller dead space, a longer stroke, a higher intake pressure or "
+                f"{cure} would let the pump work"
             )
         else:
             why = (
@@ -1646,11 +1703,14 @@ def _apparent_discharge_pressure(
     wellhead_pressure: float,
     pump_temperature: float,
     surface_temperature: float,
+    fillage: float,
 ) -> float:
     """Discharge pressure for the apparent liquid rate of the pump, Pa.
 
     The rate is the full plunger displacement (polished-rod stroke) less the free gas at
-    the intake: an estimate made before the plunger stroke is known. A fluid model without
+    the intake, and less the gas that fills the rest of a pump that fills partly: an
+    estimate made before the plunger stroke is known. That gas goes up the tubing with
+    the fluid. A fluid model without
     a value there raises :class:`~rodlift.exceptions.CorrelationDomainError`: the traverse
     would refuse its ``liquid_rate``, which the caller of :func:`simulate` did not give.
     """
@@ -1668,16 +1728,20 @@ def _apparent_discharge_pressure(
         )
         raise CorrelationDomainError(msg)
     q_apparent = pump.area * motion.stroke_length * motion.strokes_per_minute / 60.0
+    liquid_rate = q_apparent * (1.0 - alpha0)
+    if fillage < 1.0:
+        liquid_rate *= fillage
     return _tubing_discharge_pressure(
         well.rods,
         well.tubing,
         well.fluid,
-        liquid_rate=q_apparent * (1.0 - alpha0),
+        liquid_rate=liquid_rate,
         wellhead_pressure=wellhead_pressure,
         pump_temperature=pump_temperature,
         surface_temperature=surface_temperature,
         gas_separation_efficiency=es,
         intake_pressure=intake_pressure,
+        fillage=fillage,
         method=options.tubing_correlation,
         roughness=options.tubing_roughness,
     )
@@ -1694,6 +1758,7 @@ def simulate(
     surface_temperature: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
+    fillage: float = 1.0,
     points_per_cycle: int | None = None,
     cycles: int | None = None,
     damping_factor: float = 0.05,
@@ -1714,6 +1779,7 @@ def simulate(
     surface_temperature: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
+    fillage: float = 1.0,
     points_per_cycle: int | None = None,
     cycles: int | None = None,
     damping_factor: float = 0.05,
@@ -1733,6 +1799,7 @@ def simulate(
     surface_temperature: float,
     damping_viscosity: float,
     discharge_pressure: float | None = None,
+    fillage: float = 1.0,
     points_per_cycle: int | None = None,
     cycles: int | None = None,
     damping_factor: float = 0.05,
@@ -1748,6 +1815,15 @@ def simulate(
     result), and ``liquid_rate`` is the liquid of that fluid. With enough gas, or enough
     room between the valves (``dead_space`` of the pump), neither valve opens: the
     result then has the status ``"not_pumping"`` and a rate of zero.
+
+    A pump that fills partly, as in a well that supplies less than the plunger
+    displaces, takes in gas besides the fluid of the well: with ``fillage`` below 1,
+    that fraction of the volume taken in at the intake pressure is the fluid of the
+    well, and the rest is gas at that pressure. The gas is compressed with the free gas
+    of the fluid, and the travelling valve opens late in the downstroke, when the
+    chamber has reached the discharge pressure: at a low intake pressure, just above
+    the liquid (a fluid pound). :func:`~rodlift.nodal.rod_pump_operating_point` finds
+    the fillage at which a pump delivers what the reservoir supplies.
 
     Parameters
     ----------
@@ -1771,7 +1847,20 @@ def simulate(
         plunger displacement (polished-rod stroke) less the free gas at the intake, an
         estimate made before the plunger stroke and the oil shrinkage are known. For a
         consistent pair, pass the discharge pressure for the ``liquid_rate`` of a first
-        run.
+        run. With ``fillage`` below 1 the apparent rate is that fraction of it, and the
+        gas of the fillage goes up the tubing with the fluid.
+    fillage
+        Fraction of the volume that the pump takes in, at the intake pressure, that is
+        the fluid of the well: above 0, and at most 1, the default, for a pump that
+        fills with that fluid. The rest is gas at the intake pressure and the pump
+        temperature, which the pump draws from the annulus: gas of the gravity of the
+        free gas of the intake, besides the gas of the fluid. With a fluid that has no
+        free gas at the intake, the fillage is the part of the barrel that is full of
+        liquid at the top of the stroke, as in the sample case of Takacs (2015,
+        p. 481); with free gas the liquid is a smaller part, the ``liquid_fraction`` of
+        the result. The fillage that is read from a pump card, the net stroke over the
+        gross stroke, is another number: the gas that is left when the travelling valve
+        opens makes it larger.
     points_per_cycle
         Time steps per pumping cycle, which is also the number of points of each card
         (at most 25,000). Default: :func:`default_points_per_cycle`, a time step of at
@@ -1812,8 +1901,9 @@ def simulate(
         N, counted from atmospheric pressure), the load and stress envelopes along the
         rod string (N, Pa), the plunger stroke and the part of it that takes in fluid
         (m), the pump displacement (m³/s at pump conditions), the liquid rate delivered
-        (m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute) and
-        the ``status`` of the run.
+        (m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute), the
+        fillage and the liquid fraction of what the pump takes in, and the ``status`` of
+        the run.
 
     Raises
     ------
@@ -1904,7 +1994,7 @@ def simulate(
     _check_rods_fit(rods, tubing)
     (
         intake_pressure, wellhead_pressure, pump_temperature, surface_temperature,
-        damping_viscosity, discharge_pressure,
+        damping_viscosity, discharge_pressure, fillage,
     ) = _check_inputs(
         points_per_cycle=points_per_cycle,
         cycles=cycles,
@@ -1916,6 +2006,7 @@ def simulate(
         water_compressibility=water_compressibility,
         damping_viscosity=damping_viscosity,
         damping_factor=damping_factor,
+        fillage=fillage,
     )  # fmt: skip
     es = pump.gas_separation_efficiency
     t_cycle = motion.period
@@ -1950,6 +2041,7 @@ def simulate(
             wellhead_pressure=wellhead_pressure,
             pump_temperature=pump_temperature,
             surface_temperature=surface_temperature,
+            fillage=fillage,
         )
     if intake_pressure >= pd:
         report(
@@ -1973,6 +2065,7 @@ def simulate(
         damping_viscosity=damping_viscosity,
         damping_factor=damping_factor,
         water_compressibility=water_compressibility,
+        fillage=fillage,
     )
     run = _run_cycles(model, motion, points_per_cycle, n_min, n_max, adaptive=cycles is None)
     card, previous, status = run.card, run.previous, run.status
@@ -1996,8 +2089,13 @@ def simulate(
         stroke = effective = rate = math.nan
     free_gas = 0.0
     if status == "not_pumping":
-        free_gas = free_gas_fraction(
-            fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
+        # With the gas of a pump that fills partly, what the chamber itself took in.
+        free_gas = (
+            1.0 - model.liquid_fraction
+            if fillage < 1.0
+            else free_gas_fraction(
+                fluid, intake_pressure, pump_temperature, gas_separation_efficiency=es
+            )
         )
     _warn_about_result(
         status,
@@ -2006,6 +2104,7 @@ def simulate(
         motion.stroke_length,
         (run.cycle, n_max),
         free_gas=free_gas,
+        fillage=fillage,
         min_valve_spacing=float(run.min_valve_spacing),
         drift=None if run.settled else float(run.change),
     )
@@ -2038,4 +2137,6 @@ def simulate(
         stroke_length=motion.stroke_length,
         motion=motion,
         rods=rods,
+        fillage=fillage,
+        liquid_fraction=model.liquid_fraction,
     )

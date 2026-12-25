@@ -655,6 +655,8 @@ OF_A_PUMP: Final = {
     "respaced_pump_stroke": "length",
     "respaced_effective_pump_stroke": "length",
     "respaced_liquid_rate": "liquid_rate",
+    "fillage": "fraction",
+    "liquid_fraction": "fraction",
 }
 CARDS: Final = {
     "surface_position": "length",
@@ -664,12 +666,14 @@ CARDS: Final = {
 }
 
 
-def si(number: float, kind: str) -> dict[str, Any]:
-    """A number of the library as an answer in SI writes it: with the unit of its kind."""
-    return {
-        "value": None if math.isnan(number) else float(number),
-        "unit": units.UNITS_BY_KIND[kind][0],
-    }
+def si(number: float, kind: str) -> Any:
+    """A number of the library as an answer in SI writes it: with the unit of its kind.
+
+    A fraction is its number alone.
+    """
+    value = None if math.isnan(number) else float(number)
+    unit = units.UNITS_BY_KIND[kind][0]
+    return value if unit == "1" else {"value": value, "unit": unit}
 
 
 def the_pump(found: RodPumpResult, card_points: int | None = None) -> dict[str, Any]:
@@ -721,8 +725,12 @@ def test_an_operating_point_is_what_the_library_gives_to_the_last_digit() -> Non
         "bottomhole_pressure": si(found.bottomhole_pressure, "pressure"),
         "slippage": si(found.slippage, "liquid_rate"),
         "last_intake_pressure": si(found.last_intake_pressure, "pressure"),
+        "fillage": 1.0,
+        "liquid_fraction": found.liquid_fraction,
         "pump": {"status": "ok", **the_pump(found.pump)},
     }
+    assert found.fillage == found.pump.fillage == 1.0  # the pump fills with the fluid
+    assert 0.0 < found.liquid_fraction == found.pump.liquid_fraction < 1.0
     assert found.slippage > 0.0
     kinds = ["inflow_relationship", "pressure_gradient", "plunger_slippage"]
     assert list(written["methods"])[:3] == kinds
@@ -902,6 +910,7 @@ def the_simulation(arguments: dict[str, Any]) -> RodPumpResult:
         discharge_pressure=(
             None if discharge is None else float(units.to_si(**discharge, kind="pressure"))
         ),
+        fillage=in_si(arguments.get("fillage", 1.0), "fraction"),
         options=case.options,
     )
 
@@ -1462,6 +1471,7 @@ QUANTITIES: Final = {
     "tensile_strength": "stress",
     "wellhead_pressure": "pressure",
     "damping_coefficient": "damping_coefficient",
+    "fillage": "fraction",
 }
 #: The classes of each object that these tools take beside the parts of a case.
 OBJECTS: Final[dict[str, tuple[type, ...]]] = {
@@ -1473,6 +1483,14 @@ OBJECTS: Final[dict[str, tuple[type, ...]]] = {
 PARTS: Final = ("fluid", "well", "inflow", "rod_pump", "options")
 
 
+def in_si(given_: Any, kind: str) -> float:
+    """A quantity of a call in SI: a value with its unit, or the number alone of a fraction."""
+    if isinstance(given_, dict):
+        return float(units.to_si(given_["value"], given_["unit"], kind=kind))
+    assert units.UNITS_BY_KIND[kind][0] == "1"
+    return float(given_)
+
+
 def beside_the_parts(arguments: dict[str, Any]) -> dict[str, Any]:
     """What a call gives beside the parts of a case, as ``to_si`` and the reader make it."""
     beside: dict[str, Any] = {}
@@ -1480,7 +1498,7 @@ def beside_the_parts(arguments: dict[str, Any]) -> dict[str, Any]:
         if key in (*PARTS, "units"):
             continue
         if key in QUANTITIES:
-            beside[key] = float(units.to_si(each["value"], each["unit"], kind=QUANTITIES[key]))
+            beside[key] = in_si(each, QUANTITIES[key])
         elif key in OBJECTS:
             beside[key] = read(OBJECTS[key], each, key, units_required=True)
         elif key == "unit_rating" and not isinstance(each, str):
@@ -1713,9 +1731,73 @@ def test_a_pump_that_could_lift_more_than_its_reservoir_gives_is_pumped_off() ->
     # The point is at the lowest intake pressure allowed, with what the reservoir gives there.
     assert result["intake_pressure"] == {"value": 1.0e6, "unit": "Pa"}
     assert result["rate"]["value"] == pytest.approx(2.0 * 3.0 * DAY)  # 2 m³/d/MPa over 3 MPa
-    assert result["pump"]["status"] == "ok"
-    assert result["pump"]["liquid_rate"]["value"] > 4.0 * result["rate"]["value"]
     assert written["inputs"]["minimum_intake_pressure"] == {"value": 1.0e6, "unit": "Pa"}
+    # The pump fills partly: at its fillage it delivers that, within the tolerance of the
+    # search.
+    pump = result["pump"]
+    assert pump["status"] == "ok"
+    assert pump["liquid_rate"]["value"] == pytest.approx(result["rate"]["value"], rel=1e-3)
+    assert pump["fillage"] == result["fillage"]
+    # Water with a little dead oil has no free gas of its own: the liquid is the fillage.
+    assert pump["liquid_fraction"] == result["liquid_fraction"]
+    assert result["liquid_fraction"] == pytest.approx(result["fillage"], rel=1e-12)
+    full = answered(
+        "rod_pump_simulate",
+        {
+            **without(WELLS["pumped_off"], "inflow", "minimum_intake_pressure"),
+            "intake_pressure": result["intake_pressure"],
+        },
+    )
+    # The pump that fills with the fluid of the well would lift five times as much. The
+    # fillage is more than a fifth: with gas between the valves, which expands again, less
+    # of the stroke takes in fluid.
+    assert full["result"]["fillage"] == 1.0
+    share = result["rate"]["value"] / full["result"]["liquid_rate"]["value"]
+    assert share == pytest.approx(0.19, abs=0.005)
+    assert result["fillage"] == pytest.approx(0.30, abs=0.005)
+    assert (
+        pump["effective_pump_stroke"]["value"]
+        < 0.7 * full["result"]["effective_pump_stroke"]["value"]
+    )
+
+
+def test_the_pump_of_a_pumped_off_well_is_the_simulation_at_its_fillage() -> None:
+    """What the point gives is what a simulation takes: its intake pressure and its fillage."""
+    result = reached("rod_pump_operating_point", WELLS["pumped_off"], "pumped_off")["result"]
+    at_the_fillage = {
+        **without(WELLS["pumped_off"], "inflow", "minimum_intake_pressure"),
+        "intake_pressure": result["intake_pressure"],
+        "fillage": result["fillage"],
+    }
+    written = answered("rod_pump_simulate", at_the_fillage)
+    assert written["inputs"]["fillage"] == result["fillage"]
+    assert written["result"] == without(result["pump"], "status")
+    assert written["result"] == the_pump(the_simulation(at_the_fillage))
+    # The checks of the design at the point are those of that cycle, and not of a full pump.
+    checked = answered("rod_pump_design_checks", at_the_fillage)["result"]
+    assert checked["peak_polished_rod_load"] == written["result"]["peak_polished_rod_load"]
+    full = answered("rod_pump_design_checks", without(at_the_fillage, "fillage"))["result"]
+    assert full["minimum_polished_rod_load"] != checked["minimum_polished_rod_load"]
+
+
+def test_a_fillage_is_a_number_or_a_value_with_its_unit_and_is_written_as_the_units_say() -> None:
+    asked = {**SIMULATED, "options": COARSE, "intake_pressure": quantity(4.0, "MPa")}
+    alone = answered("rod_pump_simulate", {**asked, "fillage": 0.6})
+    assert alone["inputs"]["fillage"] == alone["result"]["fillage"] == 0.6
+    assert alone["result"] == the_pump(the_simulation({**asked, "fillage": 0.6}))
+    assert alone["result"] != answered("rod_pump_simulate", asked)["result"]
+    percent = answered("rod_pump_simulate", {**asked, "fillage": quantity(60.0, "%")})
+    assert percent == alone
+    shown = answered(
+        "rod_pump_simulate",
+        {**asked, "fillage": quantity(60.0, "%"), "units": {"fraction": "%"}},
+    )
+    assert shown["inputs"]["fillage"] == {"value": 60.0, "unit": "%"}
+    assert shown["result"]["fillage"] == {"value": 60.0, "unit": "%"}
+    assert shown["result"]["liquid_fraction"] == {
+        "value": pytest.approx(100.0 * alone["result"]["liquid_fraction"], rel=1e-12),
+        "unit": "%",
+    }
 
 
 def test_a_well_that_flows_through_its_pump_says_so() -> None:
@@ -2422,10 +2504,11 @@ def test_an_operating_point_is_some_ten_simulations_and_thirty_one_at_most(
         simulated.clear()
         assert call("rod_pump_operating_point", well)["status"] == status
         counts[status] = len(simulated)
-    # A pump that is pumped off at the lowest pressure is found by the first simulation.
+    # A pump that is pumped off at the lowest pressure is found by the first simulation,
+    # and its fillage by a search of its own, of 11 simulations here.
     assert counts == {
         "ok": 11,
-        "pumped_off": 1,
+        "pumped_off": 12,
         "flowing": 10,
         "pump_tagging": 11,
         "not_pumping": 11,
@@ -2448,6 +2531,37 @@ def test_an_operating_point_is_some_ten_simulations_and_thirty_one_at_most(
     assert call("rod_pump_operating_point", asked)["status"] == "not_converged"
     assert len(simulated) == 31
     assert 2.0**-30 < 1e-9 < 2.0**-29
+
+    # The search for the fillage of a pumped-off pump halves the fillages between 0 and 1
+    # in the same way: the first simulation and thirty more, where the delivery jumps past
+    # the supply at a fillage.
+    def jumping_at_a_fillage(
+        *args: Any, intake_pressure: float, fillage: float, **kwargs: Any
+    ) -> RodPumpResult:
+        simulated.append(fillage)
+        delivered = (0.001 if fillage < 0.1234567 else 4000.0) * DAY
+        found: RodPumpResult = dataclasses.replace(
+            one, liquid_rate=delivered, respaced_liquid_rate=delivered, fillage=fillage
+        )
+        return found
+
+    monkeypatch.setattr(rodlift.nodal, "simulate", jumping_at_a_fillage)
+    simulated.clear()
+    written = call("rod_pump_operating_point", asked)
+    assert written["status"] == "pumped_off"
+    assert simulated[0] == 1.0
+    assert len(simulated) == 31
+    assert all(0.0 < fillage < 1.0 for fillage in simulated[1:])
+    assert abs(simulated[-1] - 0.1234567) < 1e-9
+    # No fillage balances: the point has none, and a warning says so.
+    assert written["result"]["fillage"] is None
+    assert written["result"]["liquid_fraction"] is None
+    assert written["result"]["pump"]["fillage"] == simulated[-1]
+    assert [each["category"] for each in written["warnings"]] == ["ConvergenceWarning"]
+    assert written["warnings"][0]["message"].startswith(
+        "no fillage balances the pumped-off pump and the reservoir at 101325 Pa: at a "
+        "fillage of 0.123457 the pump delivers "
+    )
 
 
 def test_a_measured_card_has_so_many_points_and_no_more() -> None:
@@ -2626,11 +2740,11 @@ OF_THE_POINT: Final = (
 )
 OF_A_SIMULATION: Final = (
     "fluid, well, rod_pump, options, intake_pressure, damping_viscosity, discharge_pressure, "
-    "card_points and units"
+    "fillage, card_points and units"
 )
 OF_THE_CHECKS: Final = (
     "fluid, well, rod_pump, options, intake_pressure, damping_viscosity, discharge_pressure, "
-    "unit_rating, counterbalance, counterbalance_phase, structural_unbalance, "
+    "fillage, unit_rating, counterbalance, counterbalance_phase, structural_unbalance, "
     "tensile_strength, service_factor, goodman_method, derating, torque_points and units"
 )
 OF_A_DIAGNOSIS: Final = (
@@ -2691,6 +2805,32 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         {"options": {"cycles": 0}},
         "cycles must be at least 1, got 0",
         False,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": 0.0},
+        "fillage must be above 0 and at most 1, got 0.0",
+        False,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": quantity(120.0, "%")},
+        "fillage must be above 0 and at most 1, got 1.2",
+        False,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": "half"},
+        "fillage: must be a number, or a value with its unit, as {'value': 2.5, 'unit': '%'}, "
+        "got 'half'",
+        True,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": quantity(50.0, "psi")},
+        "fillage.unit: must be a unit of fraction, one of 1, %, got 'psi', which is a unit of "
+        "pressure, of pressure_difference and of stress",
+        True,
     ),
     (
         "rod_pump_simulate",
@@ -2793,6 +2933,20 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         {"pressure_below_pump": quantity(5.0, "psig")},
         "pressure_below_pump.unit: must be a unit of pressure_difference, one of Pa, kPa, MPa, "
         "bar, psi, kgf/cm2, got 'psig', which is a unit of pressure",
+        True,
+    ),
+    # The checks: the fillage of their simulation, as that of a simulation.
+    (
+        "rod_pump_design_checks",
+        {"fillage": 0.0},
+        "fillage must be above 0 and at most 1, got 0.0",
+        False,
+    ),
+    (
+        "rod_pump_design_checks",
+        {"fillage": "half"},
+        "fillage: must be a number, or a value with its unit, as {'value': 2.5, 'unit': '%'}, "
+        "got 'half'",
         True,
     ),
     # The checks: what the torque needs.

@@ -2,9 +2,10 @@
 
 [Primeiros passos](getting-started.md) executa a simulação de bombeio mecânico dentro da
 busca de um ponto de operação. Esta página a executa sozinha, com uma pressão de sucção da
-bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, o
-espaçamento entre as válvulas, o escorregamento no pistão, o movimento da haste polida, a
-malha e as verificações das hastes e da unidade de bombeio. O poço desta página é outro,
+bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, uma bomba
+que enche parcialmente, o espaçamento entre as válvulas, o escorregamento no pistão, o
+movimento da haste polida, a malha e as verificações das hastes e da unidade de bombeio.
+O poço desta página é outro,
 com a bomba a 1.300 m.
 
 ## A simulação
@@ -68,6 +69,33 @@ Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descende
 (`dead_space`), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
 válvulas. A simulação tem então o `status` `"not_pumping"` em vez de `"ok"`, vazão nula e
 um aviso que indica o bloqueio de gás.
+
+Uma bomba também pode admitir gás que o fluido não trouxe. Onde o poço fornece menos do
+que o pistão desloca, a camisa enche parcialmente com o fluido do poço, e o resto dela
+fica com gás do anular na pressão de sucção. `fillage` é a parte do volume admitido que
+é o fluido do poço:
+
+```python
+partly = simulate(
+    rods, tubing, pump, motion, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+    fillage=0.6,                 # do volume que a bomba admite
+)
+partly.liquid_rate / units.M3_PER_DAY     # m³/d entregues (cerca de 10.1)
+partly.liquid_rate / result.liquid_rate   # do que a bomba que enche entrega (cerca de 46 %)
+partly.liquid_fraction                    # líquido do volume admitido (cerca de 36 %)
+partly.effective_pump_stroke              # m (cerca de 1.61)
+```
+
+Esse gás é comprimido com o gás livre do fluido antes que a válvula de passeio abra. A
+carga fica nas hastes por mais tempo no curso descendente e então as deixa de uma vez:
+com pouca pressão na sucção, uma pancada de fluido. Aqui o líquido cai mais do que o
+enchimento, porque o curso efetivo também é mais curto: fica mais gás entre as válvulas
+para se expandir no curso ascendente.
+[A bomba que enche parcialmente](theory/rod-pump.md#a-bomba-que-enche-parcialmente) tem o
+modelo, e `rod_pump_operating_point` encontra o enchimento de um poço em pump-off, com o
+qual a bomba entrega o que o reservatório fornece.
 
 `dead_space` é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa

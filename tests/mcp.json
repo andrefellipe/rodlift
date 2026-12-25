@@ -5333,7 +5333,7 @@
   },
   "rod_pump_operating_point": {
    "title": "Rate and pump intake pressure of a rod-pumped well",
-   "description": "The stock-tank liquid rate that a sucker-rod pump (a beam pump) produces from a well, and its pump intake pressure: the point where the liquid that the pump delivers equals what the reservoir supplies at the same pressure. The search simulates the pumping cycle at each trial pressure, by the wave equation of the rod string with the pump at its lower end, and the answer has the simulation at the point: the peak and the minimum polished-rod load, the stroke of the plunger (pump_stroke) and the part of it that takes in fluid (effective_pump_stroke). It needs fluid, well, inflow, rod_pump and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. pressure_below_pump is the bottomhole pressure less the intake pressure, for a pump above the perforations. plunger_clearance and plunger_length, given together, take the slippage past the plunger from what the pump delivers. In the answer, status is ok at a balance of the pump and the reservoir. With pumped_off the pump could lift more than the reservoir supplies at the lowest intake pressure: the well produces what the reservoir delivers there, and the pump runs partly empty. With flowing the well flows through the pump, and rate is a lower bound. With pump_tagging the plunger reaches the standing valve: the point is that of the same pump with the valve spacing that it lacks, which is pump.min_valve_spacing without its sign. With not_pumping no fluid goes through the valves of the pump at any intake pressure, as in a gas-locked pump. With not_converged no balance was found, and rate, intake_pressure and bottomhole_pressure are null. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. For the checks of the rods and of the unit at the point, give its intake_pressure to the tool rod_pump_design_checks. A well that flows by itself is the tool operating_point. card_points asks for the surface card and the pump card.",
+   "description": "The stock-tank liquid rate that a sucker-rod pump (a beam pump) produces from a well, and its pump intake pressure: the point where the liquid that the pump delivers equals what the reservoir supplies at the same pressure. The search simulates the pumping cycle at each trial pressure, by the wave equation of the rod string with the pump at its lower end, and the answer has the simulation at the point: the peak and the minimum polished-rod load, the stroke of the plunger (pump_stroke) and the part of it that takes in fluid (effective_pump_stroke). It needs fluid, well, inflow, rod_pump and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. pressure_below_pump is the bottomhole pressure less the intake pressure, for a pump above the perforations. plunger_clearance and plunger_length, given together, take the slippage past the plunger from what the pump delivers. In the answer, status is ok at a balance of the pump and the reservoir. With pumped_off the pump could lift more than the reservoir supplies at the lowest intake pressure: the well produces what the reservoir delivers there, and the pump fills partly, the rest of what it takes in being gas (a fluid pound): fillage is the part that is the fluid of the well, and pump the pump filled so. With flowing the well flows through the pump, and rate is a lower bound. With pump_tagging the plunger reaches the standing valve: the point is that of the same pump with the valve spacing that it lacks, which is pump.min_valve_spacing without its sign. With not_pumping no fluid goes through the valves of the pump at any intake pressure, as in a gas-locked pump. With not_converged no balance was found, and rate, intake_pressure and bottomhole_pressure are null. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. For the checks of the rods and of the unit at the point, give its intake_pressure, and its fillage where that is below 1, to the tool rod_pump_design_checks. A well that flows by itself is the tool operating_point. card_points asks for the surface card and the pump card.",
    "arguments": [
     {
      "name": "fluid",
@@ -5403,7 +5403,7 @@
     {
      "name": "units",
      "required": false,
-     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, length, liquid_rate, viscosity, force and pumping_speed."
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, length, liquid_rate, viscosity, force, pumping_speed and fraction."
     }
    ],
    "input_schema": {
@@ -5496,7 +5496,7 @@
       "type": "integer"
      },
      "units": {
-      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, length, liquid_rate, viscosity, force and pumping_speed.",
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, pressure_difference, length, liquid_rate, viscosity, force, pumping_speed and fraction.",
       "type": "object",
       "properties": {
        "system": {
@@ -5526,6 +5526,9 @@
        },
        "pumping_speed": {
         "$ref": "#/$defs/pumping_speed_unit"
+       },
+       "fraction": {
+        "$ref": "#/$defs/fraction_unit"
        }
       },
       "additionalProperties": false
@@ -7359,6 +7362,28 @@
           "description": "The intake pressure at which the search ended: intake_pressure, or with not_converged the pressure at which the delivery of the pump jumps past the supply of the reservoir.",
           "$ref": "#/$defs/quantity"
          },
+         "fillage": {
+          "description": "The fillage of the pump at the point: 1, or for a pumped-off well the one at which the pump delivers what the reservoir supplies (the status is then pumped_off, or pump_tagging if the pump filled so tags). null where none was found, which a warning says.",
+          "anyOf": [
+           {
+            "$ref": "#/$defs/number"
+           },
+           {
+            "$ref": "#/$defs/quantity"
+           }
+          ]
+         },
+         "liquid_fraction": {
+          "description": "The liquid fraction of pump. null where fillage is.",
+          "anyOf": [
+           {
+            "$ref": "#/$defs/number"
+           },
+           {
+            "$ref": "#/$defs/quantity"
+           }
+          ]
+         },
          "pump": {
           "description": "The simulation of the pump at last_intake_pressure.",
           "type": "object",
@@ -7423,6 +7448,28 @@
             "description": "liquid_rate of the pump that was simulated: for a pump that tags, the same pump with the valve spacing that it lacks; otherwise the same number.",
             "$ref": "#/$defs/quantity"
            },
+           "fillage": {
+            "description": "The part of the volume that the pump takes in, at the intake pressure, that is the fluid of the well: 1 for a pump that fills with it. The rest is gas.",
+            "anyOf": [
+             {
+              "$ref": "#/$defs/number"
+             },
+             {
+              "$ref": "#/$defs/quantity"
+             }
+            ]
+           },
+           "liquid_fraction": {
+            "description": "The liquid part of the volume that the pump takes in, at the intake pressure.",
+            "anyOf": [
+             {
+              "$ref": "#/$defs/number"
+             },
+             {
+              "$ref": "#/$defs/quantity"
+             }
+            ]
+           },
            "points_per_cycle": {
             "description": "How many points each card of the simulation has.",
             "type": "integer"
@@ -7472,6 +7519,8 @@
            "respaced_pump_stroke",
            "respaced_effective_pump_stroke",
            "respaced_liquid_rate",
+           "fillage",
+           "liquid_fraction",
            "points_per_cycle"
           ],
           "additionalProperties": false
@@ -7484,6 +7533,8 @@
          "bottomhole_pressure",
          "slippage",
          "last_intake_pressure",
+         "fillage",
+         "liquid_fraction",
          "pump"
         ],
         "additionalProperties": false
@@ -7580,7 +7631,7 @@
   },
   "rod_pump_simulate": {
    "title": "A rod pump at a known intake pressure: loads, strokes and rate",
-   "description": "One pumping cycle of a sucker-rod pump at a pump intake pressure that is known, by the wave equation of the rod string with the pump at its lower end: the peak and the minimum polished-rod load, the stroke of the plunger in the barrel (pump_stroke), the part of it that takes in fluid (effective_pump_stroke), the displacement of the pump and the stock-tank liquid rate that it delivers. Use it where the intake pressure is known, as from a fluid level; where it is not, the tool rod_pump_operating_point finds the one at which the pump balances the inflow of the well. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. Without discharge_pressure, the pressure above the pump is that of a pressure traverse down the tubing from the wellhead pressure, with the correlation options.tubing_correlation. In the answer, status is ok for a normal cycle. With pump_tagging the plunger reaches the standing valve: pump_stroke, effective_pump_stroke, pump_displacement and liquid_rate are null, min_valve_spacing is negative by the valve spacing that the pump lacks, and the numbers whose names start with respaced are those of the same pump with that spacing. With not_pumping no fluid goes through the valves, and liquid_rate is 0: a warning says why. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. card_points asks for the surface card and the pump card.",
+   "description": "One pumping cycle of a sucker-rod pump at a pump intake pressure that is known, by the wave equation of the rod string with the pump at its lower end: the peak and the minimum polished-rod load, the stroke of the plunger in the barrel (pump_stroke), the part of it that takes in fluid (effective_pump_stroke), the displacement of the pump and the stock-tank liquid rate that it delivers. Use it where the intake pressure is known, as from a fluid level; where it is not, the tool rod_pump_operating_point finds the one at which the pump balances the inflow of the well. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity. rod_pump has the rod string from the surface down (rods), the tubing, the pump, and motion, the motion of the polished rod: a pumping unit by its API Spec 11E dimensions (type PumpingUnit), or a motion without a unit (types SurfaceMotion.harmonic and SurfaceMotion). The pump is at the depth of the rod string, in a vertical tubing: of well the tool reads wellhead_pressure, surface_temperature and bottomhole_temperature, which is taken at the pump, and not well.pipe. options has the numerical choices of the simulation. Without discharge_pressure, the pressure above the pump is that of a pressure traverse down the tubing from the wellhead pressure, with the correlation options.tubing_correlation. With fillage the pump fills partly, the rest of what it takes in being gas, and its travelling valve opens late in the downstroke (a fluid pound). In the answer, status is ok for a normal cycle. With pump_tagging the plunger reaches the standing valve: pump_stroke, effective_pump_stroke, pump_displacement and liquid_rate are null, min_valve_spacing is negative by the valve spacing that the pump lacks, and the numbers whose names start with respaced are those of the same pump with that spacing. With not_pumping no fluid goes through the valves, and liquid_rate is 0: a warning says why. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. card_points asks for the surface card and the pump card.",
    "arguments": [
     {
      "name": "fluid",
@@ -7618,6 +7669,11 @@
      "description": "The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure."
     },
     {
+     "name": "fillage",
+     "required": false,
+     "description": "The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that it takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1. The rest is gas at that pressure. Without it, 1."
+    },
+    {
      "name": "card_points",
      "required": false,
      "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards."
@@ -7625,7 +7681,7 @@
     {
      "name": "units",
      "required": false,
-     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, liquid_rate, viscosity, force and pumping_speed."
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, liquid_rate, viscosity, force, pumping_speed and fraction."
     }
    ],
    "input_schema": {
@@ -7687,12 +7743,16 @@
       "description": "The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure.",
       "$ref": "#/$defs/pressure"
      },
+     "fillage": {
+      "description": "The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that it takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1. The rest is gas at that pressure. Without it, 1.",
+      "$ref": "#/$defs/fraction"
+     },
      "card_points": {
       "description": "How many points of the cycle the answer has as the surface card and the pump card, from 2 to 100, or every point where the cycle has fewer. Without it, the answer has no cards.",
       "type": "integer"
      },
      "units": {
-      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, liquid_rate, viscosity, force and pumping_speed.",
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, liquid_rate, viscosity, force, pumping_speed and fraction.",
       "type": "object",
       "properties": {
        "system": {
@@ -7719,6 +7779,9 @@
        },
        "pumping_speed": {
         "$ref": "#/$defs/pumping_speed_unit"
+       },
+       "fraction": {
+        "$ref": "#/$defs/fraction_unit"
        }
       },
       "additionalProperties": false
@@ -8989,6 +9052,16 @@
        },
        "discharge_pressure": {
         "$ref": "#/$defs/quantity"
+       },
+       "fillage": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/number"
+         },
+         {
+          "$ref": "#/$defs/quantity"
+         }
+        ]
        }
       },
       "required": [
@@ -9062,6 +9135,28 @@
           "description": "liquid_rate of the pump that was simulated: for a pump that tags, the same pump with the valve spacing that it lacks; otherwise the same number.",
           "$ref": "#/$defs/quantity"
          },
+         "fillage": {
+          "description": "The part of the volume that the pump takes in, at the intake pressure, that is the fluid of the well: 1 for a pump that fills with it. The rest is gas.",
+          "anyOf": [
+           {
+            "$ref": "#/$defs/number"
+           },
+           {
+            "$ref": "#/$defs/quantity"
+           }
+          ]
+         },
+         "liquid_fraction": {
+          "description": "The liquid part of the volume that the pump takes in, at the intake pressure.",
+          "anyOf": [
+           {
+            "$ref": "#/$defs/number"
+           },
+           {
+            "$ref": "#/$defs/quantity"
+           }
+          ]
+         },
          "points_per_cycle": {
           "description": "How many points each card of the simulation has.",
           "type": "integer"
@@ -9110,6 +9205,8 @@
          "respaced_pump_stroke",
          "respaced_effective_pump_stroke",
          "respaced_liquid_rate",
+         "fillage",
+         "liquid_fraction",
          "points_per_cycle"
         ],
         "additionalProperties": false
@@ -9206,7 +9303,7 @@
   },
   "rod_pump_design_checks": {
    "title": "Rods, gearbox torque and unit ratings of a rod-pump design",
-   "description": "The checks of a sucker-rod pumping design for one simulated cycle: whether the rods, the gear reducer and the structure of the pumping unit carry it. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity, which are those of the tool rod_pump_simulate: the pump is simulated in the same way at intake_pressure. For the checks at the operating point of a well, give the intake_pressure that rod_pump_operating_point returned. rod_string has the stresses of each section of the rod string on the modified Goodman diagram, from the top section down: loading_percent is the maximum stress as a percent of the allowable one, and in_compression says whether the section tends to buckle. tensile_strength is the minimum tensile strength of the rods, and service_factor lowers the allowable stress in a corrosive well. torque has the net torque of the gear reducer over the cycle, where rod_pump.motion is a pumping unit: with counterbalance, or without it with the crank counterweights whose moment makes the peaks of the upstroke and of the downstroke equal, which max_moment gives. An air-balanced unit has its torque with counterbalance alone. pumping_unit, with unit_rating, has the torque, the peak polished-rod load, the stroke and the pumping speed as percents of the ratings of the unit. unit_rating is the API Spec 11E designation of the unit as text, as C-228D-213-86 (a gear reducer of 228,000 in.lbf, a structure of 21,300 lbf and a stroke of 86 in), or the three ratings. A loading of 100 or less passes, and a stroke up to 105, since the stroke of a designation is nominal; each ok says whether its checks pass. In the answer, status is that of the simulation: ok for a normal cycle. With pump_tagging or not_pumping the checks are of the cycle that was simulated, which is not a normal one. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. torque_points asks for the torque over the cycle.",
+   "description": "The checks of a sucker-rod pumping design for one simulated cycle: whether the rods, the gear reducer and the structure of the pumping unit carry it. It needs fluid, well, rod_pump, intake_pressure and damping_viscosity, which are those of the tool rod_pump_simulate: the pump is simulated in the same way at intake_pressure. For the checks at the operating point of a well, give the intake_pressure that rod_pump_operating_point returned, and its fillage where that is below 1. rod_string has the stresses of each section of the rod string on the modified Goodman diagram, from the top section down: loading_percent is the maximum stress as a percent of the allowable one, and in_compression says whether the section tends to buckle. tensile_strength is the minimum tensile strength of the rods, and service_factor lowers the allowable stress in a corrosive well. torque has the net torque of the gear reducer over the cycle, where rod_pump.motion is a pumping unit: with counterbalance, or without it with the crank counterweights whose moment makes the peaks of the upstroke and of the downstroke equal, which max_moment gives. An air-balanced unit has its torque with counterbalance alone. pumping_unit, with unit_rating, has the torque, the peak polished-rod load, the stroke and the pumping speed as percents of the ratings of the unit. unit_rating is the API Spec 11E designation of the unit as text, as C-228D-213-86 (a gear reducer of 228,000 in.lbf, a structure of 21,300 lbf and a stroke of 86 in), or the three ratings. A loading of 100 or less passes, and a stroke up to 105, since the stroke of a designation is nominal; each ok says whether its checks pass. In the answer, status is that of the simulation: ok for a normal cycle. With pump_tagging or not_pumping the checks are of the cycle that was simulated, which is not a normal one. With out_of_correlation_domain the fluid model has no value at a pressure of the pump, and result is null. torque_points asks for the torque over the cycle.",
    "arguments": [
     {
      "name": "fluid",
@@ -9242,6 +9339,11 @@
      "name": "discharge_pressure",
      "required": false,
      "description": "The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure."
+    },
+    {
+     "name": "fillage",
+     "required": false,
+     "description": "The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that it takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1. The rest is gas at that pressure. Without it, 1."
     },
     {
      "name": "unit_rating",
@@ -9291,7 +9393,7 @@
     {
      "name": "units",
      "required": false,
-     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, viscosity, force, torque, stress, pumping_speed and angle."
+     "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, viscosity, force, torque, stress, pumping_speed, angle and fraction."
     }
    ],
    "input_schema": {
@@ -9353,6 +9455,10 @@
       "description": "The pressure above the pump, in the tubing: absolute, unless its unit is a gauge one (psig, barg, kPag, kgf/cm2g). Without it, that of a pressure traverse down the tubing from the wellhead pressure.",
       "$ref": "#/$defs/pressure"
      },
+     "fillage": {
+      "description": "The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that it takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1. The rest is gas at that pressure. Without it, 1.",
+      "$ref": "#/$defs/fraction"
+     },
      "unit_rating": {
       "description": "The ratings of the pumping unit: its API Spec 11E designation as text, as C-228D-213-86, of 40 characters at most, or an object with torque_rating, structure_capacity and max_stroke. Without it, the unit is not checked against ratings.",
       "anyOf": [
@@ -9402,7 +9508,7 @@
       "type": "integer"
      },
      "units": {
-      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, viscosity, force, torque, stress, pumping_speed and angle.",
+      "description": "The units of the answer: system is si (the default) or field, for oilfield units, and a kind of quantity names the unit of that kind whatever the system. The kinds of quantity of this answer: pressure, length, viscosity, force, torque, stress, pumping_speed, angle and fraction.",
       "type": "object",
       "properties": {
        "system": {
@@ -9435,6 +9541,9 @@
        },
        "angle": {
         "$ref": "#/$defs/angle_unit"
+       },
+       "fraction": {
+        "$ref": "#/$defs/fraction_unit"
        }
       },
       "additionalProperties": false
@@ -10904,6 +11013,16 @@
        },
        "discharge_pressure": {
         "$ref": "#/$defs/quantity"
+       },
+       "fillage": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/number"
+         },
+         {
+          "$ref": "#/$defs/quantity"
+         }
+        ]
        },
        "counterbalance_phase": {
         "$ref": "#/$defs/quantity"

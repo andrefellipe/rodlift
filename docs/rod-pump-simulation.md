@@ -2,8 +2,9 @@
 
 [Getting started](getting-started.md) runs the rod-pump simulation inside the search for
 an operating point. This page runs it alone, at a pump intake pressure that is given, and
-goes through what it takes and what it returns: the gas in the pump, the spacing of the
-valves, the slippage past the plunger, the motion of the polished rod, the grid, and the
+goes through what it takes and what it returns: the gas in the pump, a pump that fills
+partly, the spacing of the valves, the slippage past the plunger, the motion of the
+polished rod, the grid, and the
 checks of the rods and of the pumping unit. Its well is another one, with the pump at
 1,300 m.
 
@@ -68,6 +69,33 @@ With more free gas, or more room between the valves at the bottom of the stroke
 (`dead_space`), the fluid in the pump can be compressed and expanded without opening
 either valve. The run then has the `status` `"not_pumping"` instead of `"ok"`, a rate of
 zero and a warning that names the gas lock.
+
+A pump can also take in gas that the fluid did not bring. Where the well supplies less
+than the plunger displaces, the barrel fills partly with the fluid of the well, and the
+rest of it holds gas from the annulus at the intake pressure. `fillage` is the part of
+the volume taken in that is the fluid of the well:
+
+```python
+partly = simulate(
+    rods, tubing, pump, motion, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+    fillage=0.6,                 # of the volume that the pump takes in
+)
+partly.liquid_rate / units.M3_PER_DAY     # m³/d delivered (about 10.1)
+partly.liquid_rate / result.liquid_rate   # of what the pump that fills delivers (about 46 %)
+partly.liquid_fraction                    # liquid of the volume taken in (about 36 %)
+partly.effective_pump_stroke              # m (about 1.61)
+```
+
+That gas is compressed with the free gas of the fluid before the travelling valve opens.
+The load stays on the rods for more of the downstroke and then leaves them at once: with
+little pressure at the intake, a fluid pound. The liquid falls by more than the fillage
+here, because the effective stroke is shorter too: more gas is left between the valves
+to expand on the upstroke.
+[The pump that fills partly](theory/rod-pump.md#the-pump-that-fills-partly) has the
+model, and `rod_pump_operating_point` finds the fillage of a pumped-off well, at which
+the pump delivers what the reservoir supplies.
 
 `dead_space` is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that

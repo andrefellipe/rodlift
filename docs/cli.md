@@ -524,16 +524,43 @@ result
 ```
 
 A pump that does not agree with the reservoir is a result with its status. Here the
-intake pressure may not fall below 8 MPa, where the pump could lift more than the
+intake pressure may not fall below 6 MPa, where the pump could lift more than the
 reservoir delivers:
 
 ```console
-$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --minimum-intake-pressure "8 MPa" --units pressure=MPa,liquid_rate=m3/d,force=kN
+$ rodlift pump well.toml --damping-viscosity "5 mPa.s" --minimum-intake-pressure "6 MPa" --units pressure=MPa,liquid_rate=m3/d,force=kN
 status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed
+inputs
+  damping_viscosity                 0.005 Pa.s
+  minimum_intake_pressure           6 MPa
+result
+  relationship                      CompositeIPR
+  rate                              15.712 m3/d
+  intake_pressure                   6 MPa
+  bottomhole_pressure               6 MPa
+  slippage                          0 m3/d
+  last_intake_pressure              6 MPa
+  fillage                           0.616211
+  liquid_fraction                   0.455986
+  pump
+    status                          ok
+    peak_polished_rod_load          49.2852 kN
+    minimum_polished_rod_load       31.3774 kN
+    stroke_length                   2.24399 m
+    strokes_per_minute              8 1/min
+    pump_stroke                     2.19179 m
+    effective_pump_stroke           2.06376 m
+    pump_displacement               39.1818 m3/d
+    liquid_rate                     15.7201 m3/d
+    discharge_pressure              9.68529 MPa
 ...
 $ echo $?
 1
 ```
+
+The well produces the 15.7 m³/d that the reservoir supplies at 6 MPa, and the pump
+fills partly: 62 % of what it takes in is the fluid of the well and the rest is gas at
+that pressure. `pump` is the simulation of the pump filled so.
 
 - **The damping of the rods** by the fluid around them comes from the viscosity of
   `--damping-viscosity`, which the case does not hold: `rodlift pump`,
@@ -543,6 +570,11 @@ $ echo $?
   `--plunger-length` are given, and left out where they are not.
 - **`rodlift simulate`** takes the intake pressure as `rodlift checks` does, and gives
   the cycle that `rodlift pump` gives in its block `pump`.
+- **A pump that fills partly** is `--fillage` of `rodlift simulate` and of
+  `rodlift checks`: the part of the volume that the pump takes in that is the fluid of
+  the well, as `0.6` or `"60 %"`, the rest being gas at the intake pressure. For the
+  cycle of a pumped-off well, give them the intake pressure and the fillage that
+  `rodlift pump` found.
 - **The counterbalance** of `rodlift checks` is, without an option, that of crank
   counterweights whose moment makes the two peaks of the torque equal.
   `--counterbalance-moment` gives the moment of the counterweights, and
