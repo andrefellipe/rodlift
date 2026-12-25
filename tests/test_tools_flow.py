@@ -198,6 +198,7 @@ def test_the_parts_of_the_well_are_read_as_the_page_builds_them() -> None:
     assert case_of(FLOWING) == CASE
 
 
+@pytest.mark.stored_output
 def test_the_reservoir_of_getting_started_delivers_what_its_page_says() -> None:
     asked = {"inflow": INFLOW, "pressure": quantity(12.0, "MPa"), "units": OF_THE_PAGE}
     written = answered("inflow", asked)
@@ -212,6 +213,7 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says() -> None:
     assert written["warnings"] == []
 
 
+@pytest.mark.stored_output
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page() -> None:
     written = answered("operating_point", {**FLOWING, "units": OF_THE_PAGE})
     assert (written["command"], written["status"], written["inputs"]) == ("nodal", "ok", {})
@@ -230,6 +232,7 @@ def test_the_well_of_getting_started_flows_at_the_rate_of_its_page() -> None:
     assert needed == pytest.approx(value(written, "pressure"), abs=100 * 1e-6 * 15.0)
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize(
     ("method", "bottomhole_pressure"),
     [
@@ -254,6 +257,7 @@ def test_the_traverses_of_getting_started_end_at_the_pressures_of_its_page(
     assert 0.0 < value(written, "pressure_error") < 5000.0
 
 
+@pytest.mark.stored_output
 def test_years_later_the_well_of_getting_started_does_not_flow() -> None:
     written = answered("operating_point", {**LATER, "curves": True, "units": OF_THE_PAGE})
     assert written["status"] == "no_flow"

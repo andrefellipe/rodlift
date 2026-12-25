@@ -261,22 +261,23 @@ run, as *Cross-check (ResX)* does with `tests/crosscheck/requirements-resx.txt`.
 `tests/mutation.py` changes every constant of `rodlift.pvt` and of
 `rodlift.flow.correlations`, one at a time, by 10 % and by 1 %, and runs the tests that
 can notice it: those that run the constant, those that use a value which their file or a
-shared fixture computed with it, and those of a file of tests that reads it by its name.
-A constant is *held* when a test fails at both sizes, and that test says more than that
-a number is what it was: it is not one against the reference data, and not one that
-compares what the library gives with a stored copy of what it gave. The examples of the
-docstrings are such tests. So is a test that reads what it expects from a page of the
-guide, from a recorded conversation or from another file that is written from what the
-library gives: it has the marker `stored_output`, and a new test of that kind gets it
+shared fixture computed with it, and those of a file of tests that reads it by its name. A
+constant is *held* when a test fails at both sizes, and that test says more than that a
+number is what it was: it is not one against the reference data, and not one that compares
+what the library gives with a stored copy of what it gave. The examples of the docstrings
+are such tests. So is a test that reads what it expects from a page of the guide, from a
+recorded conversation or from another file that is written from what the library gives,
+and so is one that has the numbers of an example of the guide written in it, to run that
+example another way (through the command, through a tool of the server, from a case). Such
+a test has the marker `stored_output`, and a new test of that kind gets it
 (`@pytest.mark.stored_output`). It fails with every constant that its output passes
 through, whether the value is the published one or not. The constants that are not held
 are listed in `tests/mutation_record.json`, each with what happened: `a test`,
-`reference data` (only a test against `tests/reference/` or against a stored output
-fails) or `none`. A change can keep a loop from ending:
-tests that give no result in four times their usual time are run again with nothing else
-at work, and when they do not end then either the change counts as one that a test
-notices, and the report names it. When you add a constant, or change the tests of a
-correlation, run the tool on that module:
+`reference data` (only a test against `tests/reference/` or against a stored output fails)
+or `none`. A change can keep a loop from ending: tests that give no result in four times
+their usual time are run again with nothing else at work, and when they do not end then
+either the change counts as one that a test notices, and the report names it. When you add
+a constant, or change the tests of a correlation, run the tool on that module:
 
 ```bash
 uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
