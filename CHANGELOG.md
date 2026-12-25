@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`"astm_d341"`: a measured point of 1.83 cSt is returned without a `ConvergenceWarning`**
+  (#490). The equation of ASTM D341 has six terms for thin oils, and each was left out
+  above the viscosity at which it falls to 10⁻¹⁰: 8.23, 1.83, 0.76, 0.48, 0.31 and
+  0.26 cSt. So the function `Z` of the equation had a step of that size at each of them. A
+  measured point of exactly 1.83 cSt that was read at its own temperature fell inside a
+  step, and so did one of 0.48 or of 0.26 cSt read a hair above its temperature: the
+  dead-oil viscosity was right to 10⁻¹⁰ and came with the warning that the inversion did
+  not converge. The equation now has every term at every viscosity, as the standard has
+  it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
+  than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
+  of the equation, where a line is followed far from two points that are close.
+
 ## [1.1.0] - 2026-12-24
 
 rodlift from a file, from a terminal and from an AI assistant. A well can be written as
