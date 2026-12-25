@@ -975,7 +975,12 @@ documentation. Notable cases:
   `min_valve_spacing` reports as a negative number, with the status `"pump_tagging"`.
   The rate and the stroke of the pump as it is spaced are then NaN, and those of the
   simulated pump are reported as `respaced_liquid_rate` and `respaced_pump_stroke`. Only the last cycle is judged: a run starts from rest, and its
-  first cycles can reach lower than the periodic cycle does.
+  first cycles can reach lower than the periodic cycle does. The chamber keeps its
+  bottom until the plunger is below the standing valve again, so a travelling valve
+  that closes a second time on the way down closes on the chamber of the pump with the
+  valve lower. One that closes where the plunger turns above the standing valve, as
+  after a start-up that passed the valve, closes on the chamber between the valves
+  (*The plunger at the standing valve* in [Rod string and pump](theory/rod-pump.md)).
 - **Strokes of a period**: `pump_stroke` is the range of the plunger positions in the
   last cycle, a period of the polished rod from one bottom of its stroke to the next, and
   `effective_pump_stroke` and the liquid rate are the fluid that came in during that

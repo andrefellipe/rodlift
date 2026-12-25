@@ -888,6 +888,31 @@ mostra, método por método, como cada um foi conferido.
   pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,
   batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
   si não é modelado.
+- **Bombas que batem.** Um pistão que alcança a válvula de pé é tratado como se
+  passasse por ela, e a simulação é a da mesma bomba com a válvula de pé mais baixa na
+  distância ultrapassada
+  ([O pistão na válvula de pé](theory/rod-pump.md#o-pistao-na-valvula-de-pe)). Assim,
+  a simulação de uma bomba que bate não depende de quanto espaçamento lhe falta. De
+  4.000 poços aleatórios, 455 batem. Com a válvula de pé mais baixa em metade da
+  distância que o pistão a ultrapassa, e sessenta ciclos de cada uma, as cargas de 448
+  das 453 que continuam batendo diferem das cargas da bomba com o espaçamento que ela
+  tem em menos de 10⁻⁴ da sua faixa, e as da mais distante em 3,9 % (na versão 1.1:
+  363 das 453, e 31 %). Das cinco, duas têm uma válvula de passeio que fecha uma
+  segunda vez abaixo da válvula de pé: ela fecha sobre uma câmara vazia, onde a bomba
+  com a válvula mais baixa tem fluido sob o pistão (22 das 455 têm um fechamento
+  assim). Os ciclos das outras três ainda mudam depois de sessenta. Em 106 das 455 a
+  válvula de passeio fecha uma segunda vez acima da válvula de pé, na descida. Para
+  distinguir isso de um pistão que inverte o movimento ali, o simulador avança uma
+  cópia do modelo a partir do fechamento, uma vez em cada descida, o que custa passos
+  de tempo: nenhum para uma bomba que nunca passa da sua válvula de pé, 6 % a mais na
+  mediana das 199 simulações padrão em que uma cópia é avançada, 37 % no máximo (uma
+  válvula que fecha no topo do curso) e 0,5 % dos passos de tempo das 4.000 simulações
+  juntas. A bomba com a válvula de pé mais baixa na distância inteira, que passa rente
+  à sua válvula, nem sempre está no ciclo da simulação que bate: com gás livre esse
+  pode ser outro ciclo (ver *Ciclo periódico*). Simulada ela mesma, fica a menos de
+  10⁻⁴ da faixa das cargas da simulação que bate em 379 das 455 (na versão 1.1: 302),
+  entre elas todas as 40 sem gás, e a mais de 1 % em 50, em 46 das quais tem
+  espaçamento de sobra, até 28 cm.
 - **Malha das hastes.** A coluna de hastes é dividida em células iguais, dimensionadas
   pelo passo de tempo, e uma mudança de diâmetro das hastes pode cair dentro de uma
   célula: uma seção de hastes de qualquer comprimento é resolvida. O passo de tempo
@@ -927,8 +952,8 @@ mostra, método por método, como cada um foi conferido.
   cada dez, 12 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
   bloqueio de gás, ou do espaçamento (`dead_space`) em que o pistão passa a alcançar a
   válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
-  `ConvergenceWarning` (6 de 4.000 poços aleatórios, cinco deles com batida da bomba ou
-  bloqueio de gás; duas das seis ficam entre dois ciclos que diferem em mais de 0,1 %).
+  `ConvergenceWarning` (5 de 4.000 poços aleatórios, quatro deles com batida da bomba ou
+  bloqueio de gás; duas das cinco ficam entre dois ciclos que diferem em mais de 0,1 %).
   A regra só conhece os ciclos já simulados, e junto do
   espaçamento em que o pistão passa a alcançar a válvula de pé isso nem sempre basta. Em
   algumas bombas com muito gás livre (12 de 257 poços aleatórios com razão gás-óleo de

@@ -128,6 +128,53 @@ def test_simulate_work_of_a_valve_event(monkeypatch: pytest.MonkeyPatch) -> None
     assert coefficients.calls <= BUDGETS["simulate_node_coefficients"]
 
 
+def test_simulate_work_of_a_plunger_that_passes_the_standing_valve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A pump without gas that tags, whose travelling valve closes twice at the top of
+    # the stroke besides where the plunger turns (one of 4,000 wells drawn at random,
+    # its numbers to four digits). Those two closings are 3.7 m above the standing
+    # valve, over the bottom that the chamber kept, and at such a closing the model
+    # marches a copy of itself ahead, to see whether the plunger goes on below the
+    # standing valve (issue #493). It does so once in a descent, whatever the closings
+    # in it: seven copies in the eight cycles, each for 4/10 of a cycle.
+    model = sys.modules["rodlift.rodpump.simulate"]
+    copies, ahead = _Counter(model._RodModel._goes_on_below), _Counter(model._STEP)
+
+    def march(self: Any, *args: Any) -> Any:  # a bound method
+        return copies(self, *args)
+
+    monkeypatch.setattr(model._RodModel, "_goes_on_below", march)
+    monkeypatch.setattr(model, "_STEP", ahead)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        result = simulate(
+            RodString(
+                (
+                    RodSection(length=381.4, diameter=0.75 * IN),
+                    RodSection(length=803.9, diameter=0.625 * IN),
+                ),
+                polished_rod_diameter=1.25 * IN,
+            ),
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+            Pump(plunger_diameter=2.0 * IN, dead_space=0.1),
+            SurfaceMotion(stroke_length=3.871, strokes_per_minute=11.45),
+            BlackOil(api=24.66, gas_sg=0.7336, gor=0.0, water_cut=0.1045),
+            intake_pressure=4.474e6,
+            wellhead_pressure=2.951e5,
+            discharge_pressure=1.094e7,
+            pump_temperature=359.6,
+            surface_temperature=304.4,
+            damping_viscosity=7.408e-4,
+            cycles=8,
+        )
+    assert result.status == "pump_tagging"
+    steps = 8 * len(result.surface_load)
+    print(f"simulate: {copies.calls} copies, {ahead.calls} steps ahead of {steps} time steps")
+    assert copies.calls == 7
+    assert ahead.calls <= BUDGETS["simulate_steps_ahead"]
+
+
 def test_diagnose_work_of_a_node(monkeypatch: pytest.MonkeyPatch) -> None:
     # The inertia and the damping of each node are computed once, and serve both the load
     # of that node and the displacement of the next: the 75 nodes of 300 points, and the
@@ -392,6 +439,7 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     "simulate": 2,
     "simulate_plunger_again": 8,  # 6: the travelling valve opens and closes in each cycle
     "simulate_node_coefficients": 10,  # 8: the two valve states and one for each event
+    "simulate_steps_ahead": 3_800,  # 3,051 besides the 8,392 time steps of the run
     "traverse_hagedorn_brown_modified": 190,  # 150
     "traverse_beggs_brill": 190,  # 150
     "traverse_duns_ros": 190,  # 151

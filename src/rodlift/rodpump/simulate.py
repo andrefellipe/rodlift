@@ -59,6 +59,7 @@ References
 
 from __future__ import annotations
 
+import copy
 import math
 from collections import deque
 from collections.abc import Sequence
@@ -667,6 +668,13 @@ class _RodModel:
     its value in the string at rest with the travelling valve open.
     """
 
+    # The polished-rod positions of one cycle, as ``_run_cycles`` has them, and the time
+    # step that is being taken: what the model needs to march a copy of itself ahead
+    # (``_goes_on_below``). Without them, a travelling valve that closes above the
+    # standing valve is taken to close on the way down.
+    path: FloatArray | None = None
+    at = 0
+
     def __init__(
         self,
         rods: RodString,
@@ -762,15 +770,28 @@ class _RodModel:
         # Bottom of the chamber, m above the standing valve: zero, the valve itself,
         # unless the plunger has passed it. The contact of the two is not modelled: a
         # plunger that goes below the standing valve takes the bottom of the chamber
-        # down with it, and the chamber keeps that bottom until the travelling valve is
-        # open again above the standing valve. The run is then that of the same pump
-        # with the standing valve lower by the distance passed, a pump that does not
-        # tag, and that distance is the spacing that the pump lacks.
+        # down with it, and the chamber keeps that bottom while its valves are closed
+        # and while it takes in fluid. With the travelling valve open above the standing
+        # valve, where the bottom is does not change the pressure: it says what the
+        # valve closes on if it closes there. A valve that closes for an instant on the
+        # way down, the plunger going on below the standing valve, closes on the bottom
+        # that the chamber has, as it does in the pump with the standing valve lower. A
+        # valve that closes where the plunger turns, above the standing valve, closes on
+        # the valve: the plunger does not tag there, and nothing is left in the chamber
+        # that the pump as it is would not have. Which of the two a closing is, the
+        # model finds by marching a copy of itself ahead (``_goes_on_below``). The run of
+        # a pump that tags in every cycle is so that of the same pump with the standing
+        # valve lower by the distance passed, a pump that does not tag, and that
+        # distance is the spacing that the pump lacks.
         self.floor = 0.0
+        # Whether the bottom is one that the chamber kept with the travelling valve open
+        # above the standing valve (the plunger has not passed the valve since), and
+        # whether the plunger is known to go on below the standing valve from where it
+        # is: a copy of the model has been marched that far in this descent.
+        self.kept = self.passes = False
         # What came in through the standing valve and what left through the travelling
         # valve since the last reset, in the same measure.
-        self.admitted = 0.0
-        self.discharged = 0.0
+        self.admitted = self.discharged = 0.0
         self.fluid_load = (pd - self.pb) * self.ap  # the dynamic load on the plunger
         self.fluid_load_before = self.fluid_load  # one and two time levels back
         self.fluid_load_earlier = self.fluid_load
@@ -893,9 +914,10 @@ class _RodModel:
         if len(tab_p) == 1 or slack <= 0.0:
             # Travelling valve open: the fluid would not fit at the discharge pressure.
             # Below the standing valve the chamber is empty and its bottom goes down
-            # with the plunger; above it the bottom is the valve.
+            # with the plunger. Above it the chamber keeps the bottom that it has.
             pb = highest
-            floor = min(length, 0.0)
+            if not floor < 0.0 < length:
+                floor = min(length, 0.0)
             return vp, length, pb, length - floor, floor, True, slack
         else:
             vp = (rhs - w_ahead * (pd - self.psuc) * ap) / ahead
@@ -990,8 +1012,16 @@ class _RodModel:
             vp, stv, pb, filled, floor, is_open, slack = self._plunger(
                 behind * self.vp + pull - loads, ahead
             )
+            if was_open and not is_open and self._turns():
+                # The plunger once more, on the chamber between the valves. Its slack is
+                # the same, and so is the place of the closing in the step.
+                vp, stv, pb, filled, floor, is_open, slack = self._plunger(
+                    behind * self.vp + pull - loads, ahead
+                )
         self.stv, self.pb, self.floor, self.valve_open = stv, pb, floor, is_open
         self.slack, self.open_after = slack, open_after
+        if is_open:
+            self.kept = floor < 0.0 < stv
         if filled > self.charge:
             self.admitted += filled - self.charge
         else:
@@ -1016,6 +1046,51 @@ class _RodModel:
         acceleration = (p2 - 2.0 * p1 + p0) / (dt * dt)
         velocity = (p2 - p0) / (2.0 * dt)
         self.top_load = float(f[n - 1]) + self.top_mass * (acceleration + top_damping * velocity)
+
+    def _turns(self) -> bool:
+        """Whether the plunger turns where its travelling valve closes in this step.
+
+        It is asked where the valve closes above the standing valve, over a bottom of
+        the chamber that is below it (``floor``). If the plunger turns there, the
+        chamber is from now on the one between the valves: its bottom is the valve, and
+        its content is what is above the valve. What was below the valve is counted
+        with the fluid that left the chamber, as it is where the plunger passes the
+        valve. A copy of the model is marched once in a descent: what it finds holds
+        for every closing until the plunger is below the standing valve.
+        """
+        path = self.path
+        if not self.kept or path is None:
+            # The valve closes over the standing valve or below it: the descent is over.
+            self.passes = False
+            return False
+        self.passes = self.passes or self._goes_on_below(path)
+        if self.passes:
+            return False
+        self.discharged -= self.floor
+        self.charge += self.floor
+        self.floor, self.kept = 0.0, False
+        return True
+
+    def _goes_on_below(self, path: FloatArray) -> bool:
+        """Whether a plunger whose valve closes goes on below the standing valve.
+
+        The travelling valve closes in the step that is being taken, above the standing
+        valve and over a bottom of the chamber that is below it. A copy of the model is
+        marched ahead from that step, its chamber keeping its bottom, along the
+        polished-rod positions ``path`` of the cycle. If its plunger is below the
+        standing valve before its standing valve opens, the valve closed for an instant
+        on the way down. If the standing valve opens first, or neither happens in one
+        cycle, the plunger has turned.
+        """
+        n = len(path) - 2
+        ahead = copy.copy(self)
+        ahead.v, ahead.f, ahead.path = self.v.copy(), self.f.copy(), None
+        for step in range(self.at, self.at + n):
+            i = (step - 1) % n + 1
+            _STEP(ahead, path[i - 1], path[i], path[i + 1])
+            if ahead.stv < 0.0 or (not ahead.valve_open and ahead.pb == ahead.psuc):
+                break
+        return ahead.stv < 0.0
 
     def track_extremes(self) -> None:
         """Update the load envelope with the loads of the current time level."""
@@ -1126,6 +1201,11 @@ class _RodModel:
         # The scheme counts its cells from the pump; the result runs from the surface
         # down, as the rod string is described and as ``diagnose`` reports.
         return {name: values[::-1].copy() for name, values in envelope.items()}
+
+
+# The step of the model itself, for the copy that ``_RodModel._goes_on_below`` marches
+# ahead: a class that extends the model to watch a run does not see those steps.
+_STEP: Final = _RodModel.step
 
 
 _MAX_CYCLES: Final = 100
@@ -1302,8 +1382,11 @@ def _run_cycles(
     previous = np.full(n, np.nan)
     # A plunger that passes the standing valve does not stop the run: it starts from
     # rest, and its first cycles can reach lower than the periodic cycle does, so only
-    # the last cycle is judged. ``lowest`` is the lowest bottom of the chamber in the
-    # cycle (see ``_RodModel.floor``): zero unless the plunger passed the valve.
+    # the last cycle is judged. ``lowest`` is the lowest bottom that the plunger gave
+    # the chamber in the cycle (see ``_RodModel.floor``): zero unless the plunger passed
+    # the valve. A bottom that the chamber kept from the cycle before, with the
+    # travelling valve open above the standing valve, is not one of the cycle: while
+    # the chamber has such a bottom, what counts is where the plunger itself is.
     u_min, u_max, lowest = math.inf, -math.inf, 0.0
     stroke_length = float(np.ptp(position[1 : n + 1]))
     if not stroke_length > 0.0:
@@ -1318,6 +1401,7 @@ def _run_cycles(
     over_two: deque[float] = deque(maxlen=_PERIODIC_CYCLES + 1)
     settled = not adaptive
     cycle = 0
+    model.path = position
     while cycle < n_max:
         cycle += 1
         earlier, previous = previous, card[1].copy()
@@ -1325,10 +1409,11 @@ def _run_cycles(
         model.admitted = model.discharged = 0.0
         u_min, u_max, lowest = math.inf, -math.inf, 0.0
         for step in range(1, n + 1):
+            model.at = step
             model.step(position[step - 1], position[step], position[step + 1])
             stv = model.stv
             u_min, u_max = min(u_min, stv), max(u_max, stv)
-            lowest = min(lowest, model.floor)
+            lowest = min(lowest, stv if model.kept else model.floor)
             model.track_extremes()
             card[:, step - 1] = (position[step], model.surface_load, model.u_pump, model.pump_load)
         # How much the cycle differs from the one before, and from the one before that
