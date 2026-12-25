@@ -3572,10 +3572,27 @@ The run stops when two conditions hold with the tolerance <span class="arithmate
 </ul>
 <p>The second condition keeps a slowly drifting run going. A pump with much free gas close
 to tagging can change by a part in a thousand per cycle for a hundred cycles and end a
-tenth of its stroke away from where it was. A run that has not settled in 100 cycles
-ends with a <code>ConvergenceWarning</code>. A run covers 15 s of the well at least, whatever its
-cycle: from 400 strokes/min that is more than 100 cycles, and the number of cycles has to
-be given.</p>
+tenth of its stroke away from where it was.</p>
+<p>Nearly half of the runs of random wells come to their cycle from both sides in turn:
+each cycle takes back a part of what the one before it changed. Most of them do so fast
+enough for the two conditions. The slow ones are mostly pumps that tag, in which the
+bottom that one cycle leaves is the chamber of the next, and a few runs go between two
+cycles for ever. That happens where the travelling valve opens for an instant in every
+other cycle, while the plunger is all but held on a chamber full of liquid and the rods
+above it move: the rod-fluid damping follows the valve, and the two cycles differ by that
+instant of the other damping. The changes of such a run from one cycle to the next
+shrink slowly or not at all, and they do not add up. What can add up is what the run
+changes over two cycles. So a run that is seen to take turns, each of the cycles that
+the rule looks back on being nearer to the cycle two before it than to the one before
+it, also stops when its changes over two cycles meet the two conditions and its last
+cycle is within the tolerance of the one before it. Two cycles that are further apart
+than the tolerance are not one result, and such a run goes on. A run that comes to its
+cycle from one side keeps to its changes from cycle to cycle, which do add up: those
+over two cycles can shrink fast for a few cycles while the run is still several
+tolerances from its cycle.</p>
+<p>A run that has not settled in 100 cycles ends with a <code>ConvergenceWarning</code>. A run covers
+15 s of the well at least, whatever its cycle: from 400 strokes/min that is more than
+100 cycles, and the number of cycles has to be given.</p>
 <h2 id="accuracy">Accuracy<a class="headerlink" href="#accuracy" title="Permanent link">&para;</a></h2>
 <p>The scheme is of second order where the solution is smooth. At the sharp corners that
 the valves put on the loads the error falls in proportion to the time step. The table has

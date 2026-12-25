@@ -3022,6 +3022,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3072,7 +3083,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3155,7 +3166,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3216,7 +3227,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3350,6 +3361,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#internal" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3400,7 +3422,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3483,7 +3505,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3544,7 +3566,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_2" class="md-nav__link">
+  <a href="#fixed_3" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3656,6 +3678,26 @@
 <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses
 <a href="https://semver.org/">Semantic Versioning</a>.</p>
 <h2 id="unreleased"><a href="https://github.com/andrefellipe/rodlift/compare/v1.1.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A rod-pump run whose cycles differ in turn ends as periodic</strong> (#216). The default
+  run of some pumps that tag took its 100 cycles and ended with the
+  <code>ConvergenceWarning</code> of a run that is not periodic, although each cycle was within
+  0.1 % of the one before it. Its cycles went between two, 0.06 % of the range of the
+  loads apart: the travelling valve opened for an instant in every other cycle, while
+  the plunger was all but held at the top of the stroke, and the rod-fluid damping
+  follows the valve. The stop rule read the differences from one cycle to the next,
+  which did not shrink. It now reads the differences over two cycles as well, by the
+  same two conditions, for a run that is seen to take turns, each of its last cycles
+  being nearer to the cycle two before it than to the one before it, and whose last
+  cycle is within 0.1 % of the one before. In 4,000 random wells, 6 runs are not
+  periodic after 100 cycles where 9 were, 34 end sooner, by 1 to 86 cycles, and none
+  later. No result of the others moves, and the peak and minimum loads of the 34 by at
+  most 0.03 % of their range. The chamber of a pump that tags is not changed. The
+  return of its bottom to the standing valve in one time step, which the issue named,
+  is not the cause: with the bottom kept where the plunger left it, the well goes
+  between the same two cycles.</li>
+</ul>
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>The weekly run of the CI draws new examples</strong> (#487). The library is not changed.
@@ -3982,7 +4024,7 @@ arithmetic (#436). Four more changes can reach a program that ran with 1.0.0:</p
   what the tubing carries, as when it was given in m³/d, <code>operating_point</code> says so once in
   its <code>diagnostics</code>, about the inflow, and not at each of its rates.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>A fluid with an empty <code>viscosity_reference</code></strong> (#420) is the fluid without one. An empty
   tuple or list, which is what a file of data holds where no viscosity was measured, ended
@@ -4439,7 +4481,7 @@ other results with them. A traverse through a change of flow pattern can move by
   documentation gives what replaces each one and how to find them in your code. What
   0.6.0 deprecated keeps working until 2.0.</li>
 </ul>
-<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Orkiszewski says where its slug density is below the no-slip density</strong> (#275).
   The bounds of the method on its distribution coefficient do not keep the slug density
@@ -4919,7 +4961,7 @@ gains converters. One change moves numbers that every user sees:</p>
   <code>INCH</code>. The guides use them where they wrote a factor by hand, and the <em>Units</em> page
   now lists length, force, torque and rates.</li>
 </ul>
-<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>dukler_minami</code> with next to no gas in a slow flow</strong> (#218). Just before the flow
   becomes that of the liquid, the method gave a friction several times that of the
@@ -5612,7 +5654,7 @@ for 0.5.0 runs on with other numbers until it is checked:</p>
   as an index, and a comparison with an integer such as <code>regime == 3</code>. Compare with the
   member (<code>regime is FlowRegime.SLUG</code>) or use its <code>value</code>.</li>
 </ul>
-<h3 id="fixed_3">Fixed<a class="headerlink" href="#fixed_3" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Laminar friction in an annulus</strong> (#147). A viscous liquid in the annulus between the
   tubing and the rods had the friction factor of a pipe of the hydraulic diameter,
@@ -5711,7 +5753,7 @@ some by much, and code written for 0.4.0 should expect the following:</p>
 </ul>
 <p>Inflow curves change in the last interval of the composite curve only. The rod-string
 solver, the diagnostic model and the design checks give the numbers that they gave.</p>
-<h3 id="fixed_4">Fixed<a class="headerlink" href="#fixed_4" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pressure traverses chose no steps of their own</strong> (#68). A traverse used equal
   segments (50 by default) with one gradient per segment. That is second-order accurate
@@ -6478,7 +6520,7 @@ and code written for 0.3.1 should expect the following:</p>
 </ul>
 <p>The traverses, the flow correlations, the fluid properties, inflow and nodal analysis of
 wells without a rod pump are unchanged.</p>
-<h3 id="fixed_5">Fixed<a class="headerlink" href="#fixed_5" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Accuracy of the rod-string solver</strong> (#61). The rod string is now solved on a staggered
   grid of equal cells at a Courant number of at most 1: velocities at the nodes, loads in
@@ -6686,7 +6728,7 @@ rod-pump simulation or a nodal calculation returned a wrong or meaningless numbe
 the status <code>"ok"</code>. This release changes no physics: those cases now have their own status,
 warning or error. Code that tests <code>status == "ok"</code> (or <code>complete</code>) keeps working and now
 rejects them; code that ignores <code>status</code> should start checking it.</p>
-<h3 id="fixed_6">Fixed<a class="headerlink" href="#fixed_6" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_7">Fixed<a class="headerlink" href="#fixed_7" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Flow beyond critical was reported as <code>"ok"</code>:</strong> the kinetic-energy group of the
   acceleration term is capped at 0.95, so a traverse through flow that cannot exist
@@ -6793,7 +6835,7 @@ Portuguese. Some arguments are renamed: the old names keep working until 1.0 and
   requires the pump <code>intake_pressure</code> (only the free gas at the intake can be
   separated); calls without it raise <code>ValueError</code>.</li>
 </ul>
-<h3 id="fixed_7">Fixed<a class="headerlink" href="#fixed_7" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_8">Fixed<a class="headerlink" href="#fixed_8" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Downhole gas separation</strong> removed a share of all the gas, dissolved gas included:
   the tubing above the pump carried <code>GOR × (1 − E_s)</code> (making the discharge pressure
@@ -7044,7 +7086,7 @@ verification page. Breaking changes against 0.1.0a4 are listed below.</p>
   run the tests before building.</li>
 <li>Security policy (private vulnerability reporting), code of conduct, issue templates.</li>
 </ul>
-<h3 id="fixed_8">Fixed<a class="headerlink" href="#fixed_8" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_9">Fixed<a class="headerlink" href="#fixed_9" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Checked against more original papers</strong> (and changed where they differ):<ul>
 <li>Chierici, Ciucci &amp; Sclocchi (1974): bubble/slug boundary 1.071 − 7.35 v_m²/(g d)
@@ -7159,7 +7201,7 @@ to the published range, and an evidence level for every method on the verificati
 <h2 id="010a3-2026-11-29"><a href="https://github.com/andrefellipe/rodlift/compare/v0.1.0a2...v0.1.0a3">0.1.0a3</a> - 2026-11-29<a class="headerlink" href="#010a3-2026-11-29" title="Permanent link">&para;</a></h2>
 <p>Third pre-release: Hasan &amp; Kabir for deviated wells, and the Pearson method checked
 against the original MIT report.</p>
-<h3 id="fixed_9">Fixed<a class="headerlink" href="#fixed_9" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_10">Fixed<a class="headerlink" href="#fixed_10" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Pearson (Griffith et al. 1973)</strong> checked against the original MIT report: the
   slug/annular transition is piecewise in the dimensionless liquid velocity (above 1.5,
@@ -7210,7 +7252,7 @@ Trube, Shiu &amp; Beggs, Barnea and Griffith &amp; Wallis. Several results chang
   temperature correction of the oil specific gravity. The oil density changes by
   about 0.5 % for typical oils, and up to about 5 % for very light oils far from 60 °F.</li>
 </ul>
-<h3 id="fixed_10">Fixed<a class="headerlink" href="#fixed_10" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_11">Fixed<a class="headerlink" href="#fixed_11" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Lockhart &amp; Martinelli friction was too low by a factor φ_L</strong> (about 4× at X = 1 and
   30× in a typical gas pipeline): the DeGance &amp; Atherton curve fits give φ_L, and the

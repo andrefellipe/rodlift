@@ -4313,12 +4313,23 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   máxima e a mínima; o curso efetivo do pistão e o menor espaçamento entre as válvulas
   em relação ao curso da haste polida) e que os ciclos seguintes somem menos de 0,1 % a
   mais, caso as diferenças continuem a diminuir tão lentamente quanto no mais lento dos
-  últimos cinco ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em cada
-  dez, 12 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
+  últimos cinco ciclos. Quase metade das simulações chega ao seu ciclo pelos dois lados,
+  alternadamente, devagar em algumas bombas que batem, e umas poucas ficam entre dois
+  ciclos para sempre: a válvula de passeio abre por um instante em um ciclo sim e outro
+  não, enquanto o pistão está praticamente retido, e o amortecimento entre hastes e
+  fluido acompanha a válvula. As diferenças de uma simulação assim, de um ciclo para o
+  seguinte, diminuem devagar ou não diminuem, e por isso uma simulação em que se vê a
+  alternância, em que cada um dos ciclos que a regra examina está mais perto do ciclo de
+  dois ciclos antes do que do ciclo anterior, também é julgada pelas suas diferenças a
+  cada dois ciclos: para quando essas atendem às duas condições e o seu último ciclo
+  difere do anterior em menos de 0,1 %, e o seu resultado fica então a menos de 0,1 %
+  dos dois ciclos. Metade dos poços testados leva 6 ciclos ou menos, e nove em
+  cada dez, 12 ou menos. Uma bomba com muito gás livre leva dezenas de ciclos perto do
   bloqueio de gás, ou do espaçamento (<code>dead_space</code>) em que o pistão passa a alcançar a
   válvula de pé, e uma simulação que não é periódica depois de 100 ciclos termina com um
-  <code>ConvergenceWarning</code> (2 em cada 1.000 poços aleatórios, a maioria com batida da bomba
-  ou bloqueio de gás). A regra só conhece os ciclos já simulados, e junto do
+  <code>ConvergenceWarning</code> (6 de 4.000 poços aleatórios, cinco deles com batida da bomba ou
+  bloqueio de gás; duas das seis ficam entre dois ciclos que diferem em mais de 0,1 %).
+  A regra só conhece os ciclos já simulados, e junto do
   espaçamento em que o pistão passa a alcançar a válvula de pé isso nem sempre basta. Em
   algumas bombas com muito gás livre (12 de 257 poços aleatórios com razão gás-óleo de
   50 m³/m³ ou mais) o ciclo com batida é outro ciclo, e não a continuação do ciclo sem
@@ -4334,10 +4345,11 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   que leia os últimos ciclos fecha essa faixa: quanto mais perto do limite está o
   espaçamento, mais tempo a simulação fica junto do primeiro ciclo, sem limite. Regras
   mais rigorosas foram medidas; curaram parte dos casos com 2 a 26 % mais ciclos em
-  poços aleatórios, e a regra foi mantida. Fora da faixa ela vale: em 3.084 simulações
-  dos 257 poços, com espaçamentos de 0,02 % a 20 % acima daquele em que 60 ciclos passam
-  a bater, nenhuma das que pararam sem aviso ficou a mais de cinco vezes a tolerância do
-  seu ciclo depois de 500 ciclos. Para uma bomba tão perto da batida, informe <code>cycles</code>.</li>
+  poços aleatórios, e a regra foi mantida. Fora da faixa ela vale: em 4.740 simulações
+  de 395 poços como esses, com espaçamentos de 0,02 % a 20 % acima daquele em que 60
+  ciclos passam a bater, nenhuma das que pararam sem aviso ficou a mais de cinco vezes a
+  tolerância do seu ciclo depois de 500 ciclos. Para uma bomba tão perto da batida,
+  informe <code>cycles</code>.</li>
 <li><strong>Pressão de descarga.</strong> Quando não é informada, a pressão de descarga da bomba vem de
   um perfil de pressão no anular entre a coluna de produção e as hastes, com um trecho
   para cada seção da coluna de hastes. As velocidades são as da área do anular, e a

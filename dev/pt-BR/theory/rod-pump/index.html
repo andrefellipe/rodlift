@@ -3582,10 +3582,29 @@ valem com a tolerância <span class="arithmatex">\(10^{-3}\)</span>:</p>
 </ul>
 <p>A segunda condição mantém em andamento uma simulação que deriva lentamente. Uma bomba
 com muito gás livre perto da batida pode mudar uma parte em mil por ciclo durante cem
-ciclos e terminar a um décimo do seu curso de onde estava. Uma simulação que não se
-estabilizou em 100 ciclos termina com um <code>ConvergenceWarning</code>. Uma simulação cobre no
-mínimo 15 s do poço, qualquer que seja o seu ciclo: a partir de 400 ciclos/min isso são
-mais de 100 ciclos, e o número de ciclos precisa ser informado.</p>
+ciclos e terminar a um décimo do seu curso de onde estava.</p>
+<p>Quase metade das simulações de poços aleatórios chega ao seu ciclo pelos dois lados,
+alternadamente: cada ciclo desfaz uma parte do que o anterior mudou. A maioria faz isso
+depressa o bastante para as duas condições. As lentas são, na maior parte, bombas que
+batem, nas quais o fundo que um ciclo deixa é a câmara do seguinte, e umas poucas
+simulações ficam entre dois ciclos para sempre. Isso acontece onde a válvula de passeio
+abre por um instante em um ciclo sim e outro não, enquanto o pistão está praticamente
+retido sobre uma câmara cheia de líquido e as hastes acima dele se movem: o
+amortecimento entre hastes e fluido acompanha a válvula, e os dois ciclos diferem por
+esse instante do outro amortecimento. As mudanças de uma simulação assim, de um ciclo
+para o seguinte, diminuem devagar ou não diminuem, e não se somam. O que pode se somar é
+o que a simulação muda a cada dois ciclos. Por isso uma simulação em que se vê a
+alternância, em que cada um dos ciclos que a regra examina está mais perto do ciclo de
+dois ciclos antes do que do ciclo anterior, também para quando as suas mudanças a cada
+dois ciclos atendem às duas condições e o seu último ciclo está dentro da tolerância em
+relação ao anterior. Dois ciclos mais afastados do que a tolerância não são um
+resultado, e uma simulação assim prossegue. Uma simulação que chega ao seu ciclo por um
+lado só fica com as suas mudanças de um ciclo para o seguinte, que se somam: as de dois
+em dois ciclos podem diminuir depressa por alguns ciclos enquanto ela ainda está a
+várias tolerâncias do seu ciclo.</p>
+<p>Uma simulação que não se estabilizou em 100 ciclos termina com um <code>ConvergenceWarning</code>.
+Uma simulação cobre no mínimo 15 s do poço, qualquer que seja o seu ciclo: a partir de
+400 ciclos/min isso são mais de 100 ciclos, e o número de ciclos precisa ser informado.</p>
 <h2 id="exatidao">Exatidão<a class="headerlink" href="#exatidao" title="Permanent link">&para;</a></h2>
 <p>O esquema é de segunda ordem onde a solução é suave. Nos cantos vivos que as válvulas
 introduzem nas cargas, o erro cai na proporção do passo de tempo. A tabela traz os erros
