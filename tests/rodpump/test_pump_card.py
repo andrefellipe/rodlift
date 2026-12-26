@@ -478,9 +478,10 @@ def test_liquid_stroke_of_a_run_is_the_liquid_that_the_run_takes_in(
     compressed where the valve opens, and within 1.6 % for the oil with gas. Eq. 4.19 as
     it is written is of a barrel that keeps no gas between its valves, and its liquid
     stroke is lower by the gas that the mixture keeps there, ``G d/(S_n + d)``: by more
-    than a tenth of the liquid of the run for a pump that fills by half or less at 1.5
-    MPa and above. That is how far the two chambers are from each other on these runs,
-    which are of the first of them; it is not what the equation is off by in a well.
+    than 5 % of the liquid of the run where the run has a ``fillage`` of 0.5 or less at
+    1.5 MPa and above, and by more than 13 % with the oil and gas. That is how far the
+    two chambers are from each other on these runs, which are of the first of them; it
+    is not what the equation is off by in a well.
     """
     result = simulated(name, anchored, intake, fillage)
     expected = liquid_taken_in(name, intake, result)
@@ -749,8 +750,8 @@ def test_diagnosed_card_of_a_run_with_rod_fluid_damping_reads_a_larger_fluid_loa
 def test_diagnosed_card_with_more_damping_than_the_well_has_is_refused() -> None:
     """A diagnosis with too much damping takes more work out of the card than the rods lost.
 
-    A run with a damping factor of 0.05 whose pump fills by three tenths: its card has
-    0.23 of the rectangle of its ranges, and so has the card that the diagnosis computes
+    A run with a damping factor of 0.05 and a ``fillage`` of 0.3: its card has 0.23 of
+    the rectangle of its ranges, and so has the card that the diagnosis computes
     with that factor. With a factor of 0.2 the card of the diagnosis has −0.11 of it, a
     pump that would give 570 W to the rods: the reading refuses it, and names the two
     causes that such a card can have.
@@ -1609,12 +1610,12 @@ def test_card_without_an_area_is_reported() -> None:
 def test_card_of_a_pump_that_delivers_next_to_nothing_is_reported_as_one_without_an_area() -> None:
     """A run that pumps, and whose card has less area than the limit of the warning.
 
-    A pump of 1.25 in at 2,500 m with 0.11 MPa at its intake, filled by 0.086 of its
-    stroke: the run ends as one that pumps, and delivers 10 litres a day. Its card has
-    0.0006 of the rectangle of its ranges, where the forty runs that these tests read
-    with their data have 0.18 or more, and it is reported with the cards of the pumps
-    whose valves do not open. What is read from it is not the run either: an intake
-    pressure of 11 MPa.
+    A pump of 1.25 in at 2,500 m with 0.11 MPa at its intake, simulated with a
+    ``fillage`` of 0.086: the run ends as one that pumps, and delivers 10 litres a day.
+    Its card has 0.0006 of the rectangle of its ranges, where the forty runs that these
+    tests read with their data have 0.18 or more, and it is reported with the cards of
+    the pumps whose valves do not open. What is read from it is not the run either: an
+    intake pressure of 11 MPa.
     """
     rods = RodString(
         (RodSection(length=2500.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
