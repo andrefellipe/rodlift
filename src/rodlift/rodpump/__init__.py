@@ -9,6 +9,7 @@ from rodlift.rodpump.annulus import (
     gas_column_pressure,
     pump_intake_pressure,
 )
+from rodlift.rodpump.card import PumpCardReading, PumpCondition, read_pump_card
 from rodlift.rodpump.damping import DampingCoefficients, damping_coefficients
 from rodlift.rodpump.design import (
     ROD_GRADE_TENSILE_STRENGTH,
@@ -80,6 +81,8 @@ __all__ = [
     "GoodmanMethod",
     "PolishedRodMotion",
     "Pump",
+    "PumpCardReading",
+    "PumpCondition",
     "PumpingUnit",
     "PumpingUnitCheck",
     "RodPumpResult",
@@ -116,6 +119,7 @@ __all__ = [
     "plunger_slippage",
     "pump_fluid",
     "pump_intake_pressure",
+    "read_pump_card",
     "reducer_rating_speed",
     "rod_string_loading",
     "simulate",

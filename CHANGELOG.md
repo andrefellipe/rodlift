@@ -53,6 +53,29 @@ All notable changes to this project are documented here. The format follows
   the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The
   answers of `rodlift simulate` and `rodlift pump`, and of the tools `rod_pump_simulate`
   and `rod_pump_operating_point`, have `fillage` and `liquid_fraction`.
+- **Reading a pump card** (#111). `read_pump_card` takes from a pump card, of `simulate`
+  or of `diagnose`, what an analyst reads from one: the gross and the net stroke and the
+  fillage, the two load lines and the fluid load, the intake pressure that the fluid load
+  gives under the discharge pressure (Gibbs 2012, Eq. 4.18a) and, with the gravity of the
+  gas and the temperature, the parts of the net stroke that gas and liquid take (his Eqs.
+  4.19 and 4.20; with the distance between the valves, `min_valve_spacing`, for a chamber
+  that holds its gas and its liquid as one mixture). With tubing that is not anchored the
+  card is referred to the barrel first: the strokes and the fillage are those in the
+  barrel, and the result has the travel of the plunger and the stretch of the tubing
+  besides. The condition is a full pump, gas interference or a fluid pound, by limits that
+  are arguments: by default a pump that is not full is read as pounding fluid where its
+  intake pressure is 2 % of the discharge pressure or less. A flag tells friction that the
+  card still holds. The function reports a fluid load that leaves no intake pressure, a
+  card that the gas law cannot give, a gas whose z-factor is not found, a card without
+  area (a gas lock, or a pump that delivers next to nothing), a valve that opens where the
+  lower load line is read, a load that comes back after the point read as the opening of
+  the valve, and a stroke that comes out longer in the barrel than the travel of the
+  plunger. It refuses a card that gives work to the rods, as one that is travelled the
+  wrong way does, or one diagnosed with more damping than the well has. *Scope* says what
+  the reading does not tell: what the intake pressure of a diagnosed card is worth, what
+  the limit of a fluid pound and the gas between the valves assume, and the cards of Table
+  6.1 of Takacs (2015) that have no class. It is a function of Python: the command-line
+  program and the server for AI assistants do not have it.
 
 ### Changed
 
