@@ -558,7 +558,9 @@ def test_an_intake_pressure_that_is_not_one_is_refused_by_its_name_at_a_fillage(
 ) -> None:
     """The gas of a fillage is taken at the intake pressure. One that is not a pressure
     is refused by its own name, in the words of the library, and not by a property of
-    the fluid there."""
+    the fluid there. The check is the one of ``simulate``, which the command reaches
+    first and which a run without a fillage has too: the test of the library holds the
+    same check of ``discharge_pressure``, which the review of the pull request added."""
     words = (
         command, well("shallow"), "--intake-pressure", given, "--damping-viscosity", "2 cP",
         "--fillage", "0.5",

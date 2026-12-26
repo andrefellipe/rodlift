@@ -193,10 +193,12 @@ jump past the supply between two neighbouring fillages. The simulator can have n
 the pump at a fillage, as with a correlation of the tubing that has no value for that
 much gas: such a fillage counts as one at which the pump delivers less than the supply,
 and the search goes on above it; if it ends next to the fillages refused, the pump
-returned is the one just above them, which delivers more than the supply. And a
-reservoir that supplies next to nothing, none within the tolerance, is balanced by any
-pump through whose valves no fluid goes: the search does not take such a pump for that
-of the well.
+returned is the one just above them, which delivers more than the supply, and what the
+simulator reported at the fillage refused comes with its warnings. And a reservoir that
+supplies next to nothing, none within the tolerance, is balanced by any pump that
+delivers nothing: one through whose valves no fluid goes, or one that takes in no more
+than the liquid that slips past its plunger. The search does not take such a pump for
+that of the well.
 
 **What else can be found.** The result is `"ok"` only for a balance of a pump that runs
 normally. The other statuses:
@@ -205,7 +207,8 @@ normally. The other statuses:
   the reservoir supplies. The well produces what the reservoir delivers there, with a
   pump that fills partly: the result has its `fillage`, and `pump` is the simulation of
   the pump filled so. Where no fillage was found the `fillage` is NaN, and `pump` is the
-  simulation at which the search ended.
+  simulation at which the search ended, or the one just above the fillages that the
+  simulator refused.
 - `"flowing"`: the balance is at an intake pressure not below the discharge pressure of
   the pump, where both valves stay open and the well flows through the pump. The rate is
   a lower bound.

@@ -571,9 +571,9 @@ class RodPumpOperatingPoint(Result):
         which of four it is, and ``pump`` is then the simulation at the last fillage
         tried: the delivery jumps past the supply; the pump delivers the supply only
         with the well flowing through it; the reservoir supplies next to nothing, and
-        the pump as little wherever no fluid goes through its valves; or the simulator
-        refuses the pump at the fillages below those at which it delivers more than the
-        supply, and ``pump`` is the simulation at the lowest of these.
+        the pump as little wherever it delivers nothing; or the simulator refuses the
+        pump at the fillages below those at which it delivers more than the supply,
+        and ``pump`` is the simulation at the lowest of these.
     liquid_fraction
         Liquid part of the volume that the pump takes in, at the intake pressure, as a
         fraction 0-1 (``liquid_fraction`` of ``pump``): below the fillage where the
@@ -582,9 +582,11 @@ class RodPumpOperatingPoint(Result):
     diagnostics
         What the simulations of the search reported, each distinct
         :class:`~rodlift.exceptions.Diagnostic` once, in the order of the search. Only
-        what the simulation returned (``pump``) reported is issued as warnings; the rest
-        is here alone. A search tries intake pressures far from the operating point, so
-        most of it says nothing about the point.
+        what the simulation returned (``pump``) reported is issued as warnings, and
+        with it, for a pumped-off pump whose search ends next to a fillage that the
+        simulator refuses, what it reported at that fillage; the rest is here alone. A
+        search tries intake pressures far from the operating point, so most of it says
+        nothing about the point.
 
     Notes
     -----
@@ -723,14 +725,18 @@ def rod_pump_operating_point(
 
     The point has no fillage in two more cases. A reservoir that supplies next to
     nothing at the lowest intake pressure, within ``tolerance`` of none, is balanced by
-    a pump through whose valves no fluid goes, at whatever fillage it does not pump:
-    none of them is the fillage of the well, and a
+    a pump that delivers nothing, at whatever fillage it does: one through whose
+    valves no fluid goes, or one that takes in no more than the liquid that slips
+    past its plunger. None of these fillages is that of the well, and a
     :class:`~rodlift.exceptions.SimulationWarning` says so. And the simulator can
     refuse the pump at a fillage, as where the correlation of the tubing has no value
     for that much gas. Such a fillage is taken as one at which the pump delivers less
     than the supply, and the search goes on above it; where the pump still delivers
     more than the supply next to the fillages refused, there is no balance, and a
-    :class:`~rodlift.exceptions.ConvergenceWarning` has what the simulator said.
+    :class:`~rodlift.exceptions.ConvergenceWarning` has what the simulator said. What
+    it reported before, at the fillage refused, comes with the warnings of the
+    simulation returned: the warning of the traverse that says which correlation has
+    no value, and where.
 
     The liquid that slips past the plunger on the upstroke comes back into the barrel
     and fills part of it in place of fluid from the well. The volume that the pump takes
@@ -820,13 +826,14 @@ surface_temperature, damping_viscosity, points_per_cycle
     RodliftWarning
         The warnings of the simulation that is returned (for example a
         :class:`~rodlift.exceptions.SimulationWarning` when the well would flow without
-        the pump).
+        the pump). With them, for a pumped-off well whose search ends next to a
+        fillage that the simulator refuses, what it reported at that fillage.
     SimulationWarning
         If the plunger reaches the standing valve where the pump would balance the
         reservoir (``status`` ``"pump_tagging"``); if a pumped-off pump delivers what
         the reservoir supplies only with the well flowing through it; or if the
-        reservoir supplies next to nothing and no fluid goes through the valves of the
-        pump (``fillage`` is NaN in both).
+        reservoir supplies next to nothing and the pump delivers nothing at the
+        fillage tried (``fillage`` is NaN in both).
     ConvergenceWarning
         If no balance was found (``status`` ``"not_converged"``), or, for a pumped-off
         well, no fillage at which the pump delivers what the reservoir supplies: the
@@ -954,7 +961,7 @@ surface_temperature, damping_viscosity, points_per_cycle
 
     lo = pumped(lowest)
     if lo.rate >= supplied(lo.pressure):
-        partly, found = _partly_filled(lo, pumped, supplied(lo.pressure), balanced)
+        partly, found = _partly_filled(lo, pumped, supplied(lo.pressure), balanced, searched)
         return point(partly, "pumped_off", filled=found)
     # Bisection on the intake pressure: at ``lo`` the pump delivers less than the
     # reservoir supplies, or the simulation failed there (no delivery); at ``hi_p`` it
@@ -1016,6 +1023,7 @@ def _partly_filled(
     pumped: Callable[[float, float], _Trial],
     supply: float,
     balanced: Callable[[_Trial], bool],
+    searched: list[Diagnostic],
 ) -> tuple[_Trial, bool]:
     """The pumped-off pump at the fillage at which it delivers the supply.
 
@@ -1025,8 +1033,8 @@ def _partly_filled(
     which the delivery and the supply agree is found by bisection, each fillage a
     simulation (``pumped``, of the intake pressure and the fillage). Returns the trial
     at which the search ended, and whether that is the pump of the point: the two agree
-    there (``balanced``), with fluid going through the valves of the pump and the intake
-    pressure below the discharge pressure. Where it is not, a warning says why:
+    there (``balanced``), with a pump that delivers something and the intake pressure
+    below the discharge pressure. Where it is not, a warning says why:
 
     * a :class:`~rodlift.exceptions.ConvergenceWarning` where the two agree at no
       fillage tried. The delivery jumps past the supply, or the simulator refuses the
@@ -1036,10 +1044,13 @@ def _partly_filled(
       that much gas. A fillage that is refused counts as one at which the pump delivers
       less than the supply, and the search goes on above it; if it ends there, the
       trial returned is the one next to the fillages refused, at the lowest fillage
-      tried at which the pump delivers more than the supply;
+      tried at which the pump delivers more than the supply. Its warnings have, after
+      its own, what the simulator reported at the fillage refused next below it: what
+      ``searched``, the reports of the search, got from that simulation;
     * a :class:`~rodlift.exceptions.SimulationWarning` where they agree only because the
-      supply is next to nothing and no fluid goes through the valves of the pump, as at
-      every fillage at which it does not pump;
+      supply is next to nothing and the pump delivers nothing: no fluid goes through
+      its valves, as at every fillage at which it does not pump, or the liquid that
+      slips past its plunger fills the whole volume that it takes in;
     * a :class:`~rodlift.exceptions.SimulationWarning` where they agree only with the
       well flowing through the pump: the gas of the fillage has made the tubing that
       light, or so little of what flows in it is liquid that its traverse took it as
@@ -1050,24 +1061,38 @@ def _partly_filled(
     less, more = 0.0, 1.0  # the fillages between which the delivery passes the supply
     best, fillage = full, 1.0
     above = full  # the trial at ``more``
-    refusal = ""  # what the simulator said of the fillage ``less``, if it refused it
+    # The error of the simulator at the fillage ``less``, if it refused it, and what it
+    # reported there before.
+    refusal: Exception | None = None
+    reported: tuple[Diagnostic, ...] = ()
     while more - less > 1e-9:  # thirty halvings
         fillage = 0.5 * (less + more)
+        said = len(searched)
         try:
             best = pumped(full.pressure, fillage)
         except _REFUSED as error:
-            less, refusal = fillage, str(error)
+            less, refusal, reported = fillage, error, tuple(searched[said:])
             continue
         if balanced(best):
-            if best.result.respaced_effective_pump_stroke <= 0.0:
+            if best.rate <= 0.0:
+                if best.result.respaced_effective_pump_stroke <= 0.0:
+                    why = (
+                        "no fluid goes through the valves of the pump. It delivers nothing "
+                        "there, as at every fillage at which it does not pump"
+                    )
+                else:
+                    why = (
+                        f"the liquid that slips past the plunger ({best.slippage:.4g} m³/s) "
+                        "fills the whole volume that the pump takes in. It delivers nothing "
+                        "there, as at every fillage at which it takes in no more than slips"
+                    )
                 report(
                     "the fillage of the pumped-off pump was not found: the reservoir "
                     f"supplies next to nothing at {best.pressure:.6g} Pa ({supply:.4g} "
                     "m³/s, which counts as none within the tolerance), and at a fillage "
-                    f"of {fillage:.6g} no fluid goes through the valves of the pump. It "
-                    "delivers nothing there, as at every fillage at which it does not "
-                    "pump, and none of them is the fillage of the well. The simulation "
-                    "returned is that one, and the fillage of the point has no value (NaN)",
+                    f"of {fillage:.10g} {why}, and none of them is the fillage of the "
+                    "well. The simulation returned is that one, and the fillage of the "
+                    "point has no value (NaN)",
                     SimulationWarning,
                 )
                 return best, False
@@ -1075,7 +1100,7 @@ def _partly_filled(
             if best.pressure < discharge:
                 return best, True
             report(
-                f"the fillage of the pumped-off pump was not found: at {fillage:.6g}, "
+                f"the fillage of the pumped-off pump was not found: at {fillage:.10g}, "
                 "where the liquid that the plunger displaces is what the reservoir "
                 f"supplies, the pump intake pressure ({best.pressure:.6g} Pa) is not below "
                 f"the discharge pressure ({discharge:.6g} Pa; "
@@ -1089,24 +1114,25 @@ def _partly_filled(
             )
             return best, False
         if best.rate < supply:
-            less, refusal = fillage, ""
+            less, refusal, reported = fillage, None, ()
         else:
             more, above = fillage, best
-    if refusal:
+    if refusal is not None:
         report(
             "no fillage balances the pumped-off pump and the reservoir at "
-            f"{above.pressure:.6g} Pa: at a fillage of {more:.6g} the pump delivers "
+            f"{above.pressure:.6g} Pa: at a fillage of {more:.10g} the pump delivers "
             f"{above.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s, and at "
             f"the fillage tried next below it, {more - less:.2g} lower, the simulator has "
-            f"no run of the pump: {refusal}. What it reported there is in the diagnostics "
-            f"of the point. The simulation returned is that at {more:.6g}, and the fillage "
-            "of the point has no value (NaN)",
+            f"no run of the pump: {str(refusal) or type(refusal).__name__}. What it "
+            "reported at that fillage comes with the warnings of the simulation "
+            f"returned, which is that at {more:.10g}, and the fillage of the point has "
+            "no value (NaN)",
             ConvergenceWarning,
         )
-        return above, False
+        return replace(above, warnings=above.warnings + reported), False
     report(
         "no fillage balances the pumped-off pump and the reservoir at "
-        f"{best.pressure:.6g} Pa: at a fillage of {fillage:.6g} the pump "
+        f"{best.pressure:.6g} Pa: at a fillage of {fillage:.10g} the pump "
         f"delivers {best.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s. "
         "The simulation returned is that one, and the fillage of the point has no "
         "value (NaN)",

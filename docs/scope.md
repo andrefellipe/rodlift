@@ -999,11 +999,13 @@ each one has been checked.
     - the simulator has no run of the pump at the fillages next below those at which it
       delivers more than the supply, as with a tubing correlation that has no value for
       so much gas. A fillage that the simulator refuses does not end the search, which
-      goes on above it, and what was reported there is in the `diagnostics` of the
-      point;
+      goes on above it. What the simulator reported there is in the `diagnostics` of
+      the point, and where the search ends next to such a fillage it is a warning of
+      the point too, as the command line and the tools give it;
     - the reservoir supplies next to nothing there, within the tolerance, and the search
-      ends at a fillage at which no fluid goes through the valves: the pump delivers
-      nothing at any such fillage, and none of them is that of the well.
+      ends at a fillage at which the pump delivers nothing: no fluid goes through its
+      valves, or it takes in no more than the liquid that slips past its plunger. The
+      pump delivers nothing at any such fillage, and none of them is that of the well.
 
     A reservoir that supplies very little can be of the first case with a tubing that is
     computed as gas with traces of liquid, as said of the pump above. In a well of 1,300

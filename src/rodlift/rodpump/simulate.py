@@ -411,7 +411,8 @@ def discharge_pressure(
         ``intake_pressure``; if ``fillage`` is not above 0 and at most 1, or is below
         1e-30, where the gas for each volume of the fluid is more than the arithmetic
         holds; if ``fillage`` is below 1 and the ``intake_pressure`` is not a pressure
-        (not positive, or not finite); or
+        (not positive, not finite, or beyond the numbers that the calculation holds,
+        1e-30 to 1e30); or
         if the traverse stops before the pump depth (the message names the traverse
         status, e.g. ``"out_of_correlation_domain"``): its last pressure is then not
         the discharge pressure.

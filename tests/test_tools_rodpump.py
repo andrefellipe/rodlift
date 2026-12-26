@@ -2560,8 +2560,49 @@ def test_an_operating_point_is_some_ten_simulations_and_thirty_one_at_most(
     assert [each["category"] for each in written["warnings"]] == ["ConvergenceWarning"]
     assert written["warnings"][0]["message"].startswith(
         "no fillage balances the pumped-off pump and the reservoir at 101325 Pa: at a "
-        "fillage of 0.123457 the pump delivers "
+        f"fillage of {simulated[-1]:.10g} the pump delivers "
     )
+    assert f"{simulated[-1]:.10g}".startswith("0.1234567")
+
+
+def test_an_operating_point_next_to_a_refused_fillage_has_what_was_reported_there(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An answer has the warnings of the point and not its diagnostics. Where the search
+    for the fillage of a pumped-off pump ends next to a fillage that the simulator
+    refuses, what it reported there, which says why, is one of them."""
+    one = the_simulation({**SIMULATED, "options": COARSE, "intake_pressure": quantity(4.0, "MPa")})
+
+    def refusing(
+        *args: Any, intake_pressure: float, fillage: float, **kwargs: Any
+    ) -> RodPumpResult:
+        if fillage < 0.25:
+            report("the correlation of the tubing has no value for so much gas", RodliftWarning)
+            raise InvalidInputError("the tubing traverse stopped before the pump")
+        delivered = 4000.0 * DAY
+        found: RodPumpResult = dataclasses.replace(
+            one, liquid_rate=delivered, respaced_liquid_rate=delivered, fillage=fillage
+        )
+        return found
+
+    monkeypatch.setattr(rodlift.nodal, "simulate", refusing)
+    asked = {**ON_A_COARSE_GRID, "fluid": WATER, "inflow": linear(30.0, 5.0)}
+    written = call("rod_pump_operating_point", asked)
+    assert written["status"] == "pumped_off"
+    assert written["result"]["fillage"] is None
+    assert written["result"]["pump"]["fillage"] == 0.25
+    assert "diagnostics" not in written
+    assert "diagnostics" not in written["result"]
+    assert [each["category"] for each in written["warnings"]] == [
+        "ConvergenceWarning", "RodliftWarning",
+    ]  # fmt: skip
+    of_the_search, of_the_fillage = (each["message"] for each in written["warnings"])
+    assert of_the_search.endswith(
+        "the simulator has no run of the pump: the tubing traverse stopped before the pump. "
+        "What it reported at that fillage comes with the warnings of the simulation "
+        "returned, which is that at 0.25, and the fillage of the point has no value (NaN)"
+    )
+    assert of_the_fillage == "the correlation of the tubing has no value for so much gas"
 
 
 def test_a_measured_card_has_so_many_points_and_no_more() -> None:
@@ -2835,7 +2876,7 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
     ),
     # The gas of a fillage is taken at the intake pressure: one that is not a pressure is
     # refused by its own name, in the words of the library, and not by a property of the
-    # fluid there.
+    # fluid there. The check is the one of simulate(), which a tool reaches first.
     (
         "rod_pump_simulate",
         {"fillage": 0.5, "intake_pressure": quantity(0.0, "Pa")},

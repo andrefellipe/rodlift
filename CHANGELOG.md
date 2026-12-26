@@ -64,9 +64,11 @@ All notable changes to this project are documented here. The format follows
   past the supply; where the simulator has no run of the pump at the fillages next below
   those at which it delivers more than the supply, as with a tubing correlation that
   has no value for so much gas (a fillage that is refused does not end the search,
-  which goes on above it); and where the reservoir supplies next to nothing and the
-  search ends at a fillage at which no fluid goes through the valves. Each has its
-  warning. In 1,412 pumped-off points of 353 random wells, with supplies of 0.1 to 0.9 of
+  which goes on above it, and what the simulator reported at it comes with the
+  warnings of the point where the search ends next to it); and where the reservoir
+  supplies next to nothing and the search ends at a fillage at which the pump delivers
+  nothing, no fluid going through its valves or all that it takes in being the liquid
+  that slips past its plunger. Each has its warning. In 1,412 pumped-off points of 353 random wells, with supplies of 0.1 to 0.9 of
   what the pump that fills delivers, a fillage was found at 1,391. Of the others, 19
   would flow, none of them with a lowest intake pressure below 3 MPa, and 2 had a jump.
   The status of 96 points changed. A point took one simulation, and it now takes 11 at

@@ -560,6 +560,32 @@ def test_pump_that_fills_too_little_is_gas_locked_and_says_so() -> None:
     assert run(fluid=GASSY).status == run(fluid=DEAD_OIL, pump=wide).status == "ok"
 
 
+def test_pump_that_fills_and_is_gas_locked_says_what_it_said_before_the_fillage() -> None:
+    """Three metres between the valves, and a gassy oil: this pump is gas locked when it
+    fills, by the free gas of its own fluid. Its warning is the one of release 1.1.0: the
+    gas is the free gas of the fluid, which a separator vents, and no fillage is named
+    (the second review of the pull request of issue #110: no test had this text, which
+    the text of a pump that fills partly is written next to)."""
+    wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = run_with_warnings(fluid=GASSY, pump=wide)
+    assert result.status == "not_pumping"
+    assert result.fillage == 1.0
+    assert free_gas_fraction(GASSY, INTAKE, TEMPERATURE) == pytest.approx(0.766, abs=5e-4)
+    assert [(w.category, str(w.message), w.filename) for w in caught] == [
+        (
+            SimulationWarning,
+            "the pump does not pump: no fluid went through its valves in the last cycle; the "
+            "fluid in the chamber (76.6 % free gas by volume at the intake) is compressed and "
+            "expanded without reaching the discharge and the intake pressures (gas lock); a "
+            "smaller dead space, a longer stroke, a higher intake pressure or a gas separator "
+            "would let the pump work",
+            __file__,
+        )
+    ]
+
+
 #: What the warning says of a pump that fills partly and does not pump, after its gas.
 LOCKED_AT_A_FILLAGE: Final = (
     "is compressed and expanded without reaching the discharge and the intake pressures "
@@ -793,7 +819,8 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
             pressure=f"{partly.discharge_pressure:.4g}",
         )
     ]
-    # The velocity is that of the gas where the flow is taken so, and not below it.
+    # The gas is fastest where the flow is taken so, at the top of the tubing: the
+    # velocity of the message is the highest of the whole tubing, too.
     assert float(np.max(traverse.vsg[gas])) > float(np.max(traverse.vsg[~gas]))
 
     light, caught = said_of(0.0013)

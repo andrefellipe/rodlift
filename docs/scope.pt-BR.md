@@ -1041,11 +1041,13 @@ mostra, método por método, como cada um foi conferido.
     - o simulador não tem uma simulação da bomba nos enchimentos logo abaixo daqueles em
       que ela entrega mais do que a vazão fornecida, como com uma correlação da coluna
       de produção que não tem valor para tanto gás. Um enchimento que o simulador recusa
-      não encerra a busca, que continua acima dele, e o que o simulador avisou ali está
-      nos `diagnostics` do ponto;
+      não encerra a busca, que continua acima dele. O que o simulador avisou ali está
+      nos `diagnostics` do ponto, e onde a busca termina junto a um enchimento assim é
+      também um aviso do ponto, como a linha de comando e as ferramentas o dão;
     - o reservatório não fornece quase nada ali, dentro da tolerância, e a busca termina
-      em um enchimento em que nenhum fluido passa pelas válvulas: a bomba não entrega
-      nada em nenhum enchimento assim, e nenhum deles é o do poço.
+      em um enchimento em que a bomba não entrega nada: nenhum fluido passa pelas suas
+      válvulas, ou ela não admite mais do que o líquido que escorrega pelo seu pistão. A
+      bomba não entrega nada em nenhum enchimento assim, e nenhum deles é o do poço.
 
     Um reservatório que fornece muito pouco pode cair no primeiro caso com uma coluna de
     produção calculada como gás com traços de líquido, como dito acima para a bomba. Em
