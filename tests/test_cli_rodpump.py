@@ -541,6 +541,31 @@ def test_a_fillage_that_is_not_one_is_refused(
     assert refused(*words) == f"rodlift {command}: error: {said}"
 
 
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        ("0 Pa", "intake_pressure must be positive, got 0.0"),
+        (
+            "1e31 Pa",
+            "intake_pressure = 1e+31 is beyond the numbers that the calculation holds, from "
+            "1e-30 to 1e+30: check its value and its unit",
+        ),
+    ],
+)
+@pytest.mark.parametrize("command", ["simulate", "checks"])
+def test_an_intake_pressure_that_is_not_one_is_refused_by_its_name_at_a_fillage(
+    well: Callable[[str], str], command: str, given: str, said: str
+) -> None:
+    """The gas of a fillage is taken at the intake pressure. One that is not a pressure
+    is refused by its own name, in the words of the library, and not by a property of
+    the fluid there."""
+    words = (
+        command, well("shallow"), "--intake-pressure", given, "--damping-viscosity", "2 cP",
+        "--fillage", "0.5",
+    )  # fmt: skip
+    assert refused(*words) == f"rodlift {command}: error: {said}"
+
+
 def test_the_checks_are_those_of_the_library_to_the_last_digit(
     well: Callable[[str], str], tmp_path: Path
 ) -> None:

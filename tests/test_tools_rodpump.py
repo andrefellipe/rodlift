@@ -2833,6 +2833,22 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         "from 1e-30 to 1e+30: check its value and its unit",
         False,
     ),
+    # The gas of a fillage is taken at the intake pressure: one that is not a pressure is
+    # refused by its own name, in the words of the library, and not by a property of the
+    # fluid there.
+    (
+        "rod_pump_simulate",
+        {"fillage": 0.5, "intake_pressure": quantity(0.0, "Pa")},
+        "intake_pressure must be positive, got 0.0",
+        False,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": 0.5, "intake_pressure": quantity(1e31, "Pa")},
+        "intake_pressure = 1e+31 is beyond the numbers that the calculation holds, from 1e-30 "
+        "to 1e+30: check its value and its unit",
+        False,
+    ),
     (
         "rod_pump_simulate",
         {"fillage": "half"},
@@ -2962,6 +2978,19 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         {"fillage": 5e-324},
         "fillage = 5e-324 is beyond the numbers that the calculation holds, from 1e-30 to "
         "1e+30: check its value and its unit",
+        False,
+    ),
+    (
+        "rod_pump_design_checks",
+        {"fillage": 0.5, "intake_pressure": quantity(0.0, "Pa")},
+        "intake_pressure must be positive, got 0.0",
+        False,
+    ),
+    (
+        "rod_pump_design_checks",
+        {"fillage": 0.5, "intake_pressure": quantity(1e31, "Pa")},
+        "intake_pressure = 1e+31 is beyond the numbers that the calculation holds, from 1e-30 "
+        "to 1e+30: check its value and its unit",
         False,
     ),
     (
