@@ -979,11 +979,18 @@ def card_on(card: dict[str, Any], depth: float | None) -> tuple[np.ndarray, np.n
 
 def apart_at_the_ends(position: np.ndarray) -> float:
     """How far the points of a card are apart at the two ends of its travel: at the highest
-    position and at the lowest, the distance to the farther of the two points next to it."""
+    position and at the lowest, the distance to the farther of the two points next to it,
+    the two added. The card is closed: the point before its first is its last. Where
+    several points are at an end, the largest of their distances is the one."""
     apart = 0.0
-    for end in (int(np.argmax(position)), int(np.argmin(position))):
-        before, after = position[end - 1], position[(end + 1) % position.size]
-        apart += max(abs(position[end] - before), abs(position[end] - after))
+    for end in (np.max(position), np.min(position)):
+        apart += max(
+            max(
+                abs(position[k] - position[k - 1]),
+                abs(position[k] - position[(k + 1) % position.size]),
+            )
+            for k in np.flatnonzero(position == end).tolist()
+        )
     return float(apart)
 
 
@@ -1212,8 +1219,8 @@ def test_card_of_tubing_that_stretches_is_shorter_in_the_barrel(
     It is shorter than the travel wherever the card shows the stretch of the tubing: where
     that stretch is more than the points of the card are apart at the two ends of the
     travel. A card of fewer points can come out longer by a small part of that distance,
-    its points not being at the two ends of the travel: the example does, by 3 µm, with
-    points that are 14 mm apart there and tubing that stretches 4 mm.
+    its points not being at the two ends of the travel: the example does, by 3 µm, where
+    that distance, the two ends together, is 14 mm and the tubing stretches 4 mm.
     """
     position, load = card_on(card, depth)
     with warnings.catch_warnings(record=True) as record:
@@ -1692,11 +1699,11 @@ def test_stroke_that_is_longer_in_the_barrel_than_the_travel_is_reported() -> No
     """The card of a full pump in anchored tubing, read with tubing that is not anchored.
 
     The card of the run of 1,500 m, of 400 points. Referred to a barrel that follows the
-    load, it comes out 6 cm longer than the travel of the plunger, where its points are 2
-    mm apart at the two ends of that travel: the reading says so. The card of a pump that
-    is not full comes out shorter, and nothing is said of it. Nor of a card of tubing that
-    does stretch, of sixty points, which comes out 14 µm longer with points that are 50 mm
-    apart at the ends; nor of a card that comes out one bit longer.
+    load, it comes out 6 cm longer than the travel of the plunger, where the distances
+    between its points at the two ends of that travel add to 2 mm: the reading says so.
+    The card of a pump that is not full comes out shorter, and nothing is said of it. Nor
+    of a card of tubing that does stretch, of sixty points, which comes out 14 µm longer
+    where those distances add to 50 mm; nor of a card that comes out one bit longer.
     """
     result = simulated("water", True, 3.0e6, 1.0)
     kw: dict[str, Any] = {"tubing": FREE, "pump_depth": RODS.length, **PLAIN}
@@ -1758,6 +1765,97 @@ def test_longer_stroke_is_reported_from_what_the_points_are_apart_at_the_ends() 
         with pytest.warns(SimulationWarning, match="longer than its travel") as record:
             read_pump_card(*card, tubing=FREE, pump_depth=1.001 * depth, **PLAIN)
         assert [w.filename for w in record] == [__file__]
+
+
+@pytest.mark.parametrize(
+    ("phase", "farther", "unsaid_at", "unsaid", "said_at", "said"),
+    [
+        (0.002, 1, 1414.0, 4.741e-3, 1440.0, 6.676e-3),
+        (0.998, -1, 1430.0, 4.691e-3, 1460.0, 6.698e-3),
+    ],
+    ids=["the farther point after each end", "the farther point before each end"],
+)
+def test_longer_stroke_does_not_depend_on_where_the_card_begins(
+    phase: float, farther: int, unsaid_at: float, unsaid: float, said_at: float, said: float
+) -> None:
+    """The points next to an end of the travel are those of a closed card: the point
+    before its first is its last, and the point after its last is its first.
+
+    A card of a hundred points sampled in time, with one point at each end of its travel,
+    1.2 mm from the point on one side of it and 2.8 mm from the point on the other: its
+    points are 5.5 mm apart at the two ends. Read with tubing that is not anchored at
+    1,414 m, the first card comes out 4.7 mm longer than its travel and nothing is said,
+    from whichever of its hundred points the card is given: also where its highest
+    point, or its lowest, is the last of the card and the farther point next to it the
+    first. At 1,440 m it comes out 6.7 mm longer, and the reading says so from each of
+    them. The second card is the first one begun a little earlier in its cycle, with
+    the farther point before each end: also where an end is the first point of the card
+    and the farther point next to it the last. Were the first and the last point of a
+    card not next to each other, that distance would be 3.9 mm from two of the hundred
+    beginnings, and the less deep card reported from those alone (the third pass of the
+    review of the pull request of issue #111).
+    """
+    position, load = pumping_card(
+        points=100, gross=2.0, fillage=1.0, upper=18e3, lower=0.0, shape=1.0, phase=phase
+    )
+    top, bottom = int(np.argmax(position)), int(np.argmin(position))
+    assert (top, bottom) == (50, 0)
+    assert np.sum(position == position[top]) == np.sum(position == position[bottom]) == 1
+    for end in (top, bottom):
+        assert abs(position[end] - position[end - farther]) == pytest.approx(1.184e-3, abs=5e-7)
+        assert abs(position[end] - position[end + farther]) == pytest.approx(2.762e-3, abs=5e-7)
+    assert apart_at_the_ends(position) == pytest.approx(5.524e-3, abs=5e-7)
+    kw: dict[str, Any] = {"tubing": FREE, **PLAIN}
+    first = quiet(position, load, pump_depth=unsaid_at, **kw)
+    assert first.gross_stroke - first.plunger_travel == pytest.approx(unsaid, abs=5e-7)
+    for begun in range(position.size):
+        card = (np.roll(position, begun), np.roll(load, begun))
+        assert same(quiet(*card, pump_depth=unsaid_at, **kw), first)
+        with pytest.warns(SimulationWarning, match="longer than its travel") as record:
+            deeper = read_pump_card(*card, pump_depth=said_at, **kw)
+        assert [w.filename for w in record] == [__file__]
+        assert deeper.gross_stroke - deeper.plunger_travel == pytest.approx(said, abs=5e-7)
+
+
+def test_card_of_few_points_can_come_out_longer_with_nothing_said() -> None:
+    """The fewer the points of a card, the farther they are apart, and the less of the sign.
+
+    The card of the run of 1,500 m, of a full pump in anchored tubing, read with tubing
+    that is not anchored. With its 400 points it comes out 63 mm longer than its travel,
+    and with every fourth of them 58 to 64 mm, from whichever of the four the count
+    begins: the reading says so each time. With every tenth point, forty of them, it
+    comes out 54 to 65 mm longer from each of the ten points at which the count can
+    begin, and the reading says so from seven of them. From the three others the
+    distances between its points at the two ends of the travel add to 104, 85 and 67 mm,
+    more than it comes out longer, and nothing is said (the third pass of the review of
+    the pull request of issue #111).
+    """
+    result = simulated("water", True, 3.0e6, 1.0)
+    assert result.pump_position.size == 400
+    kw: dict[str, Any] = {"tubing": FREE, "pump_depth": RODS.length, **PLAIN}
+    longer: dict[int, list[float]] = {4: [], 10: []}
+    apart: dict[int, list[float]] = {4: [], 10: []}
+    said: dict[int, list[bool]] = {4: [], 10: []}
+    for step in (4, 10):
+        for begun in range(step):
+            position, load = result.pump_position[begun::step], result.pump_load[begun::step]
+            with warnings.catch_warnings(record=True) as record:
+                warnings.simplefilter("always")
+                reading = read_pump_card(position, load, **kw)
+            assert reading.condition == "full_pump"
+            assert [w.filename for w in record] == [__file__] * len(record)
+            messages = [str(w.message) for w in record]
+            assert all("longer than its travel" in message for message in messages)
+            longer[step].append(reading.gross_stroke - reading.plunger_travel)
+            apart[step].append(apart_at_the_ends(position))
+            said[step].append(bool(messages))
+            assert said[step][-1] == (longer[step][-1] > apart[step][-1])
+    assert said[4] == [True] * 4
+    assert (min(longer[4]), max(longer[4])) == pytest.approx((0.0582, 0.0635), abs=1e-4)
+    assert said[10] == [True, True, False, False, False, True, True, True, True, True]
+    assert (min(longer[10]), max(longer[10])) == pytest.approx((0.0542, 0.0649), abs=1e-4)
+    unsaid = [a for a, told in zip(apart[10], said[10], strict=True) if not told]
+    assert unsaid == pytest.approx([0.1041, 0.0851, 0.0673], abs=1e-4)
 
 
 def test_card_of_anchored_tubing_at_a_small_depth_does_not_come_out_longer() -> None:

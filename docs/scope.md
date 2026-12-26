@@ -860,16 +860,23 @@ each one has been checked.
       with the fillage of the card, 0.993). The card has to be one of tubing that
       stretches. Where the stroke in the barrel comes out longer than the travel by
       more than the points of the card are apart at the two ends of that travel, the
-      function says so. A card shows no more of an end of its travel than the distance
-      between its points there: in a test, a card of sixty points of tubing that does
-      stretch came out 14 µm longer, with points 50 mm apart, and nothing is said of
-      it. The card of a full pump in anchored tubing is one that comes out longer, by
-      the stretch of the tubing where its load comes on and off with the plunger at
-      rest, as on a card of straight lines. Not every such card does: of the whole
-      cards of three runs of a pump of water, that at 800 m came out 5 mm longer and
-      was reported, and those at 300 and at 500 m came out 0.4 mm shorter, where the
-      tubing would stretch 2 and 6 mm. The card of a pump that is not full gives no
-      such sign.
+      function says so: at the highest position and at the lowest, the distance to the
+      farther of the two points next to it, the two added. A card shows no more of an
+      end of its travel than that: in a test, a card of sixty points of tubing that
+      does stretch came out 14 µm longer, where the two distances add to 50 mm, and
+      nothing is said of it. The card of a full pump in anchored tubing is one that
+      comes out longer, by the stretch of the tubing where its load comes on and off
+      with the plunger at rest, as on a card of straight lines. Not every such card
+      does: of the whole cards of three runs of a pump of water, that at 800 m came out
+      5 mm longer and was reported, and those at 300 and at 500 m came out 0.4 mm
+      shorter, where the tubing would stretch 2 and 6 mm. And the fewer the points of a
+      card, the farther they are apart, and the more it can come out longer with
+      nothing said: the card of a run at 1,500 m, of 400 points, came out 63 mm longer
+      and was reported, also with every fourth of its points; with every tenth, forty
+      points, it came out 54 to 65 mm longer from each of the ten points at which the
+      count can begin, and was reported from seven of them, the two distances adding
+      to 67 to 104 mm from the three others. The card of a pump that is not full gives
+      no such sign.
     - *Leaks and mechanical faults have no class.* Of the twenty cards of Table 6.1 of
       the handbook (Takacs 2015, pp. 489-490), the function reads the ideal card, the
       full pump with unaccounted friction (as a flag, which needs `rod_diameter` for the

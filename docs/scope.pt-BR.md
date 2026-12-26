@@ -884,15 +884,22 @@ mostra, método por método, como cada um foi conferido.
       enchimento da carta, 0,993). A carta tem de ser a de uma coluna que se alonga.
       Onde o curso na camisa sai maior que o percurso do pistão por mais do que a
       distância entre os pontos da carta nos dois extremos desse percurso, a função
-      avisa. Uma carta não mostra de um extremo do seu percurso mais do que a distância
-      entre os seus pontos ali: em um teste, uma carta de sessenta pontos de uma coluna
-      que se alonga saiu 14 µm maior, com pontos a 50 mm um do outro, e nada é dito
+      avisa: na posição mais alta e na mais baixa, a distância até o mais afastado dos
+      dois pontos vizinhos, as duas somadas. Uma carta não mostra de um extremo do seu
+      percurso mais do que isso: em um teste, uma carta de sessenta pontos de uma coluna
+      que se alonga saiu 14 µm maior, onde as duas distâncias somam 50 mm, e nada é dito
       dela. A carta de uma bomba cheia em coluna ancorada é uma que sai maior, pelo
       alongamento da coluna onde a sua carga entra e sai com o pistão parado, como em
       uma carta de linhas retas. Nem toda carta assim sai: das cartas inteiras de três
       simulações de uma bomba de água, a de 800 m saiu 5 mm maior e recebeu o aviso, e
-      as de 300 e de 500 m saíram 0,4 mm menores, onde a coluna se alongaria 2 e 6 mm.
-      A carta de uma bomba que não está cheia não dá esse sinal.
+      as de 300 e de 500 m saíram 0,4 mm menores, onde a coluna se alongaria 2 e 6 mm. E
+      quanto menos pontos tem uma carta, mais afastados eles ficam, e mais ela pode sair
+      maior sem que nada seja dito: a carta de uma simulação a 1.500 m, de 400 pontos,
+      saiu 63 mm maior e recebeu o aviso, também com um ponto a cada quatro; com um a
+      cada dez, quarenta pontos, saiu de 54 a 65 mm maior a partir de cada um dos dez
+      pontos em que a contagem pode começar, e recebeu o aviso a partir de sete deles,
+      as duas distâncias somando de 67 a 104 mm a partir dos outros três. A carta de uma
+      bomba que não está cheia não dá esse sinal.
     - *Vazamentos e falhas mecânicas não têm classe.* Das vinte cartas da Tabela 6.1 do
       manual (Takacs 2015, pp. 489-490), a função lê a carta ideal, a bomba cheia com
       atrito não contabilizado (como um indicador, que precisa de `rod_diameter` para a
