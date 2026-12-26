@@ -1049,6 +1049,41 @@ def test_rod_pump_pumped_off_returns_the_run_next_to_the_fillages_refused(
     )
 
 
+def test_rod_pump_pumped_off_that_ends_on_a_jump_above_a_fillage_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A fillage that was refused is forgotten once a higher one ran and delivered less.
+
+    This pump is refused from a fillage of 0.2 to below 0.3, delivers 10 m³/d below
+    0.45 and in proportion to its fillage from there on, 45 m³/d or more, where the
+    reservoir supplies 40 m³/d. The search meets the refusal at 0.25, goes on above it
+    and ends on the jump at 0.45, where every fillage ran: the message is that of a jump,
+    and the pump is the last one tried.
+    """
+
+    def pump(p: float, fillage: float) -> RodPumpResult:
+        if 0.2 <= fillage < 0.3:
+            raise InvalidInputError(NO_RUN)
+        return _filled(100 * PER_DAY * fillage if fillage >= 0.45 else 10 * PER_DAY, fillage)
+
+    r, caught, tried = _search_at_fillages(monkeypatch, pump, WEAK, **AT_2_MPA)
+    fillages = [fillage for _, fillage in tried]
+    assert fillages[:5] == [1.0, 0.5, 0.25, 0.375, 0.4375]
+    assert all(0.4375 <= fillage < 0.5 for fillage in fillages[4:])
+    assert len(tried) == 31
+    assert r.status == "pumped_off"
+    assert math.isnan(r.fillage)
+    assert r.pump.fillage == fillages[-1]
+    assert abs(r.pump.fillage - 0.45) <= 1e-9
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    assert str(caught[0].message) == (
+        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        f"fillage of {r.pump.fillage:.6g} the pump delivers {r.pump.liquid_rate:.4g} m³/s "
+        "and the reservoir supplies 0.000463 m³/s. The simulation returned is that one, "
+        "and the fillage of the point has no value (NaN)"
+    )
+
+
 def test_rod_pump_pumped_off_whose_simulator_refuses_every_fillage_below_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -1004,26 +1004,25 @@ each one has been checked.
       nothing at any such fillage, and none of them is that of the well.
 
     A reservoir that supplies very little can be of the first case with a tubing that is
-    computed as gas with traces of liquid, as said of the pump above. In a well of
-    1,300 m with 98 % of water, 4 MPa at the lowest and 1 MPa at the wellhead, whose
-    pump delivers 40 m³/d when it fills, the pump fills to 0.40 % for a reservoir that
+    computed as gas with traces of liquid, as said of the pump above. In a well of 1,300
+    m with 98 % of water, 4 MPa at the lowest and 1 MPa at the wellhead, whose pump
+    delivers 40 m³/d when it fills, the pump fills to 0.40 % for a reservoir that
     supplies 0.12 m³/d, with 9.0 MPa above it; for one that supplies 0.10 m³/d the point
     has no fillage, the tubing being computed as gas over its whole length, with a
-    discharge pressure of 1.1 MPa. More
-    than one fillage can balance a reservoir, and one of them is returned: the delivery
-    does not fall with the fillage everywhere. In 8 of 400 random wells it rises
-    somewhere as the fillage falls, between two neighbouring fillages of twelve. In one
-    of them, a pump that is close to gas lock on a long string, it was 8 times that of
-    the pump that fills at a fillage of 0.35, where the plunger travels 1.04 m in place
-    of 0.70 m and comes within 0.03 m of the standing valve in place of 0.11 m; at a
-    fillage of 0.3 that pump tags, and with the valve spacing that it lacks it would
-    deliver 14 times what the pump that fills does. A result is `"ok"` only where the
-    two sides actually agree; curves that do not meet, an outflow curve that cannot be
-    computed up to the crossing and a well that would flow through the pump are
-    reported by their own `status`, not simulated further. For a pump that tags where
-    it would balance the reservoir, the point returned is that of the same pump with
-    the valve spacing that it lacks, with the status `"pump_tagging"` and that spacing
-    ([Results that did not succeed](#results-that-did-not-succeed)).
+    discharge pressure of 1.1 MPa. More than one fillage can balance a reservoir, and
+    one of them is returned: the delivery does not fall with the fillage everywhere. In
+    8 of 400 random wells it rises somewhere as the fillage falls, between two
+    neighbouring fillages of twelve. In one of them, a pump that is close to gas lock on
+    a long string, it was 8 times that of the pump that fills at a fillage of 0.35,
+    where the plunger travels 1.04 m in place of 0.70 m and comes within 0.03 m of the
+    standing valve in place of 0.11 m; at a fillage of 0.3 that pump tags, and with the
+    valve spacing that it lacks it would deliver 14 times what the pump that fills does.
+    A result is `"ok"` only where the two sides actually agree; curves that do not meet,
+    an outflow curve that cannot be computed up to the crossing and a well that would
+    flow through the pump are reported by their own `status`, not simulated further. For
+    a pump that tags where it would balance the reservoir, the point returned is that of
+    the same pump with the valve spacing that it lacks, with the status `"pump_tagging"`
+    and that spacing ([Results that did not succeed](#results-that-did-not-succeed)).
 
 ## Numerical behaviour
 
