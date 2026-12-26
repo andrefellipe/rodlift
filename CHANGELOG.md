@@ -119,6 +119,12 @@ All notable changes to this project are documented here. The format follows
   its liquid distribution coefficient. *Releases* in `CONTRIBUTING.md` has a step that
   reads the runs that the schedule started: the run of 19 December had no issue for six
   days.
+- **The two tests that compare times hold on a busy machine** (#491). The library is not
+  changed. The tests that a text with a long run of white space is refused in proportion
+  to its length (#432, #461) timed the longer text five times and then the shorter one
+  five times, and one of them failed once on a busy machine. They now time the two in
+  turn, with the limit eight times away from both answers, and measure again before they
+  fail. With the expressions as they were before the two fixes, they fail every time.
 
 ## [1.1.0] - 2026-12-24
 
