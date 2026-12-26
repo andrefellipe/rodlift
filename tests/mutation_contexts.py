@@ -15,7 +15,15 @@ Before every test it empties the caches of the project (``functools.cache`` and 
 the modules of the tests and of the package): a test that would have used a value which an
 earlier test computed then computes it itself, and is seen to run its lines.
 
-It also writes the time of every test to the file that ``MUTATION_SECONDS`` names.
+It also writes the time of every test to the file that ``MUTATION_SECONDS`` names, and to
+the file that ``MUTATION_STORED`` names the tests that compare what the library gives with
+what it gave before: those that have the marker ``stored_output``, such as the test of the
+output that a page of the guide shows, and the examples of the docstrings, which show an
+output too. pytest knows what a marker is on, whichever way it was put there.
+
+A test that has the marker ``work_budget`` counts the work of a calculation against a
+budget, and says nothing of the value of a constant. The plugin leaves it out of the run,
+and ``tests/mutation.py`` then does not know of it.
 
 Coverage must measure with one of its tracers (``COVERAGE_CORE=ctrace`` or ``pytrace``),
 and ``tests/mutation.py`` sets that. The other core of coverage, for ``sys.monitoring``,
@@ -35,9 +43,15 @@ import coverage
 import pytest
 
 SECONDS_FILE = "MUTATION_SECONDS"
+STORED_FILE = "MUTATION_STORED"
+#: The marker of a test that compares what the library gives with a stored output of it.
+STORED_MARKER = "stored_output"
+#: The marker of a test that counts the work of a calculation against a budget.
+WORK_MARKER = "work_budget"
 
 _contexts = [""]  # the one that is said now is the last
 _seconds: dict[str, float] = {}
+_stored: set[str] = set()
 _caches: list[Callable[[], object]] = []  # what empties each cache of the project
 _modules = [0]  # how many modules were imported when the caches were last looked for
 
@@ -57,6 +71,14 @@ def _during(context: str) -> Generator[None, object, object]:
     finally:
         _contexts.pop()
         _say(_contexts[-1])
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Leave out the tests that count work: a count is not a look at a constant."""
+    counting = [item for item in items if item.get_closest_marker(WORK_MARKER)]
+    if counting:
+        items[:] = [item for item in items if not item.get_closest_marker(WORK_MARKER)]
+        config.hook.pytest_deselected(items=counting)
 
 
 @pytest.hookimpl(wrapper=True)
@@ -95,6 +117,8 @@ def _forget(root: Path) -> None:
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_protocol(item: pytest.Item) -> Generator[None, object, object]:
     _forget(item.config.rootpath)
+    if isinstance(item, pytest.DoctestItem) or item.get_closest_marker(STORED_MARKER):
+        _stored.add(item.nodeid)
     return (yield from _during(f"test:{item.nodeid}"))
 
 
@@ -112,3 +136,5 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 def pytest_sessionfinish() -> None:
     if SECONDS_FILE in os.environ:
         Path(os.environ[SECONDS_FILE]).write_text(json.dumps(_seconds), encoding="utf-8")
+    if STORED_FILE in os.environ:
+        Path(os.environ[STORED_FILE]).write_text(json.dumps(sorted(_stored)), encoding="utf-8")

@@ -41,6 +41,7 @@ def same(before: Any, now: Any) -> bool:
     return isinstance(now, int | float) and math.isclose(before, now, rel_tol=1e-6, abs_tol=1e-9)
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize(
     ("record", "number"),
     [(name, i) for name, record in RECORDS.items() for i in range(len(record["calls"]))],

@@ -330,6 +330,7 @@ def _differences(now: list[Row], was: list[Row]) -> list[str]:
     return lines
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize("name", available_correlations())
 def test_jumps_of_a_method_are_those_of_the_file(
     name: CorrelationName, stored: dict[str, dict[str, dict[str, list[Row]]]]

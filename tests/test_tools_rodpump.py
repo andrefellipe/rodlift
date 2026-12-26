@@ -282,6 +282,7 @@ def test_the_rod_pump_is_read_as_getting_started_builds_it() -> None:
     }
 
 
+@pytest.mark.stored_output
 def test_the_pumped_well_of_getting_started_produces_what_its_page_says() -> None:
     """*Getting started*, section 5, with the numbers that its comments give."""
     shown = {"liquid_rate": "m3/d", "pressure": "MPa", "force": "kN"}
@@ -314,6 +315,7 @@ def test_the_pumped_well_of_getting_started_produces_what_its_page_says() -> Non
     assert written["warnings"] == []
 
 
+@pytest.mark.stored_output
 def test_the_unit_and_the_rods_of_getting_started_carry_its_design() -> None:
     """*Getting started*, section 6: the checks at the operating point of section 5."""
     asked = at_the_point(
@@ -345,6 +347,7 @@ def test_the_unit_and_the_rods_of_getting_started_carry_its_design() -> None:
     assert written["methods"]["allowable_rod_stress"] == "api"
 
 
+@pytest.mark.stored_output
 def test_the_card_of_getting_started_is_diagnosed_as_its_page_says() -> None:
     """*Getting started*, section 7: the simulated card stands for the measured one."""
     simulated = the_point().pump
@@ -450,6 +453,7 @@ def designed(diameter: float, speed: float) -> dict[str, Any]:
 FIELD: Final = {"system": "field"}
 
 
+@pytest.mark.stored_output
 def test_the_reservoir_of_the_design_guide_delivers_what_its_page_says() -> None:
     """*Designing a rod-pumped well*, section 1: "at most about 225 bbl/d"."""
     written = answered("inflow", {"inflow": design(2.0, 8.0)["inflow"], "units": FIELD})
@@ -459,6 +463,7 @@ def test_the_reservoir_of_the_design_guide_delivers_what_its_page_says() -> None
     )
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize(("diameter", "speed"), DESIGNS)
 def test_a_design_of_the_guide_produces_what_its_page_prints(diameter: float, speed: float) -> None:
     """*Designing a rod-pumped well*, section 3: the line that the page prints for each design."""
@@ -475,6 +480,7 @@ def test_a_design_of_the_guide_produces_what_its_page_prints(diameter: float, sp
     assert written["inputs"]["pressure_below_pump"] == {"value": pytest.approx(30.0), "unit": "psi"}
 
 
+@pytest.mark.stored_output
 def test_the_gas_shortens_the_stroke_that_takes_in_fluid_as_the_guide_says() -> None:
     """Section 3: "over 91 % of its stroke in the last design, against 97.9 % in the first"."""
     first, last = designed(1.5, 8.0)["result"]["pump"], designed(2.0, 10.0)["result"]["pump"]
@@ -496,6 +502,7 @@ def checks_of(diameter: float, speed: float) -> dict[str, Any]:
     return answered("rod_pump_design_checks", asked)
 
 
+@pytest.mark.stored_output
 def test_the_unit_of_the_design_guide_carries_both_speeds() -> None:
     """*Designing a rod-pumped well*, section 4."""
     fast = checks_of(2.0, 10.0)["result"]["pumping_unit"]
@@ -518,6 +525,7 @@ def test_the_unit_of_the_design_guide_carries_both_speeds() -> None:
     assert point["pump"]["stroke_length"]["value"] * 12.0 == pytest.approx(88.3, abs=0.05)
 
 
+@pytest.mark.stored_output
 def test_the_rods_of_the_design_guide_carry_the_design() -> None:
     """*Designing a rod-pumped well*, section 5: Grade D rods in salt water."""
     rods = checks_of(2.0, 8.0)["result"]["rod_string"]
@@ -562,6 +570,7 @@ AT_1300_M: Final[dict[str, Any]] = {
 }
 
 
+@pytest.mark.stored_output
 def test_the_simulation_of_its_guide_gives_the_numbers_of_its_page() -> None:
     """*Simulating a rod pump*, "The simulation"."""
     written = answered("rod_pump_simulate", {**AT_1300_M, "units": {"liquid_rate": "m3/d"}})
@@ -579,6 +588,7 @@ def test_the_simulation_of_its_guide_gives_the_numbers_of_its_page() -> None:
     assert "cards" not in result
 
 
+@pytest.mark.stored_output
 def test_the_pump_that_tags_in_the_guide_says_what_it_lacks() -> None:
     """*Simulating a rod pump*: with 5 cm of dead space the plunger reaches the standing valve."""
     pump = {**AT_1300_M["rod_pump"]["pump"], "dead_space": quantity(0.05, "m")}
@@ -599,6 +609,7 @@ def test_the_pump_that_tags_in_the_guide_says_what_it_lacks() -> None:
         assert result[name]["value"] is None, name
 
 
+@pytest.mark.stored_output
 def test_the_checks_of_the_simulation_guide_are_those_of_its_page() -> None:
     """*Simulating a rod pump*, "Design checks": the run with the pumping unit."""
     asked = {

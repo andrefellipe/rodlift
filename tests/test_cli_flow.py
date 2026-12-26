@@ -307,6 +307,7 @@ def test_the_wells_of_these_tests_are_read_as_the_library_builds_them(folder: Pa
         assert load(folder / f"{name}.json") == case_of(name)
 
 
+@pytest.mark.stored_output
 def test_the_reservoir_of_getting_started_delivers_what_its_page_says(
     well: Callable[[str], str],
 ) -> None:
@@ -322,6 +323,7 @@ def test_the_reservoir_of_getting_started_delivers_what_its_page_says(
     assert answer["warnings"] == []
 
 
+@pytest.mark.stored_output
 def test_the_well_of_getting_started_flows_at_the_rate_of_its_page(
     well: Callable[[str], str],
 ) -> None:
@@ -335,6 +337,7 @@ def test_the_well_of_getting_started_flows_at_the_rate_of_its_page(
     assert "curves" not in answer["result"]
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize(
     ("method", "bottomhole_pressure"),
     [
@@ -359,6 +362,7 @@ def test_the_traverses_of_getting_started_end_at_the_pressures_of_its_page(
     assert answer["methods"]["pressure_gradient"] == method
 
 
+@pytest.mark.stored_output
 def test_years_later_the_well_of_getting_started_does_not_flow(
     well: Callable[[str], str],
 ) -> None:

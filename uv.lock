@@ -2791,6 +2791,9 @@ dependencies = [
 mcp = [
     { name = "rodlift-mcp" },
 ]
+plot = [
+    { name = "matplotlib" },
+]
 
 [package.dev-dependencies]
 crosscheck = [
@@ -2834,6 +2837,7 @@ pre-commit = [
 test = [
     { name = "coverage" },
     { name = "hypothesis" },
+    { name = "matplotlib" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "rodlift-mcp" },
@@ -2841,10 +2845,11 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "matplotlib", marker = "extra == 'plot'", specifier = ">=3.8" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "rodlift-mcp", marker = "extra == 'mcp'", editable = "packages/rodlift-mcp" },
 ]
-provides-extras = ["mcp"]
+provides-extras = ["mcp", "plot"]
 
 [package.metadata.requires-dev]
 crosscheck = [
@@ -2885,6 +2890,7 @@ pre-commit = [{ name = "pre-commit", specifier = ">=4.0" }]
 test = [
     { name = "coverage", specifier = ">=7.5" },
     { name = "hypothesis", specifier = ">=6.120" },
+    { name = "matplotlib", specifier = ">=3.8" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6.0" },
     { name = "rodlift-mcp", editable = "packages/rodlift-mcp" },

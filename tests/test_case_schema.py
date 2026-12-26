@@ -144,6 +144,7 @@ def test_the_schema_is_plain_json_of_the_draft_2020_12() -> None:
     assert schema() == SCHEMA
 
 
+@pytest.mark.stored_output
 @with_documentation
 def test_the_schema_is_the_one_of_the_snapshot() -> None:
     """A change of the schema is a change of the format, and is committed with it."""

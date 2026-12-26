@@ -262,6 +262,7 @@ def point(folder: Path) -> dict[str, Any]:
     return written("pump", str(folder / "pumped.json"), *OF_THE_POINT, "--card-csv", str(cards))
 
 
+@pytest.mark.stored_output
 def test_the_rod_pump_of_getting_started_balances_its_well_as_its_page_says(
     point: dict[str, Any],
 ) -> None:
@@ -283,6 +284,7 @@ def test_the_rod_pump_of_getting_started_balances_its_well_as_its_page_says(
     assert "cards" not in pump  # which are in the file
 
 
+@pytest.mark.stored_output
 def test_the_unit_and_the_rods_of_getting_started_carry_its_pump(
     point: dict[str, Any], well: Callable[[str], str]
 ) -> None:
@@ -310,6 +312,7 @@ def test_the_unit_and_the_rods_of_getting_started_carry_its_pump(
     assert answer["inputs"]["service_factor"] == service
 
 
+@pytest.mark.stored_output
 def test_the_measured_card_of_getting_started_gives_back_its_pump_card(
     point: dict[str, Any], folder: Path, well: Callable[[str], str], tmp_path: Path
 ) -> None:
@@ -330,6 +333,7 @@ def test_the_measured_card_of_getting_started_gives_back_its_pump_card(
     assert round(100.0 * np.abs(found - simulated).max() / np.ptp(simulated)) == 1
 
 
+@pytest.mark.stored_output
 def test_the_unit_of_getting_started_has_the_stroke_of_its_page(
     well: Callable[[str], str],
 ) -> None:
@@ -356,6 +360,7 @@ def designed(folder: Path) -> Callable[[float, float], dict[str, Any]]:
     return point
 
 
+@pytest.mark.stored_output
 @pytest.mark.parametrize(("diameter", "speed"), DESIGNS)
 def test_a_design_of_the_guide_produces_what_its_page_prints(
     diameter: float, speed: float, designed: Callable[[float, float], dict[str, Any]]
@@ -369,6 +374,7 @@ def test_a_design_of_the_guide_produces_what_its_page_prints(
     assert printed == DESIGNS[diameter, speed]
 
 
+@pytest.mark.stored_output
 def test_the_unit_and_the_rods_of_the_design_guide_carry_its_choice(
     designed: Callable[[float, float], dict[str, Any]], well: Callable[[str], str]
 ) -> None:

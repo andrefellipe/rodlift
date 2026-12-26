@@ -371,63 +371,74 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,165 in all. For each of them the run says what notices the change:
+3,178 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
   ([Public cross-checks](#public-cross-checks));
 - **the reference data only**: no such test fails, and a comparison with the reference
-  data does ([Validation](validation.md)). The constant is guarded against a slip, by
-  numbers whose source is not public;
+  data does ([Validation](validation.md)), or one with a stored copy of what the library
+  gave: the example of a docstring, an output that a page of the guide shows, a recorded
+  conversation, a snapshot of the public interface, the file of the jumps of the flow
+  correlations. The constant is guarded against a slip, by numbers whose source is not
+  public or that the library wrote itself;
 - **no test**: every test passes with the constant changed.
 
-A constant is *held* when a test of the first kind fails at both sizes.
+A constant is *held* when a test of the first kind fails at both sizes. The tests that
+count the work of a calculation against a budget are not run on a change: a count is not
+a look at a number.
 
 | Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
 |---|---:|---:|---:|---:|---:|
-| `pvt/black_oil.py` | 30 | 22 | 0 | 0 | 8 |
-| `pvt/gas.py` | 79 | 74 | 0 | 2 | 3 |
-| `pvt/liquid.py` | 91 | 48 | 38 | 3 | 2 |
-| `pvt/oil.py` | 693 | 321 | 188 | 58 | 126 |
-| `pvt/water.py` | 133 | 39 | 90 | 0 | 4 |
-| **Fluid properties** | 1,026 | 504 | 316 | 63 | 143 |
-| `flow/correlations/__init__.py` | 11 | 10 | 0 | 0 | 1 |
-| `flow/correlations/_common.py` | 26 | 7 | 17 | 1 | 1 |
-| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 5 | 24 | 3 | 10 |
-| `flow/correlations/beggs_brill.py` | 75 | 61 | 4 | 6 | 4 |
-| `flow/correlations/chierici.py` | 34 | 2 | 22 | 2 | 8 |
+| `pvt/black_oil.py` | 31 | 23 | 0 | 0 | 8 |
+| `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
+| `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
+| `pvt/oil.py` | 692 | 361 | 180 | 54 | 97 |
+| `pvt/water.py` | 140 | 69 | 67 | 0 | 4 |
+| **Fluid properties** | 1,031 | 575 | 287 | 57 | 112 |
+| `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
+| `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 12 | 21 | 0 | 9 |
+| `flow/correlations/beggs_brill.py` | 75 | 64 | 7 | 1 | 3 |
+| `flow/correlations/chierici.py` | 34 | 6 | 21 | 0 | 7 |
 | `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
-| `flow/correlations/duns_ros.py` | 619 | 7 | 391 | 43 | 178 |
-| `flow/correlations/eaton.py` | 84 | 24 | 58 | 1 | 1 |
-| `flow/correlations/guzhov.py` | 88 | 9 | 73 | 0 | 6 |
-| `flow/correlations/hagedorn_brown.py` | 172 | 58 | 113 | 1 | 0 |
-| `flow/correlations/hasan_kabir.py` | 58 | 26 | 21 | 10 | 1 |
-| `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 15 | 5 | 0 |
-| `flow/correlations/mukherjee_brill.py` | 84 | 9 | 47 | 11 | 17 |
+| `flow/correlations/duns_ros.py` | 619 | 10 | 396 | 41 | 172 |
+| `flow/correlations/eaton.py` | 84 | 26 | 56 | 1 | 1 |
+| `flow/correlations/guzhov.py` | 88 | 13 | 70 | 0 | 5 |
+| `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
+| `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
+| `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
+| `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
-| `flow/correlations/olujic.py` | 67 | 3 | 54 | 2 | 8 |
-| `flow/correlations/orkiszewski.py` | 203 | 10 | 133 | 5 | 55 |
-| `flow/correlations/pearson.py` | 252 | 11 | 149 | 10 | 82 |
-| `flow/correlations/poettmann_carpenter.py` | 200 | 2 | 172 | 7 | 19 |
-| `flow/correlations/yocum.py` | 71 | 4 | 24 | 1 | 42 |
-| **Flow correlations** | 2,139 | 281 | 1,317 | 108 | 433 |
-| **All** | 3,165 | 785 | 1,633 | 171 | 576 |
+| `flow/correlations/olujic.py` | 67 | 10 | 48 | 1 | 8 |
+| `flow/correlations/orkiszewski.py` | 211 | 103 | 60 | 3 | 45 |
+| `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
+| `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
+| `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
+| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
+| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
 
-About a quarter of the constants are held by a test: half of those of the fluid
-properties and about one in eight of those of the flow correlations. Half of all the
-constants are held by the reference data only. Two constants in three (2,046) are in
-tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: one in ten is held (190), and 572 can be
-changed at one of the two sizes without a test failing. A test reads a chart at a few
-points, and a point away from them moves unseen. Most of the constants that no test
-notices are in the method of Duns & Ros, which is mostly charts (221 of the 619
-numbers of its module), in Trube's charts of oil compressibility (129), in the S
-columns of Griffith et al. (`pearson`, 64) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 51). Of the other 1,119 constants, which are the numbers of the
-equations, 595 are held.
+More than a third of the constants are held by a test: more than half of those of the
+fluid properties and about a quarter of those of the flow correlations. Of all the
+constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+in tables of eight numbers or more, which are the digitised charts and the tables of
+coefficients, and there the tests look least: fewer than one in six is held (310), and
+542 can be changed at one of the two sizes without a test failing. A test reads a chart
+at a few points, and a point away from them moves unseen. Most of the constants that no
+test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
+numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
+of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
+(`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
+equations, 817 are held.
 
-The table is that of the run made for version 0.7.0. The list of the constants that are
-not held is
+Among the tests of the first kind, 44 compare with a number that was taken from a run of
+the library and not from a source, such as the pressure at the end of a traverse or the
+number of simulations of a search. One of them is the first test to fail for 232 of the
+1,127 held constants. For those the table may say too much: the run stops at the first
+test that fails, and does not say whether another test would have held the constant.
+
+The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
+and 1.2.0, which tried every change. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -447,8 +458,8 @@ What the measure does not say:
   take more than a hundred hours of processor time, so the run tries the tests that can
   notice a change: those that run the constant, those that use a value which their file
   or a shared fixture computed with it, and those of a file of tests that reads it by
-  its name. For one constant in thirty, every test was run on every change: the
-  verdicts were the same.
+  its name. In the run made for version 0.7.0, every test was run on every change for
+  one constant in thirty: the verdicts were the same.
 
 ## Confirmed
 

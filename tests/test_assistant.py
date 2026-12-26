@@ -35,7 +35,19 @@ from assistant import (
 from rodlift._tools import TOOLS, call
 
 QUESTIONS = assistant.read_questions()
-of_each_question = pytest.mark.parametrize("name", QUESTIONS)
+# The numbers of a question are those of a publication or of the library itself, and its
+# source says which. With those of the library, a test holds the library to what it gave: it
+# compares with a stored output (*Tests* in CONTRIBUTING.md).
+of_each_question = pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param(
+            name,
+            marks=[pytest.mark.stored_output] if each.source.startswith("The library") else [],
+        )
+        for name, each in QUESTIONS.items()
+    ],
+)
 A_PRESSURE = Number("a pressure", "pressure", 2020.0, "psi", 12.0, "pressure")
 A_RATE = Number("a rate", "rate", 54.0, "m3/d", 0.8, "liquid_rate")
 A_SHARE = Number("a load", "load", 115.0, "%", 2.0)

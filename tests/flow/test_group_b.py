@@ -15,6 +15,7 @@ from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
 from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
 from rodlift.flow.correlations import orkiszewski as ork
+from rodlift.flow.friction import moody_friction_factor
 
 NAMES = ["orkiszewski", "duns_ros", "chierici", "aziz_govier_fogarasi"]
 
@@ -174,6 +175,34 @@ def test_chierici_bubble_flow_differs_from_orkiszewski_as_published() -> None:
     assert b.acceleration > 0.0 == a.acceleration
 
 
+@pytest.mark.parametrize(
+    ("name", "slip"),
+    [
+        ("orkiszewski", 0.8 * 0.3048),
+        ("orkiszewski_modified", 0.8 * 0.3048),
+        ("hagedorn_brown_modified", 0.8 * 0.3048),
+        ("chierici", 0.24),
+    ],
+)
+@pytest.mark.parametrize(("vsl", "vsg"), [(1.0, 0.02), (0.5, 0.05), (2.0, 0.1), (0.1, 0.01)])
+def test_in_bubble_flow_the_gas_is_faster_than_the_liquid_by_the_slip_velocity(
+    name: str, slip: float, vsl: float, vsg: float
+) -> None:
+    """The holdup of bubble flow is the root of ``vsg / (1 - H) - vsl / H = vs``.
+
+    Brill & Mukherjee (1999), Eq. 4.35, p. 33, of which the holdup of Eq. 4.60 is the
+    root. The slip velocity ``vs`` is a constant of the method: 0.8 ft/s for Orkiszewski
+    (p. 36), whose bubble flow the modified method of Hagedorn & Brown takes, and 24 cm/s
+    for Chierici et al. (1974). The two numbers of the root, the half and the four of a
+    quadratic equation, were held only by outputs that the library had written (#492).
+    """
+    s = _state(vsl, vsg)
+    r = _run(name, s)
+    assert r.regime == FlowRegime.BUBBLE
+    assert r.holdup > s.no_slip_holdup
+    assert s.vsg / (1.0 - r.holdup) - s.vsl / r.holdup == pytest.approx(slip, rel=1e-9)
+
+
 def test_chierici_slug_holdup_from_bubble_rise_velocity() -> None:
     """H_L = 1 - v_sg/(v_m + v_b) implies 0 < v_b, i.e. H_L > no-slip holdup."""
     s = _state(1.0, 4.0)
@@ -213,6 +242,61 @@ def test_aziz_high_liquid_rate_has_no_transition_region() -> None:
 # Orkiszewski, modified (Brill & Mukherjee 1999, Eqs. 4.80-4.84)
 # --------------------------------------------------------------------------- #
 FT = 0.3048
+EDGE = 0.002
+"""How far to each side of a published boundary a flow is put, as a part of the boundary.
+
+A number of the boundary that is 1 % off moves it by more than this in one of the flows
+of its test, which then has the other pattern.
+"""
+
+
+@pytest.mark.parametrize("name", ["orkiszewski", "orkiszewski_modified", "hagedorn_brown_modified"])
+@pytest.mark.parametrize("vm_fts", [0.5, 0.935, 3.0])
+def test_bubble_flow_ends_at_the_gas_fraction_of_griffith_and_wallis(
+    name: str, vm_fts: float
+) -> None:
+    """Bubble flow up to a no-slip gas fraction of ``L_B = 1.071 - 0.2218 v_m²/d``, at least 0.13.
+
+    Brill & Mukherjee (1999), Eqs. 4.58 and 4.59, p. 36, with the velocity in ft/s and the
+    diameter in ft. In the 3 in pipe of these tests the boundary is 0.849 at 0.5 ft/s and
+    0.295 at 0.935 ft/s, and at 3 ft/s it is the 0.13 that it is not allowed below. What
+    the methods say of their slug flow there is tested elsewhere.
+    """
+    boundary = max(1.071 - 0.2218 * vm_fts**2 / (_BASE.diameter / FT), 0.13)
+    vm = vm_fts * FT
+
+    def regime(gas_fraction: float) -> FlowRegime:
+        return _said(name, _state(vm * (1.0 - gas_fraction), vm * gas_fraction))[0].regime
+
+    assert regime(boundary * (1.0 - EDGE)) == FlowRegime.BUBBLE
+    beyond = FlowRegime.UNKNOWN if name == "hagedorn_brown_modified" else FlowRegime.SLUG
+    assert regime(boundary * (1.0 + EDGE)) == beyond
+
+
+@pytest.mark.parametrize("name", ["orkiszewski", "orkiszewski_modified"])
+@pytest.mark.parametrize("liquid_velocity_number", [0.2, 10.0])
+def test_slug_flow_ends_and_mist_flow_starts_at_the_boundaries_of_duns_and_ros(
+    name: str, liquid_velocity_number: float
+) -> None:
+    """Slug flow up to ``N_gv = 50 + 36 N_Lv``, mist flow from ``N_gv = 75 + 84 N_Lv^0.75``.
+
+    Brill & Mukherjee (1999), Eqs. 4.32b and 4.32c, p. 33, which Orkiszewski took (p. 36),
+    with the velocity numbers of Eqs. 4.3 and 4.4, ``N = v (ρ_L / (g σ))^(1/4)``. Between
+    the two boundaries the gradient is interpolated. The 50 and the 75 move a boundary
+    most at a low liquid velocity number, the 36, the 84 and the exponent at a high one.
+    """
+    group = (_BASE.rho_l / (G * _BASE.sigma)) ** 0.25
+    vsl = liquid_velocity_number / group
+
+    def regime(gas_velocity_number: float) -> FlowRegime:
+        return _said(name, _state(vsl, gas_velocity_number / group))[0].regime
+
+    slug_ends = 50.0 + 36.0 * liquid_velocity_number
+    mist_starts = 75.0 + 84.0 * liquid_velocity_number**0.75
+    assert regime(slug_ends * (1.0 - EDGE)) == FlowRegime.SLUG
+    assert regime(slug_ends * (1.0 + EDGE)) == FlowRegime.TRANSITION
+    assert regime(mist_starts * (1.0 - EDGE)) == FlowRegime.TRANSITION
+    assert regime(mist_starts * (1.0 + EDGE)) == FlowRegime.ANNULAR
 
 
 def _slug_state(vm_fts: float, *, water: bool, rho_g: float = 40.0) -> FlowState:
@@ -227,6 +311,141 @@ def test_orkiszewski_modified_is_continuous_at_10_fts(water: bool) -> None:
     above = _run("orkiszewski_modified", _slug_state(10.0 + 1e-6, water=water))
     assert below.regime == above.regime == FlowRegime.SLUG
     assert above.total == pytest.approx(below.total, rel=1e-4)
+
+
+@pytest.mark.parametrize("water", [False, True])
+def test_modified_distribution_coefficient_meets_the_one_below_10_fts(water: bool) -> None:
+    """Eqs. 4.80 to 4.82 of Brill & Mukherjee (1999), p. 38, take away the step at 10 ft/s.
+
+    The test above is at a flow whose slug density is below the no-slip one, where the
+    modified method has the same no-slip density on both sides. Here a liquid of 10 mPa·s
+    in 35 mm tubing has a positive distribution coefficient: the slug density is above
+    the no-slip one, neither lower bound holds it, and the gradient is that of the
+    coefficient on both sides. Orkiszewski's own equations step there (Fig. 4.13).
+    """
+
+    def total(name: str, vm_fts: float) -> float:
+        vsl, vsg = 0.6 * vm_fts * FT, 0.4 * vm_fts * FT
+        s = _state(
+            vsl,
+            vsg,
+            diameter=0.035,
+            mu_l=10e-3,
+            vso=0.0 if water else vsl,
+            vsw=vsl if water else 0.0,
+        )
+        r = _run(name, s)
+        assert r.regime == FlowRegime.SLUG
+        assert s.no_slip_holdup + 0.1 < r.holdup < 0.9
+        return r.total
+
+    below, above = 10.0 * (1.0 - 1e-9), 10.0 * (1.0 + 1e-9)
+    modified = total("orkiszewski_modified", below)
+    assert total("orkiszewski_modified", above) == pytest.approx(modified, rel=1e-7)
+    assert total("orkiszewski", below) == pytest.approx(modified, rel=1e-12)
+    assert total("orkiszewski", above) != pytest.approx(modified, rel=5e-3)
+
+
+@pytest.mark.parametrize("name", ["orkiszewski", "orkiszewski_modified"])
+@pytest.mark.parametrize(
+    "state",
+    [
+        pytest.param(_state(0.3, 0.5, rho_g=10.0, diameter=0.1524), id="6 in pipe"),
+        pytest.param(_state(1.8, 1.2, diameter=0.035, mu_l=10e-3), id="35 mm tubing"),
+    ],
+)
+def test_slug_friction_is_that_of_eq_4_79_with_the_slug_density_of_eq_4_63(
+    name: str, state: FlowState
+) -> None:
+    """``f ρ_L v_m²/(2d) [(v_SL + v_b)/(v_m + v_b) + Γ]``, with ``f`` at ``ρ_L v_m d/μ_L``.
+
+    Brill & Mukherjee (1999), Eq. 4.79, p. 38. By Eq. 4.63 (p. 36) the bracket times
+    ``ρ_L`` is the slug density less ``ρ_g v_Sg/(v_m + v_b)``, and the slug density is that
+    of the holdup returned (Eq. 3.22). The elevation gradient is that density times g.
+    """
+    r = _run(name, state)
+    assert r.regime == FlowRegime.SLUG
+    assert r.holdup > state.no_slip_holdup
+    vm, d = state.vm, state.diameter
+    vb = ork._bubble_rise_velocity(to_field(state), "orkiszewski") * FT
+    slug_density = r.holdup * state.rho_l + (1.0 - r.holdup) * state.rho_g
+    f = moody_friction_factor(state.rho_l * vm * d / state.mu_l, state.roughness / d)
+    in_the_bracket = slug_density - state.rho_g * state.vsg / (vm + vb)
+    assert r.friction == pytest.approx(f * vm**2 / (2.0 * d) * in_the_bracket, rel=1e-12)
+    assert r.elevation == pytest.approx(slug_density * G, rel=1e-12)
+
+
+def test_modified_orkiszewski_at_the_no_slip_density_has_the_friction_of_eq_4_83() -> None:
+    """``f ρ_n v_m²/(2d)`` with ``f`` at ``ρ_n v_m d/μ_n``.
+
+    Brill & Mukherjee (1999), Eqs. 4.83 and 4.84, p. 38, for a slug density below the
+    no-slip one. The elevation gradient is the no-slip density times g.
+    """
+    s = BELOW_NO_SLIP
+    r = _run("orkiszewski_modified", s)
+    assert r.regime == FlowRegime.SLUG
+    assert r.holdup == pytest.approx(s.no_slip_holdup, rel=1e-12)
+    f = moody_friction_factor(s.rho_ns * s.vm * s.diameter / s.mu_ns, s.roughness / s.diameter)
+    assert r.friction == pytest.approx(f * s.rho_ns * s.vm**2 / (2.0 * s.diameter), rel=1e-12)
+    assert r.elevation == pytest.approx(s.rho_ns * G, rel=1e-12)
+
+
+@pytest.mark.parametrize("name", ["orkiszewski", "orkiszewski_modified"])
+def test_below_10_fts_the_distribution_coefficient_is_not_below_minus_0_065_vm(name: str) -> None:
+    """``Γ ≥ -0.065 v_m`` for a mixture velocity below 10 ft/s, in ft/s.
+
+    Brill & Mukherjee (1999), Eq. 4.77, p. 37. At 2 ft/s in the 3 in pipe the coefficient
+    of Eq. 4.74 is -0.25, below the bound of -0.13, and the slug density is that of
+    Eq. 4.63 with the bound in the place of the coefficient.
+    """
+    s = _state(FT, FT)
+    r = _run(name, s)
+    assert r.regime == FlowRegime.SLUG
+    field = to_field(s)
+    assert ork._distribution_coefficient(field) < -0.065 * 2.0
+    vb = ork._bubble_rise_velocity(field, "orkiszewski") * FT
+    slug_density = r.holdup * s.rho_l + (1.0 - r.holdup) * s.rho_g
+    without = (s.rho_l * (s.vsl + vb) + s.rho_g * s.vsg) / (s.vm + vb)
+    assert (slug_density - without) / s.rho_l == pytest.approx(-0.065 * 2.0, rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("water", "pipe"),
+    [
+        pytest.param(False, {}, id="oil in the 3 in pipe"),
+        pytest.param(
+            True, {"diameter": 0.254, "mu_l": 1e-3, "rho_l": 1000.0}, id="water in a 10 in pipe"
+        ),
+    ],
+)
+def test_above_10_fts_the_distribution_coefficient_is_not_below_the_bound_of_eq_4_78(
+    water: bool, pipe: dict[str, float]
+) -> None:
+    """``Γ ≥ -v_b/(v_m + v_b) (1 - ρ_s/ρ_L)`` for a mixture velocity above 10 ft/s.
+
+    Brill & Mukherjee (1999), Eq. 4.78, p. 37. The slug density of the bound is taken as
+    that of Eq. 4.63 at the coefficient before the bound, which is how the library reads
+    the equation. A thousandth above 10 ft/s the coefficient of oil in the 3 in pipe
+    (Eq. 4.75) is -0.14 and the bound -0.09. That of water in a 10 in pipe (Eq. 4.73) is
+    -0.80 and the bound -0.69: the bound of Eq. 4.77, ``-0.065 v_m``, which is for a
+    velocity below 10 ft/s, would be -0.65 there and is not applied. In both the slug
+    density is then below the no-slip one, and the original method says so.
+    """
+    vm_fts = 10.0 * (1.0 + 1e-3)
+    vsl = 0.6 * vm_fts * FT
+    s = _state(vsl, 0.4 * vm_fts * FT, vso=0.0 if water else vsl, vsw=vsl if water else 0.0, **pipe)
+    r, said = _said("orkiszewski", s)
+    assert r.regime == FlowRegime.SLUG
+    assert said == [ork._BELOW_NO_SLIP]
+    field = to_field(s)
+    coefficient = ork._distribution_coefficient(field)
+    vb = ork._bubble_rise_velocity(field, "orkiszewski") * FT
+    without = (s.rho_l * (s.vsl + vb) + s.rho_g * s.vsg) / (s.vm + vb)
+    bound = -vb / (s.vm + vb) * (1.0 - (without + s.rho_l * coefficient) / s.rho_l)
+    assert coefficient < bound < 0.0
+    assert (coefficient < -0.065 * vm_fts) == water
+    slug_density = r.holdup * s.rho_l + (1.0 - r.holdup) * s.rho_g
+    assert (slug_density - without) / s.rho_l == pytest.approx(bound, rel=1e-9)
 
 
 @pytest.mark.parametrize("water", [False, True])

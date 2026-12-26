@@ -182,6 +182,27 @@ def test_astm_d341_followed_below_its_equation_has_a_value_and_says_so() -> None
 @example(nu_cold=0.21, fraction=0.0, t_cold=500.0, span=60.0, above=0.0, further=0.0)
 @example(nu_cold=0.21, fraction=1.0, t_cold=500.0, span=60.0, above=60.0, further=3000.0)
 @example(nu_cold=2.0e7, fraction=1.0, t_cold=400.0, span=1.0, above=3000.0, further=3000.0)
+# A colder point at a viscosity where a term of ``Z`` falls to 10⁻¹⁰ (#490). The first was
+# drawn by the weekly run; the others were found with the colder point held there.
+@example(nu_cold=1.83, fraction=1.0, t_cold=400.0, span=1.0, above=0.0, further=0.0)
+@example(
+    nu_cold=0.48, fraction=0.25, t_cold=400.0, span=42.0, above=5.960464477539063e-08, further=0.0
+)
+@example(
+    nu_cold=0.26, fraction=0.25, t_cold=400.0, span=11.0, above=5.960464477539063e-08, further=0.0
+)
+@example(
+    nu_cold=0.31, fraction=1.2821850885649611e-09, t_cold=400.0, span=1.0, above=3.0, further=0.0
+)
+@example(
+    nu_cold=0.31, fraction=1.2821850885649611e-09, t_cold=400.0, span=1.0, above=0.0, further=1.0
+)
+@example(
+    nu_cold=8.23, fraction=2.1495419115809113e-13, t_cold=400.0, span=1.0, above=99.0, further=0.0
+)
+@example(
+    nu_cold=0.76, fraction=3.1901093001298407e-16, t_cold=400.0, span=1.0, above=8.0, further=0.0
+)
 def test_astm_d341_has_a_value_from_the_colder_point_up(
     nu_cold: float, fraction: float, t_cold: float, span: float, above: float, further: float
 ) -> None:
@@ -202,6 +223,67 @@ def test_astm_d341_has_a_value_from_the_colder_point_up(
     assert nu[1] <= nu[0] * (1.0 + 1e-9)
     below = bool(np.any(nu < oil._ASTM_NU_MIN))
     assert [w.category for w in caught] == [CorrelationRangeWarning] * below
+
+
+# Kinematic viscosities, cSt, at which the terms C to H of ``Z`` fall to 10⁻¹⁰. Each term
+# was left out from there up, so ``Z`` had a step of that size at each of them (#490).
+ASTM_TERM_ENDS = (8.23, 1.83, 0.76, 0.48, 0.31, 0.26)
+
+
+def test_astm_d341_z_rises_by_its_slope_at_every_viscosity() -> None:
+    """``Z`` has no step: over a short distance it rises by the slope of the inversion.
+
+    The slope is compared with the difference of ``Z`` one millionth of the viscosity to
+    each side, from 0.21 to 2 × 10⁷ cSt. The difference is good to 10⁻⁸. Across a
+    viscosity above which a term was left out, it was off by the step: 6 × 10⁻⁶ to
+    3 × 10⁻⁴. The slope is positive throughout, so ``Z`` has each value once.
+    """
+    nu = np.concatenate(
+        [np.linspace(0.21, 10.0, 20_001), np.geomspace(10.0, 2.0e7, 2_001), ASTM_TERM_ENDS]
+    )
+    step = 1.0e-6 * nu
+    difference = (oil._astm_z(nu + step) - oil._astm_z(nu - step)) / (2.0 * step)
+    slope = oil._astm_dz(nu)
+    assert np.max(np.abs(difference - slope)) < 1.0e-6
+    assert np.all(slope > 0.08)
+
+
+def test_astm_d341_inversion_returns_the_viscosity_of_every_z() -> None:
+    """From 0.21 to 2 × 10⁷ cSt, and closely around the viscosities where a term ends.
+
+    A ``Z`` between the two sides of a step had no viscosity: Newton's method went from
+    one side to the other a hundred times, and said that it did not converge (#490). A
+    warning is an error in these tests.
+    """
+    nu = np.concatenate([np.geomspace(0.21, 2.0e7, 4_001), ASTM_TERM_ENDS])
+    assert oil._astm_nu_from_z(oil._astm_z(nu)) == pytest.approx(nu, rel=1e-12)
+    for end in ASTM_TERM_ENDS:
+        z = float(oil._astm_z(np.array(end))) + np.linspace(-3.0e-10, 3.0e-10, 601)
+        found = oil._astm_nu_from_z(z)
+        assert np.max(np.abs(oil._astm_z(found) - z)) < 1.0e-12
+        assert np.all(np.diff(found) > 0.0)
+
+
+@pytest.mark.parametrize("nu_point", ASTM_TERM_ENDS)
+def test_astm_d341_gives_a_measured_point_its_viscosity(nu_point: float) -> None:
+    """Read at its own temperature and a hair to each side, whatever the other point is.
+
+    The colder point is at a viscosity where a term ends, at five temperatures in °R,
+    and the hotter one 1 to 400 °R above it, at twenty viscosities down to 0.21 cSt.
+    Nothing is said (a warning is an error here). At 1.83 cSt the inversion said that it
+    did not converge, and at 0.48 and 0.26 cSt it said so for a point that was read a hair
+    above its temperature (#490).
+    """
+    t_point = np.array([400.0, 477.3, 535.2, 709.0, 800.0])[:, None, None]
+    span = np.array([1.0, 11.0, 42.0, 400.0])[None, :, None]
+    nu_other = 0.21 * np.power(nu_point / 0.21, 1.0 - np.linspace(0.05, 1.0, 20))
+    hair = 2.0**-24  # °R, the nearest that the property above had drawn
+    for beside, tolerance in ((0.0, 1e-10), (hair, 1e-6), (-hair, 1e-6)):
+        nu = oil._astm_d341_interp(
+            np.array(nu_point), t_point, nu_other, t_point + span, t_point + beside
+        )
+        assert nu.shape == (5, 4, 20)
+        assert nu == pytest.approx(nu_point, rel=tolerance)
 
 
 def test_undersaturated_viscosity_unchanged_below_bubble_point() -> None:

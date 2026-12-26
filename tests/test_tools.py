@@ -157,6 +157,7 @@ def refusal(name: str, arguments: object) -> str:
 # --------------------------------------------------------------------------- #
 # The snapshot: what a model reads
 # --------------------------------------------------------------------------- #
+@pytest.mark.stored_output
 @with_documentation
 def test_what_a_model_reads_is_what_the_snapshot_holds() -> None:
     text = as_text(current())
