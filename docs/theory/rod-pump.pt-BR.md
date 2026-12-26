@@ -156,9 +156,27 @@ também são estáveis, mas deixam um erro desses alternando de sinal e crescend
 
 O contato entre o pistão e a válvula de pé não é modelado. Um pistão que alcança a
 válvula é considerado como se passasse por ela, e a simulação é a da mesma bomba com
-esse tanto a mais de espaçamento entre as válvulas. O resultado tem o status
-`"pump_tagging"`, a distância, e nenhuma vazão para a bomba com o espaçamento que ela
-tem.
+esse tanto a mais de espaçamento entre as válvulas. Abaixo da válvula de pé a câmara
+está vazia e o seu fundo desce com o pistão. A câmara conserva então esse fundo:
+enquanto admite fluido e o comprime, e com a válvula de passeio aberta na descida, até
+que o pistão esteja de novo abaixo da válvula de pé. Uma válvula de passeio que fecha
+uma segunda vez acima da válvula de pé, onde o pistão é retido por um instante na
+descida, fecha assim sobre a câmara da bomba com a válvula de pé mais baixa.
+
+Um pistão que inverte o movimento acima da válvula de pé, em um ciclo que sucede a um
+ciclo em que passou pela válvula, não deixa nada abaixo dela: a válvula de passeio fecha
+ali sobre a câmara entre as válvulas. O fluido deixado sob o pistão assumiria a carga de
+fluido mais devagar, o ciclo seguinte desceria mais e esvaziaria a câmara, o ciclo
+depois dele voltaria a inverter mais acima, e perto do espaçamento em que uma bomba
+começa a bater os dois ciclos se alternariam para sempre. Qual dos dois é um fechamento
+acima da válvula de pé, o simulador descobre avançando a partir dele uma cópia do
+modelo, cuja câmara conserva o fundo: o pistão da cópia está abaixo da válvula de pé
+antes que a válvula de pé dela abra, ou o pistão inverteu o movimento. Isso é feito uma
+vez por descida. Uma simulação cujos primeiros ciclos passam pela válvula, e cujos
+ciclos seguintes não passam, termina assim com a câmara da bomba como ela é.
+
+O resultado tem o status `"pump_tagging"`, a distância, e nenhuma vazão para a bomba com
+o espaçamento que ela tem.
 
 ## Amortecimento
 

@@ -152,8 +152,27 @@ stable too, but leave such an error alternating in sign and growing.
 
 The contact of the plunger and the standing valve is not modelled. A plunger that
 reaches the valve is taken to pass it, and the run is that of the same pump with that
-much more spacing between the valves. The result has the status `"pump_tagging"`, the
-distance, and no rate for the pump as it is spaced.
+much more spacing between the valves. Below the standing valve the chamber is empty and
+its bottom goes down with the plunger. The chamber then keeps that bottom: while it
+takes in fluid and compresses it, and with the travelling valve open on the way down,
+until the plunger is below the standing valve again. A travelling valve that closes a
+second time above the standing valve, where the plunger is held for an instant on its
+way down, so closes on the chamber of the pump with the standing valve lower.
+
+A plunger that turns above the standing valve, in a cycle that follows one in which it
+passed the valve, leaves nothing below the valve: the travelling valve closes there on
+the chamber between the valves. Fluid left under it would take up the fluid load more
+slowly, the next cycle would reach lower and empty the chamber, the one after it would
+turn high again, and close to the spacing at which a pump starts to tag the two cycles
+would take turns for ever. Which of the two a closing above the standing valve is, the
+simulator finds by marching a copy of the model ahead from it, its chamber keeping its
+bottom: the plunger of the copy is below the standing valve before its standing valve
+opens, or the plunger has turned. It does so once in a descent. A run whose first cycles
+pass the valve, and whose later ones do not, so ends with the chamber of the pump as it
+is.
+
+The result has the status `"pump_tagging"`, the distance, and no rate for the pump as it
+is spaced.
 
 ## Damping
 

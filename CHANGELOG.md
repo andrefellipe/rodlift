@@ -25,6 +25,32 @@ All notable changes to this project are documented here. The format follows
   return of its bottom to the standing valve in one time step, which the issue named,
   is not the cause: with the bottom kept where the plunger left it, the well goes
   between the same two cycles.
+- **A pump that tags, and whose travelling valve closes a second time on the way down**
+  (#493). The run of a pump that tags is that of the same pump with the standing valve
+  lower by the distance that the plunger passes it, and `min_valve_spacing` and the
+  `respaced_…` results are reported as that. It was not that run where the travelling
+  valve closed again above the standing valve, the plunger being held for an instant
+  on its way down: the valve closed there on the chamber between the two valves, which
+  is shorter by the distance passed than the chamber of the pump with the valve lower.
+  The chamber now keeps the bottom that the plunger left until the plunger is below the
+  standing valve again. A valve that closes above the standing valve closes on that
+  chamber if the plunger then goes on below the valve, which the simulator finds by
+  marching a copy of the model ahead from the closing, once in a descent. Where the
+  plunger turns there, as after a start-up that passed the valve, the pump is left its
+  own chamber, as before. In 4,000 random wells 455 pumps tag, and the results of 124
+  of them move: the loads of 65 by more than 0.1 % of their range, of 18 by more than
+  1 % and of 3 by more than 10 % (41 % at most), `min_valve_spacing` of 16 by more than
+  1 mm (53 mm at most), and `respaced_liquid_rate` of 9 by more than 0.1 % (2.6 % at
+  most). No status changes, and the results of the 3,545 pumps that do not tag are the
+  same to the last digit. With the standing valve lower by half the distance passed,
+  the loads of 448 of the 453 pumps that still tag are within 10⁻⁴ of their range from
+  those of the pump as it is spaced, where 363 were. One more of the 4,000 runs is
+  periodic within 100 cycles: 5 are not, where 6 were. The copies are time steps more:
+  none for a pump that never passes its standing valve, 6 % at the median of the 199
+  default runs in which one is marched, 37 % at most, and 0.5 % of the time steps of
+  the 4,000 runs together. *Scope* says what is left, under *Pumps that tag*: a valve
+  that closes a second time below the standing valve, and pumps with free gas whose
+  cycle that tags is another cycle than that of the pump with the valve lower.
 
 ### Internal
 
