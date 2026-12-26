@@ -315,7 +315,7 @@ reading = read_pump_card(
     plunger_diameter=pump.plunger_diameter,
     discharge_pressure=result.discharge_pressure,
     gas_sg=fluid.gas_sg, pump_temperature=340.0,   # para o curso de gás e o de líquido
-    dead_space=result.min_valve_spacing,
+    min_valve_spacing=result.min_valve_spacing,
 )
 reading.intake_pressure / 1e6   # MPa (cerca de 1.50): a pressão da simulação
 reading.gross_stroke            # curso do pistão na camisa, m (cerca de 2.30)
@@ -333,7 +333,8 @@ o enchimento da carta, 58 %, em uma bomba que admite todo o fluido que consegue.
 simulação com `fillage=0.6`, tem um enchimento de 31 %. Parte do curso útil ainda é gás.
 Com a densidade do gás, a temperatura e a distância entre as válvulas, a função dá o
 curso de líquido: 1,25 m aqui, contra o 1,27 m de líquido que a simulação admite à
-pressão de sucção.
+pressão de sucção. A distância é a menor do ciclo, `min_valve_spacing` do resultado
+(0,38 m), e não `dead_space` da bomba, a distância com as hastes em repouso (0,5 m).
 
 Uma carta que `diagnose` calculou é lida do mesmo modo. A de `unit_result`, da nota
 *Movimento da haste polida*:

@@ -6,10 +6,12 @@ Gibbs (2012), Example 4.5 (pp. 167-170): a well of 4,900 ft with a pump of 1.50 
 of gravity 0.9 and a surface tubing pressure of 90 psi (p. 167). Its pump card, Fig. 4.8
 (p. 168), has a fluid load of 1,986 lb, a gross stroke of 94.1 in and a net stroke of
 56.9 in, with the "tubing anchored at pump". The pump outlet pressure is "2050 psi
-[90 + 0.4 (4900)]", and Eq. 4.18a gives ``p_i = 2050 − 1986/1.767 = 926 psi`` (p. 169).
-"The compressibility factors at p_a and p_i are 0.685 and 0.795, respectively", at 140 °F,
-and Eq. 4.19 gives ``S_gas = −34447/−1453 = 23.7 in.``, Eq. 4.20 ``S_l = 56.9 − 23.7 =
-33.2 in.`` (p. 170).
+[90 + 0.4 (4900) = 2050]", and Eq. 4.18a gives ``p_i = 2050 − 1986/1.767 = 926 psi`` (p.
+169). The book notes "that the compressibility factors at p_a and p_i are 0.685 and 0.795,
+respectively", at 140 °F, and Eq. 4.19 gives ``S_gas = −34447/−1453 = 23.7 in.``, Eq. 4.20
+``S_l = 56.9 − 23.7 = 33.2 in.`` (p. 170). These pressures are gauge pressures: on the
+same page the book writes its Eq. 4.3 with ``(2050 + 14.65)/14.65``, and Eq. 4.19 with the
+2,050 and the 926 psi as they are.
 
 Takacs (2015), the sample case of §6.4.2.3.1 (pp. 481-484): a plunger of 2 in with a
 stroke of 144 in, half filled with liquid, a gas of gravity 0.6 at 150 °F and a discharge
@@ -52,6 +54,7 @@ from test_pump_chamber import (
 
 from rodlift import units
 from rodlift.exceptions import (
+    ConvergenceWarning,
     CorrelationRangeWarning,
     InvalidInputError,
     RodliftWarning,
@@ -61,6 +64,8 @@ from rodlift.exceptions import (
 from rodlift.pvt import BlackOil
 from rodlift.pvt.gas import z_factor
 from rodlift.rodpump import (
+    DiagnosticResult,
+    Pump,
     PumpCardReading,
     RodPumpResult,
     RodSection,
@@ -69,6 +74,7 @@ from rodlift.rodpump import (
     Tubing,
     default_points_per_cycle,
     diagnose,
+    free_gas_fraction,
     read_pump_card,
     simulate,
 )
@@ -123,6 +129,12 @@ def quiet(position: Any, load: Any, **kw: Any) -> PumpCardReading:
     return read_pump_card(position, load, **kw)
 
 
+def area_part(position: np.ndarray, load: np.ndarray) -> float:
+    """The work of a card over its cycle, as a part of the rectangle of its ranges."""
+    work = float(np.sum(0.5 * (load + np.roll(load, -1)) * (np.roll(position, -1) - position)))
+    return work / (float(np.ptp(position)) * float(np.ptp(load)))
+
+
 # --------------------------------------------------------------------------- #
 # Gibbs (2012), Example 4.5
 # --------------------------------------------------------------------------- #
@@ -131,8 +143,9 @@ GIBBS: Final = {
     "net": 56.9,  # in
     "fluid_load": 1986.0,  # lb
     "plunger": 1.50,  # in (p. 167)
-    "discharge": 2050.0,  # psi (p. 169)
-    "intake": 926.0,  # psi (p. 169)
+    "discharge": 2050.0,  # psi, a gauge pressure (p. 169)
+    "intake": 926.0,  # psi, a gauge pressure (p. 169)
+    "atmosphere": 14.65,  # psi, which Eq. 4.3 adds to the 2,050 psi (p. 170)
     "z_intake": 0.795,  # at 926 psi (p. 170)
     "z_discharge": 0.685,  # at 2,050 psi
     "gas_sg": 0.9,  # (p. 167)
@@ -143,7 +156,11 @@ GIBBS: Final = {
 
 
 def test_equations_of_gibbs_give_the_numbers_of_his_example() -> None:
-    """Eqs. 4.18a, 4.19 and 4.20 with the numbers of the book, in its units."""
+    """Eqs. 4.18a, 4.19 and 4.20 with the numbers of the book, in its units.
+
+    The book writes Eq. 4.19 with its gauge pressures, 2,050 and 926 psi, and so does
+    this test: it is the arithmetic of the page.
+    """
     area = math.pi * GIBBS["plunger"] ** 2 / 4.0
     assert round(area, 3) == 1.767  # the area that the book divides by
     assert round(90.0 + 0.4 * 4900.0) == GIBBS["discharge"]
@@ -161,50 +178,44 @@ def test_equations_of_gibbs_give_the_numbers_of_his_example() -> None:
     gas, liquid = _gas_and_liquid(GIBBS["gross"], GIBBS["net"], 0.0, density_ratio)
     assert gas == pytest.approx(-GIBBS["intake"] * lost / (GIBBS["intake"] - ratio), rel=1e-12)
     assert round(gas, 1) == GIBBS["gas_stroke"]
-    assert round(liquid, 1) == GIBBS["liquid_stroke"]
-    assert gas + liquid == pytest.approx(GIBBS["net"], rel=1e-12)  # Eq. 4.20
+    assert round(liquid, 1) == GIBBS["liquid_stroke"]  # Eq. 4.20
 
 
 def test_card_of_gibbs_example_is_read() -> None:
     """A card with the strokes and the fluid load of Fig. 4.8, read with the gas of the well.
 
-    The intake pressure is that of the book. The gas and the liquid stroke are within
-    1.7 in of the book's, because the deviation factors are not those that the book read
-    for its gas: 0.791 and 0.652 by the correlations of rodlift, where the book has 0.795
-    and 0.685. The valve is read where the load reaches the lower line itself, as the
-    book reads it, and so with the discharge pressure in the gas law.
+    The function takes absolute pressures, and the 2,050 psi of the book are a gauge
+    pressure: the card is read under 2,050 + 14.65 psi, and the intake pressure that it
+    gives is the 926 psi of the book above those 14.65 psi. The gas stroke is then 22.55
+    in and the liquid stroke 34.35 in, where the book has 23.7 and 33.2 in: the book
+    writes Eq. 4.19 with its gauge pressures, and the deviation factors that it read for
+    its gas, 0.795 and 0.685, are 0.788 and 0.652 by the correlations of rodlift. The
+    valve is read where the load reaches the lower line itself, as the book reads it, and
+    so with the discharge pressure in the gas law.
     """
     temperature = kelvin(GIBBS["temperature"])
+    atmosphere = GIBBS["atmosphere"] * PSI
+    discharge = GIBBS["discharge"] * PSI + atmosphere
     position, load = ideal_card(
         GIBBS["gross"] * IN, GIBBS["net"] * IN, GIBBS["fluid_load"] * LBF, 0.0
     )
     reading = quiet(
-        position, load, plunger_diameter=GIBBS["plunger"] * IN,
-        discharge_pressure=GIBBS["discharge"] * PSI, gas_sg=GIBBS["gas_sg"],
-        pump_temperature=temperature, opening_load_fraction=0.0,
+        position, load, plunger_diameter=GIBBS["plunger"] * IN, discharge_pressure=discharge,
+        gas_sg=GIBBS["gas_sg"], pump_temperature=temperature, opening_load_fraction=0.0,
     )  # fmt: skip
     assert reading.gross_stroke / IN == pytest.approx(GIBBS["gross"], rel=1e-12)
     assert reading.net_stroke / IN == pytest.approx(GIBBS["net"], rel=1e-12)
     assert reading.fluid_load / LBF == pytest.approx(GIBBS["fluid_load"], rel=1e-12)
-    assert reading.intake_pressure / PSI == pytest.approx(GIBBS["intake"], abs=0.5)
+    assert (reading.intake_pressure - atmosphere) / PSI == pytest.approx(GIBBS["intake"], abs=0.5)
     assert reading.fillage == pytest.approx(GIBBS["net"] / GIBBS["gross"], rel=1e-12)  # Eq. 4.4
     assert reading.plunger_travel == reading.gross_stroke
     assert reading.tubing_stretch == 0.0  # "tubing anchored at pump"
     z_intake = float(z_factor(reading.intake_pressure, temperature, GIBBS["gas_sg"]))
-    z_discharge = float(z_factor(GIBBS["discharge"] * PSI, temperature, GIBBS["gas_sg"]))
-    assert z_intake == pytest.approx(0.791, abs=5e-4)
-    assert z_discharge == pytest.approx(0.652, abs=5e-4)
-    assert reading.gas_stroke / IN == pytest.approx(22.1, abs=0.05)
-    assert reading.liquid_stroke / IN == pytest.approx(34.8, abs=0.05)
-    assert reading.gas_stroke / IN == pytest.approx(GIBBS["gas_stroke"], abs=1.7)
-    assert reading.liquid_stroke / IN == pytest.approx(GIBBS["liquid_stroke"], abs=1.7)
-    # With the deviation factors of the book, the numbers of the book.
-    density_ratio = (reading.intake_pressure / GIBBS["z_intake"]) / (
-        GIBBS["discharge"] * PSI / GIBBS["z_discharge"]
-    )
-    gas, liquid = _gas_and_liquid(reading.gross_stroke, reading.net_stroke, 0.0, density_ratio)
-    assert round(gas / IN, 1) == GIBBS["gas_stroke"]
-    assert round(liquid / IN, 1) == GIBBS["liquid_stroke"]
+    z_discharge = float(z_factor(discharge, temperature, GIBBS["gas_sg"]))
+    assert z_intake == pytest.approx(0.7877, abs=5e-5)
+    assert z_discharge == pytest.approx(0.6525, abs=5e-5)
+    assert reading.gas_stroke / IN == pytest.approx(22.55, abs=0.005)
+    assert reading.liquid_stroke / IN == pytest.approx(34.35, abs=0.005)
     assert reading.condition == "gas_interference"
     assert not reading.unaccounted_friction
 
@@ -275,7 +286,6 @@ def test_fluid_load_and_liquid_stroke_of_the_sample_case(intake: float, fluid_lo
     assert reading.gross_stroke / IN == pytest.approx(SAMPLE_STROKE, rel=1e-12)
     assert reading.liquid_stroke / IN == pytest.approx(SAMPLE_LIQUID, abs=0.01)
     assert reading.liquid_stroke / reading.gross_stroke == pytest.approx(0.5, abs=1e-4)
-    assert reading.gas_stroke + reading.liquid_stroke == pytest.approx(reading.net_stroke)
     assert reading.downstroke_load == 0.0
     assert not reading.unaccounted_friction
 
@@ -316,14 +326,17 @@ def test_liquid_of_the_sample_case_is_the_same_wherever_the_valve_is_read() -> N
 
 def test_condition_of_the_sample_case_is_told_by_the_fluid_load() -> None:
     """ "Gas interference and fluid pound, therefore, can be distinguished on the basis of
-    the actual pump intake pressure" (p. 484): the cards have the same fillage, and the
-    fluid load is 0.75 of the largest at 400 psi and 0.994 of it at 10 psi."""
-    conditions = {}
+    the actual pump intake pressure" (p. 484): the pump is half full of liquid in the four
+    cards, and the fluid load is 0.75 of the largest at 400 psi and 0.994 of it at 10 psi.
+    The fillage of the cards is not the same: the valve opens above the liquid, 0.616 of
+    the stroke up at 400 psi and 0.503 of it at 10 psi."""
+    conditions, fillages = {}, {}
     for intake in SAMPLE_LOADS:
         reading = read_sample(intake)
         conditions[intake] = reading.condition
+        fillages[intake] = round(reading.fillage, 3)
         assert reading.fluid_load_ratio == pytest.approx(1.0 - intake / SAMPLE_DISCHARGE)
-        assert 0.5 < reading.fillage < 0.62
+    assert fillages == {400.0: 0.616, 200.0: 0.557, 50.0: 0.514, 10.0: 0.503}
     assert round(read_sample(400.0).fluid_load_ratio, 2) == 0.75
     assert round(read_sample(10.0).fluid_load_ratio, 3) == 0.994
     assert conditions == {
@@ -332,6 +345,13 @@ def test_condition_of_the_sample_case_is_told_by_the_fluid_load() -> None:
         50.0: "gas_interference",
         10.0: "fluid_pound",
     }
+    # The 10 psi of the handbook are less than one atmosphere if they are absolute, as they
+    # are taken here, and a well has no less than that at its intake. The reading does not
+    # need them: with one atmosphere the card is a fluid pound too.
+    one_atmosphere = read_sample(P_ATM / PSI)
+    assert one_atmosphere.condition == "fluid_pound"
+    assert round(one_atmosphere.fluid_load_ratio, 3) == 0.991
+    assert one_atmosphere.liquid_stroke / IN == pytest.approx(SAMPLE_LIQUID, abs=0.01)
     # The limits are arguments.
     assert read_sample(50.0, fluid_pound_load_ratio=0.95).condition == "fluid_pound"
     assert read_sample(10.0, fluid_pound_load_ratio=1.0).condition == "gas_interference"
@@ -388,7 +408,7 @@ def read_run(
         "pump_depth": RODS.length,
         "gas_sg": gas_of(name, intake),
         "pump_temperature": TEMPERATURE,
-        "dead_space": result.min_valve_spacing,
+        "min_valve_spacing": result.min_valve_spacing,
         **kw,
     }
     return quiet(position, load, **args)
@@ -396,7 +416,7 @@ def read_run(
 
 RUNS: Final = [
     (name, anchored, intake, fillage)
-    for name, intakes in (("water", (0.1e6, 0.3e6, 3.0e6)), ("some gas", (1.5e6, 3.0e6)))
+    for name, intakes in (("water", (0.11e6, 0.3e6, 3.0e6)), ("some gas", (1.5e6, 3.0e6)))
     for anchored in (True, False)
     for intake in intakes
     for fillage in (1.0, 0.8, 0.5, 0.3)
@@ -426,9 +446,13 @@ def test_card_of_a_run_gives_back_the_pressures_and_the_stroke_of_the_run(
     # With the valve open and no friction, the pressure of the tubing on the bottom rod.
     buoyancy = -(DISCHARGE - P_ATM) * RODS.sections[-1].area
     assert reading.downstroke_load == pytest.approx(buoyancy, rel=1e-9)
-    assert reading.upstroke_load - reading.downstroke_load == reading.fluid_load
     assert not reading.unaccounted_friction
     assert reading.plunger_travel == pytest.approx(float(np.ptp(result.pump_position)), rel=1e-15)
+    # The net stroke of the card is not ``effective_pump_stroke`` of the run, the travel
+    # of the plunger with the standing valve open: it is the shorter of the two.
+    assert reading.net_stroke < result.effective_pump_stroke
+    # The card of a run that pumps has an area.
+    assert area_part(result.pump_position, result.pump_load) > 0.18
     stretch = 0.0 if anchored else reading.fluid_load * RODS.length / (
         FREE.elastic_modulus * FREE.steel_area
     )  # fmt: skip
@@ -448,22 +472,32 @@ def test_liquid_stroke_of_a_run_is_the_liquid_that_the_run_takes_in(
 ) -> None:
     """The liquid stroke against the liquid of the run, at the conditions of the intake.
 
-    With the dead space of the run it is within 0.8 % for water, of which 0.5 % is the
-    water itself, which is compressed where the valve opens, and within 1.6 % for the
-    oil with gas. Eq. 4.19 as it is written, without the dead space, is always lower:
-    by more than a tenth for a pump that fills by half or less at 1.5 MPa and above.
+    The chamber of the simulator is one mixture of gas and liquid, and with the distance
+    between the valves of the run the reading has the same chamber: the liquid stroke is
+    that of the run within 0.8 % for water, of which 0.5 % is the water itself, which is
+    compressed where the valve opens, and within 1.6 % for the oil with gas. Eq. 4.19 as
+    it is written is of a barrel that keeps no gas between its valves, and its liquid
+    stroke is lower by the gas that the mixture keeps there, ``G d/(S_n + d)``: by more
+    than a tenth of the liquid of the run for a pump that fills by half or less at 1.5
+    MPa and above. That is how far the two chambers are from each other on these runs,
+    which are of the first of them; it is not what the equation is off by in a well.
     """
     result = simulated(name, anchored, intake, fillage)
     expected = liquid_taken_in(name, intake, result)
     reading = read_run(name, anchored, intake, result)
     limit = 0.008 if name == "water" else 0.016
     assert reading.liquid_stroke == pytest.approx(expected, rel=limit)
-    assert reading.gas_stroke + reading.liquid_stroke == pytest.approx(reading.net_stroke)
     assert 0.0 <= reading.gas_stroke < reading.net_stroke
-    plain = read_run(name, anchored, intake, result, dead_space=0.0)
+    plain = read_run(name, anchored, intake, result, min_valve_spacing=0.0)
     assert plain.liquid_stroke < reading.liquid_stroke
     assert same(dataclasses.replace(plain, gas_stroke=0.0, liquid_stroke=0.0),
                 dataclasses.replace(reading, gas_stroke=0.0, liquid_stroke=0.0))  # fmt: skip
+    # The gas of Eq. 4.19 is all the gas of the chamber at the opening, and the part of it
+    # that stays between the valves is what the two liquid strokes differ by.
+    spacing = result.min_valve_spacing
+    stays = plain.gas_stroke * spacing / (reading.net_stroke + spacing)
+    assert reading.liquid_stroke - plain.liquid_stroke == pytest.approx(stays, rel=1e-9)
+    assert reading.gas_stroke == pytest.approx(plain.gas_stroke - stays, rel=1e-9)
     if fillage <= 0.5 and intake >= 1.5e6:
         assert plain.liquid_stroke < 0.95 * expected
     if name == "some gas" and fillage <= 0.5:
@@ -480,14 +514,97 @@ def test_condition_of_a_run() -> None:
     reading = read_run("some gas", True, 1.5e6, gassy)
     assert reading.condition == "gas_interference"
     assert reading.fillage == pytest.approx(0.59, abs=0.01)
-    # A pumped-off well: next to no pressure at the intake, and a pump half full.
-    pound = read_run("water", True, 0.1e6, simulated("water", True, 0.1e6, 0.5))
+    # A pumped-off well: little more than one atmosphere at the intake, and a pump half
+    # full.
+    pound = read_run("water", True, 0.11e6, simulated("water", True, 0.11e6, 0.5))
     assert pound.condition == "fluid_pound"
-    assert pound.fluid_load_ratio == pytest.approx(0.991, abs=5e-4)
+    assert pound.fluid_load_ratio == pytest.approx(0.990, abs=5e-4)
     # The same fillage with 3 MPa at the intake is gas interference.
     held = read_run("water", True, 3.0e6, simulated("water", True, 3.0e6, 0.5))
     assert held.condition == "gas_interference"
     assert held.fluid_load_ratio == pytest.approx(0.727, abs=5e-4)
+
+
+def test_condition_is_a_limit_on_the_intake_pressure() -> None:
+    """The fluid load over the largest is ``1 − p_i/p_a``, and the class changes at the limit.
+
+    With the default, a fluid pound is an intake pressure of 2 % of the discharge pressure
+    or less: 0.24 MPa under 12 MPa. Under less than fifty atmospheres, 5.07 MPa, a card
+    whose intake pressure is one atmosphere is not read as one.
+    """
+    area = math.pi * (1.75 * IN) ** 2 / 4.0
+
+    def card_with(intake: float, discharge: float) -> PumpCardReading:
+        position, load = ideal_card(2.0, 1.0, (discharge - intake) * area, 0.0)
+        return quiet(position, load, plunger_diameter=1.75 * IN, discharge_pressure=discharge)
+
+    reading = card_with(3.0e6, 12.0e6)
+    assert reading.fluid_load_ratio == pytest.approx(0.75, rel=1e-12)
+    assert reading.fluid_load_ratio == pytest.approx(
+        1.0 - reading.intake_pressure / 12.0e6, rel=1e-12
+    )
+    assert card_with(0.2399e6, 12.0e6).condition == "fluid_pound"
+    assert card_with(0.2401e6, 12.0e6).condition == "gas_interference"
+    # The limit itself is a fluid pound, and the next number above it is not.
+    position, load = ideal_card(2.0, 1.0, 14.0e3, 0.0)
+    ratio = quiet(position, load, **PLAIN).fluid_load_ratio
+    at_the_limit = quiet(position, load, fluid_pound_load_ratio=ratio, **PLAIN)
+    above = quiet(position, load, fluid_pound_load_ratio=float(np.nextafter(ratio, 1.0)), **PLAIN)
+    assert (at_the_limit.condition, above.condition) == ("fluid_pound", "gas_interference")
+    # One atmosphere at the intake, on either side of fifty atmospheres above the plunger.
+    fifty_atmospheres = 50.0 * P_ATM
+    assert fifty_atmospheres == pytest.approx(5.07e6, abs=0.005e6)
+    assert card_with(P_ATM, 5.0e6).condition == "gas_interference"
+    assert card_with(P_ATM, 5.2e6).condition == "fluid_pound"
+
+
+def test_condition_follows_the_intake_pressure_and_not_where_the_gas_came_from() -> None:
+    """Two runs that the limit reads against what they are.
+
+    A well of 300 m that is pumped off, with 0.11 MPa at the intake of a pump half full:
+    under its discharge pressure of 3.4 MPa the fluid load is 0.968 of the largest, and
+    the card reads as gas interference. And the well of these tests with an oil of 3
+    m³/m³ of gas at 0.2 MPa: its pump takes in the free gas of its own fluid, 42 % of
+    the mixture, and no more, and its card, half full, reads as a fluid pound, with
+    0.982 of the largest.
+    """
+    rods = RodString(
+        (RodSection(length=300.0, diameter=0.75 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.3)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        shallow = simulate(
+            rods, ANCHORED, pump, MOTION, WATER, intake_pressure=0.11e6, wellhead_pressure=0.3e6,
+            pump_temperature=320.0, surface_temperature=300.0, damping_viscosity=0.001,
+            fillage=0.5, points_per_cycle=400,
+        )  # fmt: skip
+    assert shallow.status == "ok"
+    assert shallow.discharge_pressure == pytest.approx(3.43e6, abs=0.005e6)
+    reading = quiet(
+        shallow.pump_position, shallow.pump_load, plunger_diameter=pump.plunger_diameter,
+        discharge_pressure=shallow.discharge_pressure, rod_diameter=0.75 * IN,
+    )  # fmt: skip
+    assert reading.intake_pressure == pytest.approx(0.11e6, rel=1e-9)
+    assert reading.fillage == pytest.approx(0.45, abs=0.01)
+    assert reading.fluid_load_ratio == pytest.approx(0.968, abs=5e-4)
+    assert reading.condition == "gas_interference"
+
+    oil = BlackOil(api=30.0, gas_sg=0.7, gor=3.0, water_cut=0.4)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        free_gas = free_gas_fraction(oil, 0.2e6, TEMPERATURE)
+    assert free_gas == pytest.approx(0.42, abs=0.005)
+    own_gas = run(fluid=oil, intake_pressure=0.2e6)
+    assert own_gas.status == "ok"
+    reading = quiet(
+        own_gas.pump_position, own_gas.pump_load, plunger_diameter=PUMP.plunger_diameter,
+        discharge_pressure=DISCHARGE, rod_diameter=RODS.sections[-1].diameter,
+    )  # fmt: skip
+    assert reading.intake_pressure == pytest.approx(0.2e6, rel=1e-9)
+    assert reading.fillage == pytest.approx(0.51, abs=0.01)
+    assert reading.fluid_load_ratio == pytest.approx(0.982, abs=5e-4)
+    assert reading.condition == "fluid_pound"
 
 
 def test_card_of_tubing_that_is_not_anchored_read_as_it_is_is_too_long() -> None:
@@ -502,6 +619,12 @@ def test_card_of_tubing_that_is_not_anchored_read_as_it_is_is_too_long() -> None
     assert barrel.tubing_stretch == pytest.approx(0.103, abs=0.001)
     assert barrel.plunger_travel == pytest.approx(2.246, abs=0.001)
     assert barrel.fillage > 0.99 > 0.97 > ground.fillage
+    # Over the travel of the plunger, the gross stroke of Gibbs's Eq. 3.42, the net stroke
+    # of this full pump is short by the stretch of the tubing: the stroke in the barrel is
+    # 0.954 of the travel, and the net stroke 0.948 of it with the fillage of the card.
+    assert barrel.gross_stroke / barrel.plunger_travel == pytest.approx(0.954, abs=0.001)
+    assert barrel.fillage == pytest.approx(0.993, abs=0.001)
+    assert barrel.net_stroke / barrel.plunger_travel == pytest.approx(0.948, abs=0.001)
     # The depth of the pump is not used where the tubing is anchored.
     anchored = simulated("water", True, 0.3e6, 1.0)
     assert same(
@@ -528,15 +651,22 @@ DIAGNOSED_IDS: Final = [
 ]
 
 
-def diagnosed(result: RodPumpResult, method: str) -> tuple[np.ndarray, np.ndarray]:
-    """The pump card that the diagnostic analysis computes from the surface card of a run."""
+def diagnosis(
+    result: RodPumpResult, method: str = "finite_difference", **kw: Any
+) -> DiagnosticResult:
+    """The diagnostic analysis of the surface card of a run."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        card = diagnose(
+        return diagnose(
             RODS, result.surface_position, result.surface_load,
             strokes_per_minute=MOTION.strokes_per_minute, discharge_pressure=DISCHARGE,
-            wellhead_pressure=1.0e6, method=method,  # type: ignore[arg-type]
+            wellhead_pressure=1.0e6, method=method, **kw,  # type: ignore[arg-type]
         )  # fmt: skip
+
+
+def diagnosed(result: RodPumpResult, method: str) -> tuple[np.ndarray, np.ndarray]:
+    """The pump card that the diagnostic analysis computes from the surface card of a run."""
+    card = diagnosis(result, method)
     return card.pump_position, card.pump_load
 
 
@@ -553,7 +683,8 @@ def test_diagnosed_card_of_a_run_without_rod_fluid_damping_reads_as_the_run(
     """
     result = simulated(name, anchored, intake, fillage, 1e-6, None)
     own = read_run(name, anchored, intake, result)
-    reading = read_run(name, anchored, intake, result, card=diagnosed(result, method))
+    card = diagnosis(result, method)
+    reading = read_run(name, anchored, intake, result, card=(card.pump_position, card.pump_load))
     assert reading.intake_pressure == pytest.approx(intake, abs=2.0e3)
     assert reading.fluid_load == pytest.approx(own.fluid_load, rel=2e-4)
     assert reading.gross_stroke == pytest.approx(own.gross_stroke, rel=1e-4)
@@ -562,6 +693,14 @@ def test_diagnosed_card_of_a_run_without_rod_fluid_damping_reads_as_the_run(
     assert reading.tubing_stretch == pytest.approx(own.tubing_stretch, rel=2e-4)
     assert reading.condition == own.condition
     assert not reading.unaccounted_friction
+    # Two strokes have the name ``pump_stroke``. That of a run is the stroke in the
+    # barrel, the gross stroke of the reading; that of a diagnosis, which is not given the
+    # tubing, is the travel of the plunger. On tubing that is not anchored the second is
+    # longer by the stretch of the tubing, 7.7 cm here.
+    assert result.pump_stroke == pytest.approx(reading.gross_stroke, rel=1e-4)
+    assert card.pump_stroke == reading.plunger_travel
+    assert card.pump_stroke - result.pump_stroke == pytest.approx(reading.tubing_stretch, abs=3e-4)
+    assert reading.tubing_stretch == (0.0 if anchored else pytest.approx(0.077, abs=5e-4))
 
 
 @pytest.mark.parametrize("method", ["finite_difference", "fourier"])
@@ -605,6 +744,71 @@ def test_diagnosed_card_of_a_run_with_rod_fluid_damping_reads_a_larger_fluid_loa
         opening_load_fraction=0.002,
     )  # fmt: skip
     assert strict.unaccounted_friction
+
+
+def test_diagnosed_card_with_more_damping_than_the_well_has_is_refused() -> None:
+    """A diagnosis with too much damping takes more work out of the card than the rods lost.
+
+    A run with a damping factor of 0.05 whose pump fills by three tenths: its card has
+    0.23 of the rectangle of its ranges, and so has the card that the diagnosis computes
+    with that factor. With a factor of 0.2 the card of the diagnosis has −0.11 of it, a
+    pump that would give 570 W to the rods: the reading refuses it, and names the two
+    causes that such a card can have.
+    """
+    result = simulated("some gas", True, 1.5e6, 0.3)
+    assert result.status == "ok"
+    kw: dict[str, Any] = {
+        "plunger_diameter": PUMP.plunger_diameter,
+        "discharge_pressure": DISCHARGE,
+    }
+    assert area_part(result.pump_position, result.pump_load) == pytest.approx(0.23, abs=0.005)
+    own = diagnosis(result)
+    assert area_part(own.pump_position, own.pump_load) == pytest.approx(0.23, abs=0.005)
+    assert quiet(own.pump_position, own.pump_load, **kw).condition == "gas_interference"
+    damped = diagnosis(result, damping_factor=0.2)
+    assert area_part(damped.pump_position, damped.pump_load) == pytest.approx(-0.11, abs=0.005)
+    assert damped.pump_power == pytest.approx(-570.0, abs=5.0)
+    with pytest.raises(InvalidInputError, match="the pump card gives work to the rods") as refusal:
+        read_pump_card(damped.pump_position, damped.pump_load, **kw)
+    said = str(refusal.value)
+    assert "its work over the cycle is -42" in said
+    assert "Either the card is travelled the wrong way" in said
+    assert "or it is the card of a diagnosis with more damping than the well has" in said
+    assert "a lower damping factor leaves more work in the card" in said
+
+
+def test_diagnosed_card_of_a_gas_locked_pump_is_seldom_one_without_an_area() -> None:
+    """The card without an area is that of the simulator, and hardly ever that of a diagnosis.
+
+    The gas-locked run of these tests has a millionth of the rectangle of its ranges in
+    its card. In the card that a diagnosis computes from its surface card, each 0.01 of
+    the damping factor is 0.023 of the rectangle. With the factor of the run, 0.05, the
+    card has 0.004 of it, four times the limit of the warning: it is read, as one whose
+    valve opens in the last tenth of the fall. With 0.052 it has next to none, and is
+    reported as such; with 0.06 it gives work to the rods, and is refused.
+    """
+    result = simulated("some gas", True, 0.8e6, 0.3)
+    assert result.status == "not_pumping"
+    assert abs(area_part(result.pump_position, result.pump_load)) < 2e-6
+    kw: dict[str, Any] = {
+        "plunger_diameter": PUMP.plunger_diameter,
+        "discharge_pressure": DISCHARGE,
+    }
+    cards = {factor: diagnosis(result, damping_factor=factor) for factor in (0.05, 0.052, 0.06)}
+    areas = {
+        factor: area_part(card.pump_position, card.pump_load) for factor, card in cards.items()
+    }
+    assert areas[0.05] == pytest.approx(0.0044, abs=3e-4)
+    assert areas[0.052] == pytest.approx(-0.0002, abs=3e-4)
+    assert areas[0.06] == pytest.approx(-0.0186, abs=3e-4)
+    with pytest.warns(SimulationWarning, match="within the last tenth of the fall") as record:
+        read_pump_card(cards[0.05].pump_position, cards[0.05].pump_load, **kw)
+    assert len(record) == 1
+    with pytest.warns(SimulationWarning, match="the pump card has next to no area") as record:
+        read_pump_card(cards[0.052].pump_position, cards[0.052].pump_load, **kw)
+    assert len(record) == 1
+    with pytest.raises(InvalidInputError, match="the pump card gives work to the rods"):
+        read_pump_card(cards[0.06].pump_position, cards[0.06].pump_load, **kw)
 
 
 def test_damping_factor_of_the_diagnosis_moves_the_intake_pressure_that_is_read() -> None:
@@ -747,18 +951,17 @@ def check_reading(reading: PumpCardReading) -> None:
     assert 0.0 <= reading.net_stroke <= reading.gross_stroke
     assert 0.0 <= reading.fillage <= 1.0
     assert reading.fluid_load > 0.0
-    assert reading.upstroke_load - reading.downstroke_load == reading.fluid_load
     assert reading.tubing_stretch >= 0.0
     assert reading.plunger_travel > 0.0
     assert reading.condition in ("full_pump", "gas_interference", "fluid_pound")
     assert (reading.intake_pressure <= 0.0) == (reading.fluid_load_ratio >= 1.0) or math.isclose(
         reading.fluid_load_ratio, 1.0, rel_tol=1e-12
     )
+    assert math.isnan(reading.gas_stroke) == math.isnan(reading.liquid_stroke)
     if not math.isnan(reading.liquid_stroke):
-        assert reading.gas_stroke + reading.liquid_stroke == pytest.approx(
-            reading.net_stroke, abs=1e-9 * reading.gross_stroke
-        )
-        assert reading.gas_stroke >= -1e-9 * reading.gross_stroke
+        # No gas stroke is below zero: not by the rounding of a pump that is full either.
+        assert reading.gas_stroke >= 0.0
+        assert reading.liquid_stroke <= reading.net_stroke
     for value in dataclasses.astuple(reading):
         assert type(value) in (float, str, bool)
 
@@ -774,13 +977,12 @@ def test_reading_does_not_depend_on_where_the_card_begins(
         "plunger_diameter": 1.75 * IN,
         "discharge_pressure": 14.0e6,
         "rod_diameter": 0.75 * IN,
-        "dead_space": 0.2,
+        "min_valve_spacing": 0.2,
         **tubing_of(depth),
     }
     if gas:
         kw.update(gas_sg=0.7, pump_temperature=330.0)
     first = answer(position, load, **kw)
-    assert first == "refused" or isinstance(first, PumpCardReading)
     again = answer(np.roll(position, start), np.roll(load, start), **kw)
     if isinstance(first, str) or isinstance(again, str):
         assert first == again
@@ -821,7 +1023,7 @@ def test_any_numbers_are_read_or_refused_the_same_wherever_they_begin(
         **tubing_of(depth),
     }
     if gas:
-        kw.update(gas_sg=0.7, pump_temperature=330.0, dead_space=0.3)
+        kw.update(gas_sg=0.7, pump_temperature=330.0, min_valve_spacing=0.3)
     first = answer(position, load, **kw)
     again = answer(np.roll(position, start), np.roll(load, start), **kw)
     if isinstance(first, str) or isinstance(again, str):
@@ -902,8 +1104,10 @@ def test_twice_the_points_read_the_same_within_a_step_of_the_card(
 def test_strokes_of_a_card_with_gas(
     card: dict[str, Any], moved: float, dead: float, part: float
 ) -> None:
-    """Where the position is measured from does not matter, and with a dead space the gas
-    takes less of the net stroke than Eq. 4.19 as it is written gives it."""
+    """Where the position is measured from does not matter; and with a distance ``d``
+    between the valves the gas stroke is the part ``S_n/(S_n + d)`` of the gas of Eq. 4.19
+    as it is written. The rest of that gas stays between the valves, and the liquid stroke
+    is longer by it."""
     position, load = pumping_card(**{**card, "lower": 0.0, "upper": 15.0e3})
     kw: dict[str, Any] = {
         "plunger_diameter": 1.75 * IN,
@@ -913,21 +1117,46 @@ def test_strokes_of_a_card_with_gas(
         "opening_load_fraction": part,
     }
     plain = answer(position, load, **kw)
-    spaced = answer(position, load, dead_space=dead, **kw)
+    spaced = answer(position, load, min_valve_spacing=dead, **kw)
     assert isinstance(plain, PumpCardReading)
     assert isinstance(spaced, PumpCardReading)
     check_reading(plain)
     check_reading(spaced)
     assert plain.net_stroke == spaced.net_stroke
-    if plain.net_stroke > 0.0:
-        assert spaced.liquid_stroke >= plain.liquid_stroke - 1e-12 * plain.gross_stroke
-    elsewhere = answer(position + moved, load, dead_space=dead, **kw)
+    net = plain.net_stroke
+    if net > 0.0:
+        stays = plain.gas_stroke * dead / (net + dead)
+        rounding = 1e-12 * max(plain.gas_stroke, plain.gross_stroke)
+        assert spaced.gas_stroke == pytest.approx(plain.gas_stroke - stays, abs=rounding)
+        assert spaced.liquid_stroke - plain.liquid_stroke == pytest.approx(stays, abs=rounding)
+    elsewhere = answer(position + moved, load, min_valve_spacing=dead, **kw)
     assert isinstance(elsewhere, PumpCardReading)
     for name in ("gross_stroke", "net_stroke", "liquid_stroke", "gas_stroke"):
         assert getattr(elsewhere, name) == pytest.approx(
             getattr(spaced, name), abs=1e-9 * (1.0 + abs(moved))
         )
     assert elsewhere.fluid_load == spaced.fluid_load
+
+
+@settings(max_examples=100, deadline=None)
+@given(card=CARDS, depth=st.floats(200.0, 3000.0))
+def test_card_of_tubing_that_stretches_is_shorter_in_the_barrel(
+    card: dict[str, Any], depth: float
+) -> None:
+    """A card as it is seen from the ground, on tubing that follows its loads: referred to
+    the barrel it has the stroke that it was made with, which is shorter than the travel
+    of the plunger, and the reading does not say that it came out longer."""
+    position, load = card_on(card, depth)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        reading = read_pump_card(
+            position, load, plunger_diameter=1.75 * IN, discharge_pressure=14.0e6,
+            **tubing_of(depth),
+        )  # fmt: skip
+    assert not [w for w in record if "longer than its travel" in str(w.message)]
+    in_barrel = pumping_card(**card)[0]
+    assert reading.gross_stroke == pytest.approx(float(np.ptp(in_barrel)), rel=1e-9)
+    assert reading.gross_stroke < reading.plunger_travel
 
 
 # --------------------------------------------------------------------------- #
@@ -973,6 +1202,19 @@ def test_reading_is_of_floats_whatever_the_card_is_made_of() -> None:
         assert type(value) in (float, str, bool)
     with pytest.raises(dataclasses.FrozenInstanceError):
         reading.fillage = 1.0  # type: ignore[misc]
+
+
+def test_reading_is_compared_and_printed_by_its_values() -> None:
+    """As the other results that hold no array: two readings of one card are equal, and
+    the text of a reading names its class and each of its values."""
+    kw: dict[str, Any] = {**PLAIN, "gas_sg": 0.7, "pump_temperature": 330.0}
+    reading, again = quiet(*EIGHT, **kw), quiet(*EIGHT, **kw)
+    assert reading is not again
+    assert reading == again
+    assert hash(reading) == hash(again)
+    assert reading != quiet(*EIGHT, **{**kw, "discharge_pressure": 13.0e6})
+    assert repr(reading).startswith("PumpCardReading(gross_stroke=2.0, net_stroke=1.02")
+    assert repr(reading).endswith("condition='gas_interference', unaccounted_friction=False)")
 
 
 def test_card_is_not_changed() -> None:
@@ -1041,9 +1283,9 @@ def test_first_point_of_a_card_is_the_one_whose_card_comes_first(
 def test_first_point_of_a_card_is_found_in_a_few_sorts(monkeypatch: pytest.MonkeyPatch) -> None:
     """A plunger that leaves its lowest position 2,048 times in a card of 4,096 points.
 
-    The first point is found in thirteen sorts at most, one for each doubling of the
-    number of points that are compared, and not by comparing 2,048 cards of 4,096 points
-    with each other.
+    The first point is found in thirteen sorts: one of the points themselves, and one
+    for each of the twelve doublings of the number of points that are compared (4,096 is
+    2 to the 12th). The 2,048 cards of 4,096 points are not compared with each other.
     """
     sorts = []
     lexsort = np.lexsort
@@ -1071,6 +1313,39 @@ def test_first_point_of_a_card_is_found_in_a_few_sorts(monkeypatch: pytest.Monke
     assert sorts == []
 
 
+@settings(max_examples=200, deadline=None)
+@given(
+    gross=st.floats(0.3, 6.0),
+    fillage=st.floats(0.01, 1.0),
+    spacing=st.floats(0.0, 2.0),
+    ratio=st.floats(0.001, 0.999),
+)
+def test_gas_law_is_that_of_one_mixture_between_the_valves(
+    gross: float, fillage: float, spacing: float, ratio: float
+) -> None:
+    """The chamber of the reading, written out: the liquid that it holds does not change
+    from the top of the stroke to the opening of the valve, and its gas is there at
+    ``ratio`` of its volume. The plunger displaces the part ``S_n/(S_n + d)`` of both.
+
+    The gas at the opening does not depend on the distance between the valves: it is the
+    gas stroke of Eq. 4.19, and with the distance the two liquid strokes differ by the
+    part of it that stays there.
+    """
+    net = fillage * gross
+    gas, liquid = _gas_and_liquid(gross, net, spacing, ratio)
+    assert gas >= 0.0
+    assert liquid <= net
+    part = net / (net + spacing)
+    liquid_held, gas_held = liquid / part, gas / part
+    scale = 1e-9 * (gross + spacing + gas_held)
+    assert liquid_held + gas_held == pytest.approx(net + spacing, abs=scale)
+    assert gas_held == pytest.approx(ratio * (gross + spacing - liquid_held), abs=scale)
+    plain_gas, plain_liquid = _gas_and_liquid(gross, net, 0.0, ratio)
+    assert plain_gas == pytest.approx(gas_held, abs=scale)
+    assert plain_gas == pytest.approx(ratio * (gross - net) / (1.0 - ratio), abs=scale)  # Eq. 4.19
+    assert liquid - plain_liquid == pytest.approx(plain_gas * spacing / (net + spacing), abs=scale)
+
+
 def test_gas_law_of_a_pump_that_displaces_nothing_and_of_a_gas_that_is_not_denser() -> None:
     """The two ends of the equation: no net stroke, and no compression to read."""
     assert _gas_and_liquid(2.0, 0.0, 0.0, 0.3) == (0.0, 0.0)
@@ -1081,6 +1356,11 @@ def test_gas_law_of_a_pump_that_displaces_nothing_and_of_a_gas_that_is_not_dense
         assert math.isnan(liquid)
     # A pump full of liquid: the valve opens at the top, and all of the stroke is liquid.
     assert _gas_and_liquid(2.0, 2.0, 0.3, 0.2) == (0.0, 2.0)
+    # However near the two densities are: the gas stroke is nothing, and not what the
+    # rounding of ``1 − r`` leaves, which was 2 mm below zero for one card of 2.45 m.
+    for ratio in (1.0 - 1e-9, 1.0 - 1e-13, float(np.nextafter(1.0, 0.0))):
+        for spacing in (0.0, 0.3, 5.0):
+            assert _gas_and_liquid(2.454, 2.454, spacing, ratio) == (0.0, 2.454)
     # A pump full of gas, which the compression brings to the ratio of the densities.
     gas, liquid = _gas_and_liquid(2.0, 0.6, 0.0, 0.3)
     assert liquid == pytest.approx(0.0, abs=1e-15)
@@ -1125,10 +1405,156 @@ def test_card_that_the_gas_law_cannot_give_is_reported() -> None:
     assert "the card opens it at 0.628 m" in said
     assert reading.intake_pressure == pytest.approx(6.0e6)
     assert reading.liquid_stroke == pytest.approx(-0.536, abs=0.001)
-    assert reading.gas_stroke + reading.liquid_stroke == pytest.approx(reading.net_stroke)
+    assert reading.gas_stroke == pytest.approx(1.164, abs=0.001)  # more than the net stroke
     # With enough room between the valves the same card is that of a pump that holds gas.
-    spaced = quiet(*card, gas_sg=0.7, pump_temperature=330.0, dead_space=1.5, **PLAIN)
+    spaced = quiet(*card, gas_sg=0.7, pump_temperature=330.0, min_valve_spacing=1.5, **PLAIN)
     assert 0.0 < spaced.liquid_stroke < spaced.net_stroke
+
+
+def test_z_factor_that_is_not_found_leaves_the_gas_and_the_liquid_stroke_out() -> None:
+    """Under 990 MPa the z-factor of the gas is not found: the correlation says so, and
+    the reading that it gives neither of the two strokes of the gas law."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        reading = read_pump_card(
+            *EIGHT, plunger_diameter=1.75 * IN, discharge_pressure=0.99e9, gas_sg=0.7,
+            pump_temperature=330.0,
+        )  # fmt: skip
+    assert [w.category for w in record] == [
+        CorrelationRangeWarning,
+        ConvergenceWarning,
+        SimulationWarning,
+    ]
+    assert [w.filename for w in record] == [__file__] * 3
+    assert "z-factor did not converge" in str(record[1].message)
+    said = str(record[2].message)
+    assert said.startswith(
+        "the gas and the liquid stroke are not given: the z-factor of the gas was not found"
+    )
+    assert "(it came out as nan and nan)" in said
+    assert math.isnan(reading.gas_stroke)
+    assert math.isnan(reading.liquid_stroke)
+    # The rest of the reading does not need the gas.
+    area = math.pi * (1.75 * IN) ** 2 / 4.0
+    assert reading.intake_pressure == pytest.approx(0.99e9 - 18e3 / area, rel=1e-12)
+    assert reading.fillage == pytest.approx(0.51, rel=1e-12)
+    # One of the two is enough: a fluid load that leaves 500 MPa at the intake, where the
+    # z-factor is found, under the 990 MPa at which it is not.
+    position, load = ideal_card(2.0, 1.0, 0.49e9 * area, 0.0)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        reading = read_pump_card(
+            position, load, plunger_diameter=1.75 * IN, discharge_pressure=0.99e9, gas_sg=0.7,
+            pump_temperature=330.0,
+        )  # fmt: skip
+    assert [w.category for w in record][1:] == [ConvergenceWarning, SimulationWarning]
+    said = str(record[2].message)
+    assert "the z-factor of the gas was not found" in said
+    assert "(it came out as 7.044 and nan)" in said
+    assert reading.intake_pressure == pytest.approx(0.5e9, rel=1e-12)
+    assert math.isnan(reading.gas_stroke)
+    assert math.isnan(reading.liquid_stroke)
+
+
+def test_card_with_next_to_no_fluid_load_has_no_gas_law_to_read() -> None:
+    """Loads of a tenth of a piconewton under 12 MPa: the intake pressure that they leave
+    is the discharge pressure to its last bit, the gas is as dense at the one as at the
+    other, and the gas law has nothing to divide by."""
+    position, load = EIGHT
+    with pytest.warns(SimulationWarning, match="the gas law needs a gas that is denser") as record:
+        reading = read_pump_card(
+            position, 1e-17 * load, gas_sg=0.7, pump_temperature=330.0, **PLAIN
+        )
+    assert [w.filename for w in record] == [__file__]
+    assert "is 1 of its density" in str(record[0].message)
+    assert reading.intake_pressure == 12.0e6
+    assert math.isnan(reading.gas_stroke)
+    assert math.isnan(reading.liquid_stroke)
+    assert reading.fillage == pytest.approx(0.51, rel=1e-12)
+
+
+def test_load_that_comes_back_after_the_opening_of_the_valve_is_reported() -> None:
+    """One load of the fall at the lower line, before the valve opens, is read as its opening.
+
+    A card of 200 points whose valve opens half of the way down. With one load of the
+    fall set to the lower line, 1.89 m above the bottom of the stroke of 2 m, the net
+    stroke is read there: a fillage of 0.946 where the card has 0.503. The loads that
+    follow that point are above the middle of the two load lines again, and the reading
+    says so, as it does where one load alone follows above the middle, after a point 1.25
+    m up. Where the loads that follow are below it already, as after a point 1.19 m up,
+    the point is read as the opening and nothing is said: the fillage is 0.594.
+    """
+    position, load = pumping_card(
+        points=200, gross=2.0, fillage=0.5, upper=18e3, lower=0.0, shape=3.0, phase=0.0
+    )
+    assert quiet(position, load, **PLAIN).fillage == pytest.approx(0.503, abs=5e-4)
+    early, late = load.copy(), load.copy()
+    assert position[115] == pytest.approx(1.891, abs=5e-4)
+    assert position[144] == pytest.approx(1.187, abs=5e-4)
+    assert load[116] > 9e3 > load[145] > 0.02 * 18e3
+    early[115] = late[144] = 0.0
+    with pytest.warns(SimulationWarning, match="above the middle of the two load lines") as record:
+        reading = read_pump_card(position, early, **PLAIN)
+    assert [w.filename for w in record] == [__file__]
+    said = str(record[0].message)
+    assert said.startswith(
+        "after the point that was read as the opening of the travelling valve, 1.891 m above"
+    )
+    assert "above the middle of the two load lines again, 9000 N" in said
+    assert reading.fillage == pytest.approx(0.946, abs=5e-4)
+    assert quiet(position, late, **PLAIN).fillage == pytest.approx(0.594, abs=5e-4)
+    one_more = load.copy()
+    assert load[143] > 9e3 > load[144]
+    one_more[142] = 0.0
+    with pytest.warns(SimulationWarning, match="above the middle of the two load lines") as record:
+        reading = read_pump_card(position, one_more, **PLAIN)
+    assert len(record) == 1
+    assert reading.fillage == pytest.approx(0.625, abs=5e-4)
+    # A valve that is read as open above the middle, with nine tenths of the fluid load
+    # still on the rods: the loads that follow the opening on their way to the middle have
+    # not come back, and the one that is above the load of the opening again has.
+    high = quiet(position, load, opening_load_fraction=0.9, **PLAIN)
+    assert high.fillage == pytest.approx(0.768, abs=5e-4)
+    with pytest.warns(SimulationWarning, match="above the middle of the two load lines") as record:
+        read_pump_card(position, early, opening_load_fraction=0.9, **PLAIN)
+    assert len(record) == 1
+
+
+def test_load_that_is_taken_up_at_the_bottom_of_the_stroke_is_not_one_that_comes_back() -> None:
+    """The plunger is held at the bottom while the rods take up the load: the points of a
+    card that are there, with part of the load, are within the last tenth of the fall,
+    where the lower load line is read, and are not loads that come back."""
+    position = np.array([0.0, 0.0, 0.0, 1.0, 2.0, 1.5, 1.0, 0.5, 0.25])
+    load = np.array([0.0, 12e3, 18e3, 18e3, 18e3, 9e3, 0.0, 0.0, 0.0])
+    assert same(quiet(position, load, **PLAIN), quiet(*EIGHT, **PLAIN))
+
+
+def test_stroke_that_is_longer_in_the_barrel_than_the_travel_is_reported() -> None:
+    """The card of a full pump in anchored tubing, read with tubing that is not anchored.
+
+    Such a card is at its top without the fluid load, and at its bottom with it. Referred
+    to a barrel that follows the load, it comes out 6 cm longer than the travel of the
+    plunger, which the card of tubing that stretches never is: the reading says so. The
+    card of a pump that is not full is at its top and at its bottom with the load, and
+    comes out as long as it was, to the last bit or one more: nothing is said of what is
+    within the rounding of the positions.
+    """
+    result = simulated("water", True, 3.0e6, 1.0)
+    kw: dict[str, Any] = {"tubing": FREE, "pump_depth": RODS.length, **PLAIN}
+    with pytest.warns(SimulationWarning, match="comes out longer than its travel") as record:
+        reading = read_pump_card(result.pump_position, result.pump_load, **kw)
+    assert [w.filename for w in record] == [__file__]
+    assert "in the barrel, 2.457 m, comes out longer than its travel, 2.394 m" in str(
+        record[0].message
+    )
+    assert reading.gross_stroke - reading.plunger_travel == pytest.approx(0.063, abs=0.001)
+    # A pump that is not full, in anchored tubing: its card is shorter in that barrel.
+    partial = simulated("water", True, 0.3e6, 0.5)
+    shorter = quiet(partial.pump_position, partial.pump_load, **kw)
+    assert shorter.plunger_travel - shorter.gross_stroke == pytest.approx(0.056, abs=0.001)
+    # One bit longer, of a card that begins 0.3 m above the zero of its positions.
+    rounded = quiet(EIGHT[0] + 0.3, EIGHT[1], tubing=FREE, pump_depth=1000.0, **PLAIN)
+    assert 0.0 < rounded.gross_stroke - rounded.plunger_travel < 1e-15
 
 
 def test_valve_that_opens_where_the_lower_line_is_read_is_reported() -> None:
@@ -1160,13 +1586,16 @@ def test_card_without_an_area_is_reported() -> None:
     """
     result = simulated("some gas", True, 0.8e6, 0.3)
     assert result.status == "not_pumping"
+    assert abs(area_part(result.pump_position, result.pump_load)) < 2e-6
     with pytest.warns(SimulationWarning, match="the pump card has next to no area") as record:
         reading = read_pump_card(
             result.pump_position, result.pump_load, plunger_diameter=PUMP.plunger_diameter,
             discharge_pressure=DISCHARGE,
         )  # fmt: skip
     assert [w.filename for w in record] == [__file__]
-    assert "a gas lock" in str(record[0].message)
+    assert "whose valves do not open (a gas lock), or of one that delivers next to nothing" in str(
+        record[0].message
+    )
     assert reading.fillage < 0.1
     assert reading.intake_pressure == pytest.approx(4.2e6, abs=0.1e6)
     # A card that is one line, up and down: no area at all.
@@ -1175,6 +1604,40 @@ def test_card_without_an_area_is_reported() -> None:
         reading = read_pump_card(line, 1e3 * line, **PLAIN)
     assert [w.filename for w in record] == [__file__]
     assert reading.fillage == pytest.approx(0.02)
+
+
+def test_card_of_a_pump_that_delivers_next_to_nothing_is_reported_as_one_without_an_area() -> None:
+    """A run that pumps, and whose card has less area than the limit of the warning.
+
+    A pump of 1.25 in at 2,500 m with 0.11 MPa at its intake, filled by 0.086 of its
+    stroke: the run ends as one that pumps, and delivers 10 litres a day. Its card has
+    0.0006 of the rectangle of its ranges, where the forty runs that these tests read
+    with their data have 0.18 or more, and it is reported with the cards of the pumps
+    whose valves do not open. What is read from it is not the run either: an intake
+    pressure of 11 MPa.
+    """
+    rods = RodString(
+        (RodSection(length=2500.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    pump = Pump(plunger_diameter=1.25 * IN, dead_space=0.65)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        result = simulate(
+            rods, ANCHORED, pump, MOTION, WATER, intake_pressure=0.11e6, wellhead_pressure=0.5e6,
+            pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.001,
+            fillage=0.086,
+        )  # fmt: skip
+    assert result.status == "ok"
+    assert result.liquid_rate * 86400.0e3 == pytest.approx(10.0, abs=1.0)  # litres a day
+    assert area_part(result.pump_position, result.pump_load) == pytest.approx(6.0e-4, abs=1e-4)
+    with pytest.warns(SimulationWarning, match="the pump card has next to no area") as record:
+        reading = read_pump_card(
+            result.pump_position, result.pump_load, plunger_diameter=pump.plunger_diameter,
+            discharge_pressure=result.discharge_pressure,
+        )  # fmt: skip
+    assert [w.filename for w in record] == [__file__]
+    assert "its work over the cycle is 0.0006 of the rectangle" in str(record[0].message)
+    assert reading.intake_pressure == pytest.approx(10.7e6, abs=0.5e6)
 
 
 @pytest.mark.parametrize(
@@ -1205,7 +1668,7 @@ def test_gas_outside_the_range_of_its_deviation_factor_is_reported_once() -> Non
             *ideal_card(2.0, 1.95, 12e3, 0.0), gas_sg=1.5, pump_temperature=300.0, **PLAIN
         )
     assert [w.filename for w in record] == [__file__]
-    assert reading.liquid_stroke == pytest.approx(reading.net_stroke - reading.gas_stroke)
+    assert 0.0 < reading.liquid_stroke < reading.net_stroke
 
 
 # --------------------------------------------------------------------------- #
@@ -1239,7 +1702,10 @@ def test_card_that_is_travelled_the_other_way_is_refused() -> None:
     """Backwards in time, upside down, or with the loads as compression: the card would
     give work to the rods, the 27 kJ that the pump takes from them."""
     position, load = EIGHT
-    said = "travelled the wrong way: its work over the cycle is -2.7e\\+04 J"
+    said = (
+        "the pump card gives work to the rods: its work over the cycle is -2.7e\\+04 J, and a "
+        "pump takes work from them. Either the card is travelled the wrong way \\(pump_position"
+    )
     refused(position[::-1], load[::-1], said)
     refused(-position, load, said)
     refused(position, -load, said)
@@ -1301,8 +1767,8 @@ def test_gas_and_temperature_go_together() -> None:
         ({"discharge_pressure": math.inf}, "discharge_pressure must be finite"),
         ({"rod_diameter": -0.019}, "rod_diameter must not be negative"),
         ({"rod_diameter": 1e31}, "rod_diameter = 1e\\+31 is beyond the numbers"),
-        ({"dead_space": -0.1}, "dead_space must not be negative"),
-        ({"dead_space": math.nan}, "dead_space must be finite"),
+        ({"min_valve_spacing": -0.1}, "min_valve_spacing must not be negative"),
+        ({"min_valve_spacing": math.nan}, "min_valve_spacing must be finite"),
         ({"opening_load_fraction": -0.01}, "opening_load_fraction must be 0 or more and less"),
         ({"opening_load_fraction": 1.0}, "opening_load_fraction must be 0 or more and less"),
         ({"opening_load_fraction": math.nan}, "opening_load_fraction must be finite"),
@@ -1331,3 +1797,60 @@ def test_rod_diameter_gives_the_buoyancy_line() -> None:
     assert not quiet(position, load + 4e3, rod_diameter=0.0, **PLAIN).unaccounted_friction
     assert not quiet(position, load + 3.7e3, rod_diameter=0.0, **PLAIN).unaccounted_friction
     assert quiet(position, load + 3.6e3, rod_diameter=0.0, **PLAIN).unaccounted_friction
+
+
+def test_friction_is_not_decided_by_the_last_bit_of_the_buoyancy_line() -> None:
+    """A lower load line that is on the buoyancy line is not below it.
+
+    With ``opening_load_fraction=0`` nothing is allowed between the two lines, and the
+    buoyancy line of the reading is not the number of the program that made the card to
+    its last bit: the two are computed apart. A line that is one bit, two bits or sixteen
+    below the buoyancy line is on it. One that is a billionth of a newton below it, of
+    loads of 14 kN, is below it.
+    """
+    rod = 0.75 * IN
+    buoyancy = -(12.0e6 - P_ATM) * math.pi * rod**2 / 4.0
+    kw: dict[str, Any] = {"rod_diameter": rod, "opening_load_fraction": 0.0, **PLAIN}
+    lower = buoyancy
+    for bits in range(1, 17):
+        lower = float(np.nextafter(lower, -math.inf))
+        if bits in (1, 2, 16):
+            assert 0.0 < buoyancy - lower < 1e-11
+            assert not quiet(*ideal_card(2.0, 1.0, 14e3, lower), **kw).unaccounted_friction
+    assert quiet(*ideal_card(2.0, 1.0, 14e3, buoyancy - 1e-9), **kw).unaccounted_friction
+    assert not quiet(*ideal_card(2.0, 1.0, 14e3, buoyancy + 1e-9), **kw).unaccounted_friction
+
+
+@pytest.mark.parametrize(
+    ("diameter", "discharge"),
+    [(0.7, 11.0e6), (0.75, 9.7e6), (0.75, 13.1e6), (0.8123, 9.7e6), (1.0, 16.0e6)],
+)
+def test_run_is_not_read_as_friction_where_nothing_is_allowed_below_the_buoyancy_line(
+    diameter: float, discharge: float
+) -> None:
+    """The lower load line of a run is its buoyancy line, to the rounding of the two.
+
+    Runs with a bottom rod of several diameters, in inches, under several discharge
+    pressures: the line that is read from the card and the buoyancy line of the rod
+    differ by a trillionth of a newton at most, to either side, and with
+    ``opening_load_fraction=0`` none of the runs is read as one with friction.
+    """
+    rods = RodString(
+        (
+            RodSection(length=600.0, diameter=1.0 * IN),
+            RodSection(length=900.0, diameter=diameter * IN),
+        ),
+        polished_rod_diameter=1.25 * IN,
+    )
+    result = run(
+        rods=rods, fluid=WATER, discharge_pressure=discharge, intake_pressure=1.5e6,
+        points_per_cycle=300,
+    )  # fmt: skip
+    assert result.status == "ok"
+    reading = quiet(
+        result.pump_position, result.pump_load, plunger_diameter=PUMP.plunger_diameter,
+        discharge_pressure=discharge, rod_diameter=diameter * IN, opening_load_fraction=0.0,
+    )  # fmt: skip
+    buoyancy = -(discharge - P_ATM) * math.pi * (diameter * IN) ** 2 / 4.0
+    assert abs(reading.downstroke_load - buoyancy) < 2e-12
+    assert not reading.unaccounted_friction

@@ -836,22 +836,55 @@ mostra, método por método, como cada um foi conferido.
     - *A pressão de descarga é dada*: `discharge_pressure` de uma simulação, ou a função
       desse nome. O procedimento de Gibbs (2012, pp. 166-172), que a encontra junto com
       a pressão de sucção, não está implementado.
-    - *O curso de líquido precisa da distância entre as válvulas* (`dead_space`). Sem
-      ela, a equação de Gibbs (2012, Eq. 4.19) é a de uma bomba que não tem nenhuma, e lê
-      o líquido abaixo. Nas cartas simuladas dos testes, de uma bomba com 0,35 a 0,49 m
-      entre as válvulas no fim de um curso de 2,1 a 2,4 m, a equação sozinha leu o
-      líquido de uma bomba com água 1,6 a 1,8 % abaixo onde `simulate` tinha um
-      `fillage` de 0,5, e 4,5 a 5,4 % abaixo com 0,3, sob 0,3 MPa na sucção; 8,3 a
-      8,6 % e 35 a 36 % abaixo sob 3 MPa; e o de uma bomba com óleo e gás 2,5 a 74 %
-      abaixo. Com o espaço morto, o líquido dessas simulações voltou dentro de 0,8 % com
-      água e de 1,6 % com óleo e gás. A compressão do líquido e o gás que entra em
-      solução nele ficam de fora.
-    - *Pancada de fluido e interferência de gás são distinguidas só pela carga de
-      fluido*, como parte da maior que a bomba pode ter (0,98 por padrão): uma carga de
-      fluido lida 1 % acima pode levar uma carta para o outro lado desse limite, como
-      levou uma das cartas diagnosticadas dos testes. Uma bomba com a sucção restringida
-      não é distinguida de uma em pump-off: as suas cartas "are very similar to cards
-      found in pumped-off conditions" (Takacs 2015, p. 487).
+    - *O curso de líquido depende de onde se supõe que o gás está* (`min_valve_spacing`).
+      A equação de Gibbs (2012, Eq. 4.19) é a de uma camisa em que o gás subiu acima do
+      líquido, ou a de uma bomba sem volume entre as válvulas no fim do curso: nenhum gás
+      fica ali. O livro desenha a camisa assim, e diz dela: "In reality, the gas and
+      liquid are mixed" (p. 169). Dada a distância entre as válvulas, a função lê a
+      câmara como uma só mistura, como é a câmara de `simulate`, e parte do gás fica
+      entre as válvulas; com zero, o padrão, vale a equação como está escrita. Os dois
+      cursos de líquido diferem pelo gás que fica, e a função não sabe de qual dos dois
+      uma bomba está mais perto. As cartas simuladas dos testes são de uma câmara que é
+      uma só mistura: mostram quanto as duas hipóteses se afastam uma da outra, e não
+      quanto qualquer delas se afasta de um poço. De uma bomba com 0,35 a 0,49 m entre
+      as válvulas no fim de um curso de 2,1 a 2,4 m, a equação como está escrita deu
+      1,6 a 1,8 % menos líquido do que a simulação com água onde `simulate` tinha um
+      `fillage` de 0,5, e 4,5 a 5,4 % menos com 0,3, sob 0,3 MPa na sucção; 8,3 a 8,6 %
+      e 35 a 36 % menos sob 3 MPa; e 2,5 a 74 % menos com óleo e gás. Com a distância
+      da simulação, o líquido voltou dentro de 0,8 % com água e de 1,6 % com óleo e gás:
+      a leitura e o simulador fazem a mesma câmara. A distância é `min_valve_spacing`
+      do resultado de uma simulação, e não `dead_space` da bomba, o espaçamento com as
+      hastes em repouso; para uma carta medida, é esse espaçamento menos a descida do
+      pistão além da posição de repouso, onde ela é conhecida. A compressão do líquido
+      e o gás que entra em solução nele ficam de fora.
+    - *Pancada de fluido e interferência de gás são distinguidas só pela pressão de
+      sucção.* A carga de fluido como parte da maior que a bomba pode ter é 1 menos a
+      pressão de sucção sobre a pressão de descarga; por isso o limite (0,98 por padrão,
+      um argumento) é uma pressão de sucção de 2 % da pressão de descarga: abaixo dela,
+      uma bomba que não está cheia é lida como em pancada de fluido, de onde quer que
+      tenha vindo o seu gás, e acima dela como em interferência de gás. O manual dá o
+      princípio e nenhum número (Takacs 2015, p. 484). Sob uma pressão de descarga
+      menor que 5,07 MPa, cinquenta atmosferas, nenhuma carta com uma atmosfera ou mais
+      na sucção é lida como pancada de fluido: em um teste, um poço de 300 m em
+      pump-off, com 0,11 MPa na sucção de uma bomba cheia pela metade sob 3,4 MPa, é
+      lido como interferência de gás. E uma bomba cujo único gás é o gás livre do
+      próprio fluido é lida como pancada de fluido onde a sua pressão de sucção é baixa
+      assim: um óleo com 3 m³/m³ de gás a 0,2 MPa, sob 11 MPa. Uma carga de fluido lida
+      1 % acima pode levar uma carta para o outro lado do limite, como levou uma
+      simulação dos testes, diagnosticada por qualquer dos dois métodos. Uma bomba com
+      a sucção restringida não é distinguida de uma em pump-off: as suas cartas "are
+      very similar to cards found in pumped-off conditions" (Takacs 2015, p. 487).
+    - *Com a coluna de produção que não é ancorada, os cursos são os da camisa.* A carta
+      é referida à camisa antes de ser lida, e `gross_stroke`, `net_stroke` e `fillage`
+      são os dessa carta, e não os das posições como foram dadas: uma bomba cheia tem
+      um enchimento de 1. A diferença entre as duas posições extremas como foram dadas é
+      `plunger_travel`, que é o curso total "relative to the casing" de Gibbs (2012,
+      Eq. 3.42): sobre ele, o curso útil de uma bomba cheia fica menor pelo alongamento
+      da coluna (em um teste, 0,10 m em 2,25 m, o que deixa 0,954, e 0,948 com o
+      enchimento da carta, 0,993). A carta tem de ser a de uma coluna que se alonga.
+      Onde o curso na camisa sai maior que o percurso do pistão, como com a carta de
+      uma bomba cheia em coluna ancorada, a função avisa; a carta de uma bomba que não
+      está cheia não dá esse sinal.
     - *Vazamentos e falhas mecânicas não têm classe.* Das vinte cartas da Tabela 6.1 do
       manual (Takacs 2015, pp. 489-490), a função lê a carta ideal, a bomba cheia com
       atrito não contabilizado (como um indicador, que precisa de `rod_diameter` para a
@@ -862,11 +895,29 @@ mostra, método por método, como cada um foi conferido.
       restringida, a válvula de passeio ou a bomba que vaza, pouco ou muito, a válvula
       de pé que vaza, pouco ou muito, a bomba gasta, o fechamento atrasado da válvula
       de passeio, nem o furo na camisa ou o pistão que sai dela. Uma carta dessas é
-      lida, mesmo assim, como uma das três condições. Três tipos de carta são relatados
-      ou recusados: a carta sem área, como a de uma bomba com bloqueio de gás, e a carta
-      cuja válvula de passeio abre no último décimo da descida, onde a linha de carga
-      inferior é lida, recebem um `SimulationWarning`; a carta que não tem linha de
-      carga, como uma cuja carga cai antes do topo do curso, é recusada.
+      lida, mesmo assim, como uma das três condições.
+    - *O que é relatado e o que é recusado.* Uma carta sem área recebe um
+      `SimulationWarning`: a de uma bomba cujas válvulas não abrem, e a de uma bomba que
+      quase nada produz, como uma simulação de um teste que produziu 10 litros por dia
+      e cuja carta tinha 0,0006 do retângulo das suas faixas de posição e de carga (o
+      limite é 0,001). O que se lê das cargas de uma carta assim pode não ser uma carga
+      de fluido. Esse aviso é para a carta de uma simulação, e não é de se esperar na de
+      um diagnóstico, em que o trabalho que resta na carta segue o fator de
+      amortecimento: na simulação com bloqueio de gás dos testes, 0,023 do retângulo
+      para cada 0,01 do fator, de modo que o limite do aviso é 0,0004 do fator para
+      cada lado. A carta dessa simulação ficou quase sem área com um fator de 0,052.
+      Com o fator da simulação, 0,05, ela tinha 0,004 do retângulo e foi lida, como uma
+      carta cuja válvula de passeio abre no último décimo da descida, onde a linha de
+      carga inferior é lida, o que também recebe um `SimulationWarning`. Com 0,06 ela
+      deu trabalho às hastes. Uma carta assim é recusada: ela é percorrida no sentido
+      errado, ou é a carta de um diagnóstico com mais amortecimento do que o poço tem,
+      como pode ser a de um poço que quase não bombeia. Uma carga da descida que fica de
+      novo acima do meio das duas linhas de carga, depois do ponto lido como a abertura
+      da válvula de passeio, recebe um `SimulationWarning`: a abertura é o primeiro
+      ponto da descida na linha inferior, de modo que uma carga que não é como as
+      outras pode ser lida como ela, e o curso útil ficar longo demais. Onde as cargas
+      que seguem um ponto assim já estão abaixo do meio, nada é dito. Uma carta que não
+      tem linha de carga, como uma cuja carga cai antes do topo do curso, é recusada.
 - **O que uma simulação e um diagnóstico aceitam.** Os dois dividem a coluna de hastes em
   células que uma onda de tensão atravessa em um passo de tempo. As células são tantas
   quantos os passos que uma onda leva ao longo da coluna: mais com uma coluna mais longa e
@@ -1130,11 +1181,13 @@ mostra, método por método, como cada um foi conferido.
   superfície que não é um ciclo inteiro ou não está na ordem do tempo, e a leitura de
   uma carta de fundo que pede atenção (`read_pump_card`: uma carta sem área, uma carga
   de fluido que não deixa pressão de sucção, uma válvula que abre onde a linha de carga
-  inferior é lida, uma carta que a lei dos gases não dá). As funções de uma
-  correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma pressão
-  fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e uma
-  pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva é
-  recusada. NaN, um valor que não se conhece, é aceito e dá NaN. Quando o modelo de
+  inferior é lida, uma carga que volta depois do ponto lido como a abertura da válvula,
+  uma carta que a lei dos gases não dá, um gás cujo fator de compressibilidade não é
+  encontrado, um curso que sai maior na camisa do que o percurso do pistão). As funções
+  de uma correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma
+  pressão fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e
+  uma pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva
+  é recusada. NaN, um valor que não se conhece, é aceito e dá NaN. Quando o modelo de
   fluido, um perfil de pressão ou um cálculo de bombeio as avalia, o estado é verificado
   uma vez, pelo cálculo.
 - No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão

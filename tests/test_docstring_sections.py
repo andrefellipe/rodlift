@@ -21,6 +21,7 @@ import pytest
 
 from rodlift import units
 from rodlift.exceptions import (
+    ConvergenceWarning,
     CorrelationDomainError,
     CorrelationRangeWarning,
     InvalidInputError,
@@ -554,6 +555,24 @@ def _pump_card(net: float, fluid_load: float = 18.0e3) -> tuple[Any, Any]:
 _PLUNGER: dict[str, Any] = {"plunger_diameter": 1.75 * IN, "discharge_pressure": 12.0e6}
 _GAS: dict[str, Any] = {"gas_sg": 0.7, "pump_temperature": 330.0}
 _A_LINE = np.array([0.0, 1.0, 2.0, 3.0, 4.0, 3.0, 2.0, 1.0])
+_FREE_TUBING = Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False)
+
+
+def _reading_after_too_much_damping() -> object:
+    """The reading of the simulated card, diagnosed with five times the damping of its run."""
+    result, pressures = _simulated()
+    card = diagnose(
+        RODS, result.surface_position, result.surface_load, damping_factor=0.5, **pressures
+    )
+    return read_pump_card(card.pump_position, card.pump_load, **_PLUNGER)
+
+
+def _reading_with_one_load_at_the_lower_line() -> object:
+    """A card whose load is at the lower line once, before its valve opens."""
+    position, load = _pump_card(1.0)
+    load[55] = 0.0
+    return read_pump_card(position, load, **_PLUNGER)
+
 
 REFUSED += [
     (
@@ -564,11 +583,13 @@ REFUSED += [
     ),
     (
         read_pump_card,
-        lambda: read_pump_card(
-            *_pump_card(1.0),
-            tubing=Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=False),
-            **_PLUNGER,
-        ),
+        _reading_after_too_much_damping,
+        InvalidInputError,
+        "it is the card of a diagnosis with more damping than the well has",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(*_pump_card(1.0), tubing=_FREE_TUBING, **_PLUNGER),
         InvalidInputError,
         "tubing that is not anchored without ``pump_depth``",
     ),
@@ -600,6 +621,22 @@ WARNED += [
     ),
     (
         read_pump_card,
+        lambda: read_pump_card(
+            *_pump_card(1.0), **{**_PLUNGER, **_GAS, "discharge_pressure": 0.99e9}
+        ),
+        SimulationWarning,
+        "The z-factor of the gas was not found",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(
+            _pump_card(1.0)[0], 1.0e-17 * _pump_card(1.0)[1], **{**_PLUNGER, **_GAS}
+        ),
+        SimulationWarning,
+        "the gas is no denser where the valve opens than at the intake",
+    ),
+    (
+        read_pump_card,
         lambda: read_pump_card(_A_LINE, 1.0e3 * _A_LINE, **_PLUNGER),
         SimulationWarning,
         "The card has next to no area",
@@ -609,6 +646,20 @@ WARNED += [
         lambda: read_pump_card(*_pump_card(0.02), **_PLUNGER),
         SimulationWarning,
         "opens within the last tenth of the fall",
+    ),
+    (
+        read_pump_card,
+        _reading_with_one_load_at_the_lower_line,
+        SimulationWarning,
+        "A load of the fall is above the middle of the two load lines again",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(
+            *_pump_card(2.0), tubing=_FREE_TUBING, pump_depth=1000.0, **_PLUNGER
+        ),
+        SimulationWarning,
+        "the stroke in the barrel comes out longer than the travel of the plunger",
     ),
     (
         read_pump_card,
@@ -623,6 +674,14 @@ WARNED += [
         ),
         CorrelationRangeWarning,
         "z-factor of the gas",
+    ),
+    (
+        read_pump_card,
+        lambda: read_pump_card(
+            *_pump_card(1.0), **{**_PLUNGER, **_GAS, "discharge_pressure": 0.99e9}
+        ),
+        ConvergenceWarning,
+        "The z-factor of the gas was not found at the intake pressure that the card gives",
     ),
 ]
 

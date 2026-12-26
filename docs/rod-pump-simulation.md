@@ -307,7 +307,7 @@ reading = read_pump_card(
     plunger_diameter=pump.plunger_diameter,
     discharge_pressure=result.discharge_pressure,
     gas_sg=fluid.gas_sg, pump_temperature=340.0,   # for the gas and the liquid stroke
-    dead_space=result.min_valve_spacing,
+    min_valve_spacing=result.min_valve_spacing,
 )
 reading.intake_pressure / 1e6   # MPa (about 1.50): the pressure of the run
 reading.gross_stroke            # stroke of the plunger in the barrel, m (about 2.30)
@@ -325,7 +325,9 @@ It is not the `fillage` of `simulate`, which is a part of the volume taken in: t
 of `partly`, the run with `fillage=0.6`, has a fillage of 31 %. Part of the net stroke is
 still gas. With the gravity of the gas, the temperature and the distance between the
 valves, the function gives the liquid stroke: 1.25 m here, against the 1.27 m of liquid
-that the run takes in at the intake pressure.
+that the run takes in at the intake pressure. The distance is the smallest of the cycle,
+`min_valve_spacing` of the result (0.38 m), and not `dead_space` of the pump, their
+distance with the rods at rest (0.5 m).
 
 A card that `diagnose` computed is read in the same way. That of `unit_result`, from the
 note *Polished-rod motion*:

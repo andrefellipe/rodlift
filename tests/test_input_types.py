@@ -353,7 +353,7 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
             "y_n2": 0.0,
             "y_co2": 0.0,
             "y_h2s": 0.0,
-            "dead_space": 0.3,
+            "min_valve_spacing": 0.3,
             "opening_load_fraction": 0.02,
             "full_pump_fillage": 0.95,
             "fluid_pound_load_ratio": 0.98,

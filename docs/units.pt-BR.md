@@ -138,3 +138,17 @@ Alguns nomes são parecidos, mas significam coisas diferentes:
 - `fillage` de `simulate` é, do volume que a bomba admite, a parte que é o fluido do
   poço; o `fillage` de uma carta de fundo (`read_pump_card`) é o curso útil sobre o
   curso total da carta.
+- `net_stroke` de uma carta de fundo é o percurso do pistão da abertura da válvula de
+  passeio até o fim do curso; `effective_pump_stroke` de uma simulação é o seu percurso
+  com a válvula de pé aberta, que é o maior dos dois onde a bomba tem gás: na descida o
+  pistão comprime todo o gás da bomba antes de a válvula de passeio abrir, e na subida
+  só o gás entre as válvulas se expande antes de a válvula de pé abrir.
+- `pump_stroke` de uma simulação é o curso do pistão na camisa, o `gross_stroke` da sua
+  carta de fundo; `pump_stroke` de um diagnóstico, que não recebe a coluna de produção,
+  é o percurso do pistão em relação ao solo, o `plunger_travel` da sua carta de fundo.
+  Com a coluna que não é ancorada, o percurso é maior que o curso na camisa pelo
+  alongamento da coluna.
+- `dead_space` de uma bomba é a distância entre as válvulas com as hastes em repouso;
+  `min_valve_spacing`, do resultado de uma simulação e de `read_pump_card`, é a menor
+  distância entre elas no ciclo, que é menor pela descida do pistão além da posição de
+  repouso.
