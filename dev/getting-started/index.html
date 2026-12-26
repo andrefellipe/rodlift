@@ -513,6 +513,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Plots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#warnings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2838,6 +2849,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/plot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plots
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/units/" class="md-nav__link">
         
   
@@ -3266,6 +3305,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#8-plots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Plots
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#warnings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3311,7 +3361,8 @@
 <p>This page follows one well from its fluid and its well test to a rod pump whose loads are
 checked and whose card is diagnosed. Each block runs as it is written, after the blocks
 above it. The numbers in the comments are checked by the test suite, and the figures are
-drawn from the variables of the examples when the documentation is built.</p>
+drawn from the variables of the examples when the documentation is built, by the
+<a href="#8-plots">plots</a> of the last step.</p>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>rodlift
 </code></pre></div>
@@ -3319,7 +3370,12 @@ drawn from the variables of the examples when the documentation is built.</p>
 <a href="https://anaconda.org/conda-forge/rodlift">conda-forge</a> is the same library:</p>
 <div class="highlight"><pre><span></span><code>conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>rodlift
 </code></pre></div>
-<p>rodlift needs Python 3.11 or later, and NumPy is its only dependency.</p>
+<p>rodlift needs Python 3.11 or later, and NumPy is its only dependency. The
+<a href="#8-plots">plots</a> of <code>rodlift.plot</code> are drawn with Matplotlib, 3.8 or later, which comes
+with the extra <code>plot</code>:</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"rodlift[plot]"</span>
+</code></pre></div>
+<p>Any Matplotlib from that version on serves, however it was installed.</p>
 <h2 id="the-well">The well<a class="headerlink" href="#the-well" title="Permanent link">&para;</a></h2>
 <p>A vertical well with its perforations at 1,500 m and a tubing of 2⅞ in. It produces a
 30 °API oil with 60 m³ of gas for each m³ of oil and, at first, 10 % of water, from a
@@ -3567,6 +3623,16 @@ factor for Grade D rods in salt water:</p>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">in_compression</span>       <span class="c1"># (False, False): no section goes into effective compression</span>
 <span class="n">rods_check</span><span class="o">.</span><span class="n">ok</span>                   <span class="c1"># True</span>
 </code></pre></div>
+<p><img alt="Highest and lowest stress along the rod string, with its limits" src="../figures/rod_loading-en-light.svg#only-light" />
+<img alt="Highest and lowest stress along the rod string, with its limits" src="../figures/rod_loading-en-dark.svg#only-dark" /></p>
+<p>The figure shows the highest and the lowest stress of the cycle along the string
+(<code>result.max_stress</code> and <code>result.min_stress</code>), and the allowable stress of each section
+(<code>rods_check.allowable_stress</code>), which is that of its most heavily loaded point. The
+stresses step up at 600 m, where the thinner rods begin: a smaller cross-section carries
+the load there. Near the pump the lowest stress is below zero: on the downstroke the
+pressure in the tubing pushes on the end of the rods. That is a true stress, and not the
+compression that <code>rods_check.in_compression</code> reports, which is judged on the effective
+load.</p>
 <p>The unit and the rods carry this design. <a href="../well-design/">Designing a rod-pumped well</a>
 compares pump sizes and pumping speeds in the same way, to choose one.</p>
 <h2 id="7-a-measured-card">7. A measured card<a class="headerlink" href="#7-a-measured-card" title="Permanent link">&para;</a></h2>
@@ -3587,6 +3653,41 @@ the pump card that comes back can be compared with the one it was made from:</p>
 <span class="n">fluid_load</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span>                       <span class="c1"># N</span>
 <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">card</span><span class="o">.</span><span class="n">pump_load</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">fluid_load</span>  <span class="c1"># largest difference (about 1 %)</span>
 </code></pre></div>
+<h2 id="8-plots">8. Plots<a class="headerlink" href="#8-plots" title="Permanent link">&para;</a></h2>
+<p>The figures of this page are drawn by <code>rodlift.plot</code>, each from the result beside it. A
+plot takes what the library returned and returns the Matplotlib <code>Axes</code> that it drew on:
+the one that it is given as <code>ax</code>, or that of a new figure.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot</span>
+
+<span class="n">plot</span><span class="o">.</span><span class="n">traverse</span><span class="p">(</span><span class="n">profiles</span><span class="p">[</span><span class="s2">"beggs_brill"</span><span class="p">],</span> <span class="n">units</span><span class="o">=</span><span class="p">{</span><span class="s2">"pressure"</span><span class="p">:</span> <span class="s2">"MPa"</span><span class="p">})</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">cards</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="p">{</span><span class="s2">"force"</span><span class="p">:</span> <span class="s2">"kN"</span><span class="p">})</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">torque</span><span class="p">(</span><span class="n">torque</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="p">{</span><span class="s2">"angle"</span><span class="p">:</span> <span class="s2">"deg"</span><span class="p">,</span> <span class="s2">"torque"</span><span class="p">:</span> <span class="s2">"kN.m"</span><span class="p">})</span>
+<span class="n">ax</span> <span class="o">=</span> <span class="n">plot</span><span class="o">.</span><span class="n">rod_loading</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">rods_check</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="p">{</span><span class="s2">"stress"</span><span class="p">:</span> <span class="s2">"MPa"</span><span class="p">})</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">get_xlabel</span><span class="p">(),</span> <span class="n">ax</span><span class="o">.</span><span class="n">get_ylabel</span><span class="p">()</span>    <span class="c1"># ('Stress, MPa', 'Depth, m')</span>
+
+<span class="c1"># The pump card of the diagnosis, with the surface card that it was computed from.</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">cards</span><span class="p">(</span><span class="n">card</span><span class="p">,</span> <span class="n">surface_position</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">surface_load</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="p">)</span>
+</code></pre></div>
+<p>The fifth plot is <code>plot.nodal(inflow, outflow, r)</code>, with the inflow, the outflow and the
+result of step 3: the two curves of a flowing well and its operating point.</p>
+<p>The axes are in SI units unless <code>units</code> names another unit for a kind of quantity, by the
+names of <a href="../units/"><code>rodlift.units</code></a>. The texts are in English, and <code>labels</code> replaces any
+of them. A plot sets no colours and no fonts: they are those of Matplotlib, or of your
+style. The figures of this site are these plots in the colours of the site, with the name
+of each line written at the line.</p>
+<p>A plot shows nothing and keeps no figure open. Save its figure, or give the plot the
+<code>Axes</code> of a figure of <code>pyplot</code> to see it in a window:</p>
+<!-- skip-test -->
+<div class="highlight"><pre><span></span><code><span class="n">ax</span><span class="o">.</span><span class="n">figure</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"rod-loading.png"</span><span class="p">)</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="n">figure</span><span class="p">,</span> <span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">)</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">cards</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">left</span><span class="p">)</span>
+<span class="n">plot</span><span class="o">.</span><span class="n">torque</span><span class="p">(</span><span class="n">torque</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">right</span><span class="p">)</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</code></pre></div>
+<p>The <a href="../api/plot/">reference of <code>rodlift.plot</code></a> has every argument.</p>
 <h2 id="warnings">Warnings<a class="headerlink" href="#warnings" title="Permanent link">&para;</a></h2>
 <p>rodlift warns instead of failing silently. All warnings derive from
 <code>rodlift.exceptions.RodliftWarning</code>:</p>

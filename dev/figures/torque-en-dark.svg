@@ -368,8 +368,8 @@ L 427.68 40.32
      </g>
     </g>
     <g id="text_8">
-     <!-- Crank angle, degrees -->
-     <g style="fill: #efefef" transform="translate(190.097031 278.158437) scale(0.1 -0.1)">
+     <!-- Crank angle, deg -->
+     <g style="fill: #efefef" transform="translate(200.800156 278.158437) scale(0.1 -0.1)">
       <defs>
        <path id="DejaVuSans-26" d="M 4122 4306 
 L 4122 3641 
@@ -577,37 +577,6 @@ Q 1469 3103 1208 2742
 Q 947 2381 947 1747 
 z
 " transform="scale(0.015625)"/>
-       <path id="DejaVuSans-56" d="M 2834 3397 
-L 2834 2853 
-Q 2591 2978 2328 3040 
-Q 2066 3103 1784 3103 
-Q 1356 3103 1142 2972 
-Q 928 2841 928 2578 
-Q 928 2378 1081 2264 
-Q 1234 2150 1697 2047 
-L 1894 2003 
-Q 2506 1872 2764 1633 
-Q 3022 1394 3022 966 
-Q 3022 478 2636 193 
-Q 2250 -91 1575 -91 
-Q 1294 -91 989 -36 
-Q 684 19 347 128 
-L 347 722 
-Q 666 556 975 473 
-Q 1284 391 1588 391 
-Q 1994 391 2212 530 
-Q 2431 669 2431 922 
-Q 2431 1156 2273 1281 
-Q 2116 1406 1581 1522 
-L 1381 1569 
-Q 847 1681 609 1914 
-Q 372 2147 372 2553 
-Q 372 3047 722 3315 
-Q 1072 3584 1716 3584 
-Q 2034 3584 2315 3537 
-Q 2597 3491 2834 3397 
-z
-" transform="scale(0.015625)"/>
       </defs>
       <use xlink:href="#DejaVuSans-26"/>
       <use xlink:href="#DejaVuSans-55" transform="translate(69.828125 0)"/>
@@ -625,10 +594,6 @@ z
       <use xlink:href="#DejaVuSans-47" transform="translate(666.296875 0)"/>
       <use xlink:href="#DejaVuSans-48" transform="translate(729.78125 0)"/>
       <use xlink:href="#DejaVuSans-4a" transform="translate(791.3125 0)"/>
-      <use xlink:href="#DejaVuSans-55" transform="translate(854.796875 0)"/>
-      <use xlink:href="#DejaVuSans-48" transform="translate(893.703125 0)"/>
-      <use xlink:href="#DejaVuSans-48" transform="translate(955.234375 0)"/>
-      <use xlink:href="#DejaVuSans-56" transform="translate(1016.765625 0)"/>
      </g>
     </g>
    </g>

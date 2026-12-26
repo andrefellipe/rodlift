@@ -2672,6 +2672,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/plot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plots
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/units/" class="md-nav__link">
         
   
@@ -4268,17 +4296,22 @@ the flow correlations (<code>rodlift.flow.correlations</code>) was changed, one 
 and then by 1 %, and the tests were run on each change
 (<a href="https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py"><code>tests/mutation.py</code></a>).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,165 in all. For each of them the run says what notices the change:</p>
+3,178 in all. For each of them the run says what notices the change:</p>
 <ul>
 <li><strong>a test</strong> that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
   (<a href="#public-cross-checks">Public cross-checks</a>);</li>
 <li><strong>the reference data only</strong>: no such test fails, and a comparison with the reference
-  data does (<a href="../validation/">Validation</a>). The constant is guarded against a slip, by
-  numbers whose source is not public;</li>
+  data does (<a href="../validation/">Validation</a>), or one with a stored copy of what the library
+  gave: the example of a docstring, an output that a page of the guide shows, a recorded
+  conversation, a snapshot of the public interface, the file of the jumps of the flow
+  correlations. The constant is guarded against a slip, by numbers whose source is not
+  public or that the library wrote itself;</li>
 <li><strong>no test</strong>: every test passes with the constant changed.</li>
 </ul>
-<p>A constant is <em>held</em> when a test of the first kind fails at both sizes.</p>
+<p>A constant is <em>held</em> when a test of the first kind fails at both sizes. The tests that
+count the work of a calculation against a budget are not run on a change: a count is not
+a look at a number.</p>
 <table>
 <thead>
 <tr>
@@ -4293,91 +4326,91 @@ The constants are the numbers of the equations and the points of the digitised c
 <tbody>
 <tr>
 <td><code>pvt/black_oil.py</code></td>
-<td style="text-align: right;">30</td>
-<td style="text-align: right;">22</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">23</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">8</td>
 </tr>
 <tr>
 <td><code>pvt/gas.py</code></td>
-<td style="text-align: right;">79</td>
+<td style="text-align: right;">77</td>
 <td style="text-align: right;">74</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">3</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
 </tr>
 <tr>
 <td><code>pvt/liquid.py</code></td>
 <td style="text-align: right;">91</td>
 <td style="text-align: right;">48</td>
-<td style="text-align: right;">38</td>
-<td style="text-align: right;">3</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">2</td>
 <td style="text-align: right;">2</td>
 </tr>
 <tr>
 <td><code>pvt/oil.py</code></td>
-<td style="text-align: right;">693</td>
-<td style="text-align: right;">321</td>
-<td style="text-align: right;">188</td>
-<td style="text-align: right;">58</td>
-<td style="text-align: right;">126</td>
+<td style="text-align: right;">692</td>
+<td style="text-align: right;">361</td>
+<td style="text-align: right;">180</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">97</td>
 </tr>
 <tr>
 <td><code>pvt/water.py</code></td>
-<td style="text-align: right;">133</td>
-<td style="text-align: right;">39</td>
-<td style="text-align: right;">90</td>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">69</td>
+<td style="text-align: right;">67</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">4</td>
 </tr>
 <tr>
 <td><strong>Fluid properties</strong></td>
-<td style="text-align: right;">1,026</td>
-<td style="text-align: right;">504</td>
-<td style="text-align: right;">316</td>
-<td style="text-align: right;">63</td>
-<td style="text-align: right;">143</td>
+<td style="text-align: right;">1,031</td>
+<td style="text-align: right;">575</td>
+<td style="text-align: right;">287</td>
+<td style="text-align: right;">57</td>
+<td style="text-align: right;">112</td>
 </tr>
 <tr>
 <td><code>flow/correlations/__init__.py</code></td>
 <td style="text-align: right;">11</td>
-<td style="text-align: right;">10</td>
+<td style="text-align: right;">11</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
 </tr>
 <tr>
 <td><code>flow/correlations/_common.py</code></td>
 <td style="text-align: right;">26</td>
-<td style="text-align: right;">7</td>
-<td style="text-align: right;">17</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">13</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">1</td>
 </tr>
 <tr>
 <td><code>flow/correlations/aziz_govier_fogarasi.py</code></td>
 <td style="text-align: right;">42</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">10</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9</td>
 </tr>
 <tr>
 <td><code>flow/correlations/beggs_brill.py</code></td>
 <td style="text-align: right;">75</td>
-<td style="text-align: right;">61</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">6</td>
-<td style="text-align: right;">4</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
 </tr>
 <tr>
 <td><code>flow/correlations/chierici.py</code></td>
 <td style="text-align: right;">34</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">22</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">8</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7</td>
 </tr>
 <tr>
 <td><code>flow/correlations/dukler.py</code></td>
@@ -4390,58 +4423,58 @@ The constants are the numbers of the equations and the points of the digitised c
 <tr>
 <td><code>flow/correlations/duns_ros.py</code></td>
 <td style="text-align: right;">619</td>
-<td style="text-align: right;">7</td>
-<td style="text-align: right;">391</td>
-<td style="text-align: right;">43</td>
-<td style="text-align: right;">178</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">396</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">172</td>
 </tr>
 <tr>
 <td><code>flow/correlations/eaton.py</code></td>
 <td style="text-align: right;">84</td>
-<td style="text-align: right;">24</td>
-<td style="text-align: right;">58</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">56</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">1</td>
 </tr>
 <tr>
 <td><code>flow/correlations/guzhov.py</code></td>
 <td style="text-align: right;">88</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">73</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">70</td>
 <td style="text-align: right;">0</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
 </tr>
 <tr>
 <td><code>flow/correlations/hagedorn_brown.py</code></td>
 <td style="text-align: right;">172</td>
-<td style="text-align: right;">58</td>
-<td style="text-align: right;">113</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">79</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">0</td>
 </tr>
 <tr>
 <td><code>flow/correlations/hasan_kabir.py</code></td>
 <td style="text-align: right;">58</td>
-<td style="text-align: right;">26</td>
-<td style="text-align: right;">21</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">1</td>
+<td style="text-align: right;">28</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0</td>
 </tr>
 <tr>
 <td><code>flow/correlations/lockhart_martinelli.py</code></td>
 <td style="text-align: right;">32</td>
 <td style="text-align: right;">12</td>
-<td style="text-align: right;">15</td>
-<td style="text-align: right;">5</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">4</td>
 <td style="text-align: right;">0</td>
 </tr>
 <tr>
 <td><code>flow/correlations/mukherjee_brill.py</code></td>
 <td style="text-align: right;">84</td>
-<td style="text-align: right;">9</td>
-<td style="text-align: right;">47</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">17</td>
+<td style="text-align: right;">79</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
 </tr>
 <tr>
 <td><code>flow/correlations/oliemans.py</code></td>
@@ -4454,75 +4487,80 @@ The constants are the numbers of the equations and the points of the digitised c
 <tr>
 <td><code>flow/correlations/olujic.py</code></td>
 <td style="text-align: right;">67</td>
-<td style="text-align: right;">3</td>
-<td style="text-align: right;">54</td>
-<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">1</td>
 <td style="text-align: right;">8</td>
 </tr>
 <tr>
 <td><code>flow/correlations/orkiszewski.py</code></td>
-<td style="text-align: right;">203</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">133</td>
-<td style="text-align: right;">5</td>
-<td style="text-align: right;">55</td>
+<td style="text-align: right;">211</td>
+<td style="text-align: right;">103</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">45</td>
 </tr>
 <tr>
 <td><code>flow/correlations/pearson.py</code></td>
 <td style="text-align: right;">252</td>
-<td style="text-align: right;">11</td>
-<td style="text-align: right;">149</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">145</td>
 <td style="text-align: right;">10</td>
-<td style="text-align: right;">82</td>
+<td style="text-align: right;">71</td>
 </tr>
 <tr>
 <td><code>flow/correlations/poettmann_carpenter.py</code></td>
 <td style="text-align: right;">200</td>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">172</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">165</td>
 <td style="text-align: right;">7</td>
-<td style="text-align: right;">19</td>
+<td style="text-align: right;">15</td>
 </tr>
 <tr>
 <td><code>flow/correlations/yocum.py</code></td>
 <td style="text-align: right;">71</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">24</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">13</td>
 <td style="text-align: right;">1</td>
 <td style="text-align: right;">42</td>
 </tr>
 <tr>
 <td><strong>Flow correlations</strong></td>
-<td style="text-align: right;">2,139</td>
-<td style="text-align: right;">281</td>
-<td style="text-align: right;">1,317</td>
-<td style="text-align: right;">108</td>
-<td style="text-align: right;">433</td>
+<td style="text-align: right;">2,147</td>
+<td style="text-align: right;">552</td>
+<td style="text-align: right;">1,133</td>
+<td style="text-align: right;">78</td>
+<td style="text-align: right;">384</td>
 </tr>
 <tr>
 <td><strong>All</strong></td>
-<td style="text-align: right;">3,165</td>
-<td style="text-align: right;">785</td>
-<td style="text-align: right;">1,633</td>
-<td style="text-align: right;">171</td>
-<td style="text-align: right;">576</td>
+<td style="text-align: right;">3,178</td>
+<td style="text-align: right;">1,127</td>
+<td style="text-align: right;">1,420</td>
+<td style="text-align: right;">135</td>
+<td style="text-align: right;">496</td>
 </tr>
 </tbody>
 </table>
-<p>About a quarter of the constants are held by a test: half of those of the fluid
-properties and about one in eight of those of the flow correlations. Half of all the
-constants are held by the reference data only. Two constants in three (2,046) are in
-tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: one in ten is held (190), and 572 can be
-changed at one of the two sizes without a test failing. A test reads a chart at a few
-points, and a point away from them moves unseen. Most of the constants that no test
-notices are in the method of Duns &amp; Ros, which is mostly charts (221 of the 619
-numbers of its module), in Trube's charts of oil compressibility (129), in the S
-columns of Griffith et al. (<code>pearson</code>, 64) and in the C₂ chart of Griffith &amp; Wallis
-(<code>orkiszewski</code>, 51). Of the other 1,119 constants, which are the numbers of the
-equations, 595 are held.</p>
-<p>The table is that of the run made for version 0.7.0. The list of the constants that are
-not held is
+<p>More than a third of the constants are held by a test: more than half of those of the
+fluid properties and about a quarter of those of the flow correlations. Of all the
+constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+in tables of eight numbers or more, which are the digitised charts and the tables of
+coefficients, and there the tests look least: fewer than one in six is held (310), and
+542 can be changed at one of the two sizes without a test failing. A test reads a chart
+at a few points, and a point away from them moves unseen. Most of the constants that no
+test notices are in the method of Duns &amp; Ros, which is mostly charts (213 of the 619
+numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
+of Griffith et al. (<code>pearson</code>, 58) and in the C₂ chart of Griffith &amp; Wallis
+(<code>orkiszewski</code>, 45). Of the other 1,132 constants, which are the numbers of the
+equations, 817 are held.</p>
+<p>Among the tests of the first kind, 44 compare with a number that was taken from a run of
+the library and not from a source, such as the pressure at the end of a traverse or the
+number of simulations of a search. One of them is the first test to fail for 232 of the
+1,127 held constants. For those the table may say too much: the run stops at the first
+test that fails, and does not say whether another test would have held the constant.</p>
+<p>The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
+and 1.2.0, which tried every change. The list of the constants that are not held is
 <a href="https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json"><code>tests/mutation_record.json</code></a>.
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -4541,8 +4579,8 @@ contributing guide). The summary of that run has the table of the day.</p>
   take more than a hundred hours of processor time, so the run tries the tests that can
   notice a change: those that run the constant, those that use a value which their file
   or a shared fixture computed with it, and those of a file of tests that reads it by
-  its name. For one constant in thirty, every test was run on every change: the
-  verdicts were the same.</li>
+  its name. In the run made for version 0.7.0, every test was run on every change for
+  one constant in thirty: the verdicts were the same.</li>
 </ul>
 <h2 id="confirmed">Confirmed<a class="headerlink" href="#confirmed" title="Permanent link">&para;</a></h2>
 <p>Checked against Brill &amp; Mukherjee (1999), <em>Multiphase Flow in Wells</em>, SPE Monograph 17,
