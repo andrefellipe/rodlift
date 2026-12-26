@@ -4,9 +4,8 @@
 busca de um ponto de operação. Esta página a executa sozinha, com uma pressão de sucção da
 bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, uma bomba
 que enche parcialmente, o espaçamento entre as válvulas, o escorregamento no pistão, o
-movimento da haste polida, a malha e as verificações das hastes e da unidade de bombeio.
-O poço desta página é outro,
-com a bomba a 1.300 m.
+movimento da haste polida, a malha, as verificações das hastes e da unidade de bombeio
+e a leitura de uma carta de fundo. O poço desta página é outro, com a bomba a 1.300 m.
 
 ## A simulação
 
@@ -300,3 +299,62 @@ pip = pump_intake_pressure(
 pip.intake_pressure       # Pa (cerca de 3.01e6)
 pip.gradient_correction   # fator médio de correção do gradiente de líquido (cerca de 0.76)
 ```
+
+## A leitura de uma carta de fundo
+
+`read_pump_card` tira de uma carta de fundo o que um analista lê nela: os cursos, a carga
+de fluido, a pressão de sucção que a carga de fluido dá, e se a bomba está cheia, com
+interferência de gás ou com pancada de fluido. Aqui ela lê a carta de `result`, a
+primeira simulação desta página:
+
+```python
+from rodlift.rodpump import read_pump_card
+
+reading = read_pump_card(
+    result.pump_position, result.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=result.discharge_pressure,
+    gas_sg=fluid.gas_sg, pump_temperature=340.0,   # para o curso de gás e o de líquido
+    min_valve_spacing=result.min_valve_spacing,
+)
+reading.intake_pressure / 1e6   # MPa (cerca de 1.50): a pressão da simulação
+reading.gross_stroke            # curso do pistão na camisa, m (cerca de 2.30)
+reading.net_stroke              # da abertura da válvula de passeio para baixo, m (cerca de 1.34)
+reading.fillage                 # curso útil sobre curso total (cerca de 58 %)
+reading.liquid_stroke           # a parte do curso útil que é líquido, m (cerca de 1.25)
+reading.condition               # "gas_interference"
+```
+
+A carga de fluido é a distância entre as duas linhas de carga da carta, e a pressão de
+sucção é a pressão de descarga menos a carga de fluido dividida pela área do pistão
+(Gibbs 2012). A válvula de passeio abre 1,34 m acima do fim de um curso de 2,30 m: esse é
+o enchimento da carta, 58 %, em uma bomba que admite todo o fluido que consegue. Ele não
+é o `fillage` de `simulate`, que é uma parte do volume admitido: a carta de `partly`, a
+simulação com `fillage=0.6`, tem um enchimento de 31 %. Parte do curso útil ainda é gás.
+Com a densidade do gás, a temperatura e a distância entre as válvulas, a função dá o
+curso de líquido: 1,25 m aqui, contra o 1,27 m de líquido que a simulação admite à
+pressão de sucção. A distância é a menor do ciclo, `min_valve_spacing` do resultado
+(0,38 m), e não `dead_space` da bomba, a distância com as hastes em repouso (0,5 m). A
+simulação de uma bomba que bate tem um valor negativo, que a função recusa: a carta de
+uma simulação assim é a da mesma bomba com o espaçamento entre as válvulas que lhe
+falta, e é lida com 0.
+
+Uma carta que `diagnose` calculou é lida do mesmo modo. A de `unit_result`, da nota
+*Movimento da haste polida*:
+
+```python
+measured = read_pump_card(
+    pump_card.pump_position, pump_card.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=unit_result.discharge_pressure,
+)
+measured.intake_pressure / 1e6  # MPa (cerca de 1.42): a simulação foi feita a 1.5
+measured.fillage                # (cerca de 57 %)
+```
+
+A pressão de sucção é uma diferença pequena entre dois números grandes: a carga de fluido
+desta carta é 0,7 % maior que a da carta da simulação, e isso é o 0,08 MPa.
+[Escopo e limitações](scope.md#bombeio-mecanico) diz do que uma diferença dessas depende,
+e o que a leitura não diz.
+[A página de teoria](theory/rod-pump.md#a-leitura-de-uma-carta-de-fundo) tem as
+equações, e as regras pelas quais as linhas de carga e a abertura da válvula são lidas.

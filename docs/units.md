@@ -136,3 +136,20 @@ Some names look alike but mean different things:
 - `damping_viscosity` is the viscosity used for the rod–fluid damping and
   `slippage_viscosity` the one used for plunger slippage; fluid properties themselves
   come from the black-oil model.
+- `fillage` of `simulate` is, of the volume that the pump takes in, the part that is the
+  fluid of the well; the `fillage` of a pump card (`read_pump_card`) is its net stroke
+  over its gross stroke.
+- `net_stroke` of a pump card is the travel of the plunger from the opening of the
+  travelling valve to the bottom of the stroke; `effective_pump_stroke` of a simulation
+  is its travel with the standing valve open, which is the longer of the two where the
+  pump holds gas: on the way down the plunger compresses all the gas of the pump before
+  the travelling valve opens, and on the way up only the gas between the valves expands
+  before the standing valve does.
+- `pump_stroke` of a simulation is the stroke of the plunger in the barrel, the
+  `gross_stroke` of its pump card; `pump_stroke` of a diagnosis, which is not given the
+  tubing, is the travel of the plunger relative to the ground, the `plunger_travel` of
+  its pump card. With tubing that is not anchored the travel is longer than the stroke
+  in the barrel by the stretch of the tubing.
+- `dead_space` of a pump is the distance between its valves with the rods at rest;
+  `min_valve_spacing`, of a simulation result and of `read_pump_card`, is the smallest
+  distance between them in the cycle, which is shorter by the overtravel of the plunger.

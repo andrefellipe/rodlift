@@ -363,6 +363,23 @@ fluid_load = np.ptp(result.pump_load)                       # N
 np.abs(card.pump_load - result.pump_load).max() / fluid_load  # largest difference (about 1 %)
 ```
 
+`read_pump_card` reads what the pump card says, for example the intake pressure that its fluid
+load gives
+([Reading a pump card](rod-pump-simulation.md#reading-a-pump-card)):
+
+```python
+from rodlift.rodpump import read_pump_card
+
+reading = read_pump_card(
+    card.pump_position, card.pump_load,
+    plunger_diameter=system.pump.plunger_diameter,
+    discharge_pressure=result.discharge_pressure,
+)
+reading.intake_pressure / 1e6   # MPa, where the operating point has 4.6 (about 4.6)
+reading.fillage                 # net stroke over gross stroke of the card (about 72 %)
+reading.condition               # "gas_interference"
+```
+
 ## 8. Plots
 
 The figures of this page are drawn by `rodlift.plot`, each from the result beside it. A
@@ -425,7 +442,8 @@ rodlift warns instead of failing silently. All warnings derive from
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
   `diagnose` issues it for a surface card that is not one whole cycle or not in the
-  order of time.
+  order of time, and `read_pump_card` for a pump card whose reading needs attention,
+  such as one without area.
 - `RodliftWarning` itself — a traverse stopped early (see the result's `status`), or
   some other input or result is unusual.
 

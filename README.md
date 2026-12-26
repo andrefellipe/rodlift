@@ -42,7 +42,8 @@ Documentation: [English](https://rodlift.andrefellipelabs.com) · [Português (B
   the damped wave equation, with pump-chamber gas and liquid compressibility, tubing
   stretch, rod–fluid damping, rod load and stress envelopes, and delivered liquid rate.
 - **Diagnosis and design** – the pump card from a measured surface card (finite
-  differences or Fourier series), pumping-unit kinematics, gearbox torque and
+  differences or Fourier series) and its reading (strokes, fluid load, intake pressure,
+  fluid pound or gas interference), pumping-unit kinematics, gearbox torque and
   counterbalance, plunger slippage, and checks of the rods and the unit against their
   ratings.
 - **Inflow and nodal analysis** – inflow performance curves (linear, Vogel, Fetkovich,
