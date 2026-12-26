@@ -1131,6 +1131,39 @@ def test_string_at_rest_stays_exactly_at_rest(name: str, tubing: Tubing) -> None
     assert model.valve_open
 
 
+def test_copy_of_a_string_at_rest_is_marched_for_one_cycle_and_no_further(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The copy that looks for a plunger below the standing valve gives up after a cycle.
+
+    A string at rest does not move under a polished rod that does not move: its plunger
+    is never below the standing valve, and its standing valve never opens. The copy
+    takes the steps of one cycle, from the step at which the model is, finds neither,
+    and says that the plunger does not go on below the valve (issue #493). The model is
+    as it was.
+    """
+    model = _model(FREE)
+    points = 30
+    taken: list[Any] = []
+    step = simulator._STEP
+
+    def counted(ahead: Any, *positions: float) -> None:
+        step(ahead, *positions)
+        taken.append(ahead)
+
+    monkeypatch.setattr(simulator, "_STEP", counted)
+    model.at = 7
+    assert not model._goes_on_below(np.zeros(points + 2))
+    assert len(taken) == points
+    assert all(ahead is taken[0] is not model for ahead in taken)
+    assert taken[0].valve_open
+    assert taken[0].stv == PUMP.dead_space
+    assert not model.v.any()
+    assert not model.f.any()
+    assert model.charge == model.stv == PUMP.dead_space
+    assert model.valve_open
+
+
 def _scripted(model: Any, slacks: list[float]) -> list[float]:
     """Steps of a model whose plunger finds the slacks given; the open part of each.
 
@@ -1654,8 +1687,10 @@ def test_chamber_of_a_plunger_that_passes_the_standing_valve(
     """Below the standing valve the chamber is empty and its bottom follows the plunger.
 
     The chamber keeps that bottom while the valves are closed and while it takes in
-    fluid, and has the standing valve for a bottom again once the travelling valve is
-    open above it. Measured from its bottom it obeys the same laws as any chamber.
+    fluid, and, in a pump that passes the valve in every cycle, with the travelling
+    valve open above the standing valve as well: it is the chamber of the pump with the
+    standing valve lower all through the cycle. Measured from its bottom it obeys the
+    same laws as any chamber.
     """
     result, trace, _ = _fast_traced(monkeypatch, 0.02, fluid=FLUIDS[name], tubing=tubing)
     assert result.status == "pump_tagging"
@@ -1673,11 +1708,19 @@ def test_chamber_of_a_plunger_that_passes_the_standing_valve(
     assert np.all(bottom <= 0.0)
     assert np.all(spacing >= bottom)
     assert np.all(charge >= 0.0)
-    # Travelling valve open: the bottom is the standing valve above it, the plunger
-    # below it, where the chamber is empty.
-    assert np.array_equal(bottom[emptying], np.minimum(spacing[emptying], 0.0))
-    assert np.all(charge[emptying & (spacing < 0.0)] == 0.0)
-    assert (emptying & (spacing < 0.0)).sum() > 3
+    # Travelling valve open: below the standing valve the bottom is the plunger and
+    # the chamber is empty; above it the chamber keeps the bottom that the plunger gave
+    # it, the lowest point of the cycle, and is full of fluid down to it.
+    under, over = emptying & (spacing < 0.0), emptying & (spacing > 0.0)
+    assert np.array_equal(bottom[under], spacing[under])
+    assert np.all(charge[under] == 0.0)
+    assert under.sum() > 3
+    assert over.sum() > 30
+    first = len(trace.spacing) - points + int(np.flatnonzero(over)[0])
+    turn = min(trace.spacing[first - points : first])  # in the period before the valve opened
+    assert turn < 0.0
+    assert np.all(bottom[over] == turn)
+    assert np.array_equal(charge[over], (spacing - bottom)[over])
     # The distance passed is the lowest point of that bottom, and of the plunger.
     assert result.min_valve_spacing == float(np.min(bottom)) == float(np.min(spacing))
     # Both valves closed: not a bit of the content changes, and it fills the chamber,
@@ -1838,10 +1881,10 @@ def test_tagging_run_is_the_run_of_the_pump_with_the_spacing_that_it_lacks(
 
     The contact of the plunger and the standing valve is not modelled: below the valve
     the chamber is empty and its bottom goes down with the plunger, and the chamber
-    keeps that bottom until the travelling valve is open again above the valve. That is
-    the chamber of the same pump with the standing valve lower by the distance passed,
-    so the run with that distance added to the spacing (and a micrometre more, to
-    clear the valve) has the same cards, with or without gas in the pump.
+    keeps that bottom until the plunger is below the valve again. That is the chamber
+    of the same pump with the standing valve lower by the distance passed, so the run
+    with that distance added to the spacing (and a micrometre more, to clear the
+    valve) has the same cards, with or without gas in the pump.
     """
     kw = {"fluid": FLUIDS[name], "tubing": FREE, "cycles": 40}
     tagging, _, _ = _fast(monkeypatch, 0.13, **kw)
@@ -1883,6 +1926,370 @@ def test_tagging_run_in_anchored_tubing_is_that_pump_too(
     scale = float(np.ptp(spaced.surface_load))
     assert np.max(np.abs(tagging.surface_load - spaced.surface_load)) < 1e-5 * scale
     assert tagging.peak_polished_rod_load == pytest.approx(spaced.peak_polished_rod_load, rel=1e-6)
+
+
+def _well_493(
+    monkeypatch: pytest.MonkeyPatch, dead_space: float, cycles: int
+) -> tuple[RodPumpResult, Trace]:
+    """The well of issue #493, one of 4,000 drawn at random, and its chamber."""
+    trace = recording(monkeypatch)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        result = simulate(
+            RodString(
+                (RodSection(length=2270.0568838072545, diameter=0.875 * IN),),
+                polished_rod_diameter=1.25 * IN,
+            ),
+            Tubing(inner_diameter=1.995 * IN, outer_diameter=2.375 * IN, anchored=True),
+            Pump(
+                plunger_diameter=1.5 * IN,
+                dead_space=dead_space,
+                gas_separation_efficiency=0.6845293643429363,
+            ),
+            SurfaceMotion(stroke_length=2.345427829906127, strokes_per_minute=10.198205953240524),
+            BlackOil(
+                api=22.896466760544918,
+                gas_sg=0.6666012906746425,
+                gor=74.93437595865655,
+                water_cut=0.0946741402098138,
+            ),
+            intake_pressure=1442651.7996960182,
+            wellhead_pressure=2142184.0239784815,
+            discharge_pressure=18717778.838441186,
+            pump_temperature=327.0649325775464,
+            surface_temperature=293.78096988343316,
+            damping_viscosity=0.009505510113934636,
+            cycles=cycles,
+        )
+    return result, trace
+
+
+def test_tagging_run_whose_valve_closes_twice_is_that_pump_too(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A valve that closes again above the standing valve closes on the chamber of that pump.
+
+    The travelling valve of this pump closes twice in a cycle: where the plunger turns,
+    below the standing valve, and once before that, above the valve, where the plunger
+    is held for an instant on its way down. The pump with the standing valve lower has
+    its whole chamber under the plunger at that first closing. While the chamber of the
+    run that tags had the valve for a bottom again as soon as the travelling valve was
+    open above it, the first closing found a shorter chamber: the loads of the two runs
+    were 8.6 % of their range apart, and the pump that should just clear its valve had
+    7.6 mm to spare (issue #493). This pump has free gas, and its cards follow the room
+    between its valves closely: the spacing added is the distance passed and nothing
+    more, and after 60 cycles the pump with it is within a hundredth of a micrometre
+    of its valve.
+    """
+    dead_space = 0.06359708401744493
+    tagging, trace = _well_493(monkeypatch, dead_space, 60)
+    assert tagging.status == "pump_tagging"
+    points = len(tagging.surface_load)
+    spacing = np.asarray(trace.spacing[-points:])
+    bottom = np.asarray(trace.bottom[-points:])
+    valve = np.asarray(trace.valve[-points - 1 :])
+    closes = valve[:-1] & ~valve[1:]
+    assert closes.sum() == 2
+    assert (closes & (spacing > 0.0) & (bottom < 0.0)).sum() == 1
+    assert (closes & (spacing < 0.0)).sum() == 1
+    lacking = -tagging.min_valve_spacing
+    assert 0.2 < lacking < 0.5
+    spaced, _ = _well_493(monkeypatch, dead_space + lacking, 60)
+    assert spaced.min_valve_spacing == pytest.approx(0.0, abs=1e-6)
+    scale = float(np.ptp(spaced.surface_load))
+    for mine, theirs in (
+        (tagging.surface_load, spaced.surface_load),
+        (tagging.pump_load, spaced.pump_load),
+        (tagging.min_load, spaced.min_load),
+        (tagging.max_load, spaced.max_load),
+    ):
+        assert np.max(np.abs(mine - theirs)) < 1e-5 * scale
+    assert np.max(np.abs(tagging.pump_position - spaced.pump_position)) < 1e-6
+    assert tagging.respaced_liquid_rate == pytest.approx(spaced.respaced_liquid_rate, rel=1e-6)
+
+
+def test_start_up_that_passes_the_standing_valve_leaves_the_pump_its_own_chamber(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A run whose first cycles pass the valve, and whose later ones do not, ends as without them.
+
+    15.5 cm between the valves, under a plunger that travels 15.0 cm below its position
+    at rest in the periodic cycle: the first three cycles of the run pass the valve, by
+    up to 2.3 cm, and the cycles after them clear it. With the travelling valve open
+    above the standing valve the chamber keeps the bottom that the third cycle left,
+    7.0 mm below the valve, until the valve closes in the fourth, with the plunger
+    2.0 mm above the standing valve. The plunger turns there: the chamber is the one
+    between the valves from that step on, and the run ends as that of a pump that does
+    not tag.
+    """
+    result, trace, caught = _fast_traced(monkeypatch, 0.155)
+    points = len(result.surface_load)
+    spacing = np.asarray(trace.spacing).reshape(-1, points)
+    bottom = np.asarray(trace.bottom).reshape(-1, points)
+    valve = np.asarray(trace.valve).reshape(-1, points)
+    smallest = spacing.min(axis=1)
+    assert np.all(smallest[:3] < 0.0)
+    assert float(np.min(smallest[:3])) == pytest.approx(-0.023, abs=0.003)
+    assert np.all(smallest[3:] > 0.0)
+    assert smallest[2] == pytest.approx(-7.0e-3, abs=1e-4)
+    # The step of the fourth cycle that closes the valve.
+    closing = int(np.flatnonzero(~valve[3])[0])
+    assert 0 < closing < 20
+    assert np.all(bottom[3, :closing] == smallest[2])
+    assert spacing[3, closing - 1] == pytest.approx(2.05e-3, abs=1e-5)
+    assert np.all(bottom[3, closing:] == 0.0)
+    assert np.all(bottom[4:] == 0.0)
+    assert len(smallest) > 6
+    assert result.status == "ok"
+    assert caught == []
+    assert result.min_valve_spacing == smallest[-1]
+    # Tagging is judged on the plunger of the last cycle, not on a bottom that the
+    # chamber kept: with four cycles asked for, the run ends in the cycle that starts
+    # with the bottom of the third, and its plunger clears the valve.
+    result, trace, caught = _fast_traced(monkeypatch, 0.155, cycles=4)
+    assert min(trace.bottom[-points:]) == smallest[2] < 0.0
+    assert result.status == "ok"
+    assert result.min_valve_spacing == smallest[3] > 0.0
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    # What the chamber held below the standing valve leaves it where the plunger turns,
+    # and the count of the cycle has it: the 7.0 mm that the third cycle passed.
+    held, charge = (np.asarray(values[-points:]) for values in (trace.before, trace.charge))
+    assert (held - charge)[closing] == pytest.approx(-smallest[2], rel=1e-9)
+    leaving = held > charge
+    assert trace.model.discharged == pytest.approx(float(np.sum((held - charge)[leaving])))
+
+
+def test_valve_that_closes_where_the_plunger_turns_closes_on_the_standing_valve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A plunger that turns above the standing valve leaves nothing below it.
+
+    A pump with free gas, whose plunger passes its standing valve by 3.2 mm in the
+    periodic cycle. The run from rest reaches lower at first: its first cycle passes the
+    valve by 16.7 mm, and the second turns 6.1 mm above it. With the travelling valve
+    open the chamber has kept the bottom of the first cycle, and where the valve closes
+    the model marches a copy of itself ahead: the standing valve of the copy opens
+    before its plunger is below it, so the plunger turns here, and the valve closes on
+    the chamber between the valves, on 6.1 mm of fluid and not on 22.8 mm. The same
+    happens once more, in the fourth cycle, and the run is periodic after twelve.
+
+    Were the valve to close there on the bottom that the chamber kept, the fluid left
+    under the plunger would take up the fluid load more slowly, the next cycle would
+    reach lower and empty the chamber, and the one after it would turn high again: the
+    run took turns for a hundred cycles between a cycle that passes the valve by
+    11.9 mm and one that turns 1.9 mm above it. That was the first form of the change
+    for issue #493, and it is the reason for the copy.
+    """
+    trace = recording(monkeypatch)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = simulate(
+            RodString(
+                (
+                    RodSection(length=900.0, diameter=1.0 * IN),
+                    RodSection(length=200.0, diameter=0.875 * IN),
+                    RodSection(length=550.0, diameter=0.75 * IN),
+                ),
+                polished_rod_diameter=1.5 * IN,
+            ),
+            Tubing(inner_diameter=2.992 * IN, outer_diameter=3.5 * IN, anchored=True),
+            Pump(plunger_diameter=1.75 * IN, dead_space=0.145, gas_separation_efficiency=0.2),
+            SurfaceMotion(stroke_length=3.7, strokes_per_minute=6.7),
+            BlackOil(api=38.0, gas_sg=0.79, gor=140.0, water_cut=0.57),
+            intake_pressure=8.8e5,
+            wellhead_pressure=9.2e5,
+            discharge_pressure=1.71e7,
+            pump_temperature=350.0,
+            surface_temperature=300.0,
+            damping_viscosity=0.004,
+        )
+    assert result.status == "pump_tagging"
+    assert ConvergenceWarning not in [w.category for w in caught]
+    points = len(result.surface_load)
+    assert len(trace.spacing) == 12 * points
+    assert result.min_valve_spacing == pytest.approx(-3.22e-3, abs=2e-5)
+    spacing, bottom, charge, held = (
+        np.asarray(values) for values in (trace.spacing, trace.bottom, trace.charge, trace.before)
+    )
+    valve = np.asarray(trace.valve)
+    # The steps that close the valve above the standing valve, over a bottom below it.
+    closes = np.flatnonzero(valve[:-1] & ~valve[1:]) + 1
+    turns = [k for k in closes.tolist() if bottom[k - 1] < 0.0 < spacing[k - 1]]
+    assert [k // points for k in turns] == [1, 3]
+    for k, full in zip(turns, (22.8e-3, 12.0e-3), strict=True):
+        assert held[k] == pytest.approx(full, abs=1e-4)  # the chamber, full down to its bottom
+        assert bottom[k] == 0.0
+        assert charge[k] == held[k] + bottom[k - 1]  # what was above the standing valve
+        assert charge[k] == pytest.approx(spacing[k - 1], rel=1e-9)
+    assert charge[turns[0]] == pytest.approx(6.1e-3, abs=1e-4)
+    # Every cycle after those passes the valve, and less from one to the next.
+    assert np.all(spacing.reshape(12, points)[4:].min(axis=1) < 0.0)
+
+
+def _well_2201(monkeypatch: pytest.MonkeyPatch, cycles: int) -> tuple[RodPumpResult, Trace]:
+    """Another of the 4,000 wells, its numbers to four digits: a pump without gas that tags.
+
+    Its travelling valve closes twice at the top of the stroke, 3.7 m above the standing
+    valve, besides where the plunger turns.
+    """
+    trace = recording(monkeypatch)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        result = simulate(
+            RodString(
+                (
+                    RodSection(length=381.4, diameter=0.75 * IN),
+                    RodSection(length=803.9, diameter=0.625 * IN),
+                ),
+                polished_rod_diameter=1.25 * IN,
+            ),
+            Tubing(inner_diameter=2.441 * IN, outer_diameter=2.875 * IN, anchored=True),
+            Pump(plunger_diameter=2.0 * IN, dead_space=0.1),
+            SurfaceMotion(stroke_length=3.871, strokes_per_minute=11.45),
+            BlackOil(api=24.66, gas_sg=0.7336, gor=0.0, water_cut=0.1045),
+            intake_pressure=4.474e6,
+            wellhead_pressure=2.951e5,
+            discharge_pressure=1.094e7,
+            pump_temperature=359.6,
+            surface_temperature=304.4,
+            damping_viscosity=7.408e-4,
+            cycles=cycles,
+        )
+    return result, trace
+
+
+@pytest.mark.parametrize(("well", "cycles", "reach"), [("issue", 12, 190), ("top", 8, 435)])
+def test_copy_that_is_marched_ahead_takes_the_steps_that_the_model_then_takes(
+    well: str, cycles: int, reach: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Where the copy finds the plunger below the standing valve, the model follows it.
+
+    Two pumps that tag. The valve of the well of issue #493 closes for an instant
+    0.56 m above the standing valve in every cycle; that of the other closes twice at
+    the top of the stroke, 3.7 m above it. At the first closing of a descent the model
+    marches a copy of itself ahead, the copy goes on below the standing valve, and the
+    chamber keeps its bottom. The steps of the copy are then those that the model takes
+    after it, to the last bit: the same polished-rod positions go in, and the same
+    plunger and chamber come out. The positions are those of the cycle and then, for the
+    second pump, those of the next one: its plunger is below the standing valve after
+    the period ends.
+    """
+    State = tuple[float, float, float, bool, tuple[float, ...]]
+    own: list[State] = []
+    copies: list[tuple[int, list[State]]] = []
+    found: list[bool] = []
+    step, march = MODEL.step, MODEL._goes_on_below
+
+    def step_of_the_model(model: Any, *positions: float) -> None:
+        step(model, *positions)
+        own.append((model.stv, model.pb, model.floor, model.valve_open, positions))
+
+    def step_of_a_copy(model: Any, *positions: float) -> None:
+        step(model, *positions)
+        copies[-1][1].append((model.stv, model.pb, model.floor, model.valve_open, positions))
+
+    def marched(model: Any, path: np.ndarray) -> bool:
+        copies.append((len(own), []))  # the step that the model is taking, and those of the copy
+        found.append(march(model, path))
+        return found[-1]
+
+    monkeypatch.setattr(MODEL, "step", step_of_the_model)
+    monkeypatch.setattr(MODEL, "_goes_on_below", marched)
+    monkeypatch.setattr(simulator, "_STEP", step_of_a_copy)
+    if well == "issue":
+        tagging, trace = _well_493(monkeypatch, 0.06359708401744493, cycles)
+    else:
+        tagging, trace = _well_2201(monkeypatch, cycles)
+    assert tagging.status == "pump_tagging"
+    points = len(tagging.surface_load)
+    # One copy in every cycle after the first, whatever the closings of the valve in it.
+    assert len(found) == cycles - 1
+    assert all(found)
+    valve = np.asarray(trace.valve)
+    closings = int(np.sum(valve[:-1] & ~valve[1:]))
+    assert closings >= (3 * cycles - 4 if well == "top" else 2 * cycles - 1)
+    for first, steps in copies:
+        assert len(steps) == pytest.approx(reach, abs=15)
+        assert (first % points + len(steps) > points) == (well == "top")
+        assert steps[-1][0] < 0.0  # the copy stops below the standing valve
+        assert all(spacing > 0.0 for spacing, *_ in steps[:-1])
+        taken = own[first : first + len(steps)]
+        assert taken == steps[: len(taken)]
+        assert len(taken) > 10
+
+
+# The examples: a pump whose valve closes in its second cycle 39 cm above the standing
+# valve, twenty steps before the plunger passes the valve, on the bottom that the chamber
+# kept; and a start-up that passes the valve in its first two cycles, turns 47 mm above
+# it in the third, and leaves the pump its own chamber.
+@settings(max_examples=40, deadline=None)
+@example(gor=20.0, dead_space=0.05, strokes_per_minute=10.0, intake=4.0e5, anchored=False, cycles=6)
+@example(gor=0.0, dead_space=0.2, strokes_per_minute=12.0, intake=4.0e5, anchored=False, cycles=6)
+@given(
+    gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
+    dead_space=st.floats(0.002, 0.4),
+    strokes_per_minute=st.floats(5.0, 14.0),
+    intake=st.floats(4.0e5, 6.0e6),
+    anchored=st.booleans(),
+    cycles=st.integers(1, 6),
+)
+def test_bottom_of_the_chamber_is_where_its_rule_puts_it_for_any_pump(
+    gor: float,
+    dead_space: float,
+    strokes_per_minute: float,
+    intake: float,
+    anchored: bool,
+    cycles: int,
+) -> None:
+    """Whatever the pump and the number of cycles: the bottom of the chamber after each step.
+
+    With the travelling valve open, the bottom is the plunger where that is at the
+    standing valve or below it, and the chamber is empty. Above the standing valve the
+    chamber keeps the bottom that it has, and is full from it to the plunger. With the
+    valve closed the chamber keeps its bottom as well, but for one step: the one that
+    closes the valve above the standing valve where the plunger turns. There the bottom
+    is the valve from that step on, and the chamber holds what was above the valve.
+    Where the valve closes above the standing valve and the chamber keeps its bottom,
+    the plunger is below the standing valve before the standing valve opens.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        result, trace = _started(
+            patch,
+            gor=gor,
+            dead_space=dead_space,
+            strokes_per_minute=strokes_per_minute,
+            cycles=cycles,
+            intake=intake,
+            anchored=anchored,
+        )
+    spacing, bottom, charge, held, pressure = (
+        np.asarray(values)
+        for values in (trace.spacing, trace.bottom, trace.charge, trace.before, trace.pressure)
+    )
+    is_open = np.asarray(trace.valve)
+    before = np.concatenate([[0.0], bottom[:-1]])
+    assert np.all(bottom <= np.minimum(spacing, 0.0))
+    under, over = is_open & (spacing <= 0.0), is_open & (spacing > 0.0)
+    assert np.array_equal(bottom[under], spacing[under])
+    assert np.all(charge[under] == 0.0)
+    assert np.array_equal(bottom[over], before[over])
+    assert np.array_equal(charge[over], (spacing - bottom)[over])
+    # The steps that close the valve above the standing valve, over a bottom below it.
+    closes = np.zeros(len(spacing), dtype=bool)
+    closes[1:] = over[:-1] & ~is_open[1:] & (bottom[:-1] < 0.0)
+    turns = closes & (bottom != before)
+    assert np.array_equal(bottom[~is_open & ~turns], before[~is_open & ~turns])
+    assert np.all(bottom[turns] == 0.0)
+    assert np.array_equal(charge[turns], (held + before)[turns])
+    taking_in = ~is_open & (pressure == trace.model.psuc)
+    for k in np.flatnonzero(closes & ~turns):
+        ends = np.flatnonzero((spacing[k:] < 0.0) | taking_in[k:])
+        if len(ends):  # the run goes that far
+            assert spacing[k + ends[0]] < 0.0
+    # A plunger below the standing valve in the last cycle is a pump that tags.
+    if np.min(spacing[-200:]) < 0.0:
+        assert result.status == "pump_tagging"
+        assert result.min_valve_spacing <= float(np.min(spacing[-200:]))
 
 
 # --------------------------------------------------------------------------- #
@@ -2144,6 +2551,7 @@ class _DriftingSpacing:
 
     tab_w = (1.0,)
     floor = u_pump = pump_load = 0.0
+    kept = False
 
     def __init__(self, drift: float) -> None:
         self.drift = drift  # of the valve spacing, m per cycle

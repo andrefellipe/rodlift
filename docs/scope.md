@@ -856,6 +856,29 @@ each one has been checked.
   falling fluid level) is not modelled. A plunger that reaches the standing valve in
   the periodic cycle is reported (`"pump_tagging"`), with the valve spacing that the
   pump lacks; the impact itself is not modelled.
+- **Pumps that tag.** A plunger that reaches the standing valve is taken to pass it, and
+  the run is that of the same pump with the standing valve lower by the distance passed
+  ([The plunger at the standing valve](theory/rod-pump.md#the-plunger-at-the-standing-valve)).
+  So the run of a pump that tags does not depend on how much spacing it lacks. Of 4,000
+  random wells 455 tag. With the standing valve lower by half the distance that the
+  plunger passes it, and sixty cycles of each, the loads of 448 of the 453 that still
+  tag are within 10⁻⁴ of their range from those of the pump as it is spaced, and the
+  furthest is 3.9 % from them (in 1.1: 363 of the 453, and 31 %). Of the five, two have
+  a travelling valve that closes a second time below the standing valve: it closes on
+  an empty chamber, where the pump with the valve lower has fluid under its plunger (22
+  of the 455 have such a closing). The cycles of the other three still change after
+  sixty. In 106 of the 455 the travelling valve closes a second time above the standing
+  valve, on the way down. To tell that from a plunger that turns there, the simulator
+  marches a copy of the model ahead from the closing, once in a descent, which costs
+  time steps: none for a pump that never passes its standing valve, 6 % more at the
+  median of the 199 default runs in which a copy is marched, 37 % at most (a valve that
+  closes at the top of the stroke), and 0.5 % of the time steps of the 4,000 runs
+  together. The pump with the standing valve lower by the whole distance, which just
+  clears its valve, is not always on the cycle of the run that tags: with free gas that
+  can be another cycle (see *Periodic cycle*). Simulated itself, it is within 10⁻⁴ of
+  the load range of the run that tags in 379 of the 455 (in 1.1: 302), among them all
+  40 without gas, and more than 1 % from it in 50, in 46 of which it has spacing to
+  spare, up to 28 cm.
 - **Rod grid.** The rod string is divided into equal cells sized by the time step, and a
   change of rod diameter may fall inside a cell: a rod section of any length is
   resolved. The default time step is at most 5 ms (`default_points_per_cycle`). With it,
@@ -890,8 +913,8 @@ each one has been checked.
   both cycles. Half of the wells tested take 6 cycles or fewer and
   nine in ten 12 or fewer. A pump with much free gas takes tens of cycles close to gas
   lock, or to the dead space at which its plunger starts to tag, and a run that is not
-  periodic after 100 cycles ends with a `ConvergenceWarning` (6 of 4,000 random wells,
-  five of them tagging or gas-locked; two of the six go between two cycles that are
+  periodic after 100 cycles ends with a `ConvergenceWarning` (5 of 4,000 random wells,
+  four of them tagging or gas-locked; two of the five go between two cycles that are
   further apart than 0.1 %). The rule knows only the cycles of
   the run, and next to the dead space at which the plunger starts to tag that is not
   always enough. In some pumps with much free gas (12 of 257 random wells with a
