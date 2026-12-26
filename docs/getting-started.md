@@ -266,9 +266,9 @@ result.pump_stroke                             # plunger stroke in the barrel, m
 
 The well is back at 21 m³/d, 70 % of what the reservoir could deliver at most. Here too
 the `status` is to be checked: any other value means that the point returned is not a
-balance of the pump as it is and the reservoir (for example `"pumped_off"`,
-`"pump_tagging"`, `"not_pumping"` or `"flowing"`). The warnings of the simulation at the
-returned point are passed on.
+balance of the reservoir and the pump as it is, filling and running normally (for
+example `"pumped_off"`, `"pump_tagging"`, `"not_pumping"` or `"flowing"`). The warnings
+of the simulation at the returned point are passed on.
 
 The pump card is not a rectangle, and the gas is why: at this intake pressure more than a
 third of the volume that the pump takes in is free gas, which has to be compressed before

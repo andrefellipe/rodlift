@@ -24,6 +24,73 @@ All notable changes to this project are documented here. The format follows
   now drawn with these functions, and *Getting started* has one more, the stresses of
   the rods with their limits. In the English pages the angle of the torque figures is
   labelled "Crank angle, deg", the text of the package.
+- **A pump that fills partly** (#110). `simulate` takes `fillage`: of the volume that the
+  pump takes in, at the intake pressure, the part that is the fluid of the well, above 0
+  and up to 1. The rest is gas at that pressure, of the gravity of the free gas of the
+  fluid there. It is compressed with the fluid before the travelling valve opens, so
+  the load stays on the rods late into the downstroke and leaves them at once: the
+  fluid pound of a pumped-off well (Takacs 2015, Sec. 6.4.2.3.1). For the sample case of
+  the handbook, a pump half full of liquid under a gas of gravity 0.6, the plunger is
+  within 0.3 in of where its Eq. 6.44 has it in a stroke of 144 in, for intake pressures
+  of 10 to 400 psi. The result has the `fillage` and the `liquid_fraction` of what the
+  pump takes in. The gas goes up the tubing with the fluid, in the discharge pressure
+  that `simulate` computes and in `discharge_pressure`, which takes `fillage` too; water
+  alone carries none, the fluid model having no gas without oil. With a fillage of 1,
+  the default, no number of a run changes.
+- **A pump that fills very little says where its tubing is computed as gas** (#110).
+  Where no more than 0.1 % of the volume that flows in the tubing above the pump is
+  liquid, its traverse takes the flow as gas that carries its liquid, at any velocity
+  of the gas, and the pressure rises there as in a column of gas. The gas of a small
+  fillage brings a tubing to that rule: in a well of 1,500 m with 1.5 MPa at the intake
+  and 1 MPa at the wellhead, the discharge pressure is 11.9 MPa at a fillage of 0.0014
+  and 1.14 MPa at 0.0013. With a `fillage` below 1, `simulate` and `discharge_pressure`
+  report it with a `SimulationWarning` that gives the length computed so, the largest
+  velocity of the gas there and the discharge pressure, which holds only if the gas
+  does carry the liquid. A pump that fills is computed by the same rule where its
+  fluid has that much gas of its own, as before, and is not told of it.
+- **The fillage from the command line and for an AI assistant** (#110).
+  `rodlift simulate` and `rodlift checks` take `--fillage`, as `0.6` or `"60 %"`, and
+  the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The
+  answers of `rodlift simulate` and `rodlift pump`, and of the tools `rod_pump_simulate`
+  and `rod_pump_operating_point`, have `fillage` and `liquid_fraction`.
+
+### Changed
+
+- **The pump of a pumped-off well is simulated as it fills** (#110). Where the pump
+  could lift more than the reservoir supplies at the lowest intake pressure allowed,
+  `rod_pump_operating_point` returned the simulation of the pump that fills, which
+  delivers more than the well produces. It now finds, by bisection, the fillage at which
+  the pump delivers what the reservoir supplies, and `pump` is the simulation of the
+  pump filled so, with the loads and the cards of a pump that fills partly. The point
+  has the `fillage` and the `liquid_fraction`; where the pump fills, they are 1 and the
+  liquid fraction of the fluid. The rate and the pressures of the point are those of
+  the reservoir at the lowest intake pressure, as before. The status is `"pumped_off"`,
+  or `"pump_tagging"` if the pump that is returned tags, which is now judged on the pump
+  as it fills: a point can be `"pump_tagging"` where it was `"pumped_off"`, and the
+  other way. The warnings of the point are those of that simulation, so they can differ
+  from those of the pump that fills, which `diagnostics` keeps with the others of the
+  search. The gas that fills the rest of the pump is taken at the intake pressure in
+  any amount, with no gas balance of the annulus, and it lightens the tubing. At a
+  lowest intake pressure of several megapascals the pump can then deliver the supply
+  only with the well flowing through it, which the simulator does not model: the point
+  has no fillage (NaN), and a warning says why. So it is with a reservoir that supplies
+  very little, whose tubing is computed as gas that carries its liquid: in a well with
+  4 MPa at the lowest and 1 MPa at the wellhead, one that supplies 0.25 % of what the
+  pump that fills delivers. The point has no fillage either where the delivery jumps
+  past the supply; where the simulator has no run of the pump at the fillages next below
+  those at which it delivers more than the supply, as with a tubing correlation that
+  has no value for so much gas (a fillage that is refused does not end the search,
+  which goes on above it, and what the simulator reported at it comes with the
+  warnings of the point where the search ends next to it); and where the reservoir
+  supplies next to nothing and the search ends at a fillage at which the pump delivers
+  nothing, no fluid going through its valves or all that it takes in being the liquid
+  that slips past its plunger. Each has its warning. In 1,412 pumped-off points of 353
+  random wells, with supplies of 0.1 to 0.9 of what the pump that fills delivers, a
+  fillage was found at 1,391. Of the others, 19 would flow, none of them with a lowest
+  intake pressure below 3 MPa, and 2 had a jump. The status of 96 points changed. A
+  point took one simulation, and it now takes 11 at the median, 14 or fewer in 95 % of
+  the points and 31 at most. The warning of a pump that tags there names the fillage
+  that was simulated, and that of a gas-locked pump that fills partly its gas.
 
 ### Fixed
 

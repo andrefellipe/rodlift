@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import Final
 
 import numpy as np
@@ -10,7 +11,7 @@ import numpy as np
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_fraction, require_number
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import CorrelationDomainError, InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
 
@@ -56,7 +57,11 @@ def _free_gas_per_liquid(props: FluidProperties, fluid: BlackOil, separation: fl
 
 
 def _chamber_volume(
-    fluid: BlackOil, pressure: FloatArray, temperature: float, water_compressibility: float
+    fluid: BlackOil,
+    pressure: FloatArray,
+    temperature: float,
+    water_compressibility: float,
+    fillage: float = 1.0,
 ) -> FloatArray:
     """Volume of the pump-chamber fluid per unit volume of its stock-tank liquid, m³/m³.
 
@@ -77,6 +82,17 @@ def _chamber_volume(
     is the volume of a fixed mass of fluid as a function of pressure alone, so a chamber
     that follows it conserves mass.
 
+    A pump that fills partly takes in gas besides that fluid. Of the volume that comes
+    in at the intake pressure, the fraction ``fillage`` (``φ``) is the fluid above, and
+    the rest is gas at that pressure, of the gravity of the free gas of the intake (of
+    all the gas of the fluid where none is free there). It is compressed like the free
+    gas of the fluid, and none of it goes into solution:
+
+    ``v_φ(p) = v(p) + v(p_i) (1 − φ)/φ · B_g(p)/B_g(p_i)``
+
+    The gas of gas interference and the low-pressure gas of a fluid pound are so one
+    gas, at different intake pressures ([Takacs2015]_, §6.4.2.3.1, pp. 479-487).
+
     An oil taken in above its bubble point is the oil of the fluid model, and its volume
     factor in the chamber is that of the model at every pressure. With a
     :class:`~rodlift.pvt.PVTTable` whose rows go above the bubble point this is the
@@ -89,45 +105,127 @@ def _chamber_volume(
     .. [Takacs2015] Takacs, G. (2015). *Sucker-Rod Pumping Handbook*. Gulf Professional
        Publishing, Waltham, MA.
     """
+    return _chamber_fluid(fluid, pressure, temperature, water_compressibility, fillage)[0]
+
+
+def _chamber_fluid(
+    fluid: BlackOil,
+    pressure: FloatArray,
+    temperature: float,
+    water_compressibility: float,
+    fillage: float = 1.0,
+) -> tuple[FloatArray, float]:
+    """The volume of the pump-chamber fluid, and the liquid part of it at the intake.
+
+    The volume is that of :func:`_chamber_volume`, which says what the fluid is. The
+    second number is the oil and the water of the fluid at the intake pressure over
+    that volume there: the liquid fraction of what the pump takes in, between 0 and 1.
+    """
     intake = float(pressure[0])
     props = fluid.properties(intake, temperature)
     fw = fluid.water_cut
     rs = _f(props.rs)
     volume = fw * _f(props.bw) * np.exp(-water_compressibility * (pressure - intake))
-    if fw >= 1.0:
-        # Water alone: no oil, whose correlations would warn about nothing, and no gas.
-        return np.asarray(volume, dtype=float)
-    # The oil admitted is saturated at the intake, or is the fluid's own undersaturated
-    # oil if its bubble point is lower.
-    # The temperature was checked by the properties above: not a second time here.
-    fluid_bubble_point = _f(fluid._bubble_point_at(as_array(temperature)))
-    table = fluid.pvt_table
-    if table is not None and fluid_bubble_point <= intake < max(table.pressure):
-        # The undersaturated oil of the table: its measured volumes, as in the fluid
-        # model, and the correlation beyond the last row.
-        state = np.full(pressure.shape, 1.0)
-        oil = fluid._rs_bo_table(table, pressure, temperature * state, fluid_bubble_point * state)[
-            1
-        ]
-    else:
-        bubble_point = min(intake, fluid_bubble_point)
-        _, integral = fluid._undersaturated_co(
-            pressure,
-            np.asarray(intake),
-            np.asarray(bubble_point),
-            np.asarray(temperature),
-            rs,
-            True,
+    # Water alone has no oil, whose correlations would warn about nothing, and no gas
+    # of its own.
+    if fw < 1.0:
+        # The oil admitted is saturated at the intake, or is the fluid's own
+        # undersaturated oil if its bubble point is lower.
+        # The temperature was checked by the properties above: not a second time here.
+        fluid_bubble_point = _f(fluid._bubble_point_at(as_array(temperature)))
+        table = fluid.pvt_table
+        if table is not None and fluid_bubble_point <= intake < max(table.pressure):
+            # The undersaturated oil of the table: its measured volumes, as in the fluid
+            # model, and the correlation beyond the last row.
+            state = np.full(pressure.shape, 1.0)
+            oil = fluid._rs_bo_table(
+                table, pressure, temperature * state, fluid_bubble_point * state
+            )[1]
+        else:
+            bubble_point = min(intake, fluid_bubble_point)
+            _, integral = fluid._undersaturated_co(
+                pressure,
+                np.asarray(intake),
+                np.asarray(bubble_point),
+                np.asarray(temperature),
+                rs,
+                True,
+            )
+            oil = _f(props.bo) * np.exp(-integral)
+        volume = (1.0 - fw) * oil + volume
+    liquid = float(volume[0])
+    gas_fvf: FloatArray | None = None
+    if fw < 1.0:
+        free = max((fluid.gor - rs) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
+        if free > 0.0:
+            gas_fvf = _free_gas_fvf(fluid, props, pressure, temperature)
+            volume = volume + free * gas_fvf
+    # Of the fluid, at the intake; of what the pump takes in, the fillage's share of it
+    # (so that a fluid without free gas has the fillage itself, to the last bit).
+    liquid_fraction = liquid / float(volume[0])
+    if fillage < 1.0:
+        if gas_fvf is None:
+            gas_fvf = _free_gas_fvf(fluid, props, pressure, temperature)
+        at_intake = float(volume[0])
+        volume = volume + at_intake * ((1.0 - fillage) / fillage) * (gas_fvf / gas_fvf[0])
+        liquid_fraction *= fillage
+    return np.asarray(volume, dtype=float), liquid_fraction
+
+
+def _free_gas_fvf(
+    fluid: BlackOil, props: FluidProperties, pressure: FloatArray, temperature: float
+) -> FloatArray:
+    """Volume factor of the free gas of the intake at the pressures of the chamber, m³/m³.
+
+    ``props`` are the properties of the fluid at the intake: the gas keeps the gravity
+    that it has there, and follows the real-gas law at the pump temperature.
+    """
+    # The composition of the gas was checked when the fluid was created.
+    gas = (_f(props.free_gas_sg), fluid.y_n2, fluid.y_co2, fluid.y_h2s)
+    z = _gas._z_factor(pressure, as_array(temperature), *(as_array(x) for x in gas))
+    return np.asarray(_gas._gas_fvf(pressure, temperature, z), dtype=float)
+
+
+_WATER_ALONE: Final = 1.0 - 1e-5
+"""The water cut from which a fluid is water alone: it carries no gas (:func:`pump_fluid`)."""
+
+
+def _with_gas_of_the_fillage(
+    fluid: BlackOil, pressure: float, temperature: float, fillage: float
+) -> BlackOil:
+    """The fluid that a pump that fills partly sends up the tubing.
+
+    ``fluid`` is the fluid admitted to the pump, and ``pressure`` and ``temperature``
+    the conditions at its intake. The gas that fills the rest of the barrel (see
+    :func:`_chamber_volume`) leaves through the travelling valve with the fluid, and is
+    added to its producing GOR, per volume of stock-tank oil: up the tubing it is the
+    gas of the fluid, in equilibrium with its oil. Water alone carries no gas in the
+    fluid model: it is returned as it is, as is any fluid at a fillage of 1. A fluid
+    model without a gas volume at the intake raises
+    :class:`~rodlift.exceptions.CorrelationDomainError`: the fluid would otherwise be
+    refused for a GOR that is not a number, which the caller did not give.
+    """
+    fw = fluid.water_cut
+    if fillage >= 1.0 or fw >= _WATER_ALONE:
+        return fluid
+    props = fluid.properties(pressure, temperature)
+    liquid = _f(props.bo) * (1.0 - fw) + _f(props.bw) * fw
+    at_intake = liquid * (1.0 + _free_gas_per_liquid(props, fluid, 0.0))
+    # Standard volume of the gas of the fillage per unit volume of stock-tank liquid.
+    gas = at_intake * ((1.0 - fillage) / fillage) / _f(props.bg)
+    if not math.isfinite(gas):
+        msg = (
+            f"the fluid model has no value at the pump intake ({pressure:.6g} Pa, "
+            f"{temperature:.6g} K): the gas that fills the rest of the pump there, which "
+            f"goes up the tubing, is {gas!r} standard volumes for each volume of "
+            "stock-tank liquid. The warnings of the fluid model say where it failed"
         )
-        oil = _f(props.bo) * np.exp(-integral)
-    volume = (1.0 - fw) * oil + volume
-    free = max((fluid.gor - rs) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
-    if free > 0.0:
-        # The composition of the gas was checked when the fluid was created.
-        gas = (_f(props.free_gas_sg), fluid.y_n2, fluid.y_co2, fluid.y_h2s)
-        z = _gas._z_factor(pressure, as_array(temperature), *(as_array(x) for x in gas))
-        volume = volume + free * np.asarray(_gas._gas_fvf(pressure, temperature, z), dtype=float)
-    return np.asarray(volume, dtype=float)
+        raise CorrelationDomainError(msg)
+    with collect():
+        # What the fluid says when its GOR is no longer that of its PVT table is not
+        # passed on, as in pump_fluid: the table keeps its solution gas, and the rest of
+        # the gas is free.
+        return dataclasses.replace(fluid, gor=fluid.gor + gas / (1.0 - fw))
 
 
 def pump_fluid(
@@ -187,7 +285,7 @@ def pump_fluid(
         msg = "gas_separation_efficiency must be in [0, 1]"
         raise InvalidInputError(msg)
     fw = fluid.water_cut
-    if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fw >= 1.0 - 1e-5:
+    if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fw >= _WATER_ALONE:
         return fluid
     props = fluid.properties(pressure, temperature)
     free = max((fluid.gor - _f(props.rs)) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
@@ -241,7 +339,7 @@ def free_gas_fraction(
         pressure, temperature, gas_separation_efficiency
     )
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)
-    if fluid.water_cut >= 1.0 - 1e-5:
+    if fluid.water_cut >= _WATER_ALONE:
         return 0.0
     props = fluid.properties(pressure, temperature)
     return _free_gas_fraction(props, fluid, gas_separation_efficiency)

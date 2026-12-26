@@ -56,6 +56,16 @@ def test_a_call_of_the_conversation_has_the_answer_that_it_had(record: str, numb
     # A kind of method that an answer names since, such as the inflow relationship (#430).
     had = asked["answer"]["methods"]
     answer["methods"] = {kind: name for kind, name in answer["methods"].items() if kind in had}
+    # The fillage of the pump and the liquid part of what it takes in, which a result has
+    # since (#110). In a record from before, the pump fills.
+    before = asked["answer"]["result"]
+    for result, recorded in (
+        (answer["result"], before),
+        (answer["result"].get("pump"), before.get("pump")),
+    ):
+        if isinstance(result, dict) and "fillage" in result and "fillage" not in recorded:
+            assert result.pop("fillage") == 1.0
+            assert 0.0 < result.pop("liquid_fraction") <= 1.0
     assert same(asked["answer"], answer)
 
 

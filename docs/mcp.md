@@ -785,6 +785,8 @@ barrel:
       "value": 4.637563623046875,
       "unit": "MPa"
     },
+    "fillage": 1.0,
+    "liquid_fraction": 0.6428097177033889,
     "pump": {
       "status": "ok",
       "peak_polished_rod_load": {
@@ -839,6 +841,8 @@ barrel:
         "value": 21.578726740773753,
         "unit": "m3/d"
       },
+      "fillage": 1.0,
+      "liquid_fraction": 0.6428097177033889,
       "points_per_cycle": 1500
     }
   },
@@ -864,6 +868,12 @@ simulation at that intake pressure, with a `status` of its own.
   `not_pumping`, the answer has the point that the library returns with each, which the
   description of the tool explains. With `not_converged` the rate and the pressures of
   the point are `null`.
+- **A pump that fills partly.** With `pumped_off` the answer has the `fillage` at which
+  the pump delivers what the reservoir supplies: the part of what it takes in that is
+  the fluid of the well, the rest being gas at the intake pressure. `pump` is the
+  simulation of the pump filled so. `rod_pump_simulate` and `rod_pump_design_checks`
+  take a `fillage` too: for the cycle and the checks of that point, they are given its
+  `intake_pressure` and its `fillage`.
 - **The cards and the torque come on request.** `card_points` asks for the surface card
   and the pump card, and `torque_points` for the torque over the cycle: 100 points at
   most, spread evenly over those of the cycle, and every point of a cycle that has fewer.

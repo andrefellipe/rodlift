@@ -223,6 +223,29 @@ def _quantity(kind: str) -> dict[str, Any]:
     return {"action": _Quantity, "type": read, "metavar": "QUANTITY"}
 
 
+def _fraction() -> dict[str, Any]:
+    """What an option is that is a fraction: its number alone, as 0.5, or with a unit, as '50 %'."""
+    with_its_unit = _quantity("fraction")
+
+    def read(text: str) -> _Read:
+        try:
+            value = float(text)
+        except ValueError:
+            if units._QUANTITY.fullmatch(text) is not None:  # a number with a unit
+                found: _Read = with_its_unit["type"](text)
+                return found
+            value = math.nan
+        if not math.isfinite(value):
+            msg = (
+                "must be a finite number, as 0.5, or one with its unit, as '50 %', got "
+                f"{short(text)}"
+            )
+            raise argparse.ArgumentTypeError(msg)
+        return _Read(value, Given(value, units.UNITS_BY_KIND["fraction"][0]))
+
+    return {**with_its_unit, "type": read, "metavar": "FRACTION"}
+
+
 def _number_and_unit(text: str) -> tuple[float, str]:
     """A number and the name of its unit, of any kind: the quantity of ``rodlift convert``."""
     match = units._QUANTITY.fullmatch(text)  # the reading of units.parse_quantity
@@ -640,6 +663,7 @@ def _simulate(arguments: argparse.Namespace) -> Answer:
         intake_pressure=arguments.intake_pressure,
         damping_viscosity=arguments.damping_viscosity,
         discharge_pressure=arguments.discharge_pressure,
+        fillage=arguments.fillage,
         card_points=card_points,
     )
     return _apart(arguments, answer, "card", "cards")
@@ -701,6 +725,7 @@ def _checks(arguments: argparse.Namespace) -> Answer:
         intake_pressure=arguments.intake_pressure,
         damping_viscosity=arguments.damping_viscosity,
         discharge_pressure=arguments.discharge_pressure,
+        fillage=arguments.fillage,
         unit_rating=arguments.unit_rating,
         counterbalance=counterbalance,
         counterbalance_phase=phase,
@@ -1633,6 +1658,15 @@ def _at_an_intake_pressure(command: _Parser) -> None:
             + _ABSOLUTE_HELP.format(example="11.8 MPa")
             + "; without it, that of a pressure traverse down the tubing from the wellhead "
             "pressure of the case"
+        ),
+    )  # fmt: skip
+    command.take(
+        "--fillage", **_fraction(),
+        help=(
+            "the fillage of a pump that fills partly, as in a pumped-off well: the part of "
+            "the volume that the pump takes in, at the intake pressure, that is the fluid of "
+            'the well, above 0 and up to 1, as in 0.5 or "50 %%"; the rest is gas at the '
+            "intake pressure; without it, 1"
         ),
     )  # fmt: skip
 

@@ -1157,7 +1157,9 @@
     "pump:RodPumpResult",
     "status:OperatingPointStatus",
     "last_intake_pressure:float",
-    "diagnostics:tuple[Diagnostic, ...]"
+    "diagnostics:tuple[Diagnostic, ...]",
+    "fillage:float",
+    "liquid_fraction:float"
    ],
    "init": [
     "rate:KEYWORD_ONLY:float",
@@ -1167,7 +1169,9 @@
     "pump:KEYWORD_ONLY:RodPumpResult",
     "status:KEYWORD_ONLY:OperatingPointStatus='ok'",
     "last_intake_pressure:KEYWORD_ONLY:float=nan",
-    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple"
+    "diagnostics:KEYWORD_ONLY:tuple[Diagnostic, ...]=tuple",
+    "fillage:KEYWORD_ONLY:float=nan",
+    "liquid_fraction:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "ok": "property -> bool",
@@ -2133,7 +2137,9 @@
     "strokes_per_minute:float",
     "stroke_length:float",
     "motion:PolishedRodMotion | None",
-    "rods:RodString | None"
+    "rods:RodString | None",
+    "fillage:float",
+    "liquid_fraction:float"
    ],
    "init": [
     "surface_position:KEYWORD_ONLY:FloatArray",
@@ -2161,7 +2167,9 @@
     "strokes_per_minute:KEYWORD_ONLY:float=nan",
     "stroke_length:KEYWORD_ONLY:float=nan",
     "motion:KEYWORD_ONLY:PolishedRodMotion | None=None",
-    "rods:KEYWORD_ONLY:RodString | None=None"
+    "rods:KEYWORD_ONLY:RodString | None=None",
+    "fillage:KEYWORD_ONLY:float=nan",
+    "liquid_fraction:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
@@ -2536,6 +2544,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
+   "fillage:KEYWORD_ONLY:float=1.0",
    "method:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
    "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
@@ -2691,6 +2700,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "damping_viscosity:KEYWORD_ONLY:float",
    "discharge_pressure:KEYWORD_ONLY:float | None=None",
+   "fillage:KEYWORD_ONLY:float=1.0",
    "points_per_cycle:KEYWORD_ONLY:int | None=None",
    "cycles:KEYWORD_ONLY:int | None=None",
    "damping_factor:KEYWORD_ONLY:float=0.05",
@@ -3291,7 +3301,9 @@
     "strokes_per_minute:float",
     "stroke_length:float",
     "motion:PolishedRodMotion | None",
-    "rods:RodString | None"
+    "rods:RodString | None",
+    "fillage:float",
+    "liquid_fraction:float"
    ],
    "init": [
     "surface_position:KEYWORD_ONLY:FloatArray",
@@ -3319,7 +3331,9 @@
     "strokes_per_minute:KEYWORD_ONLY:float=nan",
     "stroke_length:KEYWORD_ONLY:float=nan",
     "motion:KEYWORD_ONLY:PolishedRodMotion | None=None",
-    "rods:KEYWORD_ONLY:RodString | None=None"
+    "rods:KEYWORD_ONLY:RodString | None=None",
+    "fillage:KEYWORD_ONLY:float=nan",
+    "liquid_fraction:KEYWORD_ONLY:float=nan"
    ],
    "members": {
     "minimum_polished_rod_load": "property -> float",
@@ -3355,6 +3369,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "gas_separation_efficiency:KEYWORD_ONLY:float=0.0",
    "intake_pressure:KEYWORD_ONLY:float | None=None",
+   "fillage:KEYWORD_ONLY:float=1.0",
    "method:KEYWORD_ONLY:CorrelationMethod='aziz_govier_fogarasi'",
    "roughness:KEYWORD_ONLY:float=4.572e-05",
    "-> float"
@@ -3371,6 +3386,7 @@
    "surface_temperature:KEYWORD_ONLY:float",
    "damping_viscosity:KEYWORD_ONLY:float",
    "discharge_pressure:KEYWORD_ONLY:float | None=None",
+   "fillage:KEYWORD_ONLY:float=1.0",
    "points_per_cycle:KEYWORD_ONLY:int | None=None",
    "cycles:KEYWORD_ONLY:int | None=None",
    "damping_factor:KEYWORD_ONLY:float=0.05",

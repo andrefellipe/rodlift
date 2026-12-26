@@ -267,9 +267,9 @@ result.pump_stroke                             # curso do pistão na camisa, m (
 
 O poço volta a produzir 21 m³/d, 70 % do máximo que o reservatório poderia entregar.
 Também aqui o `status` deve ser conferido: qualquer outro valor significa que o ponto
-devolvido não é um equilíbrio entre a bomba como ela está e o reservatório (por exemplo
-`"pumped_off"`, `"pump_tagging"`, `"not_pumping"` ou `"flowing"`). Os avisos da simulação
-no ponto devolvido são repassados.
+devolvido não é um equilíbrio entre o reservatório e a bomba como ela está, enchendo e
+operando normalmente (por exemplo `"pumped_off"`, `"pump_tagging"`, `"not_pumping"` ou
+`"flowing"`). Os avisos da simulação no ponto devolvido são repassados.
 
 A carta de fundo não é um retângulo, e o gás é o motivo: nesta pressão de sucção, mais de
 um terço do volume que a bomba admite é gás livre, que precisa ser comprimido antes que a

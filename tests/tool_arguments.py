@@ -361,6 +361,8 @@ VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
                 },
             },
             "discharge_pressure": quantity(400.0, "psig"),
+            # 57 %: a number that a conversion to a fraction and back changes (56.99999999999999).
+            "fillage": quantity(57.0, "%"),
             "card_points": 5,
             "units": {"system": "field", "length": "m"},
         },
@@ -369,6 +371,7 @@ VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
         _SHALLOW_SIMULATED,
         {
             **_SHALLOW_SIMULATED,
+            "fillage": 0.9,
             "unit_rating": UNIT_DESIGNATION,
             "counterbalance_phase": quantity(0.0, "deg"),
             "structural_unbalance": quantity(-500.0, "lbf"),

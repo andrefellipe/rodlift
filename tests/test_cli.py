@@ -1491,7 +1491,10 @@ FORMS: dict[str, list[tuple[str, ...]]] = {
             "3",
         ),
         (*POINT, "--card-csv", "cards.csv"),
-        (*POINT, "--minimum-intake-pressure", "8 MPa"),  # which pumps the well off
+        # Which pumps the well off: the pump fills partly, and at 8 MPa its gas would make
+        # the well flow, so that the point has no fillage.
+        (*POINT, "--minimum-intake-pressure", "6 MPa"),
+        (*POINT, "--minimum-intake-pressure", "8 MPa"),
     ],
     "simulate": [
         ("simulate", *AT_THE_PUMP),

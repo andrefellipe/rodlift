@@ -166,17 +166,61 @@ $$q = q_{pump}\,\max\!\left(1 - \frac{q_{slip}}{V},\; 0\right) .$$
 Com gás livre na sucção, um volume de escorregamento toma o lugar desse volume de gás e
 líquido juntos, de modo que o líquido entregue cai menos do que o escorregamento.
 
+**Um poço em pump-off.** Uma bomba que poderia elevar mais do que o reservatório fornece
+na menor pressão de sucção permitida não tem esse equilíbrio. O poço produz então o que
+o reservatório fornece nessa pressão, e a bomba
+[enche parcialmente](rod-pump.md#a-bomba-que-enche-parcialmente): o resto do que ela
+admite é gás na pressão de sucção. A bomba que enche entrega essa vazão ou mais, e uma
+bomba sem fluido do poço no que ela admite não entrega nada. Uma segunda bisseção, no
+enchimento nessa pressão de sucção, encontra um enchimento em que a vazão entregue é
+igual à fornecida, e a bomba do resultado é a simulação com esse enchimento. A vazão
+entregue não precisa cair com o enchimento a cada passo, de modo que mais de um
+enchimento pode equilibrar o reservatório, e a busca devolve um deles. O escorregamento
+é dividido com o fluido do poço como em uma bomba que enche.
+
+O gás é tomado na pressão de sucção em qualquer quantidade: não há balanço de gás do
+anular. Ele sobe pela coluna de produção com o fluido e a deixa mais leve: pouco onde o
+nível do poço está na bomba, com uma pressão de sucção de alguns bar, e muito onde foi
+pedida uma menor pressão de sucção de vários megapascals, já que o gás que enche um
+volume é aproximadamente proporcional à sua pressão. O enchimento que entregaria a
+vazão fornecida pode então deixar a pressão de descarga da bomba igual à sua pressão de
+sucção ou abaixo dela. O poço surgiria através da bomba, o que o simulador não modela: o
+ponto não tem enchimento, e um aviso diz isso. Um reservatório que fornece muito pouco
+chega ao mesmo por outro caminho: com o enchimento que entregaria tão pouco, quase nenhum
+líquido escoa na coluna de produção, e o seu perfil de pressão a trata como
+[gás que carrega o seu líquido](rod-pump.md#a-bomba-que-enche-parcialmente), com a
+pressão de uma coluna de gás acima da bomba. Em um poço com 4 MPa na menor pressão de
+sucção e 1 MPa na cabeça do poço, cuja bomba entrega 40 m³/d quando enche, um
+reservatório que fornece 0,12 m³/d tem um enchimento, 0,0040, e um que fornece
+0,10 m³/d não tem nenhum.
+
+O ponto não tem enchimento em mais três casos, cada um com o seu aviso. A vazão entregue
+pode saltar por cima da fornecida entre dois enchimentos vizinhos. O simulador pode não
+ter uma simulação da bomba com um enchimento, como com uma correlação da coluna de
+produção que não tem valor para tanto gás: um enchimento assim conta como um em que a
+bomba entrega menos do que a vazão fornecida, e a busca continua acima dele; se ela
+termina junto aos enchimentos recusados, a bomba devolvida é a de logo acima deles, que
+entrega mais do que a vazão fornecida, e o que o simulador avisou no enchimento
+recusado vem com os avisos dela. E um reservatório que não fornece quase nada, nada
+dentro da tolerância, é equilibrado por qualquer bomba que não entrega nada: uma por
+cujas válvulas nenhum fluido passa, ou uma que não admite mais do que o líquido que
+escorrega pelo seu pistão. A busca não toma uma bomba assim pela do poço.
+
 **O que mais pode ser encontrado.** O resultado só é `"ok"` para um equilíbrio de uma
 bomba que opera normalmente. Os outros status:
 
 - `"pumped_off"`: na menor pressão de sucção permitida, a bomba poderia elevar mais do
   que o reservatório fornece. O poço produz o que o reservatório entrega ali, com uma
-  bomba que trabalha parcialmente vazia, o que o simulador não modela.
+  bomba que enche parcialmente: o resultado tem o seu `fillage`, e `pump` é a simulação
+  da bomba com esse enchimento. Onde nenhum enchimento foi encontrado o `fillage` é NaN,
+  e `pump` é a simulação em que a busca terminou, ou a de logo acima dos enchimentos
+  que o simulador recusou.
 - `"flowing"`: o equilíbrio está em uma pressão de sucção não inferior à pressão de
   descarga da bomba, em que as duas válvulas ficam abertas e o poço surge através da
   bomba. A vazão é um limite inferior.
-- `"pump_tagging"`: o pistão alcança a válvula de pé no equilíbrio. O ponto é o da mesma
-  bomba com o espaçamento entre as válvulas que lhe falta.
+- `"pump_tagging"`: o pistão alcança a válvula de pé no equilíbrio, ou na bomba de um
+  poço em pump-off com o enchimento que ela tem. O ponto é o da mesma bomba com o
+  espaçamento entre as válvulas que lhe falta.
 - `"not_pumping"`: nenhum fluido passa pelas válvulas em nenhuma pressão de sucção até a
   pressão estática: o poço não produz.
 - `"not_converged"`: a vazão entregue salta por cima da fornecida e nenhuma pressão as
@@ -256,8 +300,10 @@ com bombeio mecânico.
   não é a do fluido.
 - **O fluido abaixo da bomba** entra como uma única diferença de pressão que o usuário
   informa; ela não é calculada a partir de um perfil de pressão no revestimento.
-- **Uma bomba que trabalha parcialmente vazia e um poço que surge através da sua bomba
-  são sinalizados, não modelados.**
+- **Um poço que surge através da sua bomba é sinalizado, não modelado.**
+- **Uma bomba em pump-off toma o seu gás na pressão de sucção, em qualquer
+  quantidade.** Nenhum balanço de gás do anular o limita, e o nível do poço não muda de
+  um ciclo para o outro.
 - **Um único ponto de operação.** A menor de duas interseções de um poço surgente não é
   devolvida, e nada é dito sobre como o poço passa de um estado a outro.
 

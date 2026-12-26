@@ -335,11 +335,16 @@ def test_a_pump_below_the_perforations_starts_where_the_bottom_is_at_zero(
 
 def test_a_minimum_above_the_zero_of_the_bottom_is_kept() -> None:
     ipr = VogelIPR.from_test(1500 * PSI, 5 * BPD, pressure=800 * PSI)
-    with pytest.warns(CorrelationRangeWarning, match="Vazquez-Beggs oil compressibility"):
-        point = rod_pump_operating_point(
-            ipr, *WELL_PARTS[:-1], GAS_POOR, pressure_below_pump=-0.2e6,
-            minimum_intake_pressure=0.3e6, **CONDITIONS,
-        )  # fmt: skip
+    point = rod_pump_operating_point(
+        ipr, *WELL_PARTS[:-1], GAS_POOR, pressure_below_pump=-0.2e6,
+        minimum_intake_pressure=0.3e6, **CONDITIONS,
+    )  # fmt: skip
     assert point.status == "pumped_off"
     assert point.intake_pressure == 0.3e6
     assert point.bottomhole_pressure == pytest.approx(0.1e6)
+    # The pump fills partly there (#110), and the gas of its fillage goes up the tubing.
+    # With that gas the compressibility of the oil is not negative there, so the simulation
+    # that is returned says nothing. That of the pump that fills did, which the search keeps.
+    assert 0.2 < point.fillage < 0.28
+    (said,) = {d.message for d in point.diagnostics if d.category is CorrelationRangeWarning}
+    assert "Vazquez-Beggs oil compressibility" in said

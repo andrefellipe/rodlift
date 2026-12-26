@@ -1,0 +1,1095 @@
+"""A pump that fills partly: ``fillage`` of :func:`rodlift.rodpump.simulate` (issue #110).
+
+Of the volume that such a pump takes in, at the intake pressure, the fraction ``fillage``
+is the fluid of the well and the rest is gas at that pressure: the low-pressure gas of a
+pumped-off well. The gas is compressed on the downstroke before the travelling valve
+opens, so the load stays on the rods for part of the downstroke (a fluid pound), and it
+leaves the pump with the fluid.
+
+The published example is the sample case of Takacs (2015), §6.4.2.3.1 "Incomplete pump
+fillage" (pp. 479-487): a plunger of 2 in with a stroke of 144 in, half filled with a
+liquid that does not compress, a gas of gravity 0.6 at 150 °F above it, and a discharge
+pressure of 1,600 psi (p. 481). Its Fig. 6.33 has the load on the plunger while that gas
+is compressed, for intake pressures of 10, 50, 100, 200 and 400 psi, from Eq. 6.44,
+``p_b = PIP (V1/V2) (Z2/Z1)``, and Eq. 6.45, ``F_o = A_p (p_d − p_b)`` (p. 480). The
+handbook does not say with which deviation factors the figure was drawn. Those of these
+tests are of the equation that it gives, Papay's (Eq. 2.28, p. 26), with the
+pseudo-critical properties of its Eqs. 2.23 and 2.24 (p. 25); the pressures of the
+sample case are taken as absolute.
+
+Takacs, G. (2015). *Sucker-Rod Pumping Handbook: Production Engineering Fundamentals
+and Long-Stroke Rod Pumping*. Gulf Professional Publishing, Waltham, MA.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+import warnings
+from typing import Any, Final
+
+import numpy as np
+import pytest
+from hypothesis import assume, given, settings
+from hypothesis import strategies as st
+from test_pump_chamber import (
+    ANCHORED,
+    DEAD_OIL,
+    DISCHARGE,
+    FLUIDS,
+    FREE,
+    GASSY,
+    INTAKE,
+    MOTION,
+    PUMP,
+    RODS,
+    SOME_GAS,
+    TEMPERATURE,
+    run,
+    simulator,
+    traced,
+)
+
+from rodlift import units
+from rodlift.exceptions import (
+    ConvergenceWarning,
+    CorrelationDomainError,
+    InvalidInputError,
+    RodliftWarning,
+    SimulationWarning,
+)
+from rodlift.flow import FlowRegime
+from rodlift.pvt import BlackOil
+from rodlift.pvt.gas import gas_fvf, z_factor
+from rodlift.rodpump import (
+    Pump,
+    RodPumpResult,
+    SurfaceMotion,
+    Tubing,
+    default_points_per_cycle,
+    discharge_pressure,
+    free_gas_fraction,
+    pump_fluid,
+    rod_string_loading,
+    simulate,
+    surface_liquid_rate,
+)
+from rodlift.rodpump.intake import (
+    WATER_COMPRESSIBILITY,
+    _chamber_fluid,
+    _chamber_volume,
+    _with_gas_of_the_fillage,
+)
+from rodlift.traverse import TraverseResult
+
+IN, PSI, LBF = units.INCH, units.PSI, units.LBF
+
+WATER = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0)
+#: An oil that holds all its gas at the intake of the tests: its bubble point is below it.
+UNDERSATURATED = BlackOil(api=30.0, gas_sg=0.7, gor=3.0, water_cut=0.4)
+SOUR = BlackOil(api=30.0, gas_sg=0.8, gor=40.0, water_cut=0.2, y_co2=0.05, y_h2s=0.02, y_n2=0.01)
+EVERY_FLUID: Final = {
+    **FLUIDS,
+    "water": WATER,
+    "undersaturated": UNDERSATURATED,
+    "sour": SOUR,
+}
+
+
+def chamber(
+    fluid: BlackOil,
+    pressure: Any,
+    fillage: float = 1.0,
+    *,
+    temperature: float = TEMPERATURE,
+    water_compressibility: float = WATER_COMPRESSIBILITY,
+) -> tuple[np.ndarray, float]:
+    """The volume law of the chamber and the liquid fraction at the intake, without the
+    warnings of the fluid model."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        return _chamber_fluid(
+            fluid, np.asarray(pressure, dtype=float), temperature, water_compressibility, fillage
+        )
+
+
+# --------------------------------------------------------------------------- #
+# The sample case of the handbook (Takacs 2015, pp. 480-484)
+# --------------------------------------------------------------------------- #
+SAMPLE_GAS: Final = 0.6  # gas specific gravity (p. 481)
+SAMPLE_TEMPERATURE: Final = 150.0  # pumping temperature, °F
+SAMPLE_DISCHARGE: Final = 1600.0  # pump discharge pressure, psi
+SAMPLE_STROKE: Final = 144.0  # plunger stroke length, in
+SAMPLE_FILLAGE: Final = 0.5  # pump fillage, 50 %
+SAMPLE_INTAKES: Final = (10.0, 50.0, 100.0, 200.0, 400.0)  # the curves of Fig. 6.33, psi
+SAMPLE_WATER: Final = BlackOil(api=30.0, gas_sg=SAMPLE_GAS, gor=0.0, water_cut=1.0)
+SAMPLE_KELVIN: Final = float(units.to_si(SAMPLE_TEMPERATURE, "degF", kind="temperature"))
+
+
+def papay(reduced_pressure: Any, reduced_temperature: float) -> Any:
+    """Deviation factor of Papay, as the handbook gives it (Eq. 2.28, p. 26)."""
+    return (
+        1.0
+        - 3.52 * reduced_pressure / 10.0 ** (0.9813 * reduced_temperature)
+        + 0.274 * reduced_pressure**2 / 10.0 ** (0.8157 * reduced_temperature)
+    )
+
+
+def handbook_z(pressure: Any, gravity: float = SAMPLE_GAS) -> Any:
+    """Deviation factor of the gas of the sample case at a pressure in psia.
+
+    Eq. 2.28 with the pseudo-critical pressure and temperature of Eqs. 2.23 and 2.24
+    (p. 25), in psia and °R, and the temperature in °R as the handbook takes it in its
+    Example 2.7, ``100 + 460``. ``gravity`` is for a gas of another gravity.
+    """
+    critical_pressure = 709.6 - 58.7 * gravity
+    critical_temperature = 170.5 + 307.3 * gravity
+    return papay(
+        np.asarray(pressure) / critical_pressure,
+        (SAMPLE_TEMPERATURE + 460.0) / critical_temperature,
+    )
+
+
+def sample_positions(intake: float, pressure: Any) -> tuple[np.ndarray, np.ndarray]:
+    """Height of the plunger above the bottom of its stroke at chamber pressures (psi), in.
+
+    The first array is of the chamber of the simulator with a liquid that does not
+    compress, the second of Eq. 6.44 of the handbook: the liquid fills half of the
+    stroke, 72 in, and the gas above it follows ``V2 = V1 (PIP/p_b) (Z2/Z1)``.
+    """
+    pressure = np.asarray(pressure, dtype=float)
+    volume, liquid_fraction = chamber(
+        SAMPLE_WATER,
+        np.concatenate(([intake], pressure)) * PSI,
+        SAMPLE_FILLAGE,
+        temperature=SAMPLE_KELVIN,
+        water_compressibility=0.0,
+    )
+    # "Pump fillage [...] is identical to the fraction of liquid in the barrel at the
+    # end of the upstroke, 50%" (p. 484).
+    assert liquid_fraction == SAMPLE_FILLAGE
+    liquid = SAMPLE_FILLAGE * SAMPLE_STROKE
+    gas = (SAMPLE_STROKE - liquid) * (intake / pressure) * handbook_z(pressure) / handbook_z(intake)
+    return SAMPLE_STROKE * volume[1:] / volume[0], liquid + gas
+
+
+def test_deviation_factor_of_the_handbook_is_that_of_its_example() -> None:
+    """Example 2.7 (pp. 26-27): ``Z = 1 − 0.091 + 0.012 = 0.921`` at ``p_pr = 0.946`` and
+    ``T_pr = 1.594``, for a gas of gravity 0.65 whose pseudo-critical properties are 671.4
+    psia and 370.2 °R before the correction for its sour gases."""
+    assert round(3.52 * 0.946 / 10.0 ** (0.9813 * 1.594), 3) == 0.091
+    assert round(0.274 * 0.946**2 / 10.0 ** (0.8157 * 1.594), 3) == 0.012
+    assert papay(0.946, 1.594) == pytest.approx(0.921, abs=5e-4)
+    assert round(709.6 - 58.7 * 0.65, 1) == 671.4
+    assert round(170.5 + 307.3 * 0.65, 1) == 370.2
+
+
+@pytest.mark.parametrize("intake", SAMPLE_INTAKES)
+def test_gas_of_the_sample_case_is_compressed_as_the_handbook_compresses_it(
+    intake: float,
+) -> None:
+    """Fig. 6.33 (p. 481): where the plunger is at each pressure of the gas below it.
+
+    Within 0.3 in of the 144 in of the stroke at every pressure. The difference is the
+    deviation factor: that of Dranchuk and Abou-Kassem here, with the pseudo-critical
+    properties of the fluid model, and Papay's in the handbook.
+    """
+    pressure = np.geomspace(intake, SAMPLE_DISCHARGE, 40)
+    ours, handbook = sample_positions(intake, pressure)
+    assert ours[0] == handbook[0] == SAMPLE_STROKE  # the top of the stroke
+    np.testing.assert_allclose(ours, handbook, rtol=0.0, atol=0.3)
+    assert np.all(np.diff(ours) < 0.0)
+    # The valve opens above the liquid, by what the gas takes at the discharge pressure.
+    assert SAMPLE_FILLAGE * SAMPLE_STROKE < ours[-1] < SAMPLE_STROKE
+
+
+def test_travelling_valve_of_the_sample_case_opens_where_the_handbook_reads_it() -> None:
+    """The two positions that the handbook reads from its figures.
+
+    At 400 psi "the traveling valve opens" "at a plunger stroke length of 87.5 in"
+    (p. 482). Eq. 6.44 with Papay's factors gives 88.7 in for the data of the sample
+    case, 1.2 in from the printed number, and the chamber of the simulator 88.4 in,
+    0.9 in from it. The printed number is what the equation gives for a gas of gravity
+    0.78 in place of 0.6, or a reading of the figure. At 10 psi, a fluid pound, there
+    is "a distance of about 0.5 in between the plunger and the liquid before impact"
+    (p. 484): 0.40 in by both.
+    """
+    liquid = SAMPLE_FILLAGE * SAMPLE_STROKE
+    ours, handbook = sample_positions(400.0, [SAMPLE_DISCHARGE])
+    assert ours[0] == pytest.approx(87.5, abs=1.0)
+    assert handbook[0] == pytest.approx(87.5, abs=1.2)
+    assert ours[0] == pytest.approx(88.44, abs=0.01)
+    assert handbook[0] == pytest.approx(88.66, abs=0.01)
+    heavier = handbook_z(SAMPLE_DISCHARGE, 0.78) / handbook_z(400.0, 0.78)
+    assert liquid + liquid * (400.0 / SAMPLE_DISCHARGE) * heavier == pytest.approx(87.5, abs=0.01)
+    ours, handbook = sample_positions(10.0, [SAMPLE_DISCHARGE])
+    assert ours[0] - liquid == pytest.approx(0.5, abs=0.15)
+    assert ours[0] - liquid == pytest.approx(0.40, abs=0.01)
+    assert handbook[0] - liquid == pytest.approx(0.40, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    ("intake", "fluid_load", "opens", "under_load"),
+    [(400.0, 3770.0, 0.612, 0.459), (10.0, 4995.0, 0.500, 0.602)],
+)
+def test_card_of_the_sample_case_keeps_its_load_until_the_gas_is_compressed(
+    intake: float, fluid_load: float, opens: float, under_load: float
+) -> None:
+    """A whole run with the pump of the sample case, half filled: its pump card.
+
+    The load on the plunger is that of Eq. 6.45: "Fo FL = 2²π/4 (1,600 − 400) = 3,770 lb"
+    (p. 482), and 4,995 lb at 10 psi (p. 484). It stays on the rods on the downstroke
+    until the gas reaches the discharge pressure, at the height that the volume law
+    gives: 0.612 of the height of the chamber at the top of the stroke at 400 psi, and
+    half of it at 10 psi, where the valve opens as the plunger comes to the liquid. (The
+    water of the simulator compresses: by 0.3 in of the 144 in of the handbook's stroke.)
+    The handbook gives no rod string for its sample case: the well is that of these
+    tests, with half a metre between the valves at rest, and the plunger comes down 46 %
+    and 60 % of its travel under the load.
+    """
+    pump = Pump(plunger_diameter=2.0 * IN, dead_space=0.5)
+    result = run(
+        pump=pump, fluid=SAMPLE_WATER, intake_pressure=intake * PSI,
+        discharge_pressure=SAMPLE_DISCHARGE * PSI, pump_temperature=SAMPLE_KELVIN,
+        fillage=SAMPLE_FILLAGE,
+    )  # fmt: skip
+    assert result.status == "ok"
+    load = result.pump_load
+    assert float(np.ptp(load)) / LBF == pytest.approx(fluid_load, abs=0.5)
+    # Anchored tubing: the valve spacing is the position of the plunger plus a constant.
+    height = result.pump_position - np.min(result.pump_position) + result.min_valve_spacing
+    volume, _ = chamber(
+        SAMPLE_WATER, np.array([intake, SAMPLE_DISCHARGE]) * PSI, SAMPLE_FILLAGE,
+        temperature=SAMPLE_KELVIN,
+    )  # fmt: skip
+    assert volume[1] / volume[0] == pytest.approx(opens, abs=1e-3)
+    opens_at = float(np.max(height)) * volume[1] / volume[0]
+    # The downstroke: the points of the card from the top of the stroke to its bottom.
+    down = np.roll(np.arange(height.size), -int(np.argmax(height)))
+    down = down[1 : int(np.argmin(height[down])) + 1]
+    carried = load[down] > np.min(load) + 1e-6 * np.ptp(load)
+    # The load is on the rods from the top of the stroke down to that height, which is
+    # between the last point of the card with the load and the first without it. (The
+    # table of the simulator is within 2 parts in 100,000 of the volume law. Further
+    # down, at 10 psi, the plunger swings up for a moment and the valve closes again.)
+    first = int(np.argmin(carried))
+    assert first > 100
+    assert np.all(carried[:first])
+    assert not carried[first]
+    assert height[down][first] < opens_at * (1.0 + 1e-4)
+    assert height[down][first - 1] > opens_at * (1.0 - 1e-4)
+    # Of the travel of the plunger down, that much is under the load.
+    travel = float(np.max(height) - np.min(height))
+    assert (float(np.max(height)) - opens_at) / travel == pytest.approx(under_load, abs=0.005)
+
+
+# --------------------------------------------------------------------------- #
+# The gas of the fillage in the chamber
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("fillage", [0.9, 0.5, 0.2])
+@pytest.mark.parametrize("name", EVERY_FLUID)
+def test_gas_of_the_fillage_is_gas_of_the_intake_that_follows_the_gas_law(
+    name: str, fillage: float
+) -> None:
+    """``v_φ(p) = v(p) + v(p_i) (1 − φ)/φ · B_g(p)/B_g(p_i)``, with the public functions."""
+    fluid = EVERY_FLUID[name]
+    pressure = np.geomspace(INTAKE, DISCHARGE, 33)
+    full, liquid_of_the_fluid = chamber(fluid, pressure)
+    partly, liquid_fraction = chamber(fluid, pressure, fillage)
+    # At the intake the fluid of the well is the fillage of the volume, and its liquid
+    # that share of the liquid of the fluid.
+    assert partly[0] * fillage == pytest.approx(full[0], rel=1e-14)
+    assert liquid_fraction == pytest.approx(fillage * liquid_of_the_fluid, rel=1e-14)
+    free = free_gas_fraction(fluid, INTAKE, TEMPERATURE)
+    assert liquid_of_the_fluid == pytest.approx(1.0 - free, rel=1e-12)
+    # The rest is gas of the gravity of the free gas of the intake, and of the
+    # composition of the gas of the fluid, compressed by the real-gas law.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        gravity = float(fluid.properties(INTAKE, TEMPERATURE).free_gas_sg)
+    z = z_factor(
+        pressure, TEMPERATURE, gravity, y_n2=fluid.y_n2, y_co2=fluid.y_co2, y_h2s=fluid.y_h2s
+    )
+    b_g = gas_fvf(pressure, TEMPERATURE, z)
+    np.testing.assert_allclose(
+        partly - full, full[0] * (1.0 - fillage) / fillage * b_g / b_g[0], rtol=1e-12
+    )
+    # A fixed mass: smaller at every higher pressure.
+    assert np.all(np.diff(partly) < 0.0)
+
+
+def test_gas_of_the_fillage_has_the_gravity_of_the_free_gas_of_the_intake() -> None:
+    """Of all the gas of the fluid where none is free there; lighter where some is."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        gravity = {
+            name: float(fluid.properties(INTAKE, TEMPERATURE).free_gas_sg)
+            for name, fluid in EVERY_FLUID.items()
+        }
+    assert gravity["dead oil"] == gravity["water"] == gravity["undersaturated"] == 0.7
+    assert gravity["some gas"] == pytest.approx(0.643, abs=1e-3)
+    assert gravity["gassy"] == pytest.approx(0.682, abs=1e-3)
+    assert gravity["sour"] == pytest.approx(0.791, abs=1e-3)
+
+
+@pytest.mark.parametrize("name", EVERY_FLUID)
+def test_chamber_of_a_pump_that_fills_is_the_chamber_without_a_fillage(name: str) -> None:
+    fluid = EVERY_FLUID[name]
+    pressure = np.geomspace(INTAKE, DISCHARGE, 33)
+    default, liquid = chamber(fluid, pressure)
+    explicit, the_same = chamber(fluid, pressure, 1.0)
+    assert np.array_equal(default, explicit)
+    assert liquid == the_same
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+    assert np.array_equal(default, volume)
+
+
+@settings(max_examples=100, deadline=None)
+@given(
+    api=st.floats(15.0, 45.0),
+    gor=st.one_of(st.just(0.0), st.floats(1.0, 300.0)),
+    water_cut=st.floats(0.0, 1.0),
+    intake=st.floats(3.0e5, 6.0e6),
+    ratio=st.floats(1.05, 30.0),
+    temperature=st.floats(300.0, 400.0),
+    fillages=st.tuples(st.floats(0.01, 1.0), st.floats(0.01, 1.0)),
+)
+def test_gas_of_the_fillage_for_any_fluid(
+    api: float,
+    gor: float,
+    water_cut: float,
+    intake: float,
+    ratio: float,
+    temperature: float,
+    fillages: tuple[float, float],
+) -> None:
+    """The less a pump fills, the more its content is compressed between two pressures:
+    never more than a gas alone, never less than the fluid alone."""
+    fluid = BlackOil(api=api, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    pressure = intake * ratio ** (np.arange(33) / 32.0)
+    full, liquid = chamber(fluid, pressure, temperature=temperature)
+    assume(bool(np.all(np.isfinite(full))))
+    lower, upper = sorted(fillages)
+    less, liquid_of_less = chamber(fluid, pressure, lower, temperature=temperature)
+    more, liquid_of_more = chamber(fluid, pressure, upper, temperature=temperature)
+    for fillage, volume, fraction in ((lower, less, liquid_of_less), (upper, more, liquid_of_more)):
+        assert np.all(np.isfinite(volume))
+        # At the intake: the fluid is the fillage of the volume, and the liquid its share.
+        assert volume[0] * fillage == pytest.approx(full[0], rel=1e-12)
+        assert fraction == pytest.approx(fillage * liquid, rel=1e-12)
+        assert 0.0 < fraction <= fillage
+        # A fixed mass, with all the fluid in it.
+        assert np.all(np.diff(volume) < 0.0)
+        assert np.all(volume >= full)
+    slack = 1.0 + 1e-12
+    assert np.all(less / less[0] <= more / more[0] * slack)
+    assert np.all(more / more[0] <= full / full[0] * slack)
+    # The gas alone: what the volume of the fillage's gas does (where that gas is enough
+    # of the volume for a difference of two volumes to say it).
+    if lower < 0.999:
+        gas = (less - full) / (less[0] - full[0])
+        assert np.all(gas <= less / less[0] * slack)
+        assert gas[-1] > 0.3 / ratio  # as in test_volume_law_properties
+
+
+# --------------------------------------------------------------------------- #
+# Whole runs
+# --------------------------------------------------------------------------- #
+def same(one: Any, other: Any) -> bool:
+    """Whether two values of a result are the same to the last bit (NaN is NaN)."""
+    if isinstance(one, np.ndarray):
+        return isinstance(other, np.ndarray) and bool(np.array_equal(one, other, equal_nan=True))
+    if isinstance(one, float):
+        return isinstance(other, float) and (one == other or (one != one and other != other))
+    return bool(one == other)
+
+
+@pytest.mark.parametrize(
+    "more",
+    [{}, {"tubing": FREE}, {"discharge_pressure": None}, {"cycles": 5, "points_per_cycle": 300}],
+    ids=["anchored", "free", "traverse", "five cycles"],
+)
+@pytest.mark.parametrize("name", FLUIDS)
+def test_pump_that_fills_is_the_run_without_a_fillage_to_the_last_bit(
+    name: str, more: dict[str, Any]
+) -> None:
+    """``fillage=1`` is the default: not a number of the run changes (issue #110)."""
+    default = run(fluid=FLUIDS[name], **more)
+    explicit = run(fluid=FLUIDS[name], fillage=1.0, **more)
+    for field in dataclasses.fields(RodPumpResult):
+        one, other = getattr(default, field.name), getattr(explicit, field.name)
+        assert same(one, other), field.name
+    assert default.fillage == 1.0
+
+
+def test_pump_that_all_but_fills_is_all_but_the_pump_that_fills() -> None:
+    """The limit: the gas of the fillage goes to nothing without a jump."""
+    full = run(fluid=SOME_GAS)
+    nearly = run(fluid=SOME_GAS, fillage=1.0 - 1e-9)
+    assert nearly.fillage == 1.0 - 1e-9
+    assert nearly.liquid_fraction == pytest.approx(full.liquid_fraction, rel=2e-9)
+    assert nearly.liquid_rate == pytest.approx(full.liquid_rate, rel=1e-6)
+    assert nearly.effective_pump_stroke == pytest.approx(full.effective_pump_stroke, rel=1e-6)
+    np.testing.assert_allclose(nearly.surface_load, full.surface_load, rtol=1e-6)
+    np.testing.assert_allclose(nearly.pump_position, full.pump_position, rtol=0.0, atol=1e-6)
+
+
+@pytest.mark.parametrize("name", FLUIDS)
+def test_result_says_the_fillage_and_the_liquid_of_what_the_pump_takes_in(name: str) -> None:
+    fluid = FLUIDS[name]
+    free = free_gas_fraction(fluid, INTAKE, TEMPERATURE)
+    for fillage in (1.0, 0.6):
+        result = run(fluid=fluid, fillage=fillage, cycles=3)
+        assert result.fillage == fillage
+        assert result.liquid_fraction == pytest.approx(fillage * (1.0 - free), rel=1e-12)
+    # A dead oil has no gas of its own: its liquid is the fillage.
+    assert run(fluid=DEAD_OIL, fillage=0.6, cycles=3).liquid_fraction == 0.6
+    # With a separator, the fluid is the one admitted to the pump.
+    separating = Pump(plunger_diameter=1.75 * IN, dead_space=0.5, gas_separation_efficiency=0.5)
+    admitted = pump_fluid(GASSY, INTAKE, TEMPERATURE, gas_separation_efficiency=0.5)
+    left = free_gas_fraction(admitted, INTAKE, TEMPERATURE)
+    result = run(fluid=GASSY, pump=separating, fillage=0.6, cycles=3)
+    assert result.liquid_fraction == pytest.approx(0.6 * (1.0 - left), rel=1e-12)
+    assert left < free_gas_fraction(GASSY, INTAKE, TEMPERATURE)
+
+
+@pytest.mark.parametrize("tubing", [ANCHORED, FREE], ids=["anchored", "free"])
+@pytest.mark.parametrize("fillage", [0.8, 0.4])
+@pytest.mark.parametrize("name", FLUIDS)
+def test_what_a_pump_that_fills_partly_takes_in_leaves_it(
+    name: str, fillage: float, tubing: Tubing, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fluid = FLUIDS[name]
+    result, trace = traced(monkeypatch, fluid=fluid, tubing=tubing, fillage=fillage, cycles=40)
+    assert result.status == "ok"
+    model = trace.model
+    spacing, pressure, charge, before = trace.last_cycle(400)
+    closed = (pressure > INTAKE) & (pressure < DISCHARGE)
+    assert closed.sum() > 5
+    # Both valves closed: not a bit of the content changes, and it fills the chamber at
+    # the pressure of the volume law, which is that of the fluid with the gas of the
+    # fillage.
+    assert np.array_equal(charge[closed], before[closed])
+    np.testing.assert_allclose(
+        spacing[closed], charge[closed] * trace.relative_volume(pressure[closed]), rtol=1e-12
+    )
+    exact, _ = chamber(fluid, np.asarray(model.tab_p), fillage)
+    np.testing.assert_allclose(model.tab_w, exact / exact[-1], rtol=1e-12)
+    # Periodic cycle: what comes in through one valve leaves through the other.
+    assert model.admitted == pytest.approx(model.discharged, rel=1e-9)
+    # Of the volume taken in at the intake, the fillage is the fluid: its liquid is
+    # the liquid delivered.
+    taken_in = result.effective_pump_stroke * PUMP.area / MOTION.period
+    assert result.liquid_rate == pytest.approx(
+        fillage * surface_liquid_rate(fluid, INTAKE, TEMPERATURE, taken_in), rel=1e-12
+    )
+
+
+@pytest.mark.parametrize("name", FLUIDS)
+def test_load_stays_on_the_rods_for_more_of_the_cycle_as_the_fillage_falls(name: str) -> None:
+    """The travelling valve opens later, and less liquid is delivered."""
+    under_load, rates = [], []
+    for fillage in (1.0, 0.8, 0.6, 0.4):
+        result = run(fluid=FLUIDS[name], fillage=fillage)
+        assert result.status == "ok"
+        load = result.pump_load
+        under_load.append(float(np.mean(load > np.min(load) + 1e-6 * np.ptp(load))))
+        rates.append(result.liquid_rate)
+    assert under_load == sorted(under_load)
+    assert under_load[-1] > under_load[0] + 0.04
+    assert rates == sorted(rates, reverse=True)
+    # Less than in proportion to the fillage: the gas left between the valves at the
+    # bottom of the stroke expands before the standing valve opens.
+    assert rates[-1] < 0.4 * rates[0]
+
+
+def test_release_of_the_load_late_in_the_downstroke_compresses_the_bottom_rods() -> None:
+    """Water at a low intake pressure, 0.3 MPa under 12 MPa: a fluid pound.
+
+    The load leaves the rods at once, where the string comes down fast, and the bottom
+    of the string goes into compression: 3.9 kN of effective load at a fillage of 0.8
+    on the 400 points in a cycle of these tests and 4.4 kN on the default grid of this
+    well, 1,500 points (4.9 kN on either with 50 cm between the valves in place of 15),
+    and none when the pump fills. The handbook describes it (Takacs 2015, p. 486:
+    the compressive forces "cannot usually be detected on the pump card; only the
+    variation of effective loads along the rod string gives a proper indication"). The
+    model has the release of the load, and not the impact of the plunger on the liquid.
+    """
+    pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.15)
+    at = {"fluid": WATER, "pump": pump, "intake_pressure": 0.3e6, "discharge_pressure": 12.0e6}
+    full = run(**at)
+    pound = run(fillage=0.8, **at)
+    assert full.status == pound.status == "ok"
+    assert rod_string_loading(full).in_compression == (False, False)
+    assert rod_string_loading(pound).in_compression == (False, True)
+    assert full.min_effective_load is not None
+    assert pound.min_effective_load is not None
+    assert float(np.min(full.min_effective_load)) >= 0.0
+    assert float(np.min(pound.min_effective_load)) == pytest.approx(-3.9e3, abs=0.2e3)
+    # On the default grid, which is what a run without ``points_per_cycle`` has.
+    assert default_points_per_cycle(RODS, MOTION) == 1500
+    fine = run(fillage=0.8, points_per_cycle=None, **at)
+    assert fine.min_effective_load is not None
+    assert float(np.min(fine.min_effective_load)) == pytest.approx(-4.4e3, abs=0.2e3)
+    # The pump card says nothing of it: the load on the plunger stays between the same
+    # two levels.
+    assert float(np.ptp(pound.pump_load)) == pytest.approx(float(np.ptp(full.pump_load)), rel=1e-9)
+
+
+def test_pump_that_fills_too_little_is_gas_locked_and_says_so() -> None:
+    """Half a metre between the valves and a fifth of the pump filled, of a gassy oil."""
+    with pytest.warns(SimulationWarning, match="the pump does not pump") as caught:
+        result = run_with_warnings(fluid=GASSY, fillage=0.2)
+    assert result.status == "not_pumping"
+    assert result.liquid_rate == result.effective_pump_stroke == 0.0
+    free = free_gas_fraction(GASSY, INTAKE, TEMPERATURE)
+    assert result.liquid_fraction == pytest.approx(0.2 * (1.0 - free), rel=1e-12)
+    said = [str(note.message) for note in caught if "does not pump" in str(note.message)]
+    assert said == [
+        "the pump does not pump: no fluid went through its valves in the last cycle; the "
+        f"fluid in the chamber ({100.0 * (1.0 - result.liquid_fraction):.3g} % gas by volume "
+        f"at the intake, at a fillage of 0.2) {LOCKED_AT_A_FILLAGE}"
+    ]
+    # A liquid without gas of its own is locked by the gas of the fillage alone.
+    wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
+    with pytest.warns(SimulationWarning, match="90 % gas by volume at the intake, at a fillage"):
+        assert run_with_warnings(fluid=DEAD_OIL, pump=wide, fillage=0.1).status == "not_pumping"
+    # And it pumps when it fills: the cure that the warning names with a condition.
+    assert run(fluid=GASSY).status == run(fluid=DEAD_OIL, pump=wide).status == "ok"
+
+
+def test_pump_that_fills_and_is_gas_locked_says_what_it_said_before_the_fillage() -> None:
+    """Three metres between the valves, and a gassy oil: this pump is gas locked when it
+    fills, by the free gas of its own fluid. Its warning is the one of release 1.1.0: the
+    gas is the free gas of the fluid, which a separator vents, and no fillage is named
+    (the second review of the pull request of issue #110: no test had this text, which
+    the text of a pump that fills partly is written next to)."""
+    wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = run_with_warnings(fluid=GASSY, pump=wide)
+    assert result.status == "not_pumping"
+    assert result.fillage == 1.0
+    assert free_gas_fraction(GASSY, INTAKE, TEMPERATURE) == pytest.approx(0.766, abs=5e-4)
+    assert [(w.category, str(w.message), w.filename) for w in caught] == [
+        (
+            SimulationWarning,
+            "the pump does not pump: no fluid went through its valves in the last cycle; the "
+            "fluid in the chamber (76.6 % free gas by volume at the intake) is compressed and "
+            "expanded without reaching the discharge and the intake pressures (gas lock); a "
+            "smaller dead space, a longer stroke, a higher intake pressure or a gas separator "
+            "would let the pump work",
+            __file__,
+        )
+    ]
+
+
+#: What the warning says of a pump that fills partly and does not pump, after its gas.
+LOCKED_AT_A_FILLAGE: Final = (
+    "is compressed and expanded without reaching the discharge and the intake pressures "
+    "(gas lock); a smaller dead space, a longer stroke or a higher intake pressure would "
+    "let the pump work, and a pump that fills more would if the pump that fills does pump, "
+    "which this run does not say"
+)
+
+
+def test_pump_that_does_not_pump_when_it_fills_is_not_promised_to_pump_when_it_fills_more() -> None:
+    """A stroke of 0.25 m and a tubing that is free to stretch: the plunger hardly moves
+    in its barrel, and the pump does not pump when it fills. At a fillage of 0.9 the
+    warning said that a pump that fills more would work (the review of the pull request
+    of issue #110): it would not, and the run at a fillage does not tell the two apart.
+    """
+    short = SurfaceMotion(stroke_length=0.25, strokes_per_minute=8.0)
+    at = {"fluid": WATER, "motion": short, "tubing": FREE}
+    with warnings.catch_warnings(record=True) as when_it_fills:
+        warnings.simplefilter("always")
+        full = run_with_warnings(**at)
+    with warnings.catch_warnings(record=True) as at_a_fillage:
+        warnings.simplefilter("always")
+        partly = run_with_warnings(fillage=0.9, **at)
+    assert full.status == partly.status == "not_pumping"
+    assert [(w.category, str(w.message), w.filename) for w in when_it_fills] == [
+        (
+            SimulationWarning,
+            "the pump does not pump: no fluid went through its valves in the last cycle; "
+            "the travel of the plunger in the barrel is taken up by the stretch of the "
+            "tubing and the compressibility of the liquid",
+            __file__,
+        )
+    ]
+    assert [(w.category, str(w.message), w.filename) for w in at_a_fillage] == [
+        (
+            SimulationWarning,
+            "the pump does not pump: no fluid went through its valves in the last cycle; "
+            "the fluid in the chamber (10 % gas by volume at the intake, at a fillage of "
+            f"0.9) {LOCKED_AT_A_FILLAGE}",
+            __file__,
+        )
+    ]
+
+
+def run_with_warnings(**kw: Any) -> RodPumpResult:
+    """:func:`run`, whose warnings are those of the simulator and no others."""
+    args: dict[str, Any] = {
+        "intake_pressure": INTAKE,
+        "discharge_pressure": DISCHARGE,
+        "wellhead_pressure": 1.0e6,
+        "pump_temperature": TEMPERATURE,
+        "surface_temperature": 300.0,
+        "damping_viscosity": 0.01,
+        "points_per_cycle": 400,
+        **kw,
+    }
+    fluid, pump = args.pop("fluid"), args.pop("pump", PUMP)
+    tubing, motion = args.pop("tubing", ANCHORED), args.pop("motion", MOTION)
+    return simulate(RODS, tubing, pump, motion, fluid, **args)
+
+
+# --------------------------------------------------------------------------- #
+# The gas of the fillage in the tubing
+# --------------------------------------------------------------------------- #
+UP_THE_TUBING: Final[dict[str, Any]] = {
+    "liquid_rate": 20.0 / 86_400,
+    "wellhead_pressure": 1.0e6,
+    "pump_temperature": TEMPERATURE,
+    "surface_temperature": 300.0,
+}
+
+
+@pytest.mark.parametrize("fillage", [0.9, 0.5])
+@pytest.mark.parametrize("name", [*FLUIDS, "undersaturated", "sour"])
+def test_gas_of_the_fillage_goes_up_the_tubing_with_the_fluid(name: str, fillage: float) -> None:
+    """The discharge pressure is that of the fluid with that gas added to its GOR."""
+    fluid = EVERY_FLUID[name]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        b_g = float(fluid.properties(INTAKE, TEMPERATURE).bg)
+        # Volume at the intake of the fluid of a unit volume of stock-tank liquid.
+        at_intake = 1.0 / surface_liquid_rate(fluid, INTAKE, TEMPERATURE, 1.0)
+        # The gas that fills the rest of the barrel, as a standard volume: per stock-tank
+        # liquid, and per stock-tank oil in the GOR.
+        gas = at_intake * (1.0 - fillage) / fillage / b_g
+        richer = dataclasses.replace(fluid, gor=fluid.gor + gas / (1.0 - fluid.water_cut))
+        with_fillage = discharge_pressure(
+            RODS, ANCHORED, fluid, intake_pressure=INTAKE, fillage=fillage, **UP_THE_TUBING
+        )
+        of_the_richer = discharge_pressure(RODS, ANCHORED, richer, **UP_THE_TUBING)
+        of_the_fluid = discharge_pressure(RODS, ANCHORED, fluid, **UP_THE_TUBING)
+        filled = discharge_pressure(
+            RODS, ANCHORED, fluid, intake_pressure=INTAKE, fillage=1.0, **UP_THE_TUBING
+        )
+    assert with_fillage == pytest.approx(of_the_richer, rel=1e-12)
+    assert filled == of_the_fluid
+    # More gas in the column: a lower pressure at the pump for the same liquid.
+    assert with_fillage < of_the_fluid
+
+
+def test_water_alone_carries_no_gas_up_the_tubing() -> None:
+    """The fluid model has no gas without oil: the traverse of water is the same at any
+    fillage, and the gas of the fillage is in the chamber alone."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        of_the_fluid = discharge_pressure(RODS, ANCHORED, WATER, **UP_THE_TUBING)
+        with_fillage = discharge_pressure(
+            RODS, ANCHORED, WATER, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
+        )
+        nearly = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0 - 1e-6)
+        the_same = discharge_pressure(
+            RODS, ANCHORED, nearly, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
+        )
+        of_nearly = discharge_pressure(RODS, ANCHORED, nearly, **UP_THE_TUBING)
+    assert with_fillage == of_the_fluid
+    assert the_same == of_nearly
+    # In the chamber the gas is there all the same.
+    full, _ = chamber(WATER, [INTAKE, DISCHARGE])
+    partly, liquid = chamber(WATER, [INTAKE, DISCHARGE], 0.5)
+    assert liquid == 0.5
+    assert partly[1] / partly[0] < 0.6 < 0.99 < full[1] / full[0]
+
+
+@pytest.mark.parametrize("name", ["dead oil", "gassy"])
+def test_discharge_pressure_of_a_run_is_that_of_its_fillage(name: str) -> None:
+    """Without a discharge pressure, the tubing of the run has the gas of the fillage,
+    and the apparent liquid rate of the pump the fillage's share."""
+    fluid = FLUIDS[name]
+    result = run(fluid=fluid, fillage=0.5, discharge_pressure=None, cycles=3)
+    apparent = PUMP.area * MOTION.stroke_length * MOTION.strokes_per_minute / 60.0
+    liquid = apparent * 0.5 * (1.0 - free_gas_fraction(fluid, INTAKE, TEMPERATURE))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        expected = discharge_pressure(
+            RODS, ANCHORED, fluid, liquid_rate=liquid, wellhead_pressure=1.0e6,
+            pump_temperature=TEMPERATURE, surface_temperature=300.0, intake_pressure=INTAKE,
+            fillage=0.5,
+        )  # fmt: skip
+    assert result.discharge_pressure == expected
+    assert (
+        result.discharge_pressure
+        < run(fluid=fluid, discharge_pressure=None, cycles=3).discharge_pressure
+    )
+
+
+def test_water_alone_is_a_water_cut_within_a_hundred_thousandth_of_one() -> None:
+    """From a water cut of ``1 − 1e-5`` a fluid is water alone, which carries no gas: no
+    gas of a fillage up the tubing, none to separate and none free at the intake. Next
+    below it the fluid carries all three (with the limit at ``1 − 1e-3`` no test failed:
+    the review of the pull request of issue #110). The GOR is per volume of oil, of which
+    such a fluid has a hundred-thousandth: at a million, 43 % of it is free gas at the
+    intake."""
+    limit = 1.0 - 1e-5
+    alone = BlackOil(api=30.0, gas_sg=0.7, gor=1.0e6, water_cut=limit)
+    carries = dataclasses.replace(alone, water_cut=math.nextafter(limit, 0.0))
+    assert _with_gas_of_the_fillage(alone, INTAKE, TEMPERATURE, 0.5) is alone
+    assert _with_gas_of_the_fillage(carries, INTAKE, TEMPERATURE, 0.5).gor > 3.0 * carries.gor
+    assert pump_fluid(alone, INTAKE, TEMPERATURE, gas_separation_efficiency=0.5) is alone
+    admitted = pump_fluid(carries, INTAKE, TEMPERATURE, gas_separation_efficiency=0.5)
+    assert admitted.gor == pytest.approx(0.509 * carries.gor, rel=1e-2)
+    assert free_gas_fraction(alone, INTAKE, TEMPERATURE) == 0.0
+    assert free_gas_fraction(carries, INTAKE, TEMPERATURE) == pytest.approx(0.427, abs=1e-3)
+
+
+# --------------------------------------------------------------------------- #
+# A tubing with next to no liquid in what flows
+# --------------------------------------------------------------------------- #
+#: What the discharge pressure says of a tubing that its traverse took as gas, after the
+#: length: the largest velocity of the gas there, and the pressure.
+AS_GAS: Final = (
+    "no more than 0.1 % of the volume that flows there is liquid, and the traverse takes "
+    "such a flow as gas that carries its liquid without slip, at any velocity of the gas "
+    "(here {velocity} m/s at most). Over that length the pressure rises as in a column of "
+    "gas, far less than in a tubing that holds liquid: the discharge pressure, {pressure} "
+    "Pa, holds only if the gas does carry the liquid"
+)
+
+
+def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Dead oil at 1.5 MPa under a wellhead at 1 MPa, with the gas of the fillage.
+
+    Where no more than 0.1 % of the volume that flows is liquid, the traverse takes the
+    flow as gas that carries its liquid (:func:`rodlift.flow.single_phase_gradient`). At
+    a fillage of 0.0014 no part of this tubing is such, and the discharge pressure is
+    11.9 MPa. At 0.0013 all of it is: 1.14 MPa, that of a column of gas, below the
+    intake pressure. The run said nothing of it (the review of the pull request of
+    issue #110). Between the two, at 0.00134, the upper 618 m are taken so.
+    """
+    traverses: list[TraverseResult] = []
+    real = simulator.pressure_traverse
+
+    def kept(*args: Any, **kwargs: Any) -> TraverseResult:
+        traverses.append(real(*args, **kwargs))
+        return traverses[-1]
+
+    monkeypatch.setattr(simulator, "pressure_traverse", kept)
+
+    def said_of(fillage: float) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = run_with_warnings(fluid=DEAD_OIL, fillage=fillage, discharge_pressure=None)
+        assert all(w.category is SimulationWarning and w.filename == __file__ for w in caught)
+        return result, caught
+
+    full, caught = said_of(1.0)
+    assert not caught
+    assert full.discharge_pressure == pytest.approx(14.94e6, abs=0.01e6)
+
+    liquid, caught = said_of(0.0014)
+    assert liquid.discharge_pressure == pytest.approx(11.94e6, abs=0.01e6)
+    assert FlowRegime.GAS not in traverses[-1].regime
+    assert not [w for w in caught if "computed as gas" in str(w.message)]
+
+    partly, caught = said_of(0.00134)
+    traverse = traverses[-1]
+    gas = np.array([regime is FlowRegime.GAS for regime in traverse.regime])
+    # The result runs from the pump up: the gas is the upper part of the tubing.
+    assert not gas[0]
+    assert gas[-1]
+    assert np.all(np.diff(gas.astype(int)) >= 0)
+    length = float(np.sum(np.diff(traverse.distance)[gas]))
+    assert length == pytest.approx(618.0, abs=5.0)
+    assert partly.discharge_pressure == traverse.end_pressure
+    assert partly.discharge_pressure == pytest.approx(7.02e6, rel=5e-3)
+    assert [str(w.message) for w in caught] == [
+        f"the tubing above the pump was computed as gas over {length:.4g} m of its 1500 m: "
+        + AS_GAS.format(
+            velocity=f"{float(np.max(traverse.vsg[gas])):.2g}",
+            pressure=f"{partly.discharge_pressure:.4g}",
+        )
+    ]
+    # The gas is fastest where the flow is taken so, at the top of the tubing: the
+    # velocity of the message is the highest of the whole tubing, too.
+    assert float(np.max(traverse.vsg[gas])) > float(np.max(traverse.vsg[~gas]))
+
+    light, caught = said_of(0.0013)
+    assert all(regime is FlowRegime.GAS for regime in traverses[-1].regime)
+    assert light.discharge_pressure == pytest.approx(1.136e6, rel=1e-3)
+    assert [str(w.message) for w in caught] == [
+        "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
+        + AS_GAS.format(velocity="0.27", pressure="1.136e+06"),
+        "pump intake pressure (1.5e+06 Pa) is not below the discharge pressure (1.136e+06 "
+        "Pa): the well would flow without the pump",
+    ]
+
+
+def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> None:
+    """The warning is of the function that computes the pressure, for the gas of a fillage.
+
+    A pump that fills, with a fluid whose own gas leaves as little liquid in what flows,
+    is computed by the same rule, as it was before there was a fillage, and nothing is
+    said of it.
+    """
+    at = {key: value for key, value in UP_THE_TUBING.items() if key != "liquid_rate"}
+    apparent = PUMP.area * MOTION.stroke_length * MOTION.strokes_per_minute / 60.0
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        pressure = discharge_pressure(
+            RODS, ANCHORED, DEAD_OIL, liquid_rate=0.0013 * apparent, intake_pressure=INTAKE,
+            fillage=0.0013, **at,
+        )  # fmt: skip
+    assert pressure == pytest.approx(1.136e6, rel=1e-3)
+    assert [(w.category, str(w.message), w.filename) for w in caught] == [
+        (
+            SimulationWarning,
+            "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
+            + AS_GAS.format(velocity="0.27", pressure="1.136e+06"),
+            __file__,
+        )
+    ]
+    # A gas with a trace of oil, and a pump that fills: the same column of gas, which is
+    # below the intake pressure of these tests, and no warning. The same fluid at a
+    # fillage is told of it.
+    wet_gas = BlackOil(api=30.0, gas_sg=0.7, gor=50_000.0, water_cut=0.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        pressure = discharge_pressure(RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, **at)
+    assert at["wellhead_pressure"] < pressure < INTAKE
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        partly = discharge_pressure(
+            RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, intake_pressure=INTAKE,
+            fillage=0.999, **at,
+        )  # fmt: skip
+    assert at["wellhead_pressure"] < partly < INTAKE
+    assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
+    assert str(caught[0].message).startswith(
+        "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
+    )
+    # The tubing of the fluids of these tests holds liquid, and nothing is said of it.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for fluid in (DEAD_OIL, SOME_GAS, WATER):
+            discharge_pressure(RODS, ANCHORED, fluid, **UP_THE_TUBING)
+            discharge_pressure(
+                RODS, ANCHORED, fluid, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
+            )
+
+
+# --------------------------------------------------------------------------- #
+# A fillage that is not one
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("fillage", [0.0, -0.1, 1.0000001, 2.0, math.nan, math.inf, -math.inf])
+def test_fillage_outside_its_range_is_refused(fillage: float) -> None:
+    said = f"fillage must be above 0 and at most 1, got {fillage!r}"
+    with pytest.raises(InvalidInputError) as refused:
+        run(fillage=fillage)
+    assert str(refused.value) == said
+    with pytest.raises(InvalidInputError) as refused:
+        discharge_pressure(
+            RODS, ANCHORED, DEAD_OIL, intake_pressure=INTAKE, fillage=fillage, **UP_THE_TUBING
+        )
+    assert str(refused.value) == said
+
+
+@pytest.mark.parametrize("fillage", [5e-324, 1e-300, 1e-31, math.nextafter(1e-30, 0.0)])
+@pytest.mark.parametrize("name", ["dead oil", "some gas", "water"])
+def test_fillage_too_small_for_the_arithmetic_is_refused_by_its_name(
+    name: str, fillage: float
+) -> None:
+    """The gas of the fillage is ``(1 − fillage)/fillage`` volumes for each volume of
+    the fluid, which a float does not hold for the smallest fillages. They were refused
+    by the name of a quantity that the caller did not give, ``gor`` or ``liquid_rate``,
+    or by the fluid model (the review of the pull request of issue #110)."""
+    fluid = EVERY_FLUID[name]
+    said = (
+        f"fillage = {fillage!r} is beyond the numbers that the calculation holds, from 1e-30 "
+        "to 1e+30: check its value and its unit"
+    )
+    with pytest.raises(InvalidInputError) as refused:
+        run(fluid=fluid, fillage=fillage)
+    assert str(refused.value) == said
+    with pytest.raises(InvalidInputError) as refused:
+        run(fluid=fluid, fillage=fillage, discharge_pressure=None)
+    assert str(refused.value) == said
+    with pytest.raises(InvalidInputError) as refused:
+        discharge_pressure(
+            RODS, ANCHORED, fluid, intake_pressure=INTAKE, fillage=fillage, **UP_THE_TUBING
+        )
+    assert str(refused.value) == said
+
+
+@pytest.mark.parametrize("name", ["dead oil", "some gas", "water"])
+def test_smallest_fillage_is_a_run_with_numbers(name: str) -> None:
+    """A fillage of 1e-30 is the smallest that is taken: the run has its numbers."""
+    fluid = EVERY_FLUID[name]
+    for discharge in (DISCHARGE, None):
+        result = run(fluid=fluid, fillage=1e-30, discharge_pressure=discharge)
+        assert result.fillage == 1e-30
+        assert 0.0 < result.liquid_fraction <= 1e-30
+        assert result.status in ("ok", "not_pumping")
+        assert 0.0 <= result.liquid_rate < 1e-30
+        assert math.isfinite(result.discharge_pressure)
+        assert np.all(np.isfinite(result.surface_load))
+        assert np.all(np.isfinite(result.pump_load))
+
+
+@pytest.mark.parametrize(
+    ("intake", "said"),
+    [
+        (math.nan, "intake_pressure must be finite, got nan"),
+        (math.inf, "intake_pressure must be finite, got inf"),
+        (-math.inf, "intake_pressure must be finite, got -inf"),
+        (0.0, "intake_pressure must be positive, got 0.0"),
+        (-1.0e5, "intake_pressure must be positive, got -100000.0"),
+        (
+            1e-31,
+            "intake_pressure = 1e-31 is beyond the numbers that the calculation holds, from "
+            "1e-30 to 1e+30: check its value and its unit",
+        ),
+        (
+            1e31,
+            "intake_pressure = 1e+31 is beyond the numbers that the calculation holds, from "
+            "1e-30 to 1e+30: check its value and its unit",
+        ),
+    ],
+)
+def test_intake_pressure_of_the_gas_of_the_fillage_is_refused_by_its_name(
+    intake: float, said: str
+) -> None:
+    """The gas of a fillage in the tubing is computed at the intake pressure. A value
+    that is not a pressure was refused by the name ``gor``, or as a ``pressure`` (the
+    review of the pull request of issue #110): it is refused as the simulation refuses
+    it, before any fluid property."""
+    with pytest.raises(InvalidInputError) as refused:
+        discharge_pressure(
+            RODS, ANCHORED, DEAD_OIL, intake_pressure=intake, fillage=0.5, **UP_THE_TUBING
+        )
+    assert str(refused.value) == said
+    with pytest.raises(InvalidInputError) as refused:
+        run(intake_pressure=intake, fillage=0.5, discharge_pressure=None)
+    assert str(refused.value) == said
+    # A pump that fills and separates no gas sends up the fluid of the well: the intake
+    # pressure is not used then, and is not looked at.
+    assert discharge_pressure(
+        RODS, ANCHORED, DEAD_OIL, intake_pressure=intake, **UP_THE_TUBING
+    ) == discharge_pressure(RODS, ANCHORED, DEAD_OIL, **UP_THE_TUBING)
+
+
+def test_gas_of_the_fillage_at_an_intake_pressure_without_a_fluid_model_says_so() -> None:
+    """At 1,000 MPa the gas has no volume factor: the gas of the fillage has no amount,
+    which was refused as a ``gor`` that is not finite."""
+    with (
+        pytest.warns(ConvergenceWarning, match="z-factor did not converge") as caught,
+        pytest.raises(CorrelationDomainError) as refused,
+    ):
+        discharge_pressure(
+            RODS, ANCHORED, DEAD_OIL, intake_pressure=1.0e9, fillage=0.5, **UP_THE_TUBING
+        )
+    assert str(refused.value) == (
+        "the fluid model has no value at the pump intake (1e+09 Pa, 340 K): the gas that "
+        "fills the rest of the pump there, which goes up the tubing, is nan standard "
+        "volumes for each volume of stock-tank liquid. The warnings of the fluid model say "
+        "where it failed"
+    )
+    assert {w.filename for w in caught} == {__file__}
+
+
+@pytest.mark.parametrize("fillage", ["half", None, True, [0.5], np.array([0.5, 0.6])])
+def test_fillage_that_is_not_a_number_is_refused(fillage: Any) -> None:
+    said = f"fillage must be one number, got {fillage!r}"
+    with pytest.raises(InvalidInputError) as refused:
+        run(fillage=fillage)
+    assert str(refused.value) == said
+    with pytest.raises(InvalidInputError) as refused:
+        discharge_pressure(
+            RODS, ANCHORED, DEAD_OIL, intake_pressure=INTAKE, fillage=fillage, **UP_THE_TUBING
+        )
+    assert str(refused.value) == said
+
+
+@pytest.mark.parametrize("fillage", [1, np.float64(0.5), np.array(0.5)])
+def test_fillage_is_any_one_number(fillage: Any) -> None:
+    result = run(fillage=fillage, cycles=2, points_per_cycle=200)
+    assert type(result.fillage) is float
+    assert result.fillage == float(fillage)
+
+
+def test_gas_of_the_fillage_in_the_tubing_needs_the_intake_pressure() -> None:
+    with pytest.raises(InvalidInputError) as refused:
+        discharge_pressure(RODS, ANCHORED, DEAD_OIL, fillage=0.5, **UP_THE_TUBING)
+    assert str(refused.value) == "intake_pressure is needed when fillage is below 1"
+
+
+# --------------------------------------------------------------------------- #
+# Any pump, fluid and fillage
+# --------------------------------------------------------------------------- #
+@settings(max_examples=40, deadline=None)
+@given(
+    gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
+    water_cut=st.floats(0.0, 1.0),
+    intake=st.floats(2.0e5, 6.0e6),
+    discharge=st.floats(7.0e6, 2.0e7),
+    dead_space=st.floats(0.1, 3.0),
+    separation=st.floats(0.0, 0.9),
+    fillage=st.floats(0.02, 1.0),
+    anchored=st.booleans(),
+)
+def test_liquid_is_the_fillage_of_what_is_taken_in_for_any_fluid_and_pump(
+    gor: float,
+    water_cut: float,
+    intake: float,
+    discharge: float,
+    dead_space: float,
+    separation: float,
+    fillage: float,
+    anchored: bool,
+) -> None:
+    """In the well of the tests, whatever the fluid, the pump and its fillage.
+
+    The stock-tank liquid of a unit volume taken in is in proportion to the fillage. The
+    liquid rate itself is not: the stroke over which the pump takes in fluid changes with
+    the fillage, by the gas left between the valves and by the load on the rods, and in
+    one random well of 60 the rate rose as the fillage fell (issue #110).
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    pump = Pump(
+        plunger_diameter=1.75 * IN, dead_space=dead_space, gas_separation_efficiency=separation
+    )
+    at = {
+        "fluid": fluid, "pump": pump, "tubing": ANCHORED if anchored else FREE,
+        "intake_pressure": intake, "discharge_pressure": discharge, "points_per_cycle": 200,
+        "cycles": 4,
+    }  # fmt: skip
+    result = run(fillage=fillage, **at)
+    assume(result.status != "pump_tagging")
+    assert result.status in ("ok", "not_pumping")
+    assert result.fillage == fillage
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        admitted = pump_fluid(fluid, intake, TEMPERATURE, gas_separation_efficiency=separation)
+        free = free_gas_fraction(admitted, intake, TEMPERATURE)
+    assert result.liquid_fraction == pytest.approx(fillage * (1.0 - free), rel=1e-9)
+    assert 0.0 <= result.effective_pump_stroke <= result.pump_stroke * (1.0 + 1e-12)
+    assert (result.effective_pump_stroke > 0.0) == (result.status == "ok")
+    assert (result.liquid_rate > 0.0) == (result.status == "ok")
+    # The liquid of the fluid admitted in its share of the volume taken in.
+    taken_in = result.effective_pump_stroke * pump.area / MOTION.period
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        of_the_fluid = surface_liquid_rate(admitted, intake, TEMPERATURE, taken_in)
+    assert result.liquid_rate == pytest.approx(fillage * of_the_fluid, rel=1e-9, abs=1e-18)
+    # The chamber pressure stays between the intake and the discharge pressure.
+    assert float(np.ptp(result.pump_load)) <= (discharge - intake) * pump.area * (1.0 + 1e-9)
+    assert np.all(np.isfinite(result.surface_load))
