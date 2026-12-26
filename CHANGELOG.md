@@ -91,13 +91,13 @@ All notable changes to this project are documented here. The format follows
   warnings of the point where the search ends next to it); and where the reservoir
   supplies next to nothing and the search ends at a fillage at which the pump delivers
   nothing, no fluid going through its valves or all that it takes in being the liquid
-  that slips past its plunger. Each has its warning. In 1,412 pumped-off points of 353 random wells, with supplies of 0.1 to 0.9 of
-  what the pump that fills delivers, a fillage was found at 1,391. Of the others, 19
-  would flow, none of them with a lowest intake pressure below 3 MPa, and 2 had a jump.
-  The status of 96 points changed. A point took one simulation, and it now takes 11 at
-  the median, 14 or fewer in 95 % of the points and 31 at most. The warning of a pump
-  that tags there names the fillage that was simulated, and that of a gas-locked pump
-  that fills partly its gas.
+  that slips past its plunger. Each has its warning. In 1,412 pumped-off points of 353
+  random wells, with supplies of 0.1 to 0.9 of what the pump that fills delivers, a
+  fillage was found at 1,391. Of the others, 19 would flow, none of them with a lowest
+  intake pressure below 3 MPa, and 2 had a jump. The status of 96 points changed. A
+  point took one simulation, and it now takes 11 at the median, 14 or fewer in 95 % of
+  the points and 31 at most. The warning of a pump that tags there names the fillage
+  that was simulated, and that of a gas-locked pump that fills partly its gas.
 
 ### Fixed
 

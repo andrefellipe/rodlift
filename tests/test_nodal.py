@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import dataclasses
+import gc
 import math
 import re
 import warnings
+import weakref
 from typing import Any, Final
 
 import numpy as np
@@ -1178,10 +1180,10 @@ def test_rod_pump_pumped_off_next_to_a_refused_fillage_warns_of_what_was_reporte
 def test_rod_pump_pumped_off_remembers_a_refusal_that_has_no_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A refusal is remembered as the error and not by its text: one without a text is
-    named by its class, and the pump returned is the one next to it, as for any other.
-    The search took such a refusal for none, and ended on the last simulation that ran
-    (the second review of the pull request of issue #110)."""
+    """A refusal that has no text is remembered by the class of its error, and the pump
+    returned is the one next to it, as for any other. The search took such a refusal for
+    none, and ended on the last simulation that ran (the second review of the pull
+    request of issue #110)."""
 
     def pump(p: float, fillage: float) -> RodPumpResult:
         if fillage < 0.45:
@@ -1195,6 +1197,51 @@ def test_rod_pump_pumped_off_remembers_a_refusal_that_has_no_text(
     said = str(caught[0].message)
     assert f"at a fillage of {r.pump.fillage:.10g} the pump delivers" in said
     assert "the simulator has no run of the pump: InvalidInputError. What it reported " in said
+
+
+@pytest.mark.parametrize(
+    ("supplied_at", "found"),
+    [(None, False), (0.375, True)],
+    ids=["ends next to the refusal", "finds its fillage above the refusal"],
+)
+def test_rod_pump_pumped_off_frees_a_refused_simulation_without_the_collector(
+    monkeypatch: pytest.MonkeyPatch, supplied_at: float | None, found: bool
+) -> None:
+    """The search remembers what a refusal said, and not the error. An error holds the
+    frames of the simulation that it ended, with all that they computed, and they hold
+    the frame of the search: kept there, the error and the search would hold each other,
+    and the refused simulation would stay in memory until the collector of cycles ran.
+    Here it does not run, and what each simulation made is gone when the point is
+    returned: where the search ends next to the refusal, and where it finds its fillage
+    above it (the third pass of the review of the pull request of issue #110)."""
+
+    class Made:
+        """What a simulation holds while it runs."""
+
+    made: list[weakref.ref[Made]] = []
+
+    def pump(p: float, fillage: float) -> RodPumpResult:
+        held = Made()
+        made.append(weakref.ref(held))
+        if fillage < 0.3:
+            raise InvalidInputError("the correlation has no value")
+        return _filled((40 if fillage == supplied_at else 100) * PER_DAY, fillage)
+
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        r, caught, tried = _search_at_fillages(monkeypatch, pump, WEAK, **AT_2_MPA)
+        alive = [reference() is not None for reference in made]
+    finally:
+        if collecting:
+            gc.enable()
+    assert [w.category for w in caught] == ([] if found else [ConvergenceWarning])
+    assert (r.fillage == 0.375) if found else math.isnan(r.fillage)
+    refused = [fillage for _, fillage in tried if fillage < 0.3]
+    assert refused[0] == 0.25
+    assert len(refused) == (1 if found else 15)
+    assert len(alive) == len(tried)
+    assert not any(alive)
 
 
 def test_rod_pump_pumped_off_next_to_the_pump_that_fills_has_its_fillage_in_ten_digits(
