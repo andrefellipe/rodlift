@@ -31,6 +31,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 import rodlift
+import rodlift.plot
 from rodlift import units
 from rodlift._results import Result
 from rodlift._typing import as_array
@@ -282,6 +283,24 @@ CALLS: dict[str, Callable[[], tuple[Callable[..., Any], dict[str, Any]]]] = {
             "surface_temperature": 300.0,
             "segments": 10,
         },
+    ),
+    "rodlift.plot.cards": lambda: (  # the pump card of a diagnosis, with its surface card
+        lambda **kw: rodlift.plot.cards(
+            rodlift.rodpump.diagnose(
+                RODS, **CARD, strokes_per_minute=8.0, discharge_pressure=8e6, wellhead_pressure=1e6
+            ),
+            **kw,
+        ),
+        dict(CARD),
+    ),
+    "rodlift.plot.nodal": lambda: (
+        lambda **kw: rodlift.plot.nodal(
+            INSTANCES["VogelIPR"],
+            lambda q: 5e6 + 1e10 * q,
+            rodlift.nodal.NodalResult(rate=5.0e-4, pressure=1.0e7),
+            **kw,
+        ),
+        {"rates": [2.0e-4, 4.0e-4]},
     ),
     "rodlift.pvt.black_oil.BlackOil.__init__": lambda: (
         BlackOil,

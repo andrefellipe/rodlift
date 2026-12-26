@@ -7,7 +7,8 @@ keeps the folder of this file off the path, so that rodlift comes from the envir
 ``python -I tests/installed.py library``
     The library alone, as ``pip install rodlift`` gives it: it has no SDK of the Model
     Context Protocol and no command ``rodlift-mcp``, and ``rodlift mcp`` says how to
-    install the server.
+    install the server. It has no Matplotlib either, and ``import rodlift.plot`` says
+    how to install it.
 
 ``python -I tests/installed.py server COMMAND...``
     The server, as ``pip install rodlift-mcp`` gives it. COMMAND starts it on its standard
@@ -67,7 +68,7 @@ def _command(name: str) -> str | None:
 
 
 def library() -> None:
-    """The library alone: no SDK, no server, and a command that says how to install it."""
+    """The library alone: no SDK, no server, no Matplotlib, and how to install each is said."""
     import rodlift  # noqa: PLC0415 - from the environment, after the checks of the path
 
     assert "site-packages" in str(rodlift.__file__), rodlift.__file__
@@ -83,6 +84,15 @@ def library() -> None:
     assert (done.returncode, done.stdout) == (3, ""), done
     assert done.stderr.startswith("rodlift mcp: error: the server needs the SDK"), done.stderr
     assert 'pip install "rodlift[mcp]"' in done.stderr, done.stderr
+    assert importlib.util.find_spec("matplotlib") is None, "Matplotlib came with the library"
+    said = "rodlift.plot was imported without Matplotlib"
+    try:
+        importlib.import_module("rodlift.plot")
+    except ImportError as error:
+        said = str(error)
+    print(f"import rodlift.plot: {said}")
+    assert said.startswith("the plots need Matplotlib"), said
+    assert 'pip install "rodlift[plot]"' in said, said
 
 
 async def _session(command: list[str], log: Path) -> tuple[list[str], dict[str, Any] | None]:

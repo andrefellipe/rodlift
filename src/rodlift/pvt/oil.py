@@ -1506,25 +1506,28 @@ two points is followed there, with a warning."""
 def _astm_z(nu: FloatArray) -> FloatArray:
     """ASTM D341 ``Z(ν) = ν + 0.7 + C − D + E − F + G − H`` (Eq. X1.2).
 
-    Each term is added below the viscosity where it starts to matter; above it the
-    term is smaller than 10⁻¹⁰, so the result is the complete equation of the standard.
+    Every term at every viscosity: the complete equation applies from 2 × 10⁷ down to
+    0.21 cSt (X1.4.2). A term that is left out above a viscosity gives ``Z`` a step there,
+    however small the term is by then, and the inversion does not end inside a step. Far
+    above the viscosities at which a term matters it underflows to zero by itself.
     """
-    c = np.where(nu < 8.23, np.exp(-1.14883 - 2.65868 * nu), 0.0)
-    d = np.where(nu < 1.83, np.exp(-0.0038138 - 12.5645 * nu), 0.0)
-    e = np.where(nu < 0.76, np.exp(5.46491 - 37.6289 * nu), 0.0)
-    f = np.where(nu < 0.48, np.exp(13.0458 - 74.6851 * nu), 0.0)
-    g = np.where(nu < 0.31, np.exp(37.4619 - 192.643 * nu), 0.0)
-    h = np.where(nu < 0.26, np.exp(80.4945 - 400.468 * nu), 0.0)
+    c = np.exp(-1.14883 - 2.65868 * nu)
+    d = np.exp(-0.0038138 - 12.5645 * nu)
+    e = np.exp(5.46491 - 37.6289 * nu)
+    f = np.exp(13.0458 - 74.6851 * nu)
+    g = np.exp(37.4619 - 192.643 * nu)
+    h = np.exp(80.4945 - 400.468 * nu)
     return np.asarray(nu + 0.7 + c - d + e - f + g - h)
 
 
 def _astm_dz(nu: FloatArray) -> FloatArray:
-    c = np.where(nu < 8.23, -2.65868 * np.exp(-1.14883 - 2.65868 * nu), 0.0)
-    d = np.where(nu < 1.83, -12.5645 * np.exp(-0.0038138 - 12.5645 * nu), 0.0)
-    e = np.where(nu < 0.76, -37.6289 * np.exp(5.46491 - 37.6289 * nu), 0.0)
-    f = np.where(nu < 0.48, -74.6851 * np.exp(13.0458 - 74.6851 * nu), 0.0)
-    g = np.where(nu < 0.31, -192.643 * np.exp(37.4619 - 192.643 * nu), 0.0)
-    h = np.where(nu < 0.26, -400.468 * np.exp(80.4945 - 400.468 * nu), 0.0)
+    """The slope ``dZ/dν`` of ``_astm_z``, with every term as there."""
+    c = -2.65868 * np.exp(-1.14883 - 2.65868 * nu)
+    d = -12.5645 * np.exp(-0.0038138 - 12.5645 * nu)
+    e = -37.6289 * np.exp(5.46491 - 37.6289 * nu)
+    f = -74.6851 * np.exp(13.0458 - 74.6851 * nu)
+    g = -192.643 * np.exp(37.4619 - 192.643 * nu)
+    h = -400.468 * np.exp(80.4945 - 400.468 * nu)
     return np.asarray(1.0 + c - d + e - f + g - h)
 
 

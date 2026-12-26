@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Plots of the results** (#118): `rodlift.plot`, which comes with the extra `plot`
+  (`pip install "rodlift[plot]"`, Matplotlib 3.8 or later). `cards` draws the surface
+  card and the pump card of a simulation, or the pump card of a diagnosis, with the
+  measured surface card where it is given; `rod_loading` the highest and the lowest stress
+  along the rod string with the allowable stress of each section; `traverse` the pressure
+  against the depth; `nodal` the inflow and the outflow curve with the operating point;
+  and `torque` the net torque at the gearbox and its parts over the crank angle. Each
+  takes what the library returned, draws on the Matplotlib `Axes` that it is given or on
+  that of a new figure, and returns it. The axes are in SI units unless `units` names
+  another unit by kind of quantity (`units={"length": "in", "force": "lbf"}`), the texts
+  are in English unless `labels` replaces them, and no style is set. The library itself
+  still requires NumPy alone: `import rodlift` does not import Matplotlib, and
+  `import rodlift.plot` without it says how to install it. The figures of the guides are
+  now drawn with these functions, and *Getting started* has one more, the stresses of
+  the rods with their limits. In the English pages the angle of the torque figures is
+  labelled "Crank angle, deg", the text of the package.
 - **A pump that fills partly** (#110). `simulate` takes `fillage`: of the volume that the
   pump takes in, at the intake pressure, the part that is the fluid of the well, above 0
   and up to 1. The rest is gas at that pressure, of the gravity of the free gas of the
@@ -145,6 +161,18 @@ All notable changes to this project are documented here. The format follows
   that closes a second time below the standing valve, and pumps with free gas whose
   cycle that tags is another cycle than that of the pump with the valve lower.
 
+- **`"astm_d341"`: a measured point of 1.83 cSt is returned without a `ConvergenceWarning`**
+  (#490). The equation of ASTM D341 has six terms for thin oils, and each was left out
+  above the viscosity at which it falls to 10⁻¹⁰: 8.23, 1.83, 0.76, 0.48, 0.31 and
+  0.26 cSt. So the function `Z` of the equation had a step of that size at each of them. A
+  measured point of exactly 1.83 cSt that was read at its own temperature fell inside a
+  step, and so did one of 0.48 or of 0.26 cSt read a hair above its temperature: the
+  dead-oil viscosity was right to 10⁻¹⁰ and came with the warning that the inversion did
+  not converge. The equation now has every term at every viscosity, as the standard has
+  it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
+  than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
+  of the equation, where a line is followed far from two points that are close.
+
 ### Internal
 
 - **The weekly run of the CI draws new examples** (#487). The library is not changed.
@@ -160,6 +188,35 @@ All notable changes to this project are documented here. The format follows
   a failure there prints the line that replays it. The command that gives a new
   property test fifty times its examples names that profile:
   `HYPOTHESIS_PROFILE=weekly HYPOTHESIS_EXAMPLES_FACTOR=50 uv run pytest tests/…`.
+
+- **The record of what the tests hold is written again, and a stored output is not a
+  test in it** (#492). The library is not changed. For every constant of the fluid
+  properties and of the flow correlations, *Verification* says what notices the constant
+  10 % and 1 % off: a test, the reference data alone, or nothing. A test that compares
+  what the library gives with a stored copy of what it gave counted as a test there: the
+  examples of a page of the guide, a recorded conversation, a snapshot of the public
+  interface. Such a test fails with every constant that its output passes through,
+  whether the value is the published one or not, so the record followed the pages. Five
+  of the six constants that the weekly run of 19 December named had been held by the
+  examples of two pages of the guide, and were not after the pages changed. These tests
+  now count with the reference data. A test that counts the work of a calculation
+  against a budget is not run on a change any more: a count is not a look at a number,
+  and one such test held a point of a chart on macOS and not on Linux. The table is that
+  of runs of the tool made on 25 and 26 December 2026, which tried every change: of
+  3,178 constants a test holds 1,127, the reference data alone hold 1,420, and 631 can
+  be changed at one of the two sizes with no test failing. The run made for 0.7.0, which
+  counted a stored output as a test, had 785 of 3,165 held. The equations of the method
+  of Orkiszewski that Brill & Mukherjee (1999) print have tests of their own now: the
+  boundaries of bubble, slug and mist flow, the slip velocity of bubble flow, the
+  friction of slug flow and the bounds of its liquid distribution coefficient.
+  *Releases* in `CONTRIBUTING.md` has a step that reads the runs that the schedule
+  started: the run of 19 December had no issue for six days. - **The two tests that
+  compare times hold on a busy machine** (#491). The library is not changed. The tests
+  that a text with a long run of white space is refused in proportion to its length
+  (#432, #461) timed the longer text five times and then the shorter one five times, and
+  one of them failed once on a busy machine. They now time the two in turn, with the
+  limit eight times away from both answers, and measure again before they fail. With the
+  expressions as they were before the two fixes, they fail every time.
 
 ## [1.1.0] - 2026-12-24
 

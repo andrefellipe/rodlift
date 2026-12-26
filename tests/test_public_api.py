@@ -246,6 +246,7 @@ def _flatten(tree: Any, prefix: str = "") -> dict[str, str]:
     return {prefix: json.dumps(tree)}
 
 
+@pytest.mark.stored_output
 def test_public_api_matches_snapshot() -> None:
     api = current_api()
     if os.environ.get("UPDATE_API_SNAPSHOT"):

@@ -1843,6 +1843,7 @@ def pumped(well_case: Case) -> Any:
     )
 
 
+@pytest.mark.stored_output
 def test_the_well_of_getting_started_as_a_case_is_the_well_of_the_page() -> None:
     read = loads(STARTED, "toml")
     page = started_in_python()
@@ -1861,6 +1862,7 @@ def test_the_well_of_getting_started_as_a_case_is_the_well_of_the_page() -> None
     assert theirs.productivity_index == pytest.approx(ours.productivity_index, rel=1e-12)
 
 
+@pytest.mark.stored_output
 def test_the_well_of_getting_started_as_a_case_gives_the_numbers_of_the_page() -> None:
     """Sections 4 and 5 of the page: the well does not flow, and what the rod pump delivers."""
     read = loads(STARTED, "toml")
