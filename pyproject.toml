@@ -151,6 +151,7 @@ filterwarnings = [
 markers = [
     "slow: takes more than a few seconds (deselect with '-m \"not slow\"')",
     "stored_output: compares what the library gives with a stored copy of what it gave (see Tests in CONTRIBUTING.md)",
+    "work_budget: counts the work of a calculation against a budget, and tests/mutation.py does not run it (see Tests in CONTRIBUTING.md)",
 ]
 
 [tool.coverage.run]

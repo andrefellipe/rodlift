@@ -688,6 +688,10 @@ PROJECT = {
             return 13.0 * x
 
 
+        def effort(x):
+            return 15.0 * x
+
+
         def breadth(x):
             \"\"\"Fourteen times ``x``.
 
@@ -704,6 +708,7 @@ PROJECT = {
         addopts = --doctest-modules
         markers =
             stored_output: compares with a stored output
+            work_budget: counts work against a budget
         """
     ),
     "tests/refdata.py": "AREA_OF_TWO = 5.5\n",
@@ -778,6 +783,24 @@ PROJECT = {
         @pytest.mark.parametrize("text", ["{}"])
         def test_a_record_has_the_answer_that_it_had(text):
             assert reach(1.0) == 13.0
+        """
+    ),
+    # A count of work against a budget, which a change of 10 % would take past it. The
+    # test is not run on a change. One of the same file without the marker is.
+    "tests/test_budget.py": textwrap.dedent(
+        """\
+        import pytest
+
+        from toy.formula import effort
+
+
+        @pytest.mark.work_budget
+        def test_the_work_is_within_its_budget():
+            assert effort(1.0) <= 16.0
+
+
+        def test_effort_is_positive():
+            assert effort(1.0) > 0.0
         """
     ),
     # A constant that no function reads, and a test that looks at it.
@@ -931,6 +954,9 @@ TRUTH = {
     "reach: 13.0": "10 %: reference data, 1 %: reference data",
     # Only the example of the docstring sees this, and what a docstring shows is an output.
     "breadth: 14.0": "10 %: reference data, 1 %: reference data",
+    # 16.5 is above the budget of 16, and the test that counts is not run: the other test
+    # of its file runs the line and does not look at the number.
+    "effort: 15.0": "10 %: none, 1 %: not tried",
 }
 
 
@@ -978,6 +1004,25 @@ def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> Non
     ]
 
 
+def test_a_test_that_counts_work_is_not_a_test_of_a_change(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """The run that says what runs each line leaves it out, and keeps the rest of its file."""
+    lines, seconds, _ = mutation.tests_by_line(project, tmp_path_factory.mktemp("scratch"))
+    said = {
+        context
+        for by_line in lines.values()
+        for contexts in by_line.values()
+        for context in contexts
+    }
+    counting = "tests/test_budget.py::test_the_work_is_within_its_budget"
+    other = "tests/test_budget.py::test_effort_is_positive"
+    assert other in seconds
+    assert f"test:{other}" in said
+    assert counting not in seconds
+    assert f"test:{counting}" not in said
+
+
 def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project: Path) -> None:
     file = "src/toy/formula.py"
     literals = mutation.find_literals(PROJECT[file], file)
@@ -997,6 +1042,8 @@ def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project
             # More than the tests do: found out.
             "never_run: 7.0": "10 %: reference data, 1 %: reference data",
             "weight: 6.0": "10 %: a test, 1 %: reference data",
+            # The same, where the only test that would fail is one that counts work.
+            "effort: 15.0": "10 %: a test, 1 %: none",
             "_UNUSED: 9.0": "10 %: none, 1 %: not tried",
             "height: 8.0": "10 %: a test, 1 %: none",
             "depth: 5.0": "10 %: a test, 1 %: none",
@@ -1018,6 +1065,7 @@ def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project
         f"{file}: volume: 4.0",
         f"{file}: never_run: 7.0",
         f"{file}: weight: 6.0",
+        f"{file}: effort: 15.0",
     ]
     assert better == []
 

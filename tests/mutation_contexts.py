@@ -21,6 +21,10 @@ what it gave before: those that have the marker ``stored_output``, such as the t
 output that a page of the guide shows, and the examples of the docstrings, which show an
 output too. pytest knows what a marker is on, whichever way it was put there.
 
+A test that has the marker ``work_budget`` counts the work of a calculation against a
+budget, and says nothing of the value of a constant. The plugin leaves it out of the run,
+and ``tests/mutation.py`` then does not know of it.
+
 Coverage must measure with one of its tracers (``COVERAGE_CORE=ctrace`` or ``pytrace``),
 and ``tests/mutation.py`` sets that. The other core of coverage, for ``sys.monitoring``,
 reports a line once: what runs the line afterwards would not be known.
@@ -42,6 +46,8 @@ SECONDS_FILE = "MUTATION_SECONDS"
 STORED_FILE = "MUTATION_STORED"
 #: The marker of a test that compares what the library gives with a stored output of it.
 STORED_MARKER = "stored_output"
+#: The marker of a test that counts the work of a calculation against a budget.
+WORK_MARKER = "work_budget"
 
 _contexts = [""]  # the one that is said now is the last
 _seconds: dict[str, float] = {}
@@ -65,6 +71,14 @@ def _during(context: str) -> Generator[None, object, object]:
     finally:
         _contexts.pop()
         _say(_contexts[-1])
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Leave out the tests that count work: a count is not a look at a constant."""
+    counting = [item for item in items if item.get_closest_marker(WORK_MARKER)]
+    if counting:
+        items[:] = [item for item in items if not item.get_closest_marker(WORK_MARKER)]
+        config.hook.pytest_deselected(items=counting)
 
 
 @pytest.hookimpl(wrapper=True)

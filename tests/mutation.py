@@ -17,6 +17,11 @@ records which kind of test fails:
 * ``none``: every test passes with the constant changed. The smaller change is then
   ``not tried``.
 
+A test that counts the work of a calculation against a budget is not run on a change: it
+has the marker ``work_budget``. A count says nothing of the value of a constant, and a
+change moves it by chance: the same change took a traverse past its budget on macOS and
+not on Linux.
+
 The tests that can notice a constant are those that run it, those that use a value which
 their file or a fixture computed with it, those of a file that reads it by its name and,
 for a default, those of a file that reads signatures (``tests_of``). The first run of the
@@ -548,6 +553,9 @@ def _tracer() -> str:
 
 def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], set[str]]:
     """Run every test once: what runs each line of the package, and the time of each test.
+
+    Every test but those that count work: the plugin leaves them out, and none of them is
+    then a test of a constant.
 
     What runs a line is a test, the collection of a file of tests, or a fixture that tests
     share: the plugin ``mutation_contexts`` tells them apart. The third result has the tests
