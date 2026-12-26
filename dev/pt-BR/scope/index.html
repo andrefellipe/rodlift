@@ -4311,8 +4311,24 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   uma bomba por cujas válvulas não passa fluido, como uma bomba bloqueada por gás, tem o
   status <code>"not_pumping"</code>. Não são modelados: a segregação de gás e líquido dentro da
   camisa, o escorregamento pelo pistão que realimenta uma bomba bloqueada por gás, perdas
-  de pressão e vazamentos nas válvulas. A pressão de sucção é um dado de entrada: um poço
-  em pump-off (pancada de fluido causada pela queda do nível de fluido) não é modelado. Um
+  de pressão e vazamentos nas válvulas. Uma bomba que enche parcialmente (<code>fillage</code>)
+  admite gás na pressão de sucção além do fluido do poço, misturado a ele como o seu gás
+  livre: a sua válvula de passeio abre tarde no curso descendente, como em uma pancada de
+  fluido (Takacs 2015, Seç. 6.4.2.3.1). Esse gás sobe pela coluna de produção com o
+  fluido, exceto com água sozinha, para a qual o modelo de fluido não tem gás. Com um
+  enchimento tão pequeno que, em algum trecho da coluna de produção, no máximo 0,1 % do
+  volume que escoa é líquido, esse trecho é calculado como gás com traços de líquido
+  (<a href="#escoamento-multifasico-e-perfis-de-pressao">Escoamento multifásico e perfis de pressão</a>),
+  sem verificar se o gás carrega o líquido, e a pressão de descarga cai em direção à de
+  uma coluna de gás: em um poço de 1.500 m com 1,5 MPa na sucção e 1 MPa na cabeça do
+  poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Um
+  <code>SimulationWarning</code> dá o comprimento calculado assim. (Uma bomba que enche, com um
+  fluido que tem ele mesmo tanto gás, é calculada pela mesma regra, e não recebe esse
+  aviso.) O
+  enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
+  não o curso útil sobre o curso total de uma carta de fundo. Não são modelados: um nível
+  de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída
+  e um nível de fluido que cai de um ciclo para o outro. Um
   pistão que alcança a válvula de pé no ciclo periódico é indicado (<code>"pump_tagging"</code>,
   batida da bomba), com o espaçamento entre as válvulas que falta à bomba; o impacto em
   si não é modelado.</li>
@@ -4435,18 +4451,57 @@ Reynolds da bolha de 3.000 abaixo dela e na de 8.000 acima dela.</p>
   de operação diz isso com <code>inflow_above_outflow</code>. A extensão de Harrison das curvas
   para essas pressões é um trabalho não publicado, que segundo Lekia &amp; Evans (1990)
   subestima as vazões; ela não está implementada.</li>
-<li><strong>Análise nodal</strong> (<code>rodlift.nodal</code>): encontra um único ponto de operação. Em um poço
+<li>
+<p><strong>Análise nodal</strong> (<code>rodlift.nodal</code>): encontra um único ponto de operação. Em um poço
   surgente, na extremidade inferior da coluna de produção (sem chokes, linha de
   surgência ou separador); em um poço com bombeio mecânico, na sucção da bomba, com a
   bomba nos canhoneados ou com uma diferença de pressão fixa entre eles. Um poço em
-  pump-off é sinalizado, mas não simulado (a bomba trabalharia parcialmente vazia). Um
-  resultado só é <code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se
-  encontram, uma curva de pressão requerida que não pode ser calculada até o
-  cruzamento e um poço que surgiria através da bomba são sinalizados pelo seu próprio
-  <code>status</code>, sem simulação adicional. Para uma bomba que bate onde equilibraria o
-  reservatório, o ponto devolvido é o da mesma bomba com o espaçamento entre as válvulas
-  que lhe falta, com o status <code>"pump_tagging"</code> e esse espaçamento
-  (<a href="#resultados-sem-exito">Resultados sem êxito</a>).</li>
+  pump-off tem o status <code>"pumped_off"</code>, com a vazão que o reservatório fornece na menor
+  pressão de sucção permitida e a simulação da bomba com o enchimento em que ela entrega
+  essa vazão. O gás que enche o resto da bomba é tomado nessa pressão em qualquer
+  quantidade: não há balanço de gás do anular, de modo que a coluna de produção pode
+  ter mais gás do que o poço produz, e fica mais leve por isso. Isso importa pouco na
+  pressão de sucção de um nível que está na bomba e muito em uma menor pressão de
+  vários megapascals: com 6 MPa para o poço da <a href="../cli/">linha de comando</a>, a bomba enche
+  até 62 % e a sua pressão de descarga é de 9,7 MPa, contra 11,6 MPa quando ela enche.
+  O ponto não tem enchimento em quatro casos, e um aviso diz qual:</p>
+<ul>
+<li>a bomba só entregaria a vazão fornecida com o poço surgindo através dela;</li>
+<li>a vazão entregue salta por cima da fornecida quando o enchimento cai;</li>
+<li>o simulador não tem uma simulação da bomba nos enchimentos logo abaixo daqueles em
+  que ela entrega mais do que a vazão fornecida, como com uma correlação da coluna
+  de produção que não tem valor para tanto gás. Um enchimento que o simulador recusa
+  não encerra a busca, que continua acima dele. O que o simulador avisou ali está
+  nos <code>diagnostics</code> do ponto, e onde a busca termina junto a um enchimento assim é
+  também um aviso do ponto, como a linha de comando e as ferramentas o dão;</li>
+<li>o reservatório não fornece quase nada ali, dentro da tolerância, e a busca termina
+  em um enchimento em que a bomba não entrega nada: nenhum fluido passa pelas suas
+  válvulas, ou ela não admite mais do que o líquido que escorrega pelo seu pistão. A
+  bomba não entrega nada em nenhum enchimento assim, e nenhum deles é o do poço.</li>
+</ul>
+<p>Um reservatório que fornece muito pouco pode cair no primeiro caso com uma coluna de
+produção calculada como gás com traços de líquido, como dito acima para a bomba. Em
+um poço de 1.300 m com 98 % de água, 4 MPa na menor pressão de sucção e 1 MPa na
+cabeça do poço, cuja bomba entrega 40 m³/d quando enche, a bomba enche até 0,40 %
+para um reservatório que fornece 0,12 m³/d, com 9,0 MPa acima dela; para um que
+fornece 0,10 m³/d o ponto não tem enchimento, a coluna de produção sendo calculada
+como gás em todo o seu comprimento, com uma pressão de descarga de 1,1 MPa.
+Mais de um enchimento pode equilibrar um reservatório, e um deles é devolvido: a
+vazão entregue não cai com o enchimento em toda parte. Em 8 de 400 poços aleatórios
+ela sobe em algum trecho quando o enchimento cai, entre dois enchimentos vizinhos de
+doze. Em um deles, uma bomba perto do bloqueio por gás em uma coluna longa, ela
+chegou a 8 vezes a da bomba que enche com um enchimento de 0,35, em que o pistão
+percorre 1,04 m em vez de 0,70 m e chega a 0,03 m da válvula de pé em vez de 0,11 m;
+com um enchimento de 0,3 essa bomba bate, e com o espaçamento entre as válvulas que
+lhe falta ela entregaria 14 vezes o que a bomba que enche entrega. Um resultado só é
+<code>"ok"</code> onde os dois lados de fato coincidem; curvas que não se encontram, uma curva
+de pressão requerida que não pode ser calculada até o cruzamento e um poço que
+surgiria através da bomba são sinalizados pelo seu próprio <code>status</code>, sem simulação
+adicional. Para uma bomba que bate onde equilibraria o reservatório, o ponto
+devolvido é o da mesma bomba com o espaçamento entre as válvulas que lhe falta, com
+o status <code>"pump_tagging"</code> e esse espaçamento
+(<a href="#resultados-sem-exito">Resultados sem êxito</a>).</p>
+</li>
 </ul>
 <h2 id="comportamento-numerico">Comportamento numérico<a class="headerlink" href="#comportamento-numerico" title="Permanent link">&para;</a></h2>
 <ul>
@@ -4846,6 +4901,12 @@ resultado. O que o cálculo chegou a alcançar fica sob um nome que diz isso:</p
 </tr>
 </tbody>
 </table>
+<p>O <code>fillage</code> e a <code>liquid_fraction</code> do ponto de operação de um poço em pump-off são NaN
+onde não foi encontrado um enchimento em que a bomba entrega o que o reservatório
+fornece: um aviso diz por quê e dá o enchimento da simulação que <code>pump</code> é: o último
+tentado ou, onde o simulador recusou os enchimentos abaixo dele, o menor em que a bomba
+entrega mais do que a vazão fornecida. O status de um poço assim é <code>pumped_off</code>, ou
+<code>pump_tagging</code> se a bomba devolvida toca a válvula de pé.</p>
 <p>Com qualquer outro status os valores têm significado, dado na documentação do resultado:
 um perfil <code>not_converged</code> chegou ao fim do tubo com a sua última estimativa, uma bomba
 <code>not_pumping</code> entrega vazão nula, um poço com <code>no_flow</code> tem vazão nula na pressão do

@@ -3142,9 +3142,10 @@
 <h1 id="simulacao-de-bombeio-mecanico">Simulação de bombeio mecânico<a class="headerlink" href="#simulacao-de-bombeio-mecanico" title="Permanent link">&para;</a></h1>
 <p><a href="../getting-started/">Primeiros passos</a> executa a simulação de bombeio mecânico dentro da
 busca de um ponto de operação. Esta página a executa sozinha, com uma pressão de sucção da
-bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, o
-espaçamento entre as válvulas, o escorregamento no pistão, o movimento da haste polida, a
-malha e as verificações das hastes e da unidade de bombeio. O poço desta página é outro,
+bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, uma bomba
+que enche parcialmente, o espaçamento entre as válvulas, o escorregamento no pistão, o
+movimento da haste polida, a malha e as verificações das hastes e da unidade de bombeio.
+O poço desta página é outro,
 com a bomba a 1.300 m.</p>
 <h2 id="a-simulacao">A simulação<a class="headerlink" href="#a-simulacao" title="Permanent link">&para;</a></h2>
 <p>Cartas dinamométricas preditivas, de superfície e de fundo:</p>
@@ -3199,6 +3200,29 @@ dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).</p>
 (<code>dead_space</code>), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
 válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</code> em vez de <code>"ok"</code>, vazão nula e
 um aviso que indica o bloqueio de gás.</p>
+<p>Uma bomba também pode admitir gás que o fluido não trouxe. Onde o poço fornece menos do
+que o pistão desloca, a camisa enche parcialmente com o fluido do poço, e o resto dela
+fica com gás do anular na pressão de sucção. <code>fillage</code> é a parte do volume admitido que
+é o fluido do poço:</p>
+<div class="highlight"><pre><span></span><code><span class="n">partly</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span>
+    <span class="n">rods</span><span class="p">,</span> <span class="n">tubing</span><span class="p">,</span> <span class="n">pump</span><span class="p">,</span> <span class="n">motion</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span>
+    <span class="n">intake_pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span> <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span>                 <span class="c1"># do volume que a bomba admite</span>
+<span class="p">)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>     <span class="c1"># m³/d entregues (cerca de 10.1)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span>   <span class="c1"># do que a bomba que enche entrega (cerca de 46 %)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_fraction</span>                    <span class="c1"># líquido do volume admitido (cerca de 36 %)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">effective_pump_stroke</span>              <span class="c1"># m (cerca de 1.61)</span>
+</code></pre></div>
+<p>Esse gás é comprimido com o gás livre do fluido antes que a válvula de passeio abra. A
+carga fica nas hastes por mais tempo no curso descendente e então as deixa de uma vez:
+com pouca pressão na sucção, uma pancada de fluido. Aqui o líquido cai mais do que o
+enchimento, porque o curso efetivo também é mais curto: fica mais gás entre as válvulas
+para se expandir no curso ascendente.
+<a href="../theory/rod-pump/#a-bomba-que-enche-parcialmente">A bomba que enche parcialmente</a> tem o
+modelo, e <code>rod_pump_operating_point</code> encontra o enchimento de um poço em pump-off, com o
+qual a bomba entrega o que o reservatório fornece.</p>
 <p><code>dead_space</code> é a distância entre as válvulas com a haste polida no fim do curso
 descendente e a coluna de hastes em repouso. Em operação o pistão desce além dessa
 posição, aqui 11,9 cm, e <code>min_valve_spacing</code> é a distância que resta:</p>

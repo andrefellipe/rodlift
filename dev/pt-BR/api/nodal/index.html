@@ -3935,6 +3935,8 @@ names and says which values are NaN for each.</p>
     <span class="n">status</span><span class="p">:</span> <span class="n">OperatingPointStatus</span> <span class="o">=</span> <span class="s2">"ok"</span><span class="p">,</span>
     <span class="n">last_intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">diagnostics</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Diagnostic</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">liquid_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -4038,8 +4040,10 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
 <ul>
 <li><code>"pumped_off"</code>: the pump could lift more than the reservoir supplies even
   at the lowest intake pressure allowed: the well then produces what the
-  reservoir delivers at that pressure and the pump runs partly empty (fluid
-  pound), which the simulator does not model;</li>
+  reservoir delivers at that pressure, and the pump fills partly (a fluid
+  pound). <code>pump</code> is the simulation at the <code>fillage</code> at which the pump
+  delivers that supply, or, where none was found, the one at which the search
+  for it ended (see <code>fillage</code>);</li>
 <li><code>"flowing"</code>: delivery and supply balance at an intake pressure that is not
   below the pump discharge pressure, where both valves stay open and the well
   flows through the pump, which the simulator does not model (it counts the
@@ -4085,6 +4089,42 @@ none was. NaN for a result built without it.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.fillage">fillage</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The part of the volume that the pump takes in, at the intake pressure, that is
+the fluid of the well, as a fraction 0-1 (<code>fillage</code> of
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>): 1 for a pump that fills with it. For a
+pumped-off well, the fillage at which the pump delivers what the reservoir
+supplies, the rest of what it takes in being gas at the intake pressure. NaN if
+no such fillage was found, and for a result built without it. A warning says
+which of four it is, and <code>pump</code> is then the simulation at the last fillage
+tried: the delivery jumps past the supply; the pump delivers the supply only
+with the well flowing through it; the reservoir supplies next to nothing, and
+the pump as little wherever it delivers nothing; or the simulator refuses the
+pump at the fillages below those at which it delivers more than the supply,
+and <code>pump</code> is the simulation at the lowest of these.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.liquid_fraction">liquid_fraction</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Liquid part of the volume that the pump takes in, at the intake pressure, as a
+fraction 0-1 (<code>liquid_fraction</code> of <code>pump</code>): below the fillage where the
+fluid of the well has free gas of its own at the intake. NaN where the fillage
+is, and for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><span title="rodlift.nodal.RodPumpOperatingPoint.diagnostics">diagnostics</span></code></td>
             <td>
                   <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="Diagnostic (rodlift.exceptions.Diagnostic)" href="../exceptions/#rodlift.exceptions.Diagnostic">Diagnostic</a>, ...]</code>
@@ -4093,9 +4133,11 @@ none was. NaN for a result built without it.</p>
               <div class="doc-md-description">
                 <p>What the simulations of the search reported, each distinct
 <a class="autorefs autorefs-internal" title="Diagnostic" href="../exceptions/#rodlift.exceptions.Diagnostic"><code>Diagnostic</code></a> once, in the order of the search. Only
-what the simulation returned (<code>pump</code>) reported is issued as warnings; the rest
-is here alone. A search tries intake pressures far from the operating point, so
-most of it says nothing about the point.</p>
+what the simulation returned (<code>pump</code>) reported is issued as warnings, and
+with it, for a pumped-off pump whose search ends next to a fillage that the
+simulator refuses, what it reported at that fillage; the rest is here alone. A
+search tries intake pressures far from the operating point, so most of it says
+nothing about the point.</p>
               </div>
             </td>
           </tr>
@@ -4783,6 +4825,45 @@ of the fluid it takes in (<code>liquid_rate</code> of the simulation, from the e
 plunger stroke) less the plunger slippage (when a clearance is given); the delivered
 rate rises with <code>p</code> while the supply falls, and the intake pressure where they
 agree is found by bisection.</p>
+<p>A pump that could lift more than the reservoir supplies at
+<code>minimum_intake_pressure</code> has no such pressure: the well is pumped off. It
+produces what the reservoir supplies there, and the pump fills partly: the rest of
+what it takes in is gas at the intake pressure (<code>fillage</code> of
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>). The pump that fills delivers that supply or
+more, and a pump with none of the well's fluid in what it takes in delivers nothing:
+a fillage between the two at which the delivery equals the supply is found by
+bisection too, at that intake pressure. The delivery need not fall with the fillage
+all the way (the load that stays on the rods moves the bottom of the plunger's
+stroke), so more than one fillage can balance the reservoir, and the search returns
+one of them. The simulation returned is that of the pump filled so, with the late
+drop of the load on its downstroke, and every fillage tried is a whole simulation.</p>
+<p>The gas that fills the rest of the pump is there in any amount, at the intake
+pressure: the search has no gas balance of the annulus. It goes up the tubing with
+the fluid and lightens it. At a lowest intake pressure of several megapascals that
+is much gas, and the discharge pressure can fall to the intake pressure: the well
+would then flow through the pump, which the simulator does not model. So it can
+where the reservoir supplies very little, at a fillage of the order of a thousandth
+of the ratio of the intake pressure to the wellhead pressure (0.0013 with 1.5 MPa
+and 1 MPa): so little of what then flows in the tubing is liquid that its traverse
+takes it as gas that carries its liquid, and the discharge pressure falls to that
+of a column of gas (<a class="autorefs autorefs-internal" title="discharge_pressure" href="../rodpump_simulate/#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>, whose warning the
+point then has). A fillage found with the intake pressure not below the discharge
+pressure is not one of a pump at work, and the point has none (NaN), which a
+<a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> says.</p>
+<p>The point has no fillage in two more cases. A reservoir that supplies next to
+nothing at the lowest intake pressure, within <code>tolerance</code> of none, is balanced by
+a pump that delivers nothing, at whatever fillage it does: one through whose
+valves no fluid goes, or one that takes in no more than the liquid that slips
+past its plunger. None of these fillages is that of the well, and a
+<a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> says so. And the simulator can
+refuse the pump at a fillage, as where the correlation of the tubing has no value
+for that much gas. Such a fillage is taken as one at which the pump delivers less
+than the supply, and the search goes on above it; where the pump still delivers
+more than the supply next to the fillages refused, there is no balance, and a
+<a class="autorefs autorefs-internal" title="ConvergenceWarning" href="../exceptions/#rodlift.exceptions.ConvergenceWarning"><code>ConvergenceWarning</code></a> has what the simulator said. What
+it reported before, at the fillage refused, comes with the warnings of the
+simulation returned: the warning of the traverse that says which correlation has
+no value, and where.</p>
 <p>The liquid that slips past the plunger on the upstroke comes back into the barrel
 and fills part of it in place of fluid from the well. The volume that the pump takes
 in is therefore shared between the two, as in Takacs' Eq. 4.91 <a href="#ref-rodlift.nodal-Takacs2015">[Takacs2015]</a>, and
@@ -4799,7 +4880,8 @@ normally (<code>pump.status</code> <code>"ok"</code>) and its delivery matches t
       dataclass
   " href="#rodlift.nodal.RodPumpOperatingPoint"><code>RodPumpOperatingPoint</code></a>). Warnings from the intermediate simulations (for
 example correlation-range warnings at low intake pressures) are not repeated; those
-of the simulation that is returned are.</p>
+of the simulation that is returned are. <code>diagnostics</code> has them all, also what a
+simulation reported before it refused a fillage.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -5351,7 +5433,8 @@ delivers nothing balances the reservoir at its static pressure).</p>
 absolute), plunger slippage (m³/s at pump conditions) and the pump simulation at
 the operating point. <code>status</code> is <code>"ok"</code> only for a balance of pump and
 reservoir; for example it is <code>"pumped_off"</code> when the pump could lift more
-than the reservoir supplies at <code>minimum_intake_pressure</code>.</p>
+than the reservoir supplies at <code>minimum_intake_pressure</code>, and the result
+then has the <code>fillage</code> of the pump.</p>
               </div>
             </td>
           </tr>
@@ -5381,9 +5464,10 @@ intake pressure; if <code>points_per_cycle</code> is too small to divide the rod
 into two grid cells; if a stress wave takes longer than one pumping cycle to
 travel the rod string, or the pumping speed is 400 strokes/min or more and the
 <code>options</code> do not give the cycles (<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>); if the
-tubing traverse for the discharge pressure cannot reach the pump; or if the
-inflow curve was made for another water cut than that of the fluid (a curve that
-has a <code>water_cut</code>, as <a class="autorefs autorefs-internal" title="CompositeIPR
+tubing traverse for the discharge pressure of the pump that fills cannot reach
+the pump; or if the inflow curve was made for another water cut than that of
+the fluid (a curve that has a <code>water_cut</code>, as
+<a class="autorefs autorefs-internal" title="CompositeIPR
 
 
   
@@ -5394,12 +5478,14 @@ has a <code>water_cut</code>, as <a class="autorefs autorefs-internal" title="Co
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code>CorrelationDomainError</code>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>From <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>simulate</code></a>, if the fluid model has no value at a
-pressure of the pump chamber.</p>
+pressure of the chamber of the pump that fills. Neither error ends the search
+for the fillage of a pumped-off pump: a fillage at which the simulator refuses
+the pump is one without a run (see above).</p>
               </div>
             </td>
           </tr>
@@ -5424,7 +5510,8 @@ pressure of the pump chamber.</p>
               <div class="doc-md-description">
                 <p>The warnings of the simulation that is returned (for example a
 <a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> when the well would flow without
-the pump).</p>
+the pump). With them, for a pumped-off well whose search ends next to a
+fillage that the simulator refuses, what it reported at that fillage.</p>
               </div>
             </td>
           </tr>
@@ -5435,7 +5522,10 @@ the pump).</p>
             <td>
               <div class="doc-md-description">
                 <p>If the plunger reaches the standing valve where the pump would balance the
-reservoir (<code>status</code> <code>"pump_tagging"</code>).</p>
+reservoir (<code>status</code> <code>"pump_tagging"</code>); if a pumped-off pump delivers what
+the reservoir supplies only with the well flowing through it; or if the
+reservoir supplies next to nothing and the pump delivers nothing at the
+fillage tried (<code>fillage</code> is NaN in both).</p>
               </div>
             </td>
           </tr>
@@ -5445,7 +5535,10 @@ reservoir (<code>status</code> <code>"pump_tagging"</code>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If no balance was found (<code>status</code> <code>"not_converged"</code>).</p>
+                <p>If no balance was found (<code>status</code> <code>"not_converged"</code>), or, for a pumped-off
+well, no fillage at which the pump delivers what the reservoir supplies: the
+delivery jumps past the supply, or the simulator refuses the fillages below
+those at which the pump delivers more (<code>fillage</code> is NaN).</p>
               </div>
             </td>
           </tr>

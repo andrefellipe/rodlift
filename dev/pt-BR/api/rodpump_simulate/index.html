@@ -3607,6 +3607,8 @@ another.</p>
     <span class="n">stroke_length</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
     <span class="n">motion</span><span class="p">:</span> <span class="n">PolishedRodMotion</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">rods</span><span class="p">:</span> <span class="n">RodString</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
+    <span class="n">liquid_fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3759,6 +3761,33 @@ through the standing valve in a cycle, over the period. NaN for a tagging pump.<
             <td>
               <div class="doc-md-description">
                 <p>Pump discharge pressure used, Pa.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.fillage">fillage</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The <code>fillage</code> of the run: the fraction of the volume that the pump takes in,
+at the intake pressure, that is the fluid of the well. 1 for a pump that fills
+with that fluid; below 1 the rest is gas at the intake pressure (see
+<a class="autorefs autorefs-internal" title="simulate" href="#rodlift.rodpump.simulate.simulate"><code>simulate</code></a>). NaN for a result built without it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.rodpump.simulate.RodPumpResult.liquid_fraction">liquid_fraction</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Liquid part of the volume that the pump takes in, at the intake pressure, as a
+fraction 0-1: the oil and the water of the fluid admitted, over that fluid with
+its free gas and with the gas of the fillage. NaN for a result built without it.</p>
               </div>
             </td>
           </tr>
@@ -4103,6 +4132,7 @@ names and says which values are NaN for each.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">gas_separation_efficiency</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
     <span class="n">intake_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">method</span><span class="p">:</span> <span class="n">CorrelationMethod</span> <span class="o">=</span> <span class="s2">"aziz_govier_fogarasi"</span><span class="p">,</span>
     <span class="n">roughness</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">COMMERCIAL_STEEL_ROUGHNESS</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span>
@@ -4124,8 +4154,22 @@ where one phase flows in laminar flow, the friction is that of a concentric annu
 (<a class="autorefs autorefs-internal" title="annulus_friction_geometry" href="../flow_friction/#rodlift.flow.friction.annulus_friction_geometry"><code>annulus_friction_geometry</code></a>). The fluid is the produced
 one less the gas
 vented downhole (see <a class="autorefs autorefs-internal" title="pump_fluid" href="../rodpump_intake/#rodlift.rodpump.intake.pump_fluid"><code>pump_fluid</code></a>), which needs the pump
-<code>intake_pressure</code> (Pa) when <code>gas_separation_efficiency</code> is positive. The traverse
-chooses its steps (see <a class="autorefs autorefs-internal" title="pressure_traverse" href="../traverse_march/#rodlift.traverse.march.pressure_traverse"><code>pressure_traverse</code></a>).</p>
+<code>intake_pressure</code> (Pa) when <code>gas_separation_efficiency</code> is positive. A pump that
+fills partly (<code>fillage</code> below 1) sends up the tubing the gas that filled the rest
+of its barrel, which needs the intake pressure as well. The traverse chooses its
+steps (see <a class="autorefs autorefs-internal" title="pressure_traverse" href="../traverse_march/#rodlift.traverse.march.pressure_traverse"><code>pressure_traverse</code></a>).</p>
+<p>Where no more than 0.1 % of the volume that flows in the tubing is liquid, the
+traverse takes the flow as one phase: gas that carries its liquid without slip
+(<a class="autorefs autorefs-internal" title="single_phase_gradient" href="../flow_single_phase/#rodlift.flow.single_phase.single_phase_gradient"><code>single_phase_gradient</code></a>), at any velocity of the gas. Over
+that part of the tubing the pressure rises as in a column of gas, far less than in
+a tubing that holds liquid, and the pressure at the pump falls from the one to the
+other between two rates of gas that differ by a few per cent. A pump that fills
+very little reaches that rule, the gas of its fillage being nearly all that it
+sends up, and with a <code>fillage</code> below 1 a
+<a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> says so: the pressure holds only if
+the gas does carry the liquid. A pump that fills, with a fluid whose own gas leaves
+as little liquid in what flows, is computed by the same rule, and nothing is said
+of it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4292,11 +4336,33 @@ chooses its steps (see <a class="autorefs autorefs-internal" title="pressure_tra
             <td>
               <div class="doc-md-description">
                 <p>Pump intake pressure, Pa (absolute); needed only when
-<code>gas_separation_efficiency</code> is positive.</p>
+<code>gas_separation_efficiency</code> is positive or <code>fillage</code> is below 1.</p>
               </div>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fillage</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fraction of the volume that the pump takes in, at the intake pressure, that is
+the fluid of the well, at least 1e-30 and at most 1 (see
+<a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="#rodlift.rodpump.simulate"><code>simulate</code></a>). The rest is gas at the intake pressure, which
+goes up the tubing with the fluid: it is added to the gas of the fluid, with
+which the oil is in equilibrium at every pressure of the tubing. <code>liquid_rate</code>
+is the liquid that the pump delivers with that fillage. Water alone carries no
+gas in the fluid model, and its traverse is the same at any fillage.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -4391,10 +4457,63 @@ measured slow wells (<em>Scope and limitations</em>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>gas_separation_efficiency</code> is positive without an <code>intake_pressure</code>, or
+                <p>If <code>gas_separation_efficiency</code> is positive, or <code>fillage</code> below 1, without an
+<code>intake_pressure</code>; if <code>fillage</code> is not above 0 and at most 1, or is below
+1e-30, where the gas for each volume of the fluid is more than the arithmetic
+holds; if <code>fillage</code> is below 1 and the <code>intake_pressure</code> is not a pressure
+(not positive, not finite, or beyond the numbers that the calculation holds,
+1e-30 to 1e30); or
 if the traverse stops before the pump depth (the message names the traverse
 status, e.g. <code>"out_of_correlation_domain"</code>): its last pressure is then not
 the discharge pressure.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationDomainError (rodlift.exceptions.CorrelationDomainError)" href="../exceptions/#rodlift.exceptions.CorrelationDomainError">CorrelationDomainError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>fillage</code> is below 1 and the fluid model has no gas volume at the
+<code>intake_pressure</code>, as far above the pressures of a well.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="SimulationWarning (rodlift.exceptions.SimulationWarning)" href="../exceptions/#rodlift.exceptions.SimulationWarning">SimulationWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>fillage</code> is below 1 and part of the tubing was computed as gas that
+carries its liquid, no more than 0.1 % of the volume that flows there being
+liquid: the message says over what length, and the largest velocity of the gas
+there.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code>RodliftWarning</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Those of the traverse and of the fluid model, such as a
+<a class="autorefs autorefs-internal" title="CorrelationRangeWarning" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning"><code>CorrelationRangeWarning</code></a>.</p>
               </div>
             </td>
           </tr>
@@ -4571,6 +4690,7 @@ twice the points halve it.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
@@ -4590,6 +4710,7 @@ twice the points halve it.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
@@ -4610,6 +4731,7 @@ twice the points halve it.</p>
     <span class="n">surface_temperature</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">damping_viscosity</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">discharge_pressure</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="n">points_per_cycle</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">cycles</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">damping_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
@@ -4628,6 +4750,14 @@ pump takes in fluid over part of its stroke only (<code>effective_pump_stroke</c
 result), and <code>liquid_rate</code> is the liquid of that fluid. With enough gas, or enough
 room between the valves (<code>dead_space</code> of the pump), neither valve opens: the
 result then has the status <code>"not_pumping"</code> and a rate of zero.</p>
+<p>A pump that fills partly, as in a well that supplies less than the plunger
+displaces, takes in gas besides the fluid of the well: with <code>fillage</code> below 1,
+that fraction of the volume taken in at the intake pressure is the fluid of the
+well, and the rest is gas at that pressure. The gas is compressed with the free gas
+of the fluid, and the travelling valve opens late in the downstroke, when the
+chamber has reached the discharge pressure: at a low intake pressure, just above
+the liquid (a fluid pound). <a class="autorefs autorefs-internal" title="rod_pump_operating_point" href="../nodal/#rodlift.nodal.rod_pump_operating_point"><code>rod_pump_operating_point</code></a> finds
+the fillage at which a pump delivers what the reservoir supplies.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4888,11 +5018,39 @@ that holds them: <code>simulate(system, intake_pressure=...)</code>.</p>
 plunger displacement (polished-rod stroke) less the free gas at the intake, an
 estimate made before the plunger stroke and the oil shrinkage are known. For a
 consistent pair, pass the discharge pressure for the <code>liquid_rate</code> of a first
-run.</p>
+run. With <code>fillage</code> below 1 the apparent rate is that fraction of it, and the
+gas of the fillage goes up the tubing with the fluid.</p>
               </div>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fillage</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Fraction of the volume that the pump takes in, at the intake pressure, that is
+the fluid of the well: at least 1e-30 (the gas for each volume of the fluid is
+<code>(1 − fillage)/fillage</code> volumes), and at most 1, the default, for a pump that
+fills with that fluid. The rest is gas at the intake pressure and the pump
+temperature, which the pump draws from the annulus: gas of the gravity of the
+free gas of the intake, besides the gas of the fluid. With a fluid that has no
+free gas at the intake, the fillage is the part of the barrel that is full of
+liquid at the top of the stroke, as in the sample case of Takacs (2015,
+p. 481); with free gas the liquid is a smaller part, the <code>liquid_fraction</code> of
+the result. The fillage that is read from a pump card, the net stroke over the
+gross stroke, is another number: the gas that is left when the travelling valve
+opens makes it larger.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -5040,8 +5198,9 @@ that gives the discharge pressure when it is omitted.</p>
 N, counted from atmospheric pressure), the load and stress envelopes along the
 rod string (N, Pa), the plunger stroke and the part of it that takes in fluid
 (m), the pump displacement (m³/s at pump conditions), the liquid rate delivered
-(m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute) and
-the <code>status</code> of the run.</p>
+(m³/s at stock-tank conditions), the discharge pressure used (Pa, absolute), the
+fillage and the liquid fraction of what the pump takes in, and the <code>status</code> of
+the run.</p>
               </div>
             </td>
           </tr>
@@ -5146,7 +5305,10 @@ last cycle. In both cases, increase <code>cycles</code>.</p>
               <div class="doc-md-description">
                 <p>If the intake pressure is not below the discharge pressure; if the plunger
 reaches the standing valve or the pump does not pump (see <code>status</code>); if the
-plunger hardly moves; or if the polished-rod load becomes negative.</p>
+plunger hardly moves; if the polished-rod load becomes negative; or if, with a
+<code>fillage</code> below 1, the discharge pressure was computed with part of the
+tubing taken as gas that carries its liquid, as for a pump that fills very
+little (see <a class="autorefs autorefs-internal" title="discharge_pressure" href="#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>).</p>
               </div>
             </td>
           </tr>

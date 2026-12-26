@@ -4304,6 +4304,8 @@ que amortece as hastes, e a folga e o comprimento do pistão:</p>
 <span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.637563623046875</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
 <span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"fillage"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"liquid_fraction"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6428097177033889</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pump"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"peak_polished_rod_load"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -4358,6 +4360,8 @@ que amortece as hastes, e a folga e o comprimento do pistão:</p>
 <span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.578726740773753</span><span class="p">,</span>
 <span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
 <span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"fillage"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"liquid_fraction"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6428097177033889</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"points_per_cycle"</span><span class="p">:</span><span class="w"> </span><span class="mi">1500</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">},</span>
@@ -4382,6 +4386,12 @@ nessa pressão de sucção, com um <code>status</code> próprio.</p>
   <code>not_pumping</code>, a resposta tem o ponto que a biblioteca devolve com cada um, que a
   descrição da ferramenta explica. Com <code>not_converged</code>, a vazão e as pressões do ponto
   são <code>null</code>.</li>
+<li><strong>Uma bomba que enche parcialmente.</strong> Com <code>pumped_off</code>, a resposta tem o <code>fillage</code>
+  com que a bomba entrega o que o reservatório fornece: a parte do que ela admite que é
+  o fluido do poço, sendo o resto gás na pressão de sucção. <code>pump</code> é a simulação da
+  bomba com esse enchimento. <code>rod_pump_simulate</code> e <code>rod_pump_design_checks</code> também
+  recebem um <code>fillage</code>: para o ciclo e as verificações desse ponto, recebem a sua
+  <code>intake_pressure</code> e o seu <code>fillage</code>.</li>
 <li><strong>As cartas e o torque vêm quando pedidos.</strong> <code>card_points</code> pede a carta de superfície
   e a carta de fundo, e <code>torque_points</code> o torque ao longo do ciclo: 100 pontos no
   máximo, distribuídos por igual entre os do ciclo, e todos os pontos de um ciclo que tem

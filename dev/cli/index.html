@@ -3889,14 +3889,40 @@ dimensions. The stroke is 3 % longer than the nominal 86 in of the designation, 
 <span class="go">  top_crank_angle     186.646 deg</span>
 </code></pre></div>
 <p>A pump that does not agree with the reservoir is a result with its status. Here the
-intake pressure may not fall below 8 MPa, where the pump could lift more than the
+intake pressure may not fall below 6 MPa, where the pump could lift more than the
 reservoir delivers:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"8 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"6 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
 <span class="go">status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed</span>
+<span class="go">inputs</span>
+<span class="go">  damping_viscosity                 0.005 Pa.s</span>
+<span class="go">  minimum_intake_pressure           6 MPa</span>
+<span class="go">result</span>
+<span class="go">  relationship                      CompositeIPR</span>
+<span class="go">  rate                              15.712 m3/d</span>
+<span class="go">  intake_pressure                   6 MPa</span>
+<span class="go">  bottomhole_pressure               6 MPa</span>
+<span class="go">  slippage                          0 m3/d</span>
+<span class="go">  last_intake_pressure              6 MPa</span>
+<span class="go">  fillage                           0.616211</span>
+<span class="go">  liquid_fraction                   0.455986</span>
+<span class="go">  pump</span>
+<span class="go">    status                          ok</span>
+<span class="go">    peak_polished_rod_load          49.2852 kN</span>
+<span class="go">    minimum_polished_rod_load       31.3774 kN</span>
+<span class="go">    stroke_length                   2.24399 m</span>
+<span class="go">    strokes_per_minute              8 1/min</span>
+<span class="go">    pump_stroke                     2.19179 m</span>
+<span class="go">    effective_pump_stroke           2.06376 m</span>
+<span class="go">    pump_displacement               39.1818 m3/d</span>
+<span class="go">    liquid_rate                     15.7201 m3/d</span>
+<span class="go">    discharge_pressure              9.68529 MPa</span>
 <span class="go">...</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
 </code></pre></div>
+<p>The well produces the 15.7 m³/d that the reservoir supplies at 6 MPa, and the pump
+fills partly: 62 % of what it takes in is the fluid of the well and the rest is gas at
+that pressure. <code>pump</code> is the simulation of the pump filled so.</p>
 <ul>
 <li><strong>The damping of the rods</strong> by the fluid around them comes from the viscosity of
   <code>--damping-viscosity</code>, which the case does not hold: <code>rodlift pump</code>,
@@ -3906,6 +3932,11 @@ reservoir delivers:</p>
   <code>--plunger-length</code> are given, and left out where they are not.</li>
 <li><strong><code>rodlift simulate</code></strong> takes the intake pressure as <code>rodlift checks</code> does, and gives
   the cycle that <code>rodlift pump</code> gives in its block <code>pump</code>.</li>
+<li><strong>A pump that fills partly</strong> is <code>--fillage</code> of <code>rodlift simulate</code> and of
+  <code>rodlift checks</code>: the part of the volume that the pump takes in that is the fluid of
+  the well, as <code>0.6</code> or <code>"60 %"</code>, the rest being gas at the intake pressure. For the
+  cycle of a pumped-off well, give them the intake pressure and the fillage that
+  <code>rodlift pump</code> found.</li>
 <li><strong>The counterbalance</strong> of <code>rodlift checks</code> is, without an option, that of crank
   counterweights whose moment makes the two peaks of the torque equal.
   <code>--counterbalance-moment</code> gives the moment of the counterweights, and

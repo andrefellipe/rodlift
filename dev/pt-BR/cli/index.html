@@ -3891,14 +3891,40 @@ dimensões. O curso é 3 % mais longo do que os 86 in nominais da designação, 
 <span class="go">  top_crank_angle     186.646 deg</span>
 </code></pre></div>
 <p>Uma bomba que não concorda com o reservatório é um resultado com o seu status. Aqui a
-pressão de sucção não pode cair abaixo de 8 MPa, onde a bomba poderia elevar mais do que
+pressão de sucção não pode cair abaixo de 6 MPa, onde a bomba poderia elevar mais do que
 o reservatório entrega:</p>
-<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"8 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>pump<span class="w"> </span>well.toml<span class="w"> </span>--damping-viscosity<span class="w"> </span><span class="s2">"5 mPa.s"</span><span class="w"> </span>--minimum-intake-pressure<span class="w"> </span><span class="s2">"6 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">pressure</span><span class="o">=</span>MPa,liquid_rate<span class="o">=</span>m3/d,force<span class="o">=</span>kN
 <span class="go">status: pumped_off: the pump could lift more than the reservoir supplies at the lowest intake pressure allowed</span>
+<span class="go">inputs</span>
+<span class="go">  damping_viscosity                 0.005 Pa.s</span>
+<span class="go">  minimum_intake_pressure           6 MPa</span>
+<span class="go">result</span>
+<span class="go">  relationship                      CompositeIPR</span>
+<span class="go">  rate                              15.712 m3/d</span>
+<span class="go">  intake_pressure                   6 MPa</span>
+<span class="go">  bottomhole_pressure               6 MPa</span>
+<span class="go">  slippage                          0 m3/d</span>
+<span class="go">  last_intake_pressure              6 MPa</span>
+<span class="go">  fillage                           0.616211</span>
+<span class="go">  liquid_fraction                   0.455986</span>
+<span class="go">  pump</span>
+<span class="go">    status                          ok</span>
+<span class="go">    peak_polished_rod_load          49.2852 kN</span>
+<span class="go">    minimum_polished_rod_load       31.3774 kN</span>
+<span class="go">    stroke_length                   2.24399 m</span>
+<span class="go">    strokes_per_minute              8 1/min</span>
+<span class="go">    pump_stroke                     2.19179 m</span>
+<span class="go">    effective_pump_stroke           2.06376 m</span>
+<span class="go">    pump_displacement               39.1818 m3/d</span>
+<span class="go">    liquid_rate                     15.7201 m3/d</span>
+<span class="go">    discharge_pressure              9.68529 MPa</span>
 <span class="go">...</span>
 <span class="gp">$ </span><span class="nb">echo</span><span class="w"> </span><span class="nv">$?</span>
 <span class="go">1</span>
 </code></pre></div>
+<p>O poço produz os 15,7 m³/d que o reservatório fornece a 6 MPa, e a bomba enche
+parcialmente: 62 % do que ela admite é o fluido do poço e o resto é gás nessa pressão.
+<code>pump</code> é a simulação da bomba com esse enchimento.</p>
 <ul>
 <li><strong>O amortecimento das hastes</strong> pelo fluido em volta delas vem da viscosidade de
   <code>--damping-viscosity</code>, que o caso não guarda: <code>rodlift pump</code>, <code>rodlift simulate</code> e
@@ -3908,6 +3934,10 @@ o reservatório entrega:</p>
   <code>--plunger-length</code> são dados, e deixado de fora onde não são.</li>
 <li><strong><code>rodlift simulate</code></strong> recebe a pressão de sucção como <code>rodlift checks</code>, e dá o ciclo
   que <code>rodlift pump</code> dá no seu bloco <code>pump</code>.</li>
+<li><strong>Uma bomba que enche parcialmente</strong> é <code>--fillage</code> de <code>rodlift simulate</code> e de
+  <code>rodlift checks</code>: a parte do volume que a bomba admite que é o fluido do poço, como
+  <code>0.6</code> ou <code>"60 %"</code>, sendo o resto gás na pressão de sucção. Para o ciclo de um poço em
+  pump-off, dê a eles a pressão de sucção e o enchimento que <code>rodlift pump</code> encontrou.</li>
 <li><strong>O contrabalanceio</strong> de <code>rodlift checks</code> é, sem nenhuma opção, o de contrapesos na
   manivela cujo momento iguala os dois picos do torque. <code>--counterbalance-moment</code> dá o
   momento dos contrapesos, e <code>--counterbalance-phase</code> a sua fase, com o momento ou

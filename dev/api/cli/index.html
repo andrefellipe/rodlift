@@ -3828,7 +3828,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 </code></pre></div>
 <h2 id="rodlift-simulate"><code>rodlift simulate</code><a class="headerlink" href="#rodlift-simulate" title="Permanent link">&para;</a></h2>
 <p>The loads, the strokes and the rate of the rod pump of a case at a pump intake pressure.</p>
-<div class="highlight"><pre><span></span><code>rodlift simulate CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--card-points COUNT] [--card-csv FILE] [--units UNITS] [--json] [--traceback]
+<div class="highlight"><pre><span></span><code>rodlift simulate CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--fillage FRACTION] [--card-points COUNT] [--card-csv FILE] [--units UNITS] [--json] [--traceback]
 </code></pre></div>
 <table>
 <thead>
@@ -3858,6 +3858,11 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <td><code>--discharge-pressure QUANTITY</code></td>
 <td>no</td>
 <td>The pressure above the pump, in the tubing: absolute with its unit, as in "11.8 MPa", or a gauge one; without it, that of a pressure traverse down the tubing from the wellhead pressure of the case.</td>
+</tr>
+<tr>
+<td><code>--fillage FRACTION</code></td>
+<td>no</td>
+<td>The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that the pump takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1, as in 0.5 or "50 %%"; the rest is gas at the intake pressure; without it, 1.</td>
 </tr>
 <tr>
 <td><code>--card-points COUNT</code></td>
@@ -3891,7 +3896,7 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 </code></pre></div>
 <h2 id="rodlift-checks"><code>rodlift checks</code><a class="headerlink" href="#rodlift-checks" title="Permanent link">&para;</a></h2>
 <p>The checks of the rod string, of the gearbox torque and of the ratings of the pumping unit of a case, over a cycle of its pump at a pump intake pressure.</p>
-<div class="highlight"><pre><span></span><code>rodlift checks CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--unit-rating DESIGNATION] [--counterbalance-moment QUANTITY] [--counterbalance-phase QUANTITY] [--air-area-factor QUANTITY] [--air-unbalance-pressure QUANTITY] [--air-bottom-pressure QUANTITY] [--air-top-pressure QUANTITY] [--structural-unbalance QUANTITY] [--tensile-strength QUANTITY] [--service-factor NUMBER] [--goodman-method METHOD] [--derating NUMBER] [--torque-points COUNT] [--torque-csv FILE] [--units UNITS] [--json] [--traceback]
+<div class="highlight"><pre><span></span><code>rodlift checks CASE --intake-pressure QUANTITY --damping-viscosity QUANTITY [--discharge-pressure QUANTITY] [--fillage FRACTION] [--unit-rating DESIGNATION] [--counterbalance-moment QUANTITY] [--counterbalance-phase QUANTITY] [--air-area-factor QUANTITY] [--air-unbalance-pressure QUANTITY] [--air-bottom-pressure QUANTITY] [--air-top-pressure QUANTITY] [--structural-unbalance QUANTITY] [--tensile-strength QUANTITY] [--service-factor NUMBER] [--goodman-method METHOD] [--derating NUMBER] [--torque-points COUNT] [--torque-csv FILE] [--units UNITS] [--json] [--traceback]
 </code></pre></div>
 <table>
 <thead>
@@ -3921,6 +3926,11 @@ or the standard input or output is missing, is not a stream of bytes, or fails.<
 <td><code>--discharge-pressure QUANTITY</code></td>
 <td>no</td>
 <td>The pressure above the pump, in the tubing: absolute with its unit, as in "11.8 MPa", or a gauge one; without it, that of a pressure traverse down the tubing from the wellhead pressure of the case.</td>
+</tr>
+<tr>
+<td><code>--fillage FRACTION</code></td>
+<td>no</td>
+<td>The fillage of a pump that fills partly, as in a pumped-off well: the part of the volume that the pump takes in, at the intake pressure, that is the fluid of the well, above 0 and up to 1, as in 0.5 or "50 %%"; the rest is gas at the intake pressure; without it, 1.</td>
 </tr>
 <tr>
 <td><code>--unit-rating DESIGNATION</code></td>

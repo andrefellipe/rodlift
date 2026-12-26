@@ -3140,8 +3140,9 @@
 <h1 id="simulating-a-rod-pump">Simulating a rod pump<a class="headerlink" href="#simulating-a-rod-pump" title="Permanent link">&para;</a></h1>
 <p><a href="../getting-started/">Getting started</a> runs the rod-pump simulation inside the search for
 an operating point. This page runs it alone, at a pump intake pressure that is given, and
-goes through what it takes and what it returns: the gas in the pump, the spacing of the
-valves, the slippage past the plunger, the motion of the polished rod, the grid, and the
+goes through what it takes and what it returns: the gas in the pump, a pump that fills
+partly, the spacing of the valves, the slippage past the plunger, the motion of the
+polished rod, the grid, and the
 checks of the rods and of the pumping unit. Its well is another one, with the pump at
 1,300 m.</p>
 <h2 id="the-simulation">The simulation<a class="headerlink" href="#the-simulation" title="Permanent link">&para;</a></h2>
@@ -3197,6 +3198,29 @@ gas law and none of it dissolves, for lack of time (Takacs 2015).</p>
 (<code>dead_space</code>), the fluid in the pump can be compressed and expanded without opening
 either valve. The run then has the <code>status</code> <code>"not_pumping"</code> instead of <code>"ok"</code>, a rate of
 zero and a warning that names the gas lock.</p>
+<p>A pump can also take in gas that the fluid did not bring. Where the well supplies less
+than the plunger displaces, the barrel fills partly with the fluid of the well, and the
+rest of it holds gas from the annulus at the intake pressure. <code>fillage</code> is the part of
+the volume taken in that is the fluid of the well:</p>
+<div class="highlight"><pre><span></span><code><span class="n">partly</span> <span class="o">=</span> <span class="n">simulate</span><span class="p">(</span>
+    <span class="n">rods</span><span class="p">,</span> <span class="n">tubing</span><span class="p">,</span> <span class="n">pump</span><span class="p">,</span> <span class="n">motion</span><span class="p">,</span> <span class="n">fluid</span><span class="p">,</span>
+    <span class="n">intake_pressure</span><span class="o">=</span><span class="mf">1.5e6</span><span class="p">,</span> <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
+    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span> <span class="n">damping_viscosity</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span>
+    <span class="n">fillage</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span>                 <span class="c1"># of the volume that the pump takes in</span>
+<span class="p">)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">units</span><span class="o">.</span><span class="n">M3_PER_DAY</span>     <span class="c1"># m³/d delivered (about 10.1)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_rate</span> <span class="o">/</span> <span class="n">result</span><span class="o">.</span><span class="n">liquid_rate</span>   <span class="c1"># of what the pump that fills delivers (about 46 %)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">liquid_fraction</span>                    <span class="c1"># liquid of the volume taken in (about 36 %)</span>
+<span class="n">partly</span><span class="o">.</span><span class="n">effective_pump_stroke</span>              <span class="c1"># m (about 1.61)</span>
+</code></pre></div>
+<p>That gas is compressed with the free gas of the fluid before the travelling valve opens.
+The load stays on the rods for more of the downstroke and then leaves them at once: with
+little pressure at the intake, a fluid pound. The liquid falls by more than the fillage
+here, because the effective stroke is shorter too: more gas is left between the valves
+to expand on the upstroke.
+<a href="../theory/rod-pump/#the-pump-that-fills-partly">The pump that fills partly</a> has the
+model, and <code>rod_pump_operating_point</code> finds the fillage of a pumped-off well, at which
+the pump delivers what the reservoir supplies.</p>
 <p><code>dead_space</code> is the distance between the valves with the polished rod at the bottom of
 its stroke and the rod string at rest. In operation the plunger travels below that
 position, here by 11.9 cm, and <code>min_valve_spacing</code> is the distance left:</p>

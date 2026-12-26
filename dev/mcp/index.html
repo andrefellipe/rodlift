@@ -4292,6 +4292,8 @@ barrel:</p>
 <span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.637563623046875</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MPa"</span>
 <span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"fillage"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"liquid_fraction"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6428097177033889</span><span class="p">,</span>
 <span class="w">    </span><span class="nt">"pump"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ok"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"peak_polished_rod_load"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -4346,6 +4348,8 @@ barrel:</p>
 <span class="w">        </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.578726740773753</span><span class="p">,</span>
 <span class="w">        </span><span class="nt">"unit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"m3/d"</span>
 <span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nt">"fillage"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"liquid_fraction"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.6428097177033889</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"points_per_cycle"</span><span class="p">:</span><span class="w"> </span><span class="mi">1500</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">},</span>
@@ -4370,6 +4374,12 @@ simulation at that intake pressure, with a <code>status</code> of its own.</p>
   <code>not_pumping</code>, the answer has the point that the library returns with each, which the
   description of the tool explains. With <code>not_converged</code> the rate and the pressures of
   the point are <code>null</code>.</li>
+<li><strong>A pump that fills partly.</strong> With <code>pumped_off</code> the answer has the <code>fillage</code> at which
+  the pump delivers what the reservoir supplies: the part of what it takes in that is
+  the fluid of the well, the rest being gas at the intake pressure. <code>pump</code> is the
+  simulation of the pump filled so. <code>rod_pump_simulate</code> and <code>rod_pump_design_checks</code>
+  take a <code>fillage</code> too: for the cycle and the checks of that point, they are given its
+  <code>intake_pressure</code> and its <code>fillage</code>.</li>
 <li><strong>The cards and the torque come on request.</strong> <code>card_points</code> asks for the surface card
   and the pump card, and <code>torque_points</code> for the torque over the cycle: 100 points at
   most, spread evenly over those of the cycle, and every point of a cycle that has fewer.
