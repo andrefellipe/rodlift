@@ -66,6 +66,7 @@ from rodlift.rodpump import (
     RodPumpResult,
     SurfaceMotion,
     Tubing,
+    default_points_per_cycle,
     discharge_pressure,
     free_gas_fraction,
     pump_fluid,
@@ -509,8 +510,9 @@ def test_release_of_the_load_late_in_the_downstroke_compresses_the_bottom_rods()
 
     The load leaves the rods at once, where the string comes down fast, and the bottom
     of the string goes into compression: 3.9 kN of effective load at a fillage of 0.8
-    (3.9 to 4.9 kN with 400 to 1,500 points in a cycle and 15 to 50 cm between the
-    valves), and none when the pump fills. The handbook describes it (Takacs 2015, p. 486:
+    on the 400 points in a cycle of these tests and 4.4 kN on the default grid of this
+    well, 1,500 points (4.9 kN on either with 50 cm between the valves in place of 15),
+    and none when the pump fills. The handbook describes it (Takacs 2015, p. 486:
     the compressive forces "cannot usually be detected on the pump card; only the
     variation of effective loads along the rod string gives a proper indication"). The
     model has the release of the load, and not the impact of the plunger on the liquid.
@@ -525,7 +527,12 @@ def test_release_of_the_load_late_in_the_downstroke_compresses_the_bottom_rods()
     assert full.min_effective_load is not None
     assert pound.min_effective_load is not None
     assert float(np.min(full.min_effective_load)) >= 0.0
-    assert float(np.min(pound.min_effective_load)) == pytest.approx(-3.9e3, abs=0.4e3)
+    assert float(np.min(pound.min_effective_load)) == pytest.approx(-3.9e3, abs=0.2e3)
+    # On the default grid, which is what a run without ``points_per_cycle`` has.
+    assert default_points_per_cycle(RODS, MOTION) == 1500
+    fine = run(fillage=0.8, points_per_cycle=None, **at)
+    assert fine.min_effective_load is not None
+    assert float(np.min(fine.min_effective_load)) == pytest.approx(-4.4e3, abs=0.2e3)
     # The pump card says nothing of it: the load on the plunger stays between the same
     # two levels.
     assert float(np.ptp(pound.pump_load)) == pytest.approx(float(np.ptp(full.pump_load)), rel=1e-9)
@@ -758,6 +765,10 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
             result = run_with_warnings(fluid=DEAD_OIL, fillage=fillage, discharge_pressure=None)
         assert all(w.category is SimulationWarning and w.filename == __file__ for w in caught)
         return result, caught
+
+    full, caught = said_of(1.0)
+    assert not caught
+    assert full.discharge_pressure == pytest.approx(14.94e6, abs=0.01e6)
 
     liquid, caught = said_of(0.0014)
     assert liquid.discharge_pressure == pytest.approx(11.94e6, abs=0.01e6)

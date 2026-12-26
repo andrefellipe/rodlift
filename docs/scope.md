@@ -856,7 +856,14 @@ each one has been checked.
   besides the fluid of the well, mixed with it as its free gas is: its travelling valve
   opens late in the downstroke, as in a fluid pound (Takacs 2015, Sec. 6.4.2.3.1). That
   gas goes up the tubing with the fluid, except with water alone, for which the fluid
-  model has no gas. The fillage is an input, as the intake pressure is, and it is that
+  model has no gas. With a fillage so small that somewhere in the tubing no more than
+  0.1 % of the volume that flows is liquid, that part of the tubing is computed as gas
+  with traces of liquid ([Multiphase flow and traverses](#multiphase-flow-and-traverses)),
+  with no check that the gas carries the liquid, and the discharge pressure falls
+  towards that of a column of gas: in a well of 1,500 m with 1.5 MPa at the intake and
+  1 MPa at the wellhead, from 11.9 MPa at a fillage of 0.0014 to 1.14 MPa at 0.0013. A
+  `SimulationWarning` gives the length computed so. The fillage is an input, as the
+  intake pressure is, and it is that
   of what the pump takes in: not the net stroke over the gross stroke of a pump card.
   Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,
   a pump whose intake is choked, and a fluid level that falls from stroke to stroke. A
@@ -983,21 +990,40 @@ each one has been checked.
   is the lighter for it. That matters little at the intake pressure of a level that is
   at the pump and much at a lowest pressure of several megapascals: with 6 MPa for the
   well of [the command line](cli.md), the pump fills to 62 % and its discharge pressure
-  is 9.7 MPa, against 11.6 MPa when it fills. Where the pump would deliver the supply
-  only with the well flowing through it, the point has no fillage, and where the
-  delivery jumps past the supply as the fillage falls it has none either; a warning
-  says which. More than one fillage can balance a reservoir, and one of them is
-  returned: the delivery does not fall with the fillage everywhere. In 8 of 400 random
-  wells it rises somewhere as the fillage falls, between two neighbouring fillages of
-  twelve, and in a pump that is close to gas lock on a long string it was 14 times that
-  of the pump that fills, the load that stays on the rods having lengthened the stroke
-  of the plunger. A result is `"ok"` only where the two sides actually agree; curves
-  that do not meet, an outflow curve that cannot be computed up to the crossing and a
-  well that would flow through the pump are reported by their own `status`, not
-  simulated further. For a pump that tags where it would balance the reservoir, the
-  point returned is that of the same pump with the valve spacing that it lacks, with the
-  status `"pump_tagging"` and that spacing
-  ([Results that did not succeed](#results-that-did-not-succeed)).
+  is 9.7 MPa, against 11.6 MPa when it fills. The point has no fillage in four cases,
+  and a warning says which:
+    - the pump would deliver the supply only with the well flowing through it;
+    - the delivery jumps past the supply as the fillage falls;
+    - the simulator has no run of the pump at the fillages next below those at which it
+      delivers more than the supply, as with a tubing correlation that has no value for
+      so much gas. A fillage that the simulator refuses does not end the search, which
+      goes on above it, and what was reported there is in the `diagnostics` of the
+      point;
+    - the reservoir supplies next to nothing there, within the tolerance, and the search
+      ends at a fillage at which no fluid goes through the valves: the pump delivers
+      nothing at any such fillage, and none of them is that of the well.
+
+    A reservoir that supplies very little can be of the first case with a tubing that is
+    computed as gas with traces of liquid, as said of the pump above. In a well of
+    1,300 m with 98 % of water, 4 MPa at the lowest and 1 MPa at the wellhead, whose
+    pump delivers 40 m³/d when it fills, the pump fills to 0.40 % for a reservoir that
+    supplies 0.12 m³/d, with 9.0 MPa above it; for one that supplies 0.10 m³/d the point
+    has no fillage, the tubing being computed as gas over its whole length, with a
+    discharge pressure of 1.1 MPa. More
+    than one fillage can balance a reservoir, and one of them is returned: the delivery
+    does not fall with the fillage everywhere. In 8 of 400 random wells it rises
+    somewhere as the fillage falls, between two neighbouring fillages of twelve. In one
+    of them, a pump that is close to gas lock on a long string, it was 8 times that of
+    the pump that fills at a fillage of 0.35, where the plunger travels 1.04 m in place
+    of 0.70 m and comes within 0.03 m of the standing valve in place of 0.11 m; at a
+    fillage of 0.3 that pump tags, and with the valve spacing that it lacks it would
+    deliver 14 times what the pump that fills does. A result is `"ok"` only where the
+    two sides actually agree; curves that do not meet, an outflow curve that cannot be
+    computed up to the crossing and a well that would flow through the pump are
+    reported by their own `status`, not simulated further. For a pump that tags where
+    it would balance the reservoir, the point returned is that of the same pump with
+    the valve spacing that it lacks, with the status `"pump_tagging"` and that spacing
+    ([Results that did not succeed](#results-that-did-not-succeed)).
 
 ## Numerical behaviour
 
@@ -1355,8 +1381,10 @@ result. What the calculation did reach is under a name that says so:
 
 The `fillage` and the `liquid_fraction` of the operating point of a pumped-off well are
 NaN where no fillage was found at which the pump delivers what the reservoir supplies:
-a warning says why, and `pump` is the simulation at the last fillage tried. The status
-of such a well is `pumped_off`, or `pump_tagging` if the pump that is returned tags.
+a warning says why, and names the fillage of the simulation that `pump` is: the last
+one tried or, where the simulator refused the fillages below it, the lowest one at
+which the pump delivers more than the supply. The status of such a well is
+`pumped_off`, or `pump_tagging` if the pump that is returned tags.
 
 With every other status the values have a meaning, which the documentation of the result
 gives: a traverse that is `not_converged` reached the end of the pipe with its last

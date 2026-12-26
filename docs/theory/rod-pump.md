@@ -169,9 +169,11 @@ the liquid, where it reads about 0.5 in: the lower the intake pressure, the near
 the liquid. While the gas is compressed the plunger slows, and the rods above it can go
 into compression, which the handbook notes "cannot usually be detected on the pump card;
 only the variation of effective loads along the rod string gives a proper indication"
-(p. 486). In the well of a test, with water and 0.3 MPa at the intake, the effective load
-of the bottom rods goes 3.9 kN into compression at a fillage of 0.8, and not below zero
-when the pump fills. [`rod_string_loading`](../api/rodpump.md) reports it.
+(p. 486). In the well of a test, with water, 0.3 MPa at the intake and 15 cm between the
+valves, the effective load of the bottom rods goes 4.4 kN into compression at a fillage
+of 0.8 (3.9 kN on the 400 points in a cycle of the test, in place of the 1,500 of the
+default grid), and not below zero when the pump fills.
+[`rod_string_loading`](../api/rodpump.md) reports it.
 
 The liquid rate is the liquid of the fluid that comes in: of the volume taken in over
 the effective stroke, the fillage's part. The effective stroke changes with the fillage
@@ -188,6 +190,22 @@ The gas of the fillage leaves the pump with the fluid. Where `simulate` computes
 discharge pressure, the tubing has that gas too, added to the gas of the fluid for every
 volume of its oil. Water alone is the exception: the fluid model has no gas without oil,
 and the traverse of the tubing is the same at any fillage.
+
+A very small fillage leaves next to no liquid in what flows up the tubing, and there the
+traverse has a rule of its own: a flow with 0.1 % of liquid or less by volume is
+computed as one phase, gas that carries its liquid without slip
+([One phase](pressure-gradient.md#one-phase)), at any velocity of the gas. The limit is
+met first at the wellhead, where the gas has expanded most, at a fillage of the order of
+a thousandth of the ratio of the intake pressure to the wellhead pressure, and over the
+whole tubing at a fillage a few per cent smaller. The discharge pressure then falls from
+that of a tubing with liquid in it to that of a column of gas. In the well of the tests,
+1,500 m of tubing with 1.5 MPa at the intake and 1 MPa at the wellhead, it is 14.9 MPa
+when the pump fills, 11.9 MPa at a fillage of 0.0014, 7.0 MPa at 0.00134, with the upper
+618 m computed as gas, and 1.14 MPa at 0.0013, with all of it, where the gas moves at
+0.27 m/s. The last two numbers hold only if a gas that slow carries its liquid, which is
+not checked ([Scope](../scope.md#multiphase-flow-and-traverses), *Gas with traces of
+liquid*): `simulate` and `discharge_pressure` give the length computed so in a
+`SimulationWarning`.
 
 ### The fluid load in time
 
@@ -419,7 +437,8 @@ work(result.pump_position, result.pump_load) / work(result.surface_position, res
 - **A pump that fills partly holds its gas mixed with its fluid**, in the amount that
   `fillage` gives. There is no level of the liquid in the barrel and no impact of the
   plunger on it, no pump whose intake is choked, and no fillage that changes from one
-  stroke to the next.
+  stroke to the next. Above a pump that fills very little, the tubing is computed as gas
+  that carries its liquid, whether a gas that slow would carry it or not.
 
 [Scope and limitations](../scope.md) says what each of these means in practice.
 

@@ -712,8 +712,9 @@ def rod_pump_operating_point(
     the fluid and lightens it. At a lowest intake pressure of several megapascals that
     is much gas, and the discharge pressure can fall to the intake pressure: the well
     would then flow through the pump, which the simulator does not model. So it can
-    where the reservoir supplies a hundredth or less of what the pump that fills
-    delivers: so little of what then flows in the tubing is liquid that its traverse
+    where the reservoir supplies very little, at a fillage of the order of a thousandth
+    of the ratio of the intake pressure to the wellhead pressure (0.0013 with 1.5 MPa
+    and 1 MPa): so little of what then flows in the tubing is liquid that its traverse
     takes it as gas that carries its liquid, and the discharge pressure falls to that
     of a column of gas (:func:`~rodlift.rodpump.discharge_pressure`, whose warning the
     point then has). A fillage found with the intake pressure not below the discharge
@@ -722,8 +723,8 @@ def rod_pump_operating_point(
 
     The point has no fillage in two more cases. A reservoir that supplies next to
     nothing at the lowest intake pressure, within ``tolerance`` of none, is balanced by
-    a pump through whose valves no fluid goes, and that is the pump at every fillage
-    below the one at which it locks: none of them is the fillage of the well, and a
+    a pump through whose valves no fluid goes, at whatever fillage it does not pump:
+    none of them is the fillage of the well, and a
     :class:`~rodlift.exceptions.SimulationWarning` says so. And the simulator can
     refuse the pump at a fillage, as where the correlation of the tubing has no value
     for that much gas. Such a fillage is taken as one at which the pump delivers less

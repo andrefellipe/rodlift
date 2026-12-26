@@ -1336,6 +1336,71 @@ def test_rod_pump_pumped_off_whose_reservoir_supplies_next_to_nothing(
     assert found.pump.liquid_rate == pytest.approx(found.rate, rel=1e-3)
 
 
+def test_rod_pump_pumped_off_whose_tubing_is_taken_as_gas_would_flow() -> None:
+    """Nearly water, 4 MPa at the lowest under a wellhead at 1 MPa, and a weak reservoir.
+
+    The pump that fills delivers 40 m³/d there. A reservoir that supplies 0.12 m³/d,
+    0.30 % of it, has a fillage, 0.0040, with 9.0 MPa above the pump. One that supplies
+    0.10 m³/d has none. At the fillage at which the pump delivers that, 0.0022, no more
+    than 0.1 % of the volume that flows in the tubing is liquid: its traverse takes it
+    as gas that carries its liquid over its 1,300 m, and the discharge pressure is
+    1.1 MPa, below the intake pressure. The point says that the well would flow, and by
+    which rule: the warning of the simulation is with it (the review of the pull request
+    of issue #110).
+    """
+    lowest = 4.0e6
+    at = {"minimum_intake_pressure": lowest, "points_per_cycle": COARSE, **CONDITIONS}
+    full = simulate(
+        RODS, TUBING, PUMP, MOTION, NEARLY_WATER, intake_pressure=lowest,
+        points_per_cycle=COARSE, **CONDITIONS,
+    )  # fmt: skip
+    assert full.liquid_rate * 86_400 == pytest.approx(40.0, abs=0.05)
+
+    def point(supply: float) -> tuple[Any, list[str]]:
+        ipr = LinearIPR(lowest + 0.4e6, supply / 86_400 / 0.4e6)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            op = rod_pump_operating_point(ipr, RODS, TUBING, PUMP, MOTION, NEARLY_WATER, **at)
+        assert [w.category for w in caught] == [SimulationWarning] * len(caught)
+        assert [w.filename for w in caught] == [__file__] * len(caught)
+        assert op.status == "pumped_off"
+        assert op.rate * 86_400 == pytest.approx(supply, rel=1e-12)
+        return op, [str(w.message) for w in caught]
+
+    found, said = point(0.12)
+    assert said == []
+    assert found.fillage == found.pump.fillage == pytest.approx(0.0040, abs=0.00005)
+    assert found.pump.discharge_pressure == pytest.approx(8.97e6, rel=2e-3)
+    assert found.pump.liquid_rate * 86_400 == pytest.approx(0.12, rel=1e-3)
+
+    none, said = point(0.10)
+    assert math.isnan(none.fillage)
+    assert math.isnan(none.liquid_fraction)
+    assert none.pump.status == "ok"
+    assert none.pump.fillage == pytest.approx(0.00223, abs=0.00002)
+    assert none.pump.liquid_rate * 86_400 == pytest.approx(0.10, rel=1e-3)
+    assert none.pump.discharge_pressure == pytest.approx(1.115e6, rel=2e-3)
+    of_the_search, of_the_tubing, of_the_pump = said
+    assert of_the_search.startswith(
+        f"the fillage of the pumped-off pump was not found: at {none.pump.fillage:.6g}, "
+    )
+    assert (
+        f"is not below the discharge pressure ({none.pump.discharge_pressure:.6g} Pa; "
+        f"{full.discharge_pressure:.6g} Pa for the pump that fills), and the well would flow "
+        "through the pump, which the simulator does not model. The gas of the fillage goes "
+        "up the tubing and makes it lighter, and where so little of what flows there is "
+        "liquid that the traverse takes it as gas, the simulation says so."
+    ) in of_the_search
+    assert of_the_tubing.startswith(
+        "the tubing above the pump was computed as gas over 1300 m of its 1300 m: no more "
+        "than 0.1 % of the volume that flows there is liquid"
+    )
+    assert of_the_pump == (
+        f"pump intake pressure (4e+06 Pa) is not below the discharge pressure "
+        f"({none.pump.discharge_pressure:.4g} Pa): the well would flow without the pump"
+    )
+
+
 def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) -> None:
     ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 25 at 5 MPa
     q = 1 / 86_400  # m³/s per m³/d
