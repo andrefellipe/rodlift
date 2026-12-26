@@ -1632,6 +1632,7 @@ def current(run: Callable[..., Ran]) -> dict[str, Any]:
     }
 
 
+@pytest.mark.stored_output
 @pytest.mark.usefixtures("well")
 def test_the_program_matches_its_snapshot(run: Callable[..., Ran]) -> None:
     program = current(run)

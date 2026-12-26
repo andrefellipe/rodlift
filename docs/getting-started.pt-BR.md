@@ -4,7 +4,7 @@ Esta página acompanha um poço, do seu fluido e do seu teste de produção até
 mecânico com as cargas verificadas e a carta diagnosticada. Cada bloco roda como está
 escrito, depois dos blocos acima dele. Os números dos comentários são conferidos pela
 suíte de testes, e as figuras são desenhadas a partir das variáveis dos exemplos quando a
-documentação é gerada.
+documentação é gerada, pelos [gráficos](#8-graficos) do último passo.
 
 ## Instalação
 
@@ -19,7 +19,15 @@ Em um ambiente do conda, o pacote do
 conda install -c conda-forge rodlift
 ```
 
-O rodlift requer Python 3.11 ou mais recente, e o NumPy é a sua única dependência.
+O rodlift requer Python 3.11 ou mais recente, e o NumPy é a sua única dependência. Os
+[gráficos](#8-graficos) de `rodlift.plot` são desenhados com o Matplotlib, 3.8 ou mais
+recente, que vem com o extra `plot`:
+
+```bash
+pip install "rodlift[plot]"
+```
+
+Qualquer Matplotlib a partir dessa versão serve, seja qual for a forma como foi instalado.
 
 ## O poço
 
@@ -320,6 +328,16 @@ rods_check.in_compression       # (False, False): nenhuma seção entra em compr
 rods_check.ok                   # True
 ```
 
+<!-- figure: rod_loading -->
+
+A figura mostra a maior e a menor tensão do ciclo ao longo da coluna
+(`result.max_stress` e `result.min_stress`) e a tensão admissível de cada seção
+(`rods_check.allowable_stress`), que é a do seu ponto mais carregado. As tensões sobem em
+degrau a 600 m, onde começam as hastes mais finas: ali uma seção transversal menor
+suporta a carga. Perto da bomba a menor tensão fica abaixo de zero: no curso descendente
+a pressão na coluna de produção empurra a ponta das hastes. Essa é uma tensão real, e não
+a compressão que `rods_check.in_compression` informa, que é avaliada pela carga efetiva.
+
 A unidade e as hastes suportam este projeto.
 [Projeto de um poço com bombeio mecânico](well-design.md) compara diâmetros de bomba e
 velocidades de bombeio da mesma maneira, para escolher um.
@@ -346,6 +364,53 @@ card.pump_load                  # carga na haste de fundo ao longo do ciclo, N
 fluid_load = np.ptp(result.pump_load)                       # N
 np.abs(card.pump_load - result.pump_load).max() / fluid_load  # maior diferença (cerca de 1 %)
 ```
+
+## 8. Gráficos
+
+As figuras desta página são desenhadas por `rodlift.plot`, cada uma a partir do resultado
+ao seu lado. Um gráfico recebe o que a biblioteca devolveu e devolve o `Axes` do
+Matplotlib em que desenhou: o que recebeu em `ax`, ou o de uma figura nova.
+
+```python
+from rodlift import plot
+
+plot.traverse(profiles["beggs_brill"], units={"pressure": "MPa"})
+plot.cards(result, units={"force": "kN"})
+plot.torque(torque, units={"angle": "deg", "torque": "kN.m"})
+ax = plot.rod_loading(result, rods_check, units={"stress": "MPa"})
+ax.get_xlabel(), ax.get_ylabel()    # ('Stress, MPa', 'Depth, m')
+
+# A carta de fundo do diagnóstico, com a carta de superfície de que ela foi calculada.
+plot.cards(card, surface_position=result.surface_position, surface_load=result.surface_load)
+```
+
+O quinto gráfico é `plot.nodal(inflow, outflow, r)`, com a curva de influxo, a curva de
+pressão requerida e o resultado do passo 3: as duas curvas de um poço surgente e o seu
+ponto de operação.
+
+Os eixos estão em unidades do SI, a menos que `units` dê outra unidade para um tipo de
+grandeza, pelos nomes de [`rodlift.units`](units.md). Os textos estão em inglês, e
+`labels` substitui qualquer um deles. Um gráfico não define cores nem fontes: são as do
+Matplotlib, ou as do seu estilo. As figuras deste site são esses gráficos nas cores do
+site, com o nome de cada linha escrito junto à linha e, nas páginas em português, com os
+textos em português.
+
+Um gráfico não mostra nada e não deixa nenhuma figura aberta. Salve a figura, ou dê ao
+gráfico o `Axes` de uma figura do `pyplot` para vê-la em uma janela:
+
+<!-- skip-test -->
+```python
+ax.figure.savefig("rod-loading.png")
+
+import matplotlib.pyplot as plt
+
+figure, (left, right) = plt.subplots(1, 2)
+plot.cards(result, ax=left)
+plot.torque(torque, ax=right)
+plt.show()
+```
+
+A [referência de `rodlift.plot`](api/plot.md) tem todos os argumentos.
 
 ## Avisos
 

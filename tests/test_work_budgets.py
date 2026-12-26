@@ -8,6 +8,9 @@ until 0.4.0 ``simulate`` evaluated the fluid properties at every time step with 
 valves closed (2,761 times in the run below, against once now), so those versions fail
 these budgets. If a deliberate change needs more work, raise the budget in the same
 pull request and say why.
+
+The tests have the marker ``work_budget``, and ``tests/mutation.py`` does not run them on
+a changed constant: a count of work says nothing of the value of a constant.
 """
 
 from __future__ import annotations
@@ -40,6 +43,8 @@ from rodlift.rodpump import (
     simulate,
 )
 from rodlift.traverse import Pipe, PipeSection, pressure_traverse
+
+pytestmark = pytest.mark.work_budget
 
 IN = units.INCH
 PSI = units.PSI

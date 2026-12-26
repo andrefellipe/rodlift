@@ -6,11 +6,21 @@ of ``rodlift.pvt`` and ``rodlift.flow.correlations`` whether a test would notice
 one constant at a time, by 10 % and then by 1 %, runs the tests that can notice it, and
 records which kind of test fails:
 
-* ``a test``: a test that does not use the reference data (a published example, an identity,
-  a property, a comparison with another package);
-* ``reference data``: only a test against the files of ``tests/reference``;
+* ``a test``: a test that uses neither the reference data nor a stored output of the library
+  (a published example, an identity, a property, a comparison with another package);
+* ``reference data``: only a test that says that a number is what it was. That is a test
+  against the files of ``tests/reference``, or one that compares what the library gives with
+  what it gave before: the output that a page of the guide shows, a recorded conversation.
+  Such a test has the marker ``stored_output``, or is an example of a docstring, and notices
+  every constant that its output passes through, whether the value is the published one or
+  not;
 * ``none``: every test passes with the constant changed. The smaller change is then
   ``not tried``.
+
+A test that counts the work of a calculation against a budget is not run on a change: it
+has the marker ``work_budget``. A count says nothing of the value of a constant, and a
+change moves it by chance: the same change took a traverse past its budget on macOS and
+not on Linux.
 
 The tests that can notice a constant are those that run it, those that use a value which
 their file or a fixture computed with it, those of a file that reads it by its name and,
@@ -541,13 +551,18 @@ def _tracer() -> str:
     return "ctrace" if importlib.util.find_spec("coverage.tracer") else "pytrace"
 
 
-def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float]]:
+def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], set[str]]:
     """Run every test once: what runs each line of the package, and the time of each test.
 
+    Every test but those that count work: the plugin leaves them out, and none of them is
+    then a test of a constant.
+
     What runs a line is a test, the collection of a file of tests, or a fixture that tests
-    share: the plugin ``mutation_contexts`` tells them apart.
+    share: the plugin ``mutation_contexts`` tells them apart. The third result has the tests
+    that compare with a stored output: those with the marker, and the examples of docstrings.
     """
     data_file, seconds_file = scratch / "coverage", scratch / "seconds.json"
+    stored_file = scratch / "stored.json"
     command = _pytest(
         root,
         "-p",
@@ -561,6 +576,7 @@ def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float]]:
     environment["COVERAGE_FILE"] = str(data_file)
     environment["COVERAGE_CORE"] = _tracer()
     environment[mutation_contexts.SECONDS_FILE] = str(seconds_file)
+    environment[mutation_contexts.STORED_FILE] = str(stored_file)
     done = subprocess.run(
         command, cwd=root, env=environment, capture_output=True, text=True, check=False
     )
@@ -579,7 +595,8 @@ def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float]]:
                 by_line[line] = named
         lines[Path(name).resolve().relative_to(root.resolve()).as_posix()] = by_line
     seconds: dict[str, float] = json.loads(seconds_file.read_text(encoding="utf-8"))
-    return lines, seconds
+    stored: list[str] = json.loads(stored_file.read_text(encoding="utf-8"))
+    return lines, seconds, set(stored)
 
 
 _SAFE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.,=+/:[] ")
@@ -660,6 +677,11 @@ def tests_of(
     then = _quickest_first(more - themselves, seconds)
     already = set(first)
     return [*first, *(test for test in then if test not in already)]
+
+
+def _of_reference(test: str, reference: set[str]) -> bool:
+    """Whether a test is one of ``reference``, which has files of tests and single tests."""
+    return test in reference or test.partition("::")[0] in reference
 
 
 def reference_files(root: Path) -> set[str]:
@@ -790,12 +812,16 @@ def judge(
 ) -> Verdict:
     """Change one constant in ``tree`` by each size, largest first, and run its tests.
 
+    ``reference`` has the tests that say that a number is what it was: the files of those
+    against the reference data, and each test that compares with a stored output. They are
+    run when no other test fails.
+
     ``trusted`` is what a record says of each change, for a run that only looks for what got
     worse. A change that the record says no test notices is not tried: its outcome is that
     of the record. One that only the reference data notice is tried on those tests alone.
     """
-    of_reference = [test for test in tests if test.partition("::")[0] in reference]
-    others = [test for test in tests if test.partition("::")[0] not in reference]
+    of_reference = [test for test in tests if _of_reference(test, reference)]
+    others = [test for test in tests if not _of_reference(test, reference)]
     pristine = (tree.path / literal.path).read_bytes()
     outcomes: list[str] = []
     killers: list[str | None] = []
@@ -856,7 +882,9 @@ def run(
     with tempfile.TemporaryDirectory(prefix="mutation-") as temporary:
         # The directory as the system names it: pytest names a test by its path from there.
         scratch = Path(temporary).resolve()
-        lines, seconds = tests_by_line(root, scratch)
+        lines, seconds, stored = tests_by_line(root, scratch)
+        # A test is named as it is run: by all its cases, when the name of a case is unusual.
+        reference |= {_selectable(test) for test in stored}
         files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
         texts = {
             path: (root / path).read_text(encoding="utf-8")

@@ -186,6 +186,7 @@ def test_the_paper_has_the_files_of_its_figures() -> None:
     assert (PAPER / "cards.png").is_file()
 
 
+@pytest.mark.stored_output
 def test_the_figure_is_the_one_that_the_code_draws() -> None:
     """``paper/cards.png`` is what ``paper/figure.py`` draws today, pixel by pixel.
 

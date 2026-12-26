@@ -266,6 +266,29 @@ def test_astm_d341_takes_a_point_at_the_end_of_its_equation() -> None:
     ).properties(1.0e7, 350.0)
 
 
+def test_astm_d341_returns_a_point_of_1_83_cst_without_a_word() -> None:
+    """A measured point of 1.83 cSt, read at its own temperature: nothing is said.
+
+    At 1.83 cSt a term of the equation falls to 10⁻¹⁰, and it was left out from there
+    up. The inversion then went from one side of that step to the other, and the
+    viscosity of the point came with a ``ConvergenceWarning`` (#490). A warning is an
+    error in these tests.
+    """
+    points = ((393.84, 1.83e-6), (434.7, 0.89e-6))
+    fluid = _fluid("astm_d341", viscosity_reference=points, viscosity_reference_kinematic=True)
+    viscosity = float(fluid.properties(1.0e7, 393.84).dead_oil_viscosity)
+    assert _in_cst(viscosity, 30.0, 393.84) == pytest.approx(1.83, rel=1e-10)
+    alone = oil.dead_oil_viscosity(
+        393.84, 30.0, method="astm_d341", reference=points, kinematic=True
+    )
+    assert float(alone) == viscosity
+    # And among other temperatures, in an array.
+    several = oil.dead_oil_viscosity(
+        np.array([380.0, 393.84, 434.7]), 30.0, method="astm_d341", reference=points, kinematic=True
+    )
+    assert float(several[1]) == viscosity
+
+
 def test_astm_d341_refuses_points_whose_viscosity_rises_with_temperature() -> None:
     """It used to follow them: an oil that thickens as it is heated, without a word."""
     points = ((300.0, 5.0e-6), (350.0, 8.0e-6))
