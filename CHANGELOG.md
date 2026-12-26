@@ -21,16 +21,17 @@ All notable changes to this project are documented here. The format follows
   that `simulate` computes and in `discharge_pressure`, which takes `fillage` too; water
   alone carries none, the fluid model having no gas without oil. With a fillage of 1,
   the default, no number of a run changes.
-- **A tubing that is computed as gas says so** (#110). Where no more than 0.1 % of the
-  volume that flows in the tubing above the pump is liquid, its traverse takes the flow
-  as gas that carries its liquid, at any velocity of the gas, and the pressure rises
-  there as in a column of gas. `simulate` and `discharge_pressure` now report it with a
-  `SimulationWarning` that gives the length computed so, the largest velocity of the gas
-  there and the discharge pressure, which holds only if the gas does carry the liquid.
-  A pump that fills very little comes to it: in a well of 1,500 m with 1.5 MPa at the
-  intake and 1 MPa at the wellhead, the discharge pressure is 11.9 MPa at a fillage of
-  0.0014 and 1.14 MPa at 0.0013. So does a fluid with a very high gas-oil ratio at any
-  fillage, whose numbers do not change.
+- **A pump that fills very little says where its tubing is computed as gas** (#110).
+  Where no more than 0.1 % of the volume that flows in the tubing above the pump is
+  liquid, its traverse takes the flow as gas that carries its liquid, at any velocity
+  of the gas, and the pressure rises there as in a column of gas. The gas of a small
+  fillage brings a tubing to that rule: in a well of 1,500 m with 1.5 MPa at the intake
+  and 1 MPa at the wellhead, the discharge pressure is 11.9 MPa at a fillage of 0.0014
+  and 1.14 MPa at 0.0013. With a `fillage` below 1, `simulate` and `discharge_pressure`
+  report it with a `SimulationWarning` that gives the length computed so, the largest
+  velocity of the gas there and the discharge pressure, which holds only if the gas
+  does carry the liquid. A pump that fills is computed by the same rule where its
+  fluid has that much gas of its own, as before, and is not told of it.
 - **The fillage from the command line and for an AI assistant** (#110).
   `rodlift simulate` and `rodlift checks` take `--fillage`, as `0.6` or `"60 %"`, and
   the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The

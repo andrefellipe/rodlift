@@ -862,7 +862,9 @@ each one has been checked.
   with no check that the gas carries the liquid, and the discharge pressure falls
   towards that of a column of gas: in a well of 1,500 m with 1.5 MPa at the intake and
   1 MPa at the wellhead, from 11.9 MPa at a fillage of 0.0014 to 1.14 MPa at 0.0013. A
-  `SimulationWarning` gives the length computed so. The fillage is an input, as the
+  `SimulationWarning` gives the length computed so. (A pump that fills, with a fluid
+  that has that much gas of its own, is computed by the same rule, and is not told of
+  it.) The fillage is an input, as the
   intake pressure is, and it is that
   of what the pump takes in: not the net stroke over the gross stroke of a pump card.
   Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,

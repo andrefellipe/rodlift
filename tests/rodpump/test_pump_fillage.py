@@ -808,8 +808,12 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
 
 
 def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> None:
-    """The warning is of the function that computes the pressure, for the gas of a
-    fillage and for a fluid whose own gas leaves as little liquid in what flows."""
+    """The warning is of the function that computes the pressure, for the gas of a fillage.
+
+    A pump that fills, with a fluid whose own gas leaves as little liquid in what flows,
+    is computed by the same rule, as it was before there was a fillage, and nothing is
+    said of it.
+    """
     at = {key: value for key, value in UP_THE_TUBING.items() if key != "liquid_rate"}
     apparent = PUMP.area * MOTION.stroke_length * MOTION.strokes_per_minute / 60.0
     with warnings.catch_warnings(record=True) as caught:
@@ -827,19 +831,25 @@ def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> 
             __file__,
         )
     ]
-    # A gas with a trace of oil, and a pump that fills.
+    # A gas with a trace of oil, and a pump that fills: the same column of gas, which is
+    # below the intake pressure of these tests, and no warning. The same fluid at a
+    # fillage is told of it.
     wet_gas = BlackOil(api=30.0, gas_sg=0.7, gor=50_000.0, water_cut=0.0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        pressure = discharge_pressure(RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, **at)
+    assert at["wellhead_pressure"] < pressure < INTAKE
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        pressure = discharge_pressure(RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, **at)
-    assert [(w.category, str(w.message), w.filename) for w in caught] == [
-        (
-            SimulationWarning,
-            "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
-            + AS_GAS.format(velocity="0.23", pressure=f"{pressure:.4g}"),
-            __file__,
-        )
-    ]
+        partly = discharge_pressure(
+            RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, intake_pressure=INTAKE,
+            fillage=0.999, **at,
+        )  # fmt: skip
+    assert at["wellhead_pressure"] < partly < INTAKE
+    assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
+    assert str(caught[0].message).startswith(
+        "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
+    )
     # The tubing of the fluids of these tests holds liquid, and nothing is said of it.
     with warnings.catch_warnings():
         warnings.simplefilter("error")

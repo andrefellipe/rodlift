@@ -894,7 +894,9 @@ mostra, método por método, como cada um foi conferido.
   sem verificar se o gás carrega o líquido, e a pressão de descarga cai em direção à de
   uma coluna de gás: em um poço de 1.500 m com 1,5 MPa na sucção e 1 MPa na cabeça do
   poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Um
-  `SimulationWarning` dá o comprimento calculado assim. O
+  `SimulationWarning` dá o comprimento calculado assim. (Uma bomba que enche, com um
+  fluido que tem ele mesmo tanto gás, é calculada pela mesma regra, e não recebe esse
+  aviso.) O
   enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
   não o curso útil sobre o curso total de uma carta de fundo. Não são modelados: um nível
   de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída

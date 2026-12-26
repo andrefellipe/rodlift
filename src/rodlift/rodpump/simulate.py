@@ -358,8 +358,11 @@ def discharge_pressure(
     a tubing that holds liquid, and the pressure at the pump falls from the one to the
     other between two rates of gas that differ by a few per cent. A pump that fills
     very little reaches that rule, the gas of its fillage being nearly all that it
-    sends up, and a :class:`~rodlift.exceptions.SimulationWarning` says so: the
-    pressure holds only if the gas does carry the liquid.
+    sends up, and with a ``fillage`` below 1 a
+    :class:`~rodlift.exceptions.SimulationWarning` says so: the pressure holds only if
+    the gas does carry the liquid. A pump that fills, with a fluid whose own gas leaves
+    as little liquid in what flows, is computed by the same rule, and nothing is said
+    of it.
 
     Parameters
     ----------
@@ -419,9 +422,10 @@ def discharge_pressure(
     Warns
     -----
     SimulationWarning
-        If part of the tubing was computed as gas that carries its liquid, no more
-        than 0.1 % of the volume that flows there being liquid: the message says over
-        what length, and the largest velocity of the gas there.
+        If ``fillage`` is below 1 and part of the tubing was computed as gas that
+        carries its liquid, no more than 0.1 % of the volume that flows there being
+        liquid: the message says over what length, and the largest velocity of the gas
+        there.
     RodliftWarning
         Those of the traverse and of the fluid model, such as a
         :class:`~rodlift.exceptions.CorrelationRangeWarning`.
@@ -521,9 +525,12 @@ def discharge_pressure(
                 "a very viscous oil needs more pressure than any pump gives"
             )
         raise InvalidInputError(msg)
+    # The rule of the traverse for nearly one phase (rodlift.flow.single_phase_gradient),
+    # to which the gas of a fillage brings a tubing. A pump that fills is computed by the
+    # same rule where its fluid has that much gas of its own, as it was before there was
+    # a fillage, and is not told of it here.
     as_gas = np.array([regime is FlowRegime.GAS for regime in r.regime])
-    if as_gas.any():
-        # The rule of the traverse for nearly one phase (rodlift.flow.single_phase_gradient).
+    if fillage < 1.0 and as_gas.any():
         report(
             f"the tubing above the pump was computed as gas over "
             f"{float(np.sum(np.diff(r.distance)[as_gas])):.4g} m of its {depth:.4g} m: no "
@@ -2001,10 +2008,10 @@ def simulate(
     SimulationWarning
         If the intake pressure is not below the discharge pressure; if the plunger
         reaches the standing valve or the pump does not pump (see ``status``); if the
-        plunger hardly moves; if the polished-rod load becomes negative; or if the
-        discharge pressure was computed with part of the tubing taken as gas that
-        carries its liquid, as for a pump that fills very little (see
-        :func:`discharge_pressure`).
+        plunger hardly moves; if the polished-rod load becomes negative; or if, with a
+        ``fillage`` below 1, the discharge pressure was computed with part of the
+        tubing taken as gas that carries its liquid, as for a pump that fills very
+        little (see :func:`discharge_pressure`).
     CorrelationRangeWarning
         From the fluid-property correlations, for example when the fitted
         compressibility of a cool, heavy oil is negative (the oil is then compressed as
