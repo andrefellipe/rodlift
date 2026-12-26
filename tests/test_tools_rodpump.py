@@ -2818,6 +2818,21 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         "fillage must be above 0 and at most 1, got 1.2",
         False,
     ),
+    # Too small for the arithmetic of its gas: in the words of the library.
+    (
+        "rod_pump_simulate",
+        {"fillage": 5e-324},
+        "fillage = 5e-324 is beyond the numbers that the calculation holds, from 1e-30 to "
+        "1e+30: check its value and its unit",
+        False,
+    ),
+    (
+        "rod_pump_simulate",
+        {"fillage": quantity(1e-29, "%")},
+        "fillage = 9.999999999999999e-32 is beyond the numbers that the calculation holds, "
+        "from 1e-30 to 1e+30: check its value and its unit",
+        False,
+    ),
     (
         "rod_pump_simulate",
         {"fillage": "half"},
@@ -2940,6 +2955,13 @@ REFUSED: Final[list[tuple[str, dict[str, Any], str, bool]]] = [
         "rod_pump_design_checks",
         {"fillage": 0.0},
         "fillage must be above 0 and at most 1, got 0.0",
+        False,
+    ),
+    (
+        "rod_pump_design_checks",
+        {"fillage": 5e-324},
+        "fillage = 5e-324 is beyond the numbers that the calculation holds, from 1e-30 to "
+        "1e+30: check its value and its unit",
         False,
     ),
     (

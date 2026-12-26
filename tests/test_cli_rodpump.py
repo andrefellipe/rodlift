@@ -500,6 +500,17 @@ def test_a_simulation_at_a_fillage_is_what_the_library_gives_to_the_last_digit(
         ("0", "fillage must be above 0 and at most 1, got 0.0"),
         ("1.2", "fillage must be above 0 and at most 1, got 1.2"),
         ("120 %", "fillage must be above 0 and at most 1, got 1.2"),
+        # Too small for the arithmetic of its gas: in the words of the library.
+        (
+            "5e-324",
+            "fillage = 5e-324 is beyond the numbers that the calculation holds, from 1e-30 to "
+            "1e+30: check its value and its unit",
+        ),
+        (
+            "1e-31",
+            "fillage = 1e-31 is beyond the numbers that the calculation holds, from 1e-30 to "
+            "1e+30: check its value and its unit",
+        ),
         (
             "half",
             "argument --fillage: must be a finite number, as 0.5, or one with its unit, as "

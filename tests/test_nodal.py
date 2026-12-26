@@ -16,9 +16,11 @@ from rodlift import units
 from rodlift._report import report
 from rodlift.exceptions import (
     ConvergenceWarning,
+    CorrelationDomainError,
     CorrelationRangeWarning,
     Diagnostic,
     InvalidInputError,
+    RodliftError,
     RodliftWarning,
     SimulationWarning,
     UnitsWarning,
@@ -32,6 +34,7 @@ from rodlift.rodpump import (
     RodPumpStatus,
     RodSection,
     RodString,
+    SimulationOptions,
     SurfaceMotion,
     Tubing,
     default_points_per_cycle,
@@ -536,9 +539,12 @@ def test_rod_pump_pumped_off_with_gas_that_would_make_the_well_flow() -> None:
         f"the fillage of the pumped-off pump was not found: at {r.pump.fillage:.6g}, where "
         "the liquid that the plunger displaces is what the reservoir supplies, the pump "
         f"intake pressure (7e+06 Pa) is not below the discharge pressure "
-        f"({r.pump.discharge_pressure:.6g} Pa), and the well would flow through the pump, "
-        "which the simulator does not model. The simulation returned is that one, and the "
-        "fillage of the point has no value (NaN)"
+        f"({r.pump.discharge_pressure:.6g} Pa; {full.discharge_pressure:.6g} Pa for the pump "
+        "that fills), and the well would flow through the pump, which the simulator does "
+        "not model. The gas of the fillage goes up the tubing and makes it lighter, and "
+        "where so little of what flows there is liquid that the traverse takes it as gas, "
+        "the simulation says so. The simulation returned is that one, and the fillage of "
+        "the point has no value (NaN)"
     )
     assert of_the_simulation.startswith("pump intake pressure (7e+06 Pa) is not below the")
     assert of_the_simulation.endswith("the well would flow without the pump")
@@ -913,9 +919,12 @@ def test_rod_pump_pumped_off_is_a_pump_at_work_at_its_fillage(
     assert str(caught[0].message) == (
         f"the fillage of the pumped-off pump was not found: at {balance:.6g}, where the "
         "liquid that the plunger displaces is what the reservoir supplies, the pump intake "
-        f"pressure (2e+06 Pa) is not below the discharge pressure ({light:.6g} Pa), and the "
-        "well would flow through the pump, which the simulator does not model. The "
-        "simulation returned is that one, and the fillage of the point has no value (NaN)"
+        f"pressure (2e+06 Pa) is not below the discharge pressure ({light:.6g} Pa; 1.2e+07 "
+        "Pa for the pump that fills), and the well would flow through the pump, which the "
+        "simulator does not model. The gas of the fillage goes up the tubing and makes it "
+        "lighter, and where so little of what flows there is liquid that the traverse "
+        "takes it as gas, the simulation says so. The simulation returned is that one, and "
+        "the fillage of the point has no value (NaN)"
     )
     assert caught[0].filename == __file__
 
@@ -936,6 +945,395 @@ def test_rod_pump_pumped_off_whose_simulator_does_not_answer_to_the_fillage(
     assert fillages[0] == 1.0
     assert fillages[1:] == [0.5**k for k in range(1, 31)]
     assert f"at a fillage of {0.5**30:.6g} the pump delivers" in str(caught[0].message)
+
+
+#: What the simulator says of a tubing whose traverse has no value for the gas of a fillage.
+NO_RUN: Final = (
+    "the tubing traverse from the wellhead stopped before the pump (status "
+    "'out_of_correlation_domain', 0 m of 1300 m, at 1e+06 Pa)"
+)
+
+
+def _refused(low: float, high: float, error: type[Exception] = InvalidInputError) -> Any:
+    """A pump that delivers 100 m³/d when it fills, and in proportion to its fillage, and
+    that the simulator refuses at the fillages from ``low`` to below ``high``."""
+
+    def pump(p: float, fillage: float) -> RodPumpResult:
+        if low <= fillage < high:
+            raise error(NO_RUN)
+        return _filled(100 * PER_DAY * fillage, fillage)
+
+    return pump
+
+
+@pytest.mark.parametrize("error", [InvalidInputError, CorrelationDomainError])
+def test_rod_pump_pumped_off_goes_on_above_a_fillage_that_the_simulator_refuses(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """The simulator has no run of this pump below a fillage of 0.3, as where the
+    correlation of the tubing has no value for that much gas. A fillage refused counts
+    as one at which the pump delivers less than the supply: the fillage of the well,
+    0.4, is above it, and is found (the review of the pull request of issue #110)."""
+    r, caught, tried = _search_at_fillages(monkeypatch, _refused(0.0, 0.3, error), WEAK, **AT_2_MPA)
+    assert r.status == "pumped_off"
+    assert r.rate == pytest.approx(40 * PER_DAY)
+    assert r.fillage == r.liquid_fraction == r.pump.fillage == pytest.approx(0.4, rel=1e-3)
+    assert r.pump.liquid_rate == pytest.approx(r.rate, rel=1e-3)
+    assert not caught
+    # The third simulation, at 0.25, is refused, and the search goes on between it and 0.5.
+    assert [fillage for _, fillage in tried[:4]] == [1.0, 0.5, 0.25, 0.375]
+    assert tried[-1][1] == r.fillage
+    assert len(tried) <= 12
+
+
+@pytest.mark.parametrize("error", [InvalidInputError, CorrelationDomainError])
+def test_rod_pump_pumped_off_whose_fillage_is_one_that_the_simulator_refuses(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """At the lowest fillage that the simulator accepts, 0.45, the pump delivers 45 m³/d
+    and the reservoir supplies 40: the two agree at no fillage with a run."""
+    r, caught, tried = _search_at_fillages(
+        monkeypatch, _refused(0.0, 0.45, error), WEAK, **AT_2_MPA
+    )
+    assert r.status == "pumped_off"
+    assert r.intake_pressure == r.last_intake_pressure == 2.0e6
+    assert r.rate == pytest.approx(40 * PER_DAY)
+    assert math.isnan(r.fillage)
+    assert math.isnan(r.liquid_fraction)
+    # The simulation returned is one that exists: at the lowest fillage that ran.
+    ran = [fillage for _, fillage in tried if fillage >= 0.45]
+    lower = max(fillage for _, fillage in tried if fillage < 0.45)
+    assert r.pump.fillage == min(ran)
+    assert 0.0 <= r.pump.fillage - 0.45 <= 1e-9
+    assert r.pump.status == "ok"
+    assert r.pump.liquid_rate == pytest.approx(45 * PER_DAY, rel=1e-8)
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    assert str(caught[0].message) == (
+        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        f"fillage of 0.45 the pump delivers {r.pump.liquid_rate:.4g} m³/s and the reservoir "
+        "supplies 0.000463 m³/s, and at the fillage tried next below it, "
+        f"{r.pump.fillage - lower:.2g} lower, the simulator has no run of the pump: {NO_RUN}. "
+        "What it reported there is in the diagnostics of the point. The simulation "
+        "returned is that at 0.45, and the fillage of the point has no value (NaN)"
+    )
+    assert 0.0 < r.pump.fillage - lower <= 1e-9
+    assert caught[0].filename == __file__
+    # The first simulation and thirty more: the bound on the work of the search.
+    assert len(tried) == 31
+
+
+def test_rod_pump_pumped_off_returns_the_run_next_to_the_fillages_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The simulator refuses this pump from a fillage of 0.3 to below 0.5, and not under
+    it. The last fillage that ran, 0.25, is far from where the search ends, between
+    fillages refused and 0.5: the pump of the point is the one at 0.5, which the message
+    of the search names."""
+    r, caught, tried = _search_at_fillages(monkeypatch, _refused(0.3, 0.5), WEAK, **AT_2_MPA)
+    fillages = [fillage for _, fillage in tried]
+    assert fillages[:4] == [1.0, 0.5, 0.25, 0.375]
+    assert all(0.375 <= fillage < 0.5 for fillage in fillages[3:])  # refused, every one
+    assert len(tried) == 31
+    assert r.status == "pumped_off"
+    assert math.isnan(r.fillage)
+    assert r.pump.fillage == 0.5
+    assert r.pump.liquid_rate == 50 * PER_DAY
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    assert str(caught[0].message) == (
+        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "fillage of 0.5 the pump delivers 0.0005787 m³/s and the reservoir supplies "
+        "0.000463 m³/s, and at the fillage tried next below it, 9.3e-10 lower, the "
+        f"simulator has no run of the pump: {NO_RUN}. What it reported there is in the "
+        "diagnostics of the point. The simulation returned is that at 0.5, and the fillage "
+        "of the point has no value (NaN)"
+    )
+
+
+def test_rod_pump_pumped_off_whose_simulator_refuses_every_fillage_below_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The pump of the point is then the pump that fills, the one run of the search."""
+    r, caught, tried = _search_at_fillages(monkeypatch, _refused(0.0, 1.0), WEAK, **AT_2_MPA)
+    assert [fillage for _, fillage in tried] == [1.0, *(1.0 - 0.5**k for k in range(1, 31))]
+    assert r.status == "pumped_off"
+    assert r.rate == pytest.approx(40 * PER_DAY)
+    assert math.isnan(r.fillage)
+    assert math.isnan(r.liquid_fraction)
+    assert r.pump.fillage == r.pump.liquid_fraction == 1.0
+    assert r.pump.liquid_rate == 100 * PER_DAY
+    assert [w.category for w in caught] == [ConvergenceWarning]
+    assert str(caught[0].message).startswith(
+        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "fillage of 1 the pump delivers 0.001157 m³/s and the reservoir supplies 0.000463 "
+        "m³/s, and at the fillage tried next below it, 9.3e-10 lower, the simulator has no "
+        "run of the pump: the tubing traverse from the wellhead stopped before the pump "
+    )
+    assert str(caught[0].message).endswith(
+        "The simulation returned is that at 1, and the fillage of the point has no value (NaN)"
+    )
+
+
+def test_rod_pump_pumped_off_keeps_what_a_refused_fillage_reported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """What the simulator reported before it refused a fillage says why it did. It stays
+    with the reports of the search, unit mistakes left out as for the other simulations,
+    and is no warning of the point, whose pump is another."""
+
+    def pump(p: float, fillage: float) -> RodPumpResult:
+        if fillage < 0.3:
+            report(f"the correlation has no value at a fillage of {fillage:g}", RodliftWarning)
+            report("units", UnitsWarning)
+            raise InvalidInputError(NO_RUN)
+        return _filled(100 * PER_DAY * fillage, fillage)
+
+    r, caught, tried = _search_at_fillages(monkeypatch, pump, WEAK, **AT_2_MPA)
+    assert r.fillage == pytest.approx(0.4, rel=1e-3)
+    assert [fillage for _, fillage in tried if fillage < 0.3] == [0.25]
+    assert not caught
+    assert r.diagnostics == ((RodliftWarning, "the correlation has no value at a fillage of 0.25"),)
+
+
+@pytest.mark.parametrize("error", [RodliftError, ZeroDivisionError])
+def test_rod_pump_pumped_off_does_not_take_another_error_for_a_refusal(
+    monkeypatch: pytest.MonkeyPatch, error: type[Exception]
+) -> None:
+    """Only what the simulator raises where it has no run of the pump is a refusal. A
+    run that is not finite is a defect of the package (a bare ``RodliftError``), and
+    ends the search, as any other error does."""
+
+    def broken(p: float, fillage: float) -> RodPumpResult:
+        if fillage < 1.0:
+            raise error("not a refusal")
+        return _filled(100 * PER_DAY, 1.0)
+
+    with pytest.raises(error) as raised:
+        _search_at_fillages(monkeypatch, broken, WEAK, **AT_2_MPA)
+    assert type(raised.value) is error
+    assert str(raised.value) == "not a refusal"
+
+
+#: A reservoir whose pressure is 0.05 % above the lowest intake pressure of the pump, 2
+#: MPa: what it supplies there is half of what the default tolerance counts as nothing.
+ALL_BUT_STATIC: Final = LinearIPR(2.0e6 * 1.0005, 50 / 86_400 / 10e6)
+
+
+@pytest.mark.parametrize("status", ["not_pumping", "pump_tagging"])
+def test_rod_pump_pumped_off_with_next_to_no_supply_has_no_fillage(
+    monkeypatch: pytest.MonkeyPatch, status: RodPumpStatus
+) -> None:
+    """A pump that is gas locked below a fillage of 0.3 delivers nothing there, which is
+    what this reservoir supplies, within the tolerance. So it is at every fillage below
+    0.3: the first one tried is not the fillage of the well (the review of the pull
+    request of issue #110, which had it as the fillage found)."""
+
+    def locking(p: float, fillage: float) -> RodPumpResult:
+        if fillage < 0.3:
+            return _filled(0.0, fillage, status)
+        return _filled(100 * PER_DAY * fillage, fillage)
+
+    r, caught, tried = _search_at_fillages(monkeypatch, locking, ALL_BUT_STATIC, **AT_2_MPA)
+    supply = float(ALL_BUT_STATIC.rate(2.0e6))
+    assert 0.0 < supply < 1e-3 * ALL_BUT_STATIC.max_rate
+    assert r.rate == supply
+    assert r.intake_pressure == r.last_intake_pressure == 2.0e6
+    assert math.isnan(r.fillage)
+    assert math.isnan(r.liquid_fraction)
+    assert [fillage for _, fillage in tried] == [1.0, 0.5, 0.25]
+    assert r.pump.fillage == 0.25
+    assert r.pump.status == status
+    assert r.pump.respaced_effective_pump_stroke == r.pump.respaced_liquid_rate == 0.0
+    assert all(w.category is SimulationWarning for w in caught)
+    assert [w.filename for w in caught] == [__file__] * len(caught)
+    assert str(caught[0].message) == (
+        "the fillage of the pumped-off pump was not found: the reservoir supplies next to "
+        f"nothing at 2e+06 Pa ({supply:.4g} m³/s, which counts as none within the "
+        "tolerance), and at a fillage of 0.25 no fluid goes through the valves of the "
+        "pump. It delivers nothing there, as at every fillage at which it does not pump, "
+        "and none of them is the fillage of the well. The simulation returned is that one, "
+        "and the fillage of the point has no value (NaN)"
+    )
+    if status == "not_pumping":
+        assert r.status == "pumped_off"
+        assert len(caught) == 1
+    else:
+        # The run of a pump that tags is that of the pump with the spacing it lacks.
+        assert r.status == "pump_tagging"
+        assert len(caught) == 2
+        assert "the pump lacks that much valve spacing" in str(caught[1].message)
+
+
+def _counted(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """The fillages of the simulations of a search, which are those of the simulator."""
+    tried: list[float] = []
+
+    def counted(*args: Any, **kwargs: Any) -> RodPumpResult:
+        tried.append(kwargs["fillage"])
+        return simulate(*args, **kwargs)
+
+    monkeypatch.setattr(rodlift.nodal, "simulate", counted)
+    return tried
+
+
+#: A well of 98 % water with its tubing by the correlation of Guzhov et al., which has no
+#: value where more than 81.7 % of what flows is gas: at the fillages below 0.165 of
+#: this pump, at an intake pressure of 1 MPa.
+NEARLY_WATER: Final = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=0.98)
+BY_GUZHOV: Final[dict[str, Any]] = {
+    "minimum_intake_pressure": 1.0e6,
+    "options": SimulationOptions(points_per_cycle=COARSE, tubing_correlation="guzhov"),
+}
+OUTSIDE_GUZHOV: Final = (
+    "guzhov was developed for pipelines within 9° of the horizontal and is used here "
+    "outside its range of pipe inclinations, 0° to 9° from the horizontal in the "
+    "direction of flow"
+)
+
+
+def test_rod_pump_pumped_off_above_the_fillages_that_the_tubing_correlation_refuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The reservoir supplies 3 m³/d at 1 MPa, where the pump that fills delivers 39.
+
+    The fourth simulation of the search, at a fillage of 0.125, has no discharge
+    pressure: 86 % of what would flow in the tubing is gas. The search ended there with
+    the error of that simulation, for a well that has a pumped-off point without a
+    fillage (the review of the pull request of issue #110, in whose 750 random wells
+    ten such ones were refused). It goes on above that fillage, and finds 0.194.
+    """
+    ipr = LinearIPR(5.0e6, 3.0 / 86_400 / 4.0e6)
+    tried = _counted(monkeypatch)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, NEARLY_WATER, **CONDITIONS, **BY_GUZHOV
+        )
+    assert tried[:5] == [1.0, 0.5, 0.25, 0.125, 0.1875]
+    assert min(tried[4:]) > 0.125
+    assert len(tried) == 13
+    assert r.status == "pumped_off"
+    assert r.rate == pytest.approx(3.0 / 86_400)
+    assert r.fillage == r.liquid_fraction == r.pump.fillage == pytest.approx(0.1936, abs=5e-4)
+    assert r.pump.status == "ok"
+    assert r.pump.liquid_rate == pytest.approx(r.rate, rel=1e-3)
+    # The warnings are those of the pump of the point; what the simulator said of the
+    # fillage that it refused is with the reports of the search.
+    assert [(w.category, str(w.message)) for w in caught] == [
+        (CorrelationRangeWarning, OUTSIDE_GUZHOV)
+    ]
+    assert caught[0].filename == __file__
+    assert r.diagnostics == (
+        (CorrelationRangeWarning, OUTSIDE_GUZHOV),
+        (
+            RodliftWarning,
+            "traverse stopped 0 m from its start: Guzhov correlation has no solution for "
+            "no-slip gas fraction 0.861 > 0.817 with Froude number 0.08051 < 4",
+        ),
+    )
+
+
+def test_rod_pump_pumped_off_at_a_fillage_that_the_tubing_correlation_refuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The reservoir of the same well supplies 1 m³/d, and the pump delivers 1.5 m³/d at
+    the lowest fillage at which the correlation has a value, 0.165: no run of the pump
+    delivers the supply, and the point has no fillage."""
+    ipr = LinearIPR(5.0e6, 1.0 / 86_400 / 4.0e6)
+    tried = _counted(monkeypatch)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, NEARLY_WATER, **CONDITIONS, **BY_GUZHOV
+        )
+    assert len(tried) == 31
+    assert r.status == "pumped_off"
+    assert r.rate == pytest.approx(1.0 / 86_400)
+    assert math.isnan(r.fillage)
+    assert math.isnan(r.liquid_fraction)
+    # The pump of the point is a run that exists: the one next to the fillages refused.
+    assert r.pump.status == "ok"
+    assert r.pump.fillage == pytest.approx(0.16515, abs=2e-5)
+    assert r.pump.liquid_rate == pytest.approx(1.526 / 86_400, rel=2e-3)
+    assert [w.category for w in caught] == [ConvergenceWarning, CorrelationRangeWarning]
+    assert [w.filename for w in caught] == [__file__, __file__]
+    said = str(caught[0].message)
+    assert said.startswith(
+        "no fillage balances the pumped-off pump and the reservoir at 1e+06 Pa: at a "
+        f"fillage of {r.pump.fillage:.6g} the pump delivers {r.pump.liquid_rate:.4g} m³/s and "
+        "the reservoir supplies 1.157e-05 m³/s, and at the fillage tried next below it, "
+        f"9.3e-10 lower, the simulator has no run of the pump: {NO_RUN}: there is no "
+        "discharge pressure for this rate and wellhead pressure; "
+    )
+    assert said.endswith(
+        "(the warning of the traverse says which), as when a very viscous oil needs more "
+        "pressure than any pump gives. What it reported there is in the diagnostics of the "
+        f"point. The simulation returned is that at {r.pump.fillage:.6g}, and the fillage of "
+        "the point has no value (NaN)"
+    )
+    # The warning of the traverse that the message speaks of, for each fillage refused.
+    of_the_traverse = [d.message for d in r.diagnostics if d.category is RodliftWarning]
+    assert len(of_the_traverse) >= 3
+    assert all(
+        text.startswith(
+            "traverse stopped 0 m from its start: Guzhov correlation has no solution for "
+            "no-slip gas fraction 0.8"
+        )
+        for text in of_the_traverse
+    )
+
+
+def test_rod_pump_pumped_off_whose_reservoir_supplies_next_to_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A reservoir of water 0.05 % above the lowest intake pressure of the pump, 0.3 MPa.
+
+    It supplies there 0.003 m³/d, half of what the default tolerance counts as nothing.
+    The pump delivers 4 m³/d at a fillage of 0.25 and is gas locked at 0.125, where it
+    delivers nothing: that agrees with the supply, and is no fillage of the well.
+    """
+    water = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0)
+    ipr = LinearIPR(1.0005 * 0.3e6, 20 / 86_400 / 1.0e6)
+    assert 0.0 < float(ipr.rate(0.3e6)) < 1e-3 * ipr.max_rate
+    tried = _counted(monkeypatch)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        r = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, water, minimum_intake_pressure=0.3e6,
+            points_per_cycle=COARSE, **CONDITIONS,
+        )  # fmt: skip
+    assert tried == [1.0, 0.5, 0.25, 0.125]
+    assert r.status == "pumped_off"
+    assert r.rate == pytest.approx(0.003 / 86_400, rel=1e-6)
+    assert math.isnan(r.fillage)
+    assert math.isnan(r.liquid_fraction)
+    assert r.pump.status == "not_pumping"
+    assert r.pump.fillage == r.pump.liquid_fraction == 0.125
+    assert r.pump.liquid_rate == r.pump.effective_pump_stroke == 0.0
+    assert [w.category for w in caught] == [SimulationWarning, SimulationWarning]
+    assert [w.filename for w in caught] == [__file__, __file__]
+    of_the_search, of_the_simulation = (str(w.message) for w in caught)
+    assert of_the_search == (
+        "the fillage of the pumped-off pump was not found: the reservoir supplies next to "
+        "nothing at 300000 Pa (3.472e-08 m³/s, which counts as none within the tolerance), "
+        "and at a fillage of 0.125 no fluid goes through the valves of the pump. It "
+        "delivers nothing there, as at every fillage at which it does not pump, and none "
+        "of them is the fillage of the well. The simulation returned is that one, and the "
+        "fillage of the point has no value (NaN)"
+    )
+    assert of_the_simulation.startswith("the pump does not pump: no fluid went through its ")
+    # With twice the tolerance in the supply, the pump has a fillage: the one at which it
+    # starts to pump, between the two.
+    more = LinearIPR(1.002 * 0.3e6, 20 / 86_400 / 1.0e6)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        found = rod_pump_operating_point(
+            more, RODS, TUBING, PUMP, MOTION, water, minimum_intake_pressure=0.3e6,
+            points_per_cycle=COARSE, **CONDITIONS,
+        )  # fmt: skip
+    assert found.status == "pumped_off"
+    assert found.pump.status == "ok"
+    assert 0.125 < found.fillage == found.pump.fillage < 0.25
+    assert found.pump.liquid_rate == pytest.approx(found.rate, rel=1e-3)
 
 
 def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) -> None:
