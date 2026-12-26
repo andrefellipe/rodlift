@@ -311,7 +311,9 @@ def test_rod_pump_ok_means_delivery_equals_inflow(
     assert len(fillages) <= 31
     searched_the_fillage = any(fillage != 1.0 for fillage in fillages)
     without_a_fillage = [
-        note for note in caught if str(note.message).startswith("no fillage balances")
+        note
+        for note in caught
+        if str(note.message).startswith("the search found no fillage that balances")
     ]
     assert all(note.category is ConvergenceWarning for note in without_a_fillage)
     refused = [note for note in without_a_fillage if f": {NO_RUN}. " in str(note.message)]

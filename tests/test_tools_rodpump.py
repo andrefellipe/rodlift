@@ -2559,7 +2559,8 @@ def test_an_operating_point_is_some_ten_simulations_and_thirty_one_at_most(
     assert written["result"]["pump"]["fillage"] == simulated[-1]
     assert [each["category"] for each in written["warnings"]] == ["ConvergenceWarning"]
     assert written["warnings"][0]["message"].startswith(
-        "no fillage balances the pumped-off pump and the reservoir at 101325 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "101325 Pa: at a "
         f"fillage of {simulated[-1]:.10g} the pump delivers "
     )
     assert f"{simulated[-1]:.10g}".startswith("0.1234567")

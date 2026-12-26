@@ -1119,7 +1119,7 @@ def _partly_filled(
             more, above = fillage, best
     if refusal is not None:
         report(
-            "no fillage balances the pumped-off pump and the reservoir at "
+            "the search found no fillage that balances the pumped-off pump and the reservoir at "
             f"{above.pressure:.6g} Pa: at a fillage of {more:.10g} the pump delivers "
             f"{above.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s, and at "
             f"the fillage tried next below it, {more - less:.2g} lower, the simulator has "
@@ -1131,7 +1131,7 @@ def _partly_filled(
         )
         return replace(above, warnings=above.warnings + reported), False
     report(
-        "no fillage balances the pumped-off pump and the reservoir at "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
         f"{best.pressure:.6g} Pa: at a fillage of {fillage:.10g} the pump "
         f"delivers {best.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s. "
         "The simulation returned is that one, and the fillage of the point has no "

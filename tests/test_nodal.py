@@ -871,7 +871,8 @@ def test_rod_pump_pumped_off_without_a_fillage_that_balances(
     assert [w.category for w in caught] == [ConvergenceWarning]
     said = str(caught[0].message)
     assert said.startswith(
-        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "2e+06 Pa: at a "
         f"fillage of {last:.10g} the pump delivers "
     )
     assert said.endswith(
@@ -1009,7 +1010,8 @@ def test_rod_pump_pumped_off_whose_fillage_is_one_that_the_simulator_refuses(
     assert r.pump.liquid_rate == pytest.approx(45 * PER_DAY, rel=1e-8)
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert str(caught[0].message) == (
-        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "2e+06 Pa: at a "
         f"fillage of {r.pump.fillage:.10g} the pump delivers {r.pump.liquid_rate:.4g} m³/s "
         "and the reservoir supplies 0.000463 m³/s, and at the fillage tried next below it, "
         f"{r.pump.fillage - lower:.2g} lower, the simulator has no run of the pump: {NO_RUN}. "
@@ -1043,7 +1045,8 @@ def test_rod_pump_pumped_off_returns_the_run_next_to_the_fillages_refused(
     assert r.pump.liquid_rate == 50 * PER_DAY
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert str(caught[0].message) == (
-        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "2e+06 Pa: at a "
         "fillage of 0.5 the pump delivers 0.0005787 m³/s and the reservoir supplies "
         "0.000463 m³/s, and at the fillage tried next below it, 9.3e-10 lower, the "
         f"simulator has no run of the pump: {NO_RUN}. What it reported at that fillage "
@@ -1080,7 +1083,8 @@ def test_rod_pump_pumped_off_that_ends_on_a_jump_above_a_fillage_refused(
     assert abs(r.pump.fillage - 0.45) <= 1e-9
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert str(caught[0].message) == (
-        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "2e+06 Pa: at a "
         f"fillage of {r.pump.fillage:.10g} the pump delivers {r.pump.liquid_rate:.4g} m³/s "
         "and the reservoir supplies 0.000463 m³/s. The simulation returned is that one, "
         "and the fillage of the point has no value (NaN)"
@@ -1101,7 +1105,8 @@ def test_rod_pump_pumped_off_whose_simulator_refuses_every_fillage_below_one(
     assert r.pump.liquid_rate == 100 * PER_DAY
     assert [w.category for w in caught] == [ConvergenceWarning]
     assert str(caught[0].message).startswith(
-        "no fillage balances the pumped-off pump and the reservoir at 2e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "2e+06 Pa: at a "
         "fillage of 1 the pump delivers 0.001157 m³/s and the reservoir supplies 0.000463 "
         "m³/s, and at the fillage tried next below it, 9.3e-10 lower, the simulator has no "
         "run of the pump: the tubing traverse from the wellhead stopped before the pump "
@@ -1410,7 +1415,8 @@ def test_rod_pump_pumped_off_at_a_fillage_that_the_tubing_correlation_refuses(
     assert (RodliftWarning, str(caught[2].message)) in r.diagnostics
     said = str(caught[0].message)
     assert said.startswith(
-        "no fillage balances the pumped-off pump and the reservoir at 1e+06 Pa: at a "
+        "the search found no fillage that balances the pumped-off pump and the reservoir at "
+        "1e+06 Pa: at a "
         f"fillage of {r.pump.fillage:.10g} the pump delivers {r.pump.liquid_rate:.4g} m³/s and "
         "the reservoir supplies 1.157e-05 m³/s, and at the fillage tried next below it, "
         f"9.3e-10 lower, the simulator has no run of the pump: {NO_RUN}: there is no "
