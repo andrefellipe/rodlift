@@ -2647,6 +2647,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/rodpump_card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pump card
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/rodpump_slippage/" class="md-nav__link">
         
   
@@ -3657,6 +3685,20 @@ de que ela veio:</p>
 <span class="n">fluid_load</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span>                       <span class="c1"># N</span>
 <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">card</span><span class="o">.</span><span class="n">pump_load</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">fluid_load</span>  <span class="c1"># maior diferença (cerca de 1 %)</span>
 </code></pre></div>
+<p><code>read_pump_card</code> lê o que a carta de fundo diz, por exemplo a pressão de sucção que a sua
+carga de fluido dá
+(<a href="../rod-pump-simulation/#a-leitura-de-uma-carta-de-fundo">A leitura de uma carta de fundo</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_pump_card</span>
+
+<span class="n">reading</span> <span class="o">=</span> <span class="n">read_pump_card</span><span class="p">(</span>
+    <span class="n">card</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">card</span><span class="o">.</span><span class="n">pump_load</span><span class="p">,</span>
+    <span class="n">plunger_diameter</span><span class="o">=</span><span class="n">system</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">plunger_diameter</span><span class="p">,</span>
+    <span class="n">discharge_pressure</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">discharge_pressure</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="mf">1e6</span>   <span class="c1"># MPa, onde o ponto de operação tem 4.6 (cerca de 4.6)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">fillage</span>                 <span class="c1"># curso útil sobre curso total da carta (cerca de 72 %)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">condition</span>               <span class="c1"># "gas_interference"</span>
+</code></pre></div>
 <h2 id="8-graficos">8. Gráficos<a class="headerlink" href="#8-graficos" title="Permanent link">&para;</a></h2>
 <p>As figuras desta página são desenhadas por <code>rodlift.plot</code>, cada uma a partir do resultado
 ao seu lado. Um gráfico recebe o que a biblioteca devolveu e devolve o <code>Axes</code> do
@@ -3712,7 +3754,8 @@ gráfico o <code>Axes</code> de uma figura do <code>pyplot</code> para vê-la em
 <li><code>SimulationWarning</code> — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
   campo <code>status</code> do resultado. <code>diagnose</code> emite esse aviso para uma carta de superfície
-  que não é um ciclo inteiro ou não está na ordem do tempo.</li>
+  que não é um ciclo inteiro ou não está na ordem do tempo, e <code>read_pump_card</code> para uma
+  carta de fundo cuja leitura requer atenção, como uma sem área.</li>
 <li>o próprio <code>RodliftWarning</code> — um perfil de pressão parou antes do fim (veja o campo
   <code>status</code> do resultado), ou alguma outra entrada ou resultado é incomum.</li>
 </ul>

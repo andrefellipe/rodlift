@@ -2645,6 +2645,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/rodpump_card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pump card
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/rodpump_slippage/" class="md-nav__link">
         
   
@@ -3653,6 +3681,20 @@ the pump card that comes back can be compared with the one it was made from:</p>
 <span class="n">fluid_load</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span>                       <span class="c1"># N</span>
 <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">card</span><span class="o">.</span><span class="n">pump_load</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">fluid_load</span>  <span class="c1"># largest difference (about 1 %)</span>
 </code></pre></div>
+<p><code>read_pump_card</code> reads what the pump card says, for example the intake pressure that its fluid
+load gives
+(<a href="../rod-pump-simulation/#reading-a-pump-card">Reading a pump card</a>):</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.rodpump</span><span class="w"> </span><span class="kn">import</span> <span class="n">read_pump_card</span>
+
+<span class="n">reading</span> <span class="o">=</span> <span class="n">read_pump_card</span><span class="p">(</span>
+    <span class="n">card</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">card</span><span class="o">.</span><span class="n">pump_load</span><span class="p">,</span>
+    <span class="n">plunger_diameter</span><span class="o">=</span><span class="n">system</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">plunger_diameter</span><span class="p">,</span>
+    <span class="n">discharge_pressure</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">discharge_pressure</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">intake_pressure</span> <span class="o">/</span> <span class="mf">1e6</span>   <span class="c1"># MPa, where the operating point has 4.6 (about 4.6)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">fillage</span>                 <span class="c1"># net stroke over gross stroke of the card (about 72 %)</span>
+<span class="n">reading</span><span class="o">.</span><span class="n">condition</span>               <span class="c1"># "gas_interference"</span>
+</code></pre></div>
 <h2 id="8-plots">8. Plots<a class="headerlink" href="#8-plots" title="Permanent link">&para;</a></h2>
 <p>The figures of this page are drawn by <code>rodlift.plot</code>, each from the result beside it. A
 plot takes what the library returned and returns the Matplotlib <code>Axes</code> that it drew on:
@@ -3704,7 +3746,8 @@ of each line written at the line.</p>
 <li><code>SimulationWarning</code> — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's <code>status</code>.
   <code>diagnose</code> issues it for a surface card that is not one whole cycle or not in the
-  order of time.</li>
+  order of time, and <code>read_pump_card</code> for a pump card whose reading needs attention,
+  such as one without area.</li>
 <li><code>RodliftWarning</code> itself — a traverse stopped early (see the result's <code>status</code>), or
   some other input or result is unusual.</li>
 </ul>

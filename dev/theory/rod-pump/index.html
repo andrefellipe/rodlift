@@ -997,6 +997,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reading-a-pump-card" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a pump card
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#related-calculations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2697,6 +2708,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/rodpump_card/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pump card
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/rodpump_slippage/" class="md-nav__link">
         
   
@@ -3407,6 +3446,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reading-a-pump-card" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a pump card
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#related-calculations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3844,6 +3894,93 @@ damping factor is the least known.</p>
 <span class="c1"># The damping takes the difference between the work at the surface and at the pump.</span>
 <span class="n">work</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span> <span class="o">/</span> <span class="n">work</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">surface_position</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">surface_load</span><span class="p">)</span>  <span class="c1"># (about 0.84)</span>
 </code></pre></div>
+<h2 id="reading-a-pump-card">Reading a pump card<a class="headerlink" href="#reading-a-pump-card" title="Permanent link">&para;</a></h2>
+<p><a href="../../api/rodpump_card/"><code>read_pump_card</code></a> takes from a pump card the numbers that Gibbs
+(2012) and Takacs (2015) read from one. The card is the load on the bottom rod against
+the position of the plunger: that of <code>simulate</code>, or that of <code>diagnose</code>.</p>
+<p><strong>The strokes.</strong> The gross stroke <span class="arithmatex">\(S_g\)</span> is the difference of the two extreme positions of
+the plunger (Takacs 2015, p. 478). The net stroke <span class="arithmatex">\(S_n\)</span> is "the distance traveled by the
+pump from TV opening to the bottom of its stroke" (Gibbs 2012, p. 153), and the fillage
+of the card is <span class="arithmatex">\(S_n/S_g\)</span> (his Eq. 4.4, as a fraction). With tubing that is not anchored
+the three are those of the card in the barrel (below).</p>
+<p><strong>The fluid load and the intake pressure.</strong> The fluid load <span class="arithmatex">\(F_f\)</span> is the distance between
+the two load lines of the card: the load with the travelling valve closed, at the end of
+the upstroke, and with it open, at the end of the downstroke. With the discharge
+pressure, which is given,</p>
+<div class="arithmatex">\[p_i = p_d - \frac{F_f}{A_p}\]</div>
+<p>(Gibbs 2012, Eq. 4.18a, where the discharge pressure is <span class="arithmatex">\(p_a\)</span>; Takacs 2015, Eq. 6.52).</p>
+<p><strong>The gas and the liquid.</strong> When the travelling valve opens, the gas that the pump took
+in is still in the barrel, compressed. It is the gas that the barrel held at the top of
+the stroke, at the intake pressure:</p>
+<div class="arithmatex">\[\frac{p_i\,(S_{gas} + S_g - S_n)}{z_i} = \frac{p_d\,S_{gas}}{z_d}, \qquad
+  S_{gas} = -\frac{p_i\,(S_g - S_n)}{p_i - z_i\,p_d/z_d}, \qquad S_l = S_n - S_{gas}\]</div>
+<p>(Gibbs 2012, p. 169, Eqs. 4.19 and 4.20), with the deviation factors of the gas at the
+two pressures and at the temperature of the pump. <span class="arithmatex">\(S_l\)</span> is the liquid stroke, the part of
+the net stroke that displaces liquid. The pressures are absolute; the example of the book
+writes Eq. 4.19 with gauge pressures (p. 170).</p>
+<p><strong>Tubing that is not anchored</strong> stretches under the fluid load by <span class="arithmatex">\(S_t = F_f\,L/(E_t A_t)\)</span>
+(Takacs 2015, Eq. 6.36), and the plunger travels that much further relative to the casing
+than in the barrel: for a full pump <span class="arithmatex">\(S_n = S_g - S_t\)</span>, in which the two strokes are
+"relative to the casing" (Gibbs 2012, Eq. 3.42). The card is referred to the barrel
+before it is read, point by point: each position less the stretch of the tubing under the
+load of its point, as the chamber of the simulator has it. The gross stroke, the net
+stroke and the fillage of the reading are those of that card, so that a full pump has a
+fillage of 1. The gross stroke of Eq. 3.42, the difference of the two extreme positions
+as they were given, is the <code>plunger_travel</code> of the reading.</p>
+<p>The books leave the load lines and the opening of the valve to the eye: the lines are
+"estimated by the analyst and their correct placement requires some experience" (Takacs
+2015, p. 478). The rules of the function are its own:</p>
+<ol>
+<li><strong>The load lines.</strong> The upper line is the median of the loads over the last tenth of
+   the plunger's rise, and the lower line the median over the last tenth of its fall. A
+   load counts only on its side of the middle of the loads of the card, and by the
+   distance that the plunger travels at its point.</li>
+<li><strong>The opening of the valve.</strong> The position on the way down at which the load has first
+   come down to the lower line, within 2 % of the fluid load (an argument). The pressure
+   in the barrel there is <span class="arithmatex">\(p_d\)</span> less that part of <span class="arithmatex">\(F_f/A_p\)</span>, and the gas law is written
+   with it in the place of <span class="arithmatex">\(p_d\)</span>: the law holds at every point of the compression. The
+   first such point is taken: one load of the fall that is at the lower line before the
+   valve opens is read as the opening, and the function reports a card whose load is
+   above the middle of the two lines again after it.</li>
+<li><strong>The gas between the valves.</strong> Eq. 4.19 is of a barrel in which the gas has risen
+   above the liquid, or of a pump with no volume between its valves at the bottom of the
+   stroke: whatever that volume is, no gas stays in it. Gibbs draws the barrel so, and
+   notes: "In reality, the gas and liquid are mixed" (2012, p. 169). With the distance
+   <span class="arithmatex">\(d\)</span> between the valves at the bottom of the stroke (<code>min_valve_spacing</code>), the
+   function reads the chamber as one mixture, as the chamber of the simulator is:
+   <span class="arithmatex">\(S_g + d\)</span> long at the top of the stroke and <span class="arithmatex">\(S_n + d\)</span> at the opening, with the gas
+   law for all the gas that it holds. With <span class="arithmatex">\(r = (p_i/z_i)/(p_d/z_d)\)</span>, the ratio of the
+   densities of the gas at the two pressures (that of rule 2 in the place of <span class="arithmatex">\(p_d\)</span>), the
+   gas at the opening is <span class="arithmatex">\(G = r\,(S_g - S_n)/(1 - r)\)</span> long, whatever <span class="arithmatex">\(d\)</span> is: it is the
+   <span class="arithmatex">\(S_{gas}\)</span> of Eq. 4.19. The plunger displaces the part <span class="arithmatex">\(S_n/(S_n + d)\)</span> of the mixture,
+   so that <span class="arithmatex">\(S_{gas} = G\,S_n/(S_n + d)\)</span> and <span class="arithmatex">\(S_l = S_n - S_{gas}\)</span>, and the gas
+   <span class="arithmatex">\(G\,d/(S_n + d)\)</span> stays between the valves: the two readings of the liquid stroke
+   differ by it. With <span class="arithmatex">\(d = 0\)</span>, the default, this is Eq. 4.19.</li>
+<li><strong>The condition.</strong> A full pump from a fillage of 0.95. Below it, the fluid load over
+   the largest that the pump can have, <span class="arithmatex">\(A_p\,p_d\)</span>, tells a fluid pound (0.98 or more)
+   from gas interference: "gas interference and fluid pound, therefore, can be
+   distinguished on the basis of the actual pump intake pressure" (Takacs 2015, p. 484).
+   That ratio is <span class="arithmatex">\(1 - p_i/p_d\)</span>, so the limit is an intake pressure of 2 % of the
+   discharge pressure; the handbook puts no number on it, and it says nothing of where
+   the gas came from. Under a discharge pressure of less than fifty atmospheres,
+   5.066 MPa, no card with one atmosphere or more at the intake is a fluid pound by
+   it, and a pump that takes in only the free gas of its own fluid is one where its
+   intake pressure is that low. The limits are arguments.</li>
+</ol>
+<p><strong>What this gives.</strong> With the deviation factors of the book (0.795 and 0.685), the
+equations give the numbers of Gibbs's Example 4.5: 926 psi at the intake, a gas stroke
+of 23.7 in and a liquid stroke of 33.2 in. The pressures of that example are gauge
+pressures, 2,050 and 926 psi, and the book writes Eq. 4.19 with them as they are. A card
+of the strokes and the fluid load of the example, read under 2,050 + 14.65 psi, gives
+those 926 psi above the 14.65 and, with the deviation factors of rodlift (0.788 and
+0.652), 22.6 in of gas and 34.3 in of liquid. On cards made from
+the equations of the sample case of the handbook, the liquid is read at 72 in of the
+stroke of 144 in wherever the valve is read, the card of 400 psi as gas interference and
+that of 10 psi as a fluid pound. The card of a simulation gives back its intake pressure
+and its stroke and, with the distance between the valves of the run, its liquid within
+0.8 % for water and 1.6 % for oil with gas: the chamber of the reading is then that of
+the simulator. <a href="../../scope/#sucker-rod-pumping">Scope and limitations</a> says what the
+reading does not tell: above all, what the intake pressure of a diagnosed card is worth.</p>
 <h2 id="related-calculations">Related calculations<a class="headerlink" href="#related-calculations" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>The pump card from a measured surface card</strong> (<a href="../../api/rodpump/"><code>diagnose</code></a>). The
@@ -3889,6 +4026,8 @@ damping factor is the least known.</p>
   121-127.</li>
 <li>Gibbs, S.G. (1963). "Predicting the behavior of sucker-rod pumping systems."
   <em>J. Pet. Technol.</em>, 15(7), 769-778.</li>
+<li>Gibbs, S.G. (2012). <em>Rod Pumping: Modern Methods of Design, Diagnosis and
+  Surveillance</em>. ISBN 978-0-9849661-0-3.</li>
 <li>Gibbs, S.G. and Neely, A.B. (1966). "Computer diagnosis of down-hole conditions in
   sucker rod pumping wells." <em>J. Pet. Technol.</em>, 18(1), 91-98.</li>
 <li>Hasan, A.R., Kabir, C.S. and Rahman, R. (1988). "Predicting liquid gradient in a
