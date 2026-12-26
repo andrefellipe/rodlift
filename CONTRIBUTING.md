@@ -273,7 +273,10 @@ the numbers of an example of the guide written in it, to run that example anothe
 (through the command, through a tool of the server, from a case). Such
 a test has the marker `stored_output`, and a new test of that kind gets it
 (`@pytest.mark.stored_output`). It fails with every constant that its output passes
-through, whether the value is the published one or not. The constants that are not held
+through, whether the value is the published one or not. A test that counts the work of a
+calculation against a budget (`tests/test_work_budgets.py`) has the marker `work_budget`,
+and the tool does not run it: a count is not a look at a number, and a changed constant
+can take it past its budget on one system and not another. The constants that are not held
 are listed in `tests/mutation_record.json`, each with what happened: `a test`,
 `reference data` (only a test against `tests/reference/` or against a stored output fails)
 or `none`. A change can keep a loop from ending: tests that give no result in four times

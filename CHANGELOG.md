@@ -109,22 +109,24 @@ All notable changes to this project are documented here. The format follows
   whether the value is the published one or not, so the record followed the pages. Five
   of the six constants that the weekly run of 19 December named had been held by the
   examples of two pages of the guide, and were not after the pages changed. These tests
-  now count with the reference data. The table is that of runs of the tool made on 25
-  December 2026, which tried every change: of 3,178 constants a test holds 1,129, the
-  reference data alone hold 1,418, and 631 can be changed at one of the two sizes with
-  no test failing. The run made for 0.7.0, which counted a stored output as a test, had
-  785 of 3,165 held. The equations of the method of Orkiszewski that Brill & Mukherjee
-  (1999) print have tests of their own now: the boundaries of bubble, slug and mist
-  flow, the slip velocity of bubble flow, the friction of slug flow and the bounds of
-  its liquid distribution coefficient. *Releases* in `CONTRIBUTING.md` has a step that
-  reads the runs that the schedule started: the run of 19 December had no issue for six
-  days.
-- **The two tests that compare times hold on a busy machine** (#491). The library is not
-  changed. The tests that a text with a long run of white space is refused in proportion
-  to its length (#432, #461) timed the longer text five times and then the shorter one
-  five times, and one of them failed once on a busy machine. They now time the two in
-  turn, with the limit eight times away from both answers, and measure again before they
-  fail. With the expressions as they were before the two fixes, they fail every time.
+  now count with the reference data. A test that counts the work of a calculation
+  against a budget is not run on a change any more: a count is not a look at a number,
+  and one such test held a point of a chart on macOS and not on Linux. The table is that
+  of runs of the tool made on 25 and 26 December 2026, which tried every change: of
+  3,178 constants a test holds 1,127, the reference data alone hold 1,420, and 631 can
+  be changed at one of the two sizes with no test failing. The run made for 0.7.0, which
+  counted a stored output as a test, had 785 of 3,165 held. The equations of the method
+  of Orkiszewski that Brill & Mukherjee (1999) print have tests of their own now: the
+  boundaries of bubble, slug and mist flow, the slip velocity of bubble flow, the
+  friction of slug flow and the bounds of its liquid distribution coefficient.
+  *Releases* in `CONTRIBUTING.md` has a step that reads the runs that the schedule
+  started: the run of 19 December had no issue for six days. - **The two tests that
+  compare times hold on a busy machine** (#491). The library is not changed. The tests
+  that a text with a long run of white space is refused in proportion to its length
+  (#432, #461) timed the longer text five times and then the shorter one five times, and
+  one of them failed once on a busy machine. They now time the two in turn, with the
+  limit eight times away from both answers, and measure again before they fail. With the
+  expressions as they were before the two fixes, they fail every time.
 
 ## [1.1.0] - 2026-12-24
 

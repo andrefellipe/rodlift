@@ -384,7 +384,9 @@ The constants are the numbers of the equations and the points of the digitised c
   public or that the library wrote itself;
 - **no test**: every test passes with the constant changed.
 
-A constant is *held* when a test of the first kind fails at both sizes.
+A constant is *held* when a test of the first kind fails at both sizes. The tests that
+count the work of a calculation against a budget are not run on a change: a count is not
+a look at a number.
 
 | Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
 |---|---:|---:|---:|---:|---:|
@@ -392,8 +394,8 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
 | `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
 | `pvt/oil.py` | 692 | 361 | 180 | 54 | 97 |
-| `pvt/water.py` | 140 | 70 | 66 | 0 | 4 |
-| **Fluid properties** | 1,031 | 576 | 286 | 57 | 112 |
+| `pvt/water.py` | 140 | 69 | 67 | 0 | 4 |
+| **Fluid properties** | 1,031 | 575 | 287 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 12 | 21 | 0 | 9 |
@@ -409,18 +411,18 @@ A constant is *held* when a test of the first kind fails at both sizes.
 | `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
 | `flow/correlations/olujic.py` | 67 | 10 | 48 | 1 | 8 |
-| `flow/correlations/orkiszewski.py` | 211 | 104 | 59 | 3 | 45 |
+| `flow/correlations/orkiszewski.py` | 211 | 103 | 60 | 3 | 45 |
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 553 | 1,132 | 78 | 384 |
-| **All** | 3,178 | 1,129 | 1,418 | 135 | 496 |
+| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
+| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
 constants, 45 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: fewer than one in six is held (312), and
+coefficients, and there the tests look least: fewer than one in six is held (310), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
 at a few points, and a point away from them moves unseen. Most of the constants that no
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
@@ -429,13 +431,13 @@ of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
 (`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
 equations, 817 are held.
 
-Among the tests of the first kind, 46 compare with a number that was taken from a run of
-the library and not from a source, such as the pressure at the end of a traverse or a
-count of evaluations. One of them is the first test to fail for 234 of the 1,129 held
-constants. For those the table may say too much: the run stops at the first test that
-fails, and does not say whether another test would have held the constant.
+Among the tests of the first kind, 44 compare with a number that was taken from a run of
+the library and not from a source, such as the pressure at the end of a traverse or the
+number of simulations of a search. One of them is the first test to fail for 232 of the
+1,127 held constants. For those the table may say too much: the run stops at the first
+test that fails, and does not say whether another test would have held the constant.
 
-The table is that of runs of the tool made on 25 December 2026, between versions 1.1.0
+The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
 and 1.2.0, which tried every change. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
