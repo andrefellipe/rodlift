@@ -3,7 +3,8 @@
 This page follows one well from its fluid and its well test to a rod pump whose loads are
 checked and whose card is diagnosed. Each block runs as it is written, after the blocks
 above it. The numbers in the comments are checked by the test suite, and the figures are
-drawn from the variables of the examples when the documentation is built.
+drawn from the variables of the examples when the documentation is built, by the
+[plots](#8-plots) of the last step.
 
 ## Installation
 
@@ -18,7 +19,15 @@ In a conda environment, the package of
 conda install -c conda-forge rodlift
 ```
 
-rodlift needs Python 3.11 or later, and NumPy is its only dependency.
+rodlift needs Python 3.11 or later, and NumPy is its only dependency. The
+[plots](#8-plots) of `rodlift.plot` are drawn with Matplotlib, 3.8 or later, which comes
+with the extra `plot`:
+
+```bash
+pip install "rodlift[plot]"
+```
+
+Any Matplotlib from that version on serves, however it was installed.
 
 ## The well
 
@@ -318,6 +327,17 @@ rods_check.in_compression       # (False, False): no section goes into effective
 rods_check.ok                   # True
 ```
 
+<!-- figure: rod_loading -->
+
+The figure shows the highest and the lowest stress of the cycle along the string
+(`result.max_stress` and `result.min_stress`), and the allowable stress of each section
+(`rods_check.allowable_stress`), which is that of its most heavily loaded point. The
+stresses step up at 600 m, where the thinner rods begin: a smaller cross-section carries
+the load there. Near the pump the lowest stress is below zero: on the downstroke the
+pressure in the tubing pushes on the end of the rods. That is a true stress, and not the
+compression that `rods_check.in_compression` reports, which is judged on the effective
+load.
+
 The unit and the rods carry this design. [Designing a rod-pumped well](well-design.md)
 compares pump sizes and pumping speeds in the same way, to choose one.
 
@@ -342,6 +362,51 @@ card.pump_load                  # load on the bottom rod over the cycle, N
 fluid_load = np.ptp(result.pump_load)                       # N
 np.abs(card.pump_load - result.pump_load).max() / fluid_load  # largest difference (about 1 %)
 ```
+
+## 8. Plots
+
+The figures of this page are drawn by `rodlift.plot`, each from the result beside it. A
+plot takes what the library returned and returns the Matplotlib `Axes` that it drew on:
+the one that it is given as `ax`, or that of a new figure.
+
+```python
+from rodlift import plot
+
+plot.traverse(profiles["beggs_brill"], units={"pressure": "MPa"})
+plot.cards(result, units={"force": "kN"})
+plot.torque(torque, units={"angle": "deg", "torque": "kN.m"})
+ax = plot.rod_loading(result, rods_check, units={"stress": "MPa"})
+ax.get_xlabel(), ax.get_ylabel()    # ('Stress, MPa', 'Depth, m')
+
+# The pump card of the diagnosis, with the surface card that it was computed from.
+plot.cards(card, surface_position=result.surface_position, surface_load=result.surface_load)
+```
+
+The fifth plot is `plot.nodal(inflow, outflow, r)`, with the inflow, the outflow and the
+result of step 3: the two curves of a flowing well and its operating point.
+
+The axes are in SI units unless `units` names another unit for a kind of quantity, by the
+names of [`rodlift.units`](units.md). The texts are in English, and `labels` replaces any
+of them. A plot sets no colours and no fonts: they are those of Matplotlib, or of your
+style. The figures of this site are these plots in the colours of the site, with the name
+of each line written at the line.
+
+A plot shows nothing and keeps no figure open. Save its figure, or give the plot the
+`Axes` of a figure of `pyplot` to see it in a window:
+
+<!-- skip-test -->
+```python
+ax.figure.savefig("rod-loading.png")
+
+import matplotlib.pyplot as plt
+
+figure, (left, right) = plt.subplots(1, 2)
+plot.cards(result, ax=left)
+plot.torque(torque, ax=right)
+plt.show()
+```
+
+The [reference of `rodlift.plot`](api/plot.md) has every argument.
 
 ## Warnings
 

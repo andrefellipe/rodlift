@@ -1219,6 +1219,49 @@
    "-> Callable[[float], float]"
   ]
  },
+ "rodlift.plot": {
+  "cards": [
+   "result:POSITIONAL_OR_KEYWORD:RodPumpResult | DiagnosticResult",
+   "surface_position:KEYWORD_ONLY:ArrayLike | None=None",
+   "surface_load:KEYWORD_ONLY:ArrayLike | None=None",
+   "ax:KEYWORD_ONLY:Axes | None=None",
+   "units:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "labels:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "-> Axes"
+  ],
+  "nodal": [
+   "inflow:POSITIONAL_OR_KEYWORD:InflowPerformance",
+   "outflow:POSITIONAL_OR_KEYWORD:Callable[[float], float]",
+   "result:POSITIONAL_OR_KEYWORD:NodalResult",
+   "rates:KEYWORD_ONLY:ArrayLike | None=None",
+   "ax:KEYWORD_ONLY:Axes | None=None",
+   "units:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "labels:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "-> Axes"
+  ],
+  "rod_loading": [
+   "result:POSITIONAL_OR_KEYWORD:RodPumpResult | DiagnosticResult",
+   "loading:POSITIONAL_OR_KEYWORD:RodStringLoading",
+   "ax:KEYWORD_ONLY:Axes | None=None",
+   "units:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "labels:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "-> Axes"
+  ],
+  "torque": [
+   "analysis:POSITIONAL_OR_KEYWORD:TorqueAnalysis",
+   "ax:KEYWORD_ONLY:Axes | None=None",
+   "units:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "labels:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "-> Axes"
+  ],
+  "traverse": [
+   "result:POSITIONAL_OR_KEYWORD:TraverseResult",
+   "ax:KEYWORD_ONLY:Axes | None=None",
+   "units:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "labels:KEYWORD_ONLY:Mapping[str, str] | None=None",
+   "-> Axes"
+  ]
+ },
  "rodlift.pvt": {
   "BlackOil": {
    "fields": [
