@@ -1061,9 +1061,12 @@ def _partly_filled(
     less, more = 0.0, 1.0  # the fillages between which the delivery passes the supply
     best, fillage = full, 1.0
     above = full  # the trial at ``more``
-    # The error of the simulator at the fillage ``less``, if it refused it, and what it
-    # reported there before.
-    refusal: Exception | None = None
+    # What the simulator said when it refused the fillage ``less``, if it did (the name
+    # of its error where that says nothing), and what it reported there before. Not the
+    # error itself: it holds the frames of the simulation that it ended, and they the
+    # frame of this search, which would hold the error in turn, so that nothing of the
+    # refused simulation would be freed before the collector of cycles ran.
+    refusal: str | None = None
     reported: tuple[Diagnostic, ...] = ()
     while more - less > 1e-9:  # thirty halvings
         fillage = 0.5 * (less + more)
@@ -1071,7 +1074,8 @@ def _partly_filled(
         try:
             best = pumped(full.pressure, fillage)
         except _REFUSED as error:
-            less, refusal, reported = fillage, error, tuple(searched[said:])
+            less, refusal = fillage, str(error) or type(error).__name__
+            reported = tuple(searched[said:])
             continue
         if balanced(best):
             if best.rate <= 0.0:
@@ -1123,7 +1127,7 @@ def _partly_filled(
             f"{above.pressure:.6g} Pa: at a fillage of {more:.10g} the pump delivers "
             f"{above.rate:.4g} m³/s and the reservoir supplies {supply:.4g} m³/s, and at "
             f"the fillage tried next below it, {more - less:.2g} lower, the simulator has "
-            f"no run of the pump: {str(refusal) or type(refusal).__name__}. What it "
+            f"no run of the pump: {refusal}. What it "
             "reported at that fillage comes with the warnings of the simulation "
             f"returned, which is that at {more:.10g}, and the fillage of the point has "
             "no value (NaN)",
