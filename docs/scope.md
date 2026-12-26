@@ -840,8 +840,8 @@ each one has been checked.
       argument) is an intake pressure of 2 % of the discharge pressure: below it a pump
       that is not full is read as pounding fluid, wherever its gas came from, and above
       it as held back by gas. The handbook gives the principle and no number (Takacs
-      2015, p. 484). Under a discharge pressure of less than 5.07 MPa, fifty
-      atmospheres, no card with one atmosphere or more at the intake is read as a fluid
+      2015, p. 484). Under a discharge pressure of less than fifty atmospheres, 5.066
+      MPa, no card with one atmosphere or more at the intake is read as a fluid
       pound: in a test, a well of 300 m that is pumped off, with 0.11 MPa at the intake
       of a pump half full under 3.4 MPa, reads as gas interference. And a pump whose
       only gas is the free gas of its own fluid reads as a fluid pound where its intake
@@ -858,9 +858,18 @@ each one has been checked.
       Gibbs (2012, Eq. 3.42): over it, the net stroke of a full pump is short by the
       stretch of the tubing (in a test 0.10 m in 2.25 m, which leaves 0.954, and 0.948
       with the fillage of the card, 0.993). The card has to be one of tubing that
-      stretches. Where the stroke in the barrel comes out longer than the travel, as
-      with the card of a full pump in anchored tubing, the function says so; the card
-      of a pump that is not full gives no such sign.
+      stretches. Where the stroke in the barrel comes out longer than the travel by
+      more than the points of the card are apart at the two ends of that travel, the
+      function says so. A card shows no more of an end of its travel than the distance
+      between its points there: in a test, a card of sixty points of tubing that does
+      stretch came out 14 µm longer, with points 50 mm apart, and nothing is said of
+      it. The card of a full pump in anchored tubing is one that comes out longer, by
+      the stretch of the tubing where its load comes on and off with the plunger at
+      rest, as on a card of straight lines. Not every such card does: of the whole
+      cards of three runs of a pump of water, that at 800 m came out 5 mm longer and
+      was reported, and those at 300 and at 500 m came out 0.4 mm shorter, where the
+      tubing would stretch 2 and 6 mm. The card of a pump that is not full gives no
+      such sign.
     - *Leaks and mechanical faults have no class.* Of the twenty cards of Table 6.1 of
       the handbook (Takacs 2015, pp. 489-490), the function reads the ideal card, the
       full pump with unaccounted friction (as a flag, which needs `rod_diameter` for the

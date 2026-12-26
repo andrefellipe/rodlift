@@ -656,7 +656,7 @@ WARNED += [
     (
         read_pump_card,
         lambda: read_pump_card(
-            *_pump_card(2.0), tubing=_FREE_TUBING, pump_depth=1000.0, **_PLUNGER
+            *_pump_card(2.0), tubing=_FREE_TUBING, pump_depth=2000.0, **_PLUNGER
         ),
         SimulationWarning,
         "the stroke in the barrel comes out longer than the travel of the plunger",

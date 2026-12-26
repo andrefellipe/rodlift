@@ -81,8 +81,8 @@ p. 478). The rules below are those of this module, and are not in the books:
   what Takacs's sample case shows (pp. 481-484): "gas interference and fluid pound,
   therefore, can be distinguished on the basis of the actual pump intake pressure" (p.
   484). The handbook puts no number on that pressure, and the limit says nothing of
-  where the gas came from. Under a discharge pressure of less than 5.07 MPa (fifty
-  atmospheres) no card whose intake pressure is one atmosphere or more is read as a
+  where the gas came from. Under a discharge pressure of less than fifty atmospheres
+  (5.066 MPa) no card whose intake pressure is one atmosphere or more is read as a
   fluid pound; and a pump that takes in no more than the free gas of its own fluid is
   read as one where its intake pressure is below the limit. Friction that the wave
   equation did not take from the card is reported apart, where the fluid load leaves no
@@ -558,6 +558,22 @@ def _below_buoyancy(
     return lower < buoyancy - allowed - _ROUNDING * float(np.max(np.abs(load)))
 
 
+def _apart_at_the_ends(position: FloatArray) -> float:
+    """How far the points of a card are apart at the two ends of the plunger's travel.
+
+    The sum of two distances, one at the highest position and one at the lowest: from that
+    position to the one before it in the card or to the one after it, whichever is the
+    farther. A card shows no more of an end of the travel than that, and so no more of
+    the difference between the travel and the stroke in a barrel that follows the load.
+    """
+    before, after = np.roll(position, 1), np.roll(position, -1)
+    to_the_next = np.maximum(np.abs(position - before), np.abs(position - after))
+    return float(
+        np.max(to_the_next[position == np.max(position)])
+        + np.max(to_the_next[position == np.min(position)])
+    )
+
+
 def read_pump_card(
     pump_position: ArrayLike,
     pump_load: ArrayLike,
@@ -634,11 +650,14 @@ def read_pump_card(
         :class:`~rodlift.rodpump.Pump`, their distance with the rods at rest: the
         plunger of a pump that runs comes lower than that by its overtravel, and for a
         measured card the distance is the spacing at rest less that overtravel, where it
-        is known. With it the chamber is read as one mixture of gas and liquid, as the
-        chamber of the simulator is, and part of the gas stays between the valves. Zero,
-        the default, is Gibbs's Eq. 4.19 as it is written, which holds, whatever the
-        distance is, for a barrel in which the gas has risen above the liquid, so that
-        none of it stays there.
+        is known. The run of a pump that tags (``"pump_tagging"``) has a negative one,
+        the valve spacing that the pump lacks, which is refused here: the card of such a
+        run is that of the same pump with that spacing, whose plunger just reaches the
+        valve, and is read with 0. With a distance the chamber is read as one mixture of
+        gas and liquid, as the chamber of the simulator is, and part of the gas stays
+        between the valves. Zero, the default, is Gibbs's Eq. 4.19 as it is written,
+        which holds, whatever the distance is, for a barrel in which the gas has risen
+        above the liquid, so that none of it stays there.
     opening_load_fraction
         The travelling valve is read as open where the load, on the way down, is within
         this fraction of the fluid load of the lower load line: 0 or more, less than 1.
@@ -649,7 +668,7 @@ def read_pump_card(
         fluid, and below which as held back by gas. From 0 to 1. The ratio is 1 less the
         intake pressure over the discharge pressure: with 0.98, a fluid pound is an
         intake pressure of 2 % of the discharge pressure or less, whatever the gas of
-        the pump came from, and under a discharge pressure of less than 5.07 MPa no card
+        the pump came from, and under a discharge pressure of less than 5.066 MPa no card
         whose intake pressure is one atmosphere or more is read as one.
 
     Returns
@@ -689,7 +708,8 @@ def read_pump_card(
         lines again after the point that was read as the opening of the valve: that point
         may be one load that is not as the others, and the net stroke too long. With
         tubing that is not anchored, the stroke in the barrel comes out longer than the
-        travel of the plunger: the card is not one of tubing that stretches, or it was
+        travel of the plunger by more than the points of the card are apart at the two
+        ends of the travel: the card is not one of tubing that stretches, or it was
         referred to the barrel already.
     UnitsWarning
         ``discharge_pressure`` or ``pump_temperature`` looks like a value in another
@@ -793,12 +813,17 @@ def read_pump_card(
             "load that is not as the others, and the net stroke too long",
             SimulationWarning,
         )
-    if gross - travel > position_rounding:  # never with anchored tubing: the two are one number
+    # Never with anchored tubing: the two are one number. A card of tubing that stretches,
+    # of points that are far apart, can come out longer by what it does not show of its ends.
+    apart = _apart_at_the_ends(position)
+    if gross - travel > apart:
         report(
-            f"the stroke of the plunger in the barrel, {gross:.4g} m, comes out longer than "
-            f"its travel, {travel:.4g} m: with tubing that is not anchored the barrel follows "
-            "the load, and the stroke in it is the shorter one. The card is not one of tubing "
-            "that stretches, or it was referred to the barrel already",
+            f"the stroke of the plunger in the barrel, {gross:.4g} m, comes out "
+            f"{gross - travel:.3g} m longer than its travel, {travel:.4g} m, which is more than "
+            f"the points of the card are apart at the two ends of the travel, {apart:.3g} m: "
+            "with tubing that is not anchored the barrel follows the load, and the stroke in "
+            "it is the shorter one. The card is not one of tubing that stretches, or it was "
+            "referred to the barrel already",
             SimulationWarning,
         )
 

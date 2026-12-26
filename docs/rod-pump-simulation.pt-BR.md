@@ -334,7 +334,10 @@ simulação com `fillage=0.6`, tem um enchimento de 31 %. Parte do curso útil a
 Com a densidade do gás, a temperatura e a distância entre as válvulas, a função dá o
 curso de líquido: 1,25 m aqui, contra o 1,27 m de líquido que a simulação admite à
 pressão de sucção. A distância é a menor do ciclo, `min_valve_spacing` do resultado
-(0,38 m), e não `dead_space` da bomba, a distância com as hastes em repouso (0,5 m).
+(0,38 m), e não `dead_space` da bomba, a distância com as hastes em repouso (0,5 m). A
+simulação de uma bomba que bate tem um valor negativo, que a função recusa: a carta de
+uma simulação assim é a da mesma bomba com o espaçamento entre as válvulas que lhe
+falta, e é lida com 0.
 
 Uma carta que `diagnose` calculou é lida do mesmo modo. A de `unit_result`, da nota
 *Movimento da haste polida*:

@@ -327,7 +327,9 @@ still gas. With the gravity of the gas, the temperature and the distance between
 valves, the function gives the liquid stroke: 1.25 m here, against the 1.27 m of liquid
 that the run takes in at the intake pressure. The distance is the smallest of the cycle,
 `min_valve_spacing` of the result (0.38 m), and not `dead_space` of the pump, their
-distance with the rods at rest (0.5 m).
+distance with the rods at rest (0.5 m). The run of a pump that tags has a negative one,
+which the function refuses: the card of such a run is that of the same pump with the
+valve spacing that it lacks, and is read with 0.
 
 A card that `diagnose` computed is read in the same way. That of `unit_result`, from the
 note *Polished-rod motion*:

@@ -474,8 +474,8 @@ Os livros deixam as linhas de carga e a abertura da válvula ao olho: as linhas 
    therefore, can be distinguished on the basis of the actual pump intake pressure"
    (Takacs 2015, p. 484). Essa razão é $1 - p_i/p_d$; por isso o limite é uma pressão de
    sucção de 2 % da pressão de descarga. O manual não põe número nele, e ele nada diz de
-   onde veio o gás. Sob uma pressão de descarga menor que 5,07 MPa, cinquenta
-   atmosferas, nenhuma carta com uma atmosfera ou mais na sucção é pancada de fluido por
+   onde veio o gás. Sob uma pressão de descarga menor que cinquenta atmosferas,
+   5,066 MPa, nenhuma carta com uma atmosfera ou mais na sucção é pancada de fluido por
    ele, e uma bomba que só admite o gás livre do próprio fluido é uma onde a sua pressão
    de sucção é baixa assim. Os limites são argumentos.
 

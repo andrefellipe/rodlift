@@ -864,8 +864,8 @@ mostra, método por método, como cada um foi conferido.
       uma bomba que não está cheia é lida como em pancada de fluido, de onde quer que
       tenha vindo o seu gás, e acima dela como em interferência de gás. O manual dá o
       princípio e nenhum número (Takacs 2015, p. 484). Sob uma pressão de descarga
-      menor que 5,07 MPa, cinquenta atmosferas, nenhuma carta com uma atmosfera ou mais
-      na sucção é lida como pancada de fluido: em um teste, um poço de 300 m em
+      menor que cinquenta atmosferas, 5,066 MPa, nenhuma carta com uma atmosfera ou
+      mais na sucção é lida como pancada de fluido: em um teste, um poço de 300 m em
       pump-off, com 0,11 MPa na sucção de uma bomba cheia pela metade sob 3,4 MPa, é
       lido como interferência de gás. E uma bomba cujo único gás é o gás livre do
       próprio fluido é lida como pancada de fluido onde a sua pressão de sucção é baixa
@@ -882,9 +882,17 @@ mostra, método por método, como cada um foi conferido.
       Eq. 3.42): sobre ele, o curso útil de uma bomba cheia fica menor pelo alongamento
       da coluna (em um teste, 0,10 m em 2,25 m, o que deixa 0,954, e 0,948 com o
       enchimento da carta, 0,993). A carta tem de ser a de uma coluna que se alonga.
-      Onde o curso na camisa sai maior que o percurso do pistão, como com a carta de
-      uma bomba cheia em coluna ancorada, a função avisa; a carta de uma bomba que não
-      está cheia não dá esse sinal.
+      Onde o curso na camisa sai maior que o percurso do pistão por mais do que a
+      distância entre os pontos da carta nos dois extremos desse percurso, a função
+      avisa. Uma carta não mostra de um extremo do seu percurso mais do que a distância
+      entre os seus pontos ali: em um teste, uma carta de sessenta pontos de uma coluna
+      que se alonga saiu 14 µm maior, com pontos a 50 mm um do outro, e nada é dito
+      dela. A carta de uma bomba cheia em coluna ancorada é uma que sai maior, pelo
+      alongamento da coluna onde a sua carga entra e sai com o pistão parado, como em
+      uma carta de linhas retas. Nem toda carta assim sai: das cartas inteiras de três
+      simulações de uma bomba de água, a de 800 m saiu 5 mm maior e recebeu o aviso, e
+      as de 300 e de 500 m saíram 0,4 mm menores, onde a coluna se alongaria 2 e 6 mm.
+      A carta de uma bomba que não está cheia não dá esse sinal.
     - *Vazamentos e falhas mecânicas não têm classe.* Das vinte cartas da Tabela 6.1 do
       manual (Takacs 2015, pp. 489-490), a função lê a carta ideal, a bomba cheia com
       atrito não contabilizado (como um indicador, que precisa de `rod_diameter` para a

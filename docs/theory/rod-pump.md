@@ -463,8 +463,8 @@ The books leave the load lines and the opening of the valve to the eye: the line
    distinguished on the basis of the actual pump intake pressure" (Takacs 2015, p. 484).
    That ratio is $1 - p_i/p_d$, so the limit is an intake pressure of 2 % of the
    discharge pressure; the handbook puts no number on it, and it says nothing of where
-   the gas came from. Under a discharge pressure of less than 5.07 MPa, fifty
-   atmospheres, no card with one atmosphere or more at the intake is a fluid pound by
+   the gas came from. Under a discharge pressure of less than fifty atmospheres,
+   5.066 MPa, no card with one atmosphere or more at the intake is a fluid pound by
    it, and a pump that takes in only the free gas of its own fluid is one where its
    intake pressure is that low. The limits are arguments.
 
