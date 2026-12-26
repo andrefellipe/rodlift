@@ -173,9 +173,10 @@ descendente com uma pressão de sucção de 400 psi, onde o manual lê 87,5 in, 
 mais perto do líquido. Enquanto o gás é comprimido o pistão perde velocidade, e as
 hastes acima dele podem entrar em compressão, o que, segundo o manual, em geral não
 aparece na carta de fundo: só a variação das cargas efetivas ao longo da coluna de
-hastes o indica (p. 486). No poço de um teste, com água e 0,3 MPa na sucção, a carga
-efetiva do fundo da coluna de hastes chega a 3,9 kN de compressão com um enchimento de
-0,8, e não fica abaixo de zero quando a bomba enche.
+hastes o indica (p. 486). No poço de um teste, com água, 0,3 MPa na sucção e 15 cm entre
+as válvulas, a carga efetiva do fundo da coluna de hastes chega a 4,4 kN de compressão
+com um enchimento de 0,8 (3,9 kN nos 400 pontos por ciclo do teste, em vez dos 1.500 da
+malha padrão), e não fica abaixo de zero quando a bomba enche.
 [`rod_string_loading`](../api/rodpump.md) informa isso.
 
 A vazão de líquido é o líquido do fluido que entra: do volume admitido ao longo do curso
@@ -193,6 +194,23 @@ O gás do enchimento sai da bomba com o fluido. Onde `simulate` calcula a press�
 descarga, a coluna de produção também tem esse gás, somado ao gás do fluido para cada
 volume do seu óleo. A água sozinha é a exceção: o modelo de fluido não tem gás sem óleo,
 e o perfil de pressão na coluna de produção é o mesmo com qualquer enchimento.
+
+Um enchimento muito pequeno deixa quase nenhum líquido no que sobe pela coluna de
+produção, e ali o perfil de pressão tem uma regra própria: um escoamento com 0,1 % de
+líquido ou menos em volume é calculado como uma só fase, gás que carrega o seu líquido
+sem escorregamento ([Uma fase](pressure-gradient.md#uma-fase)), com qualquer velocidade
+do gás. O limite é atingido primeiro na cabeça do poço, onde o gás mais se expandiu, com
+um enchimento da ordem de um milésimo da razão entre a pressão de sucção e a pressão na
+cabeça do poço, e em toda a coluna de produção com um enchimento alguns por cento menor.
+A pressão de descarga cai então da de uma coluna de produção com líquido para a de uma
+coluna de gás. No poço dos testes, 1.500 m de coluna de produção com 1,5 MPa na sucção e
+1 MPa na cabeça do poço, ela é de 14,9 MPa quando a bomba enche, de 11,9 MPa com um
+enchimento de 0,0014, de 7,0 MPa com 0,00134, com os 618 m superiores calculados como
+gás, e de 1,14 MPa com 0,0013, com toda ela, onde o gás se move a 0,27 m/s. Os dois
+últimos números só valem se um gás tão lento carrega o seu líquido, o que não é
+verificado ([Escopo](../scope.md#escoamento-multifasico-e-perfis-de-pressao), *Gás com
+traços de líquido*): `simulate` e `discharge_pressure` dão o comprimento calculado assim
+em um `SimulationWarning`.
 
 ### A carga de fluido no tempo
 
@@ -529,7 +547,9 @@ não diz: acima de tudo, o que vale a pressão de sucção de uma carta diagnost
 - **Uma bomba que enche parcialmente tem o seu gás misturado ao seu fluido**, na
   quantidade que `fillage` dá. Não há um nível de líquido na camisa nem o impacto do
   pistão sobre ele, nem uma bomba com a sucção obstruída, nem um enchimento que muda de
-  um ciclo para o outro.
+  um ciclo para o outro. Acima de uma bomba que enche muito pouco, a coluna de produção
+  é calculada como gás que carrega o seu líquido, quer um gás tão lento o carregue ou
+  não.
 
 [Escopo e limitações](../scope.md) diz o que cada um desses pontos significa na prática.
 

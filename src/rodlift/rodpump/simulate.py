@@ -92,7 +92,8 @@ from rodlift.exceptions import (
     RodliftError,
     SimulationWarning,
 )
-from rodlift.flow import CorrelationMethod
+from rodlift.flow import CorrelationMethod, FlowRegime
+from rodlift.flow._field import SINGLE_PHASE_LIMIT
 from rodlift.pvt import BlackOil
 from rodlift.rodpump.damping import damping_coefficients
 from rodlift.rodpump.intake import (
@@ -350,6 +351,19 @@ def discharge_pressure(
     of its barrel, which needs the intake pressure as well. The traverse chooses its
     steps (see :func:`~rodlift.traverse.pressure_traverse`).
 
+    Where no more than 0.1 % of the volume that flows in the tubing is liquid, the
+    traverse takes the flow as one phase: gas that carries its liquid without slip
+    (:func:`~rodlift.flow.single_phase_gradient`), at any velocity of the gas. Over
+    that part of the tubing the pressure rises as in a column of gas, far less than in
+    a tubing that holds liquid, and the pressure at the pump falls from the one to the
+    other between two rates of gas that differ by a few per cent. A pump that fills
+    very little reaches that rule, the gas of its fillage being nearly all that it
+    sends up, and with a ``fillage`` below 1 a
+    :class:`~rodlift.exceptions.SimulationWarning` says so: the pressure holds only if
+    the gas does carry the liquid. A pump that fills, with a fluid whose own gas leaves
+    as little liquid in what flows, is computed by the same rule, and nothing is said
+    of it.
+
     Parameters
     ----------
     rods
@@ -371,7 +385,7 @@ def discharge_pressure(
         ``gas_separation_efficiency`` is positive or ``fillage`` is below 1.
     fillage
         Fraction of the volume that the pump takes in, at the intake pressure, that is
-        the fluid of the well, above 0 and at most 1 (see
+        the fluid of the well, at least 1e-30 and at most 1 (see
         :func:`~rodlift.rodpump.simulate`). The rest is gas at the intake pressure, which
         goes up the tubing with the fluid: it is added to the gas of the fluid, with
         which the oil is in equilibrium at every pressure of the tubing. ``liquid_rate``
@@ -394,10 +408,28 @@ def discharge_pressure(
     ------
     InvalidInputError
         If ``gas_separation_efficiency`` is positive, or ``fillage`` below 1, without an
-        ``intake_pressure``; if ``fillage`` is not above 0 and at most 1; or
+        ``intake_pressure``; if ``fillage`` is not above 0 and at most 1, or is below
+        1e-30, where the gas for each volume of the fluid is more than the arithmetic
+        holds; if ``fillage`` is below 1 and the ``intake_pressure`` is not a pressure
+        (not positive, not finite, or beyond the numbers that the calculation holds,
+        1e-30 to 1e30); or
         if the traverse stops before the pump depth (the message names the traverse
         status, e.g. ``"out_of_correlation_domain"``): its last pressure is then not
         the discharge pressure.
+    CorrelationDomainError
+        If ``fillage`` is below 1 and the fluid model has no gas volume at the
+        ``intake_pressure``, as far above the pressures of a well.
+
+    Warns
+    -----
+    SimulationWarning
+        If ``fillage`` is below 1 and part of the tubing was computed as gas that
+        carries its liquid, no more than 0.1 % of the volume that flows there being
+        liquid: the message says over what length, and the largest velocity of the gas
+        there.
+    RodliftWarning
+        Those of the traverse and of the fluid model, such as a
+        :class:`~rodlift.exceptions.CorrelationRangeWarning`.
 
     Examples
     --------
@@ -430,6 +462,11 @@ def discharge_pressure(
     _require_fillage(fillage)
     if intake_pressure is not None:
         intake_pressure = require_number("intake_pressure", intake_pressure, finite=False)
+        if fillage < 1.0:
+            # The gas of the fillage is computed at it: a value that is not a pressure is
+            # refused here, by its name, as simulate() refuses it.
+            require_finite("intake_pressure", intake_pressure, positive=True)
+            require_scale("intake_pressure", intake_pressure)
     if gas_separation_efficiency > 0.0:
         if intake_pressure is None:
             msg = "intake_pressure is needed when gas_separation_efficiency is positive"
@@ -489,6 +526,24 @@ def discharge_pressure(
                 "a very viscous oil needs more pressure than any pump gives"
             )
         raise InvalidInputError(msg)
+    # The rule of the traverse for nearly one phase (rodlift.flow.single_phase_gradient),
+    # to which the gas of a fillage brings a tubing. A pump that fills is computed by the
+    # same rule where its fluid has that much gas of its own, as it was before there was
+    # a fillage, and is not told of it here.
+    as_gas = np.array([regime is FlowRegime.GAS for regime in r.regime])
+    if fillage < 1.0 and as_gas.any():
+        report(
+            f"the tubing above the pump was computed as gas over "
+            f"{float(np.sum(np.diff(r.distance)[as_gas])):.4g} m of its {depth:.4g} m: no "
+            f"more than {100.0 * SINGLE_PHASE_LIMIT:g} % of the volume that flows there is "
+            "liquid, and the traverse takes such a flow as gas that carries its liquid "
+            "without slip, at any velocity of the gas (here "
+            f"{float(np.max(r.vsg[as_gas])):.2g} m/s at most). Over that length the "
+            "pressure rises as in a column of gas, far less than in a tubing that holds "
+            f"liquid: the discharge pressure, {r.end_pressure:.4g} Pa, holds only if the "
+            "gas does carry the liquid",
+            SimulationWarning,
+        )
     return r.end_pressure
 
 
@@ -496,10 +551,16 @@ _tubing_discharge_pressure = discharge_pressure  # simulate() has a parameter of
 
 
 def _require_fillage(fillage: float) -> None:
-    """Refuse a fillage that is not above 0 and at most 1 (NaN is refused too)."""
+    """Refuse a fillage that is not above 0 and at most 1 (NaN is refused too).
+
+    And one too small for the arithmetic: the gas of the fillage is ``(1 − φ)/φ`` volumes
+    for each volume of the fluid, which a float does not hold for the smallest of them
+    (:func:`~rodlift._validate.require_scale`).
+    """
     if not 0.0 < fillage <= 1.0:
         msg = f"fillage must be above 0 and at most 1, got {fillage!r}"
         raise InvalidInputError(msg)
+    require_scale("fillage", fillage)
 
 
 def _check_rods_fit(rods: RodString, tubing: Tubing) -> None:
@@ -1641,16 +1702,23 @@ def _warn_about_result(
         )
     if status == "not_pumping":
         if free_gas > 0.0:
-            # The gas of a pump that fills partly is not one that a separator vents.
-            gas, cure = "free gas by volume at the intake", "a gas separator"
+            # The gas of a pump that fills partly is not one that a separator vents. And
+            # a pump that fills more is a cure only if the pump that fills pumps: where
+            # the stretch of the tubing takes up its travel it does not, and this run
+            # does not say which it is.
+            gas = "free gas by volume at the intake"
+            cure = ", a higher intake pressure or a gas separator would let the pump work"
             if fillage < 1.0:
                 gas = f"gas by volume at the intake, at a fillage of {fillage:.3g}"
-                cure = "a pump that fills more"
+                cure = (
+                    " or a higher intake pressure would let the pump work, and a pump that "
+                    "fills more would if the pump that fills does pump, which this run "
+                    "does not say"
+                )
             why = (
                 f"the fluid in the chamber ({100.0 * free_gas:.3g} % {gas}) is compressed "
                 "and expanded without reaching the discharge and the intake pressures (gas "
-                "lock); a smaller dead space, a longer stroke, a higher intake pressure or "
-                f"{cure} would let the pump work"
+                f"lock); a smaller dead space, a longer stroke{cure}"
             )
         else:
             why = (
@@ -1851,7 +1919,8 @@ def simulate(
         gas of the fillage goes up the tubing with the fluid.
     fillage
         Fraction of the volume that the pump takes in, at the intake pressure, that is
-        the fluid of the well: above 0, and at most 1, the default, for a pump that
+        the fluid of the well: at least 1e-30 (the gas for each volume of the fluid is
+        ``(1 − fillage)/fillage`` volumes), and at most 1, the default, for a pump that
         fills with that fluid. The rest is gas at the intake pressure and the pump
         temperature, which the pump draws from the annulus: gas of the gravity of the
         free gas of the intake, besides the gas of the fluid. With a fluid that has no
@@ -1940,7 +2009,10 @@ def simulate(
     SimulationWarning
         If the intake pressure is not below the discharge pressure; if the plunger
         reaches the standing valve or the pump does not pump (see ``status``); if the
-        plunger hardly moves; or if the polished-rod load becomes negative.
+        plunger hardly moves; if the polished-rod load becomes negative; or if, with a
+        ``fillage`` below 1, the discharge pressure was computed with part of the
+        tubing taken as gas that carries its liquid, as for a pump that fills very
+        little (see :func:`discharge_pressure`).
     CorrelationRangeWarning
         From the fluid-property correlations, for example when the fitted
         compressibility of a cool, heavy oil is negative (the oil is then compressed as

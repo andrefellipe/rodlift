@@ -500,6 +500,17 @@ def test_a_simulation_at_a_fillage_is_what_the_library_gives_to_the_last_digit(
         ("0", "fillage must be above 0 and at most 1, got 0.0"),
         ("1.2", "fillage must be above 0 and at most 1, got 1.2"),
         ("120 %", "fillage must be above 0 and at most 1, got 1.2"),
+        # Too small for the arithmetic of its gas: in the words of the library.
+        (
+            "5e-324",
+            "fillage = 5e-324 is beyond the numbers that the calculation holds, from 1e-30 to "
+            "1e+30: check its value and its unit",
+        ),
+        (
+            "1e-31",
+            "fillage = 1e-31 is beyond the numbers that the calculation holds, from 1e-30 to "
+            "1e+30: check its value and its unit",
+        ),
         (
             "half",
             "argument --fillage: must be a finite number, as 0.5, or one with its unit, as "
@@ -527,6 +538,33 @@ def test_a_fillage_that_is_not_one_is_refused(
     well: Callable[[str], str], command: str, given: str, said: str
 ) -> None:
     words = (command, well("shallow"), *AT_10_BAR, "--fillage", given)
+    assert refused(*words) == f"rodlift {command}: error: {said}"
+
+
+@pytest.mark.parametrize(
+    ("given", "said"),
+    [
+        ("0 Pa", "intake_pressure must be positive, got 0.0"),
+        (
+            "1e31 Pa",
+            "intake_pressure = 1e+31 is beyond the numbers that the calculation holds, from "
+            "1e-30 to 1e+30: check its value and its unit",
+        ),
+    ],
+)
+@pytest.mark.parametrize("command", ["simulate", "checks"])
+def test_an_intake_pressure_that_is_not_one_is_refused_by_its_name_at_a_fillage(
+    well: Callable[[str], str], command: str, given: str, said: str
+) -> None:
+    """The gas of a fillage is taken at the intake pressure. One that is not a pressure
+    is refused by its own name, in the words of the library, and not by a property of
+    the fluid there. The check is the one of ``simulate``, which the command reaches
+    first and which a run without a fillage has too: the test of the library holds the
+    same check of ``discharge_pressure``, which the review of the pull request added."""
+    words = (
+        command, well("shallow"), "--intake-pressure", given, "--damping-viscosity", "2 cP",
+        "--fillage", "0.5",
+    )  # fmt: skip
     assert refused(*words) == f"rodlift {command}: error: {said}"
 
 

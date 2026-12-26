@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import Final
 
 import numpy as np
@@ -10,7 +11,7 @@ import numpy as np
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_fraction, require_number
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import CorrelationDomainError, InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
 
@@ -199,7 +200,10 @@ def _with_gas_of_the_fillage(
     :func:`_chamber_volume`) leaves through the travelling valve with the fluid, and is
     added to its producing GOR, per volume of stock-tank oil: up the tubing it is the
     gas of the fluid, in equilibrium with its oil. Water alone carries no gas in the
-    fluid model: it is returned as it is, as is any fluid at a fillage of 1.
+    fluid model: it is returned as it is, as is any fluid at a fillage of 1. A fluid
+    model without a gas volume at the intake raises
+    :class:`~rodlift.exceptions.CorrelationDomainError`: the fluid would otherwise be
+    refused for a GOR that is not a number, which the caller did not give.
     """
     fw = fluid.water_cut
     if fillage >= 1.0 or fw >= _WATER_ALONE:
@@ -209,6 +213,14 @@ def _with_gas_of_the_fillage(
     at_intake = liquid * (1.0 + _free_gas_per_liquid(props, fluid, 0.0))
     # Standard volume of the gas of the fillage per unit volume of stock-tank liquid.
     gas = at_intake * ((1.0 - fillage) / fillage) / _f(props.bg)
+    if not math.isfinite(gas):
+        msg = (
+            f"the fluid model has no value at the pump intake ({pressure:.6g} Pa, "
+            f"{temperature:.6g} K): the gas that fills the rest of the pump there, which "
+            f"goes up the tubing, is {gas!r} standard volumes for each volume of "
+            "stock-tank liquid. The warnings of the fluid model say where it failed"
+        )
+        raise CorrelationDomainError(msg)
     with collect():
         # What the fluid says when its GOR is no longer that of its PVT table is not
         # passed on, as in pump_fluid: the table keeps its solution gas, and the rest of

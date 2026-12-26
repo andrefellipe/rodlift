@@ -1250,18 +1250,22 @@ def rod_pump_operating_point(
     -------
     Answer
         With the status of the search, or ``"out_of_correlation_domain"`` and no result
-        where the fluid model has no value at a pressure of the pump chamber in one of
-        its simulations. The result has ``relationship``, the name of the class of the
-        inflow relationship; ``rate``, ``intake_pressure``, ``bottomhole_pressure``,
-        ``slippage``, ``last_intake_pressure``, ``fillage`` and ``liquid_fraction`` as
-        in :class:`~rodlift.nodal.RodPumpOperatingPoint`; and ``pump``, the simulation
-        at ``last_intake_pressure`` as :func:`rod_pump_simulate` gives one, with its own
-        ``status``.
+        where the fluid model has no value at a pressure of the pump chamber in a
+        simulation of the pump that fills (at a fillage of a pumped-off pump the search
+        passes such a simulation over). The result has ``relationship``, the name of
+        the class of the inflow relationship; ``rate``, ``intake_pressure``,
+        ``bottomhole_pressure``, ``slippage``, ``last_intake_pressure``, ``fillage`` and
+        ``liquid_fraction`` as in :class:`~rodlift.nodal.RodPumpOperatingPoint`; and
+        ``pump``, the simulation at ``last_intake_pressure`` as
+        :func:`rod_pump_simulate` gives one, with its own ``status``.
 
-        The warnings are those of the simulation that is returned. What the other
-        simulations of the search reported
+        The warnings are those of the search and of the simulation that is returned.
+        With them, for a pumped-off pump whose search ends next to a fillage that the
+        simulator refuses, comes what it reported at that fillage, which says why. What
+        the other simulations of the search reported
         (:attr:`~rodlift.nodal.RodPumpOperatingPoint.diagnostics`) is left out: they are
-        of intake pressures far from the point, and say nothing of it.
+        of other intake pressures and fillages than those of the point, and say nothing
+        of it.
 
     Raises
     ------
