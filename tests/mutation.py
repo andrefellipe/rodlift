@@ -1550,6 +1550,20 @@ def main(arguments: Sequence[str] | None = None) -> int:
             *(f"- `{file}`: {count}" for file, count in sorted(missing.items())),
             "",
         ]
+    counts = judged_by(judged, verdicts, existing)
+    if options.check and counts != judged:
+        text += [
+            "### The record has another number of constants",
+            "",
+            "Write it again, with `--update`: the parts of a run are counted with it.",
+            "",
+            *(
+                f"- `{file}`: {counts.get(file, 0)}, and {judged.get(file, 0)} in the record"
+                for file in sorted(counts.keys() | judged.keys())
+                if counts.get(file) != judged.get(file)
+            ),
+            "",
+        ]
     print("\n".join(text))
     if options.summary:
         with options.summary.open("a", encoding="utf-8") as summary:
@@ -1557,8 +1571,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if options.details:
         write_verdicts(options.details, verdicts)
     if options.update:
-        record = updated(recorded, verdicts, existing)
-        write_record(ROOT / RECORD, record, judged_by(judged, verdicts, existing))
+        write_record(ROOT / RECORD, updated(recorded, verdicts, existing), counts)
     return 1 if options.check and (worse or missing) else 0
 
 

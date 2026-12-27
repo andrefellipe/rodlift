@@ -295,9 +295,10 @@ uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
 It fails when a constant is held less well than the record says, and names it. Add the
 test that is missing: a published example that would be wrong with the constant 1 % off
 holds it best. Where there is no such example, say so in the pull request and write the
-record again, with `--update` in place of `--check`. Write it again as well when you have
-added constants that are held: it has the number of constants of each file, which tells one
-that is held from one that no run has tried yet. The record is not edited by hand.
+record again, with `--update` in place of `--check`. Write it again as well when the check
+says that it has another number of constants, as after you have added some that are held:
+the number tells one that is held from one that no run has tried yet. The record is not
+edited by hand.
 One module takes minutes: four for `pvt/gas.py` and twelve for `pvt/oil.py`, the largest,
 with fourteen processes. All of them take ten hours of processor time. The *Mutation*
 workflow looks only for what got worse, with `--trust-record`: a change that the record

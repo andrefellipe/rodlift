@@ -647,7 +647,9 @@ def test_the_report_of_earlier_runs_checks_the_record_and_writes_it(
     assert mutation.read_judged(tmp_path / mutation.RECORD) == {FILE: len(names)}
     capsys.readouterr()
     assert mutation.main(["--from", str(details), "--check"]) == 0
-    assert "was not tried again" not in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "was not tried again" not in printed
+    assert "another number of constants" not in printed
     # The report of a run that trusted the record says so.
     assert mutation.main(["--from", str(details), "--check", "--trust-record"]) == 0
     assert "was not tried again" in capsys.readouterr().out
@@ -685,6 +687,36 @@ def test_a_constant_without_a_verdict_fails_the_check_of_the_parts(
     code, printed = said("--from", *parts[:2])
     assert code == 0
     assert "without a verdict" not in printed
+
+
+def test_the_check_says_that_a_file_has_other_constants_than_the_record_knows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """New constants that are held pass the check, and the record is to be written again."""
+    (tmp_path / "src/toy").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / FILE).write_text(SOURCE, encoding="utf-8")
+    (tmp_path / "src/toy/same.py").write_text("SAME = 1.5\n", encoding="utf-8")
+    monkeypatch.setattr(mutation, "ROOT", tmp_path)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    names = list(_literals())
+    record, details = tmp_path / mutation.RECORD, tmp_path / "details.json"
+    known = {FILE: len(names) - 2, "src/toy/gone.py": 7, "src/toy/same.py": 1}
+    mutation.write_record(record, {FILE: {}}, known)
+    mutation.write_verdicts(details, [_verdict(name, A_TEST, A_TEST) for name in names])
+
+    command = ["--from", str(details), "--only", "a.py"]
+    assert mutation.main([*command, "--check"]) == 0
+    said = capsys.readouterr().out.partition("### The record has another number of constants\n")[2]
+    assert [line for line in said.splitlines() if line.startswith("- ")] == [
+        f"- `{FILE}`: {len(names)}, and {len(names) - 2} in the record",
+        "- `src/toy/gone.py`: 0, and 7 in the record",
+    ]
+    assert mutation.main([*command, "--update"]) == 0
+    assert mutation.read_judged(record) == {FILE: len(names), "src/toy/same.py": 1}
+    capsys.readouterr()
+    assert mutation.main([*command, "--check"]) == 0
+    assert "another number of constants" not in capsys.readouterr().out
 
 
 def test_a_part_of_a_run_is_given_as_a_number_of_a_number() -> None:
