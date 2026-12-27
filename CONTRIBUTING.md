@@ -299,11 +299,27 @@ record again, with `--update` in place of `--check`. Write it again as well when
 says that it has another number of constants, as after you have added some that are held:
 the number tells one that is held from one that no run has tried yet. The record is not
 edited by hand.
-One module takes minutes: four for `pvt/gas.py` and twelve for `pvt/oil.py`, the largest,
-with fourteen processes. All of them take ten hours of processor time. The *Mutation*
-workflow looks only for what got worse, with `--trust-record`: a change that the record
-says no test notices is not tried again, which leaves a little more than one hour (see
-[Continuous integration](#continuous-integration)).
+
+The tool begins with a run of every test, in one process, to see what runs each line. In
+December 2026 that took nineteen minutes on a machine of 15 cores. With fourteen processes
+`pvt/gas.py` then took fourteen minutes, `pvt/oil.py` twenty-three, and `pvt/water.py` an
+hour, though it has a fifth of the constants of `pvt/oil.py`. A change that no test
+notices runs every test of its constant: most constants of `pvt/water.py` have thousands
+of tests, and most of `pvt/oil.py` fewer than two hundred. What the first run found can
+be kept, for another module or another try:
+
+```bash
+uv run --group crosscheck python tests/mutation.py --write-first-run ../first-run.json
+uv run --group crosscheck python tests/mutation.py --first-run ../first-run.json \
+    --only pvt/oil.py --check
+```
+
+The tool refuses it when a file of the project, Python or a package has changed since: a
+test that you add needs a new first run. Every change of all the constants is work for
+the *Mutation* workflow, which does it on request: in December 2026 that took six hours,
+with sixteen machines of GitHub at a time. Once a week the workflow looks only for what
+got worse, with `--trust-record`: a change that the record says no test notices is not
+tried again (see [Continuous integration](#continuous-integration)).
 
 **Questions for an assistant.** The tests of the server for AI assistants show that a tool
 gives what the library computes, and not that a model picks the right tool, gives it the
