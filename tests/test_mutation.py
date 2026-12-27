@@ -8,9 +8,15 @@ whose answers are known, and the whole of it on a project of a few functions.
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import itertools
+import json
+import platform
+import re
+import shutil
+import subprocess
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import pytest
@@ -960,9 +966,18 @@ TRUTH = {
 }
 
 
-def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> None:
+@pytest.mark.parametrize("kept", [False, True], ids=["its own first run", "one from a file"])
+def test_the_verdicts_on_a_project_whose_answers_are_known(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, kept: bool
+) -> None:
+    first = None
+    if kept:
+        scratch = tmp_path_factory.mktemp("scratch")
+        found = mutation.first_run(project, scratch, progress=False)
+        mutation.write_first_run(scratch / "first.json", found, mutation.made_from(project))
+        first = mutation.read_first_run(scratch / "first.json", project)
     literals = mutation.find_literals(PROJECT["src/toy/formula.py"], "src/toy/formula.py")
-    verdicts = mutation.run(project, literals, jobs=3, progress=False)
+    verdicts = mutation.run(project, literals, jobs=3, progress=False, first=first)
     assert {verdict.constant: verdict.text for verdict in verdicts} == TRUTH
     killers = {verdict.constant: verdict.killers for verdict in verdicts}
     assert killers["_SCALE: 2.5"] == (
@@ -1002,6 +1017,186 @@ def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> Non
     assert (project / "src/toy/formula.py").read_text(encoding="utf-8") == PROJECT[
         "src/toy/formula.py"
     ]
+
+
+def test_the_first_run_is_made_once_for_the_parts_of_a_run(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """As the workflow does it: one command writes the first run, and each part reads it."""
+    folder = tmp_path_factory.mktemp("kept")
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    assert mutation.main(["--write-first-run", str(folder / "first.json")]) == 0
+    printed = capsys.readouterr()
+    assert re.fullmatch(r"First run, every test once: \d+\.\d min\n", printed.err)
+    assert printed.out == ""
+
+    def another(root: Path, scratch: Path) -> mutation.FirstRun:
+        raise AssertionError("the first run is made again")
+
+    monkeypatch.setattr(mutation, "tests_by_line", another)
+    command = ["--first-run", str(folder / "first.json"), "--jobs", "2"]
+    for part in ("1/9", "2/9"):
+        details = ["--part", part, "--details", str(folder / f"{part[0]}.json")]
+        assert mutation.main([*command, *details]) == 0
+        said = capsys.readouterr().err
+        assert re.search(r"^The \d+ tests selected, in an unchanged copy: \d", said, re.MULTILINE)
+        assert re.search(r"^The changes of 2 constants: \d+\.\d min$", said, re.MULTILINE)
+    verdicts = mutation.read_verdicts([folder / "1.json", folder / "2.json"])
+    names = [literal.name for literal in mutation.find_literals(*_the_formula())]
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        name: TRUTH[name] for name in (*names[0::9], *names[1::9])
+    }
+
+
+def _the_formula() -> tuple[str, str]:
+    return PROJECT["src/toy/formula.py"], "src/toy/formula.py"
+
+
+def _add_a_test(project: Path) -> None:
+    (project / "tests/test_new.py").write_text("def test_new(): ...\n", encoding="utf-8")
+
+
+def _change_a_test(project: Path) -> None:
+    with (project / "tests/test_page.py").open("a", encoding="utf-8") as file:
+        file.write("# one line more\n")
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        (_add_a_test, "tests/test_new.py"),
+        (_change_a_test, "tests/test_page.py"),
+        (lambda project: (project / "tests/test_state.py").unlink(), "tests/test_state.py"),
+    ],
+    ids=["a new file", "a file changed", "a file gone"],
+)
+def test_a_first_run_of_other_files_is_refused(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    change: Callable[[Path], None],
+    name: str,
+) -> None:
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    first: mutation.FirstRun = ({}, {}, set())
+    mutation.write_first_run(kept, first, mutation.made_from(project))
+    assert mutation.read_first_run(kept, project) == first
+    change(project)
+    with pytest.raises(SystemExit, match=rf"What differs: {re.escape(name)}\. Write it again"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_file_that_changes_during_the_first_run_is_seen(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run takes minutes, and what it found is of the files that it started with."""
+
+    def meanwhile(root: Path, scratch: Path) -> mutation.FirstRun:
+        _change_a_test(root)
+        return {}, {}, set()
+
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "tests_by_line", meanwhile)
+    assert mutation.main(["--write-first-run", str(kept)]) == 0
+    with pytest.raises(SystemExit, match=r"What differs: tests/test_page\.py\. Write it again"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_first_run_of_another_installation_is_refused(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A package that is missing skips the tests that need it: they would hold nothing."""
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    mutation.write_first_run(kept, ({}, {}, set()), mutation.made_from(project))
+    installed = list(importlib.metadata.distributions())
+    monkeypatch.setattr(
+        importlib.metadata,
+        "distributions",
+        lambda: [one for one in installed if one.name not in ("pytest", "coverage")],
+    )
+    with pytest.raises(SystemExit, match=r"What differs: the package coverage, the package pyt"):
+        mutation.read_first_run(kept, project)
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: installed)
+    monkeypatch.setattr(platform, "python_version_tuple", lambda: ("3", "2", "1"))
+    with pytest.raises(SystemExit, match=r"What differs: Python\. Write it again"):
+        mutation.read_first_run(kept, project)
+    # Of many things that differ, five are named.
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: [])
+    with pytest.raises(SystemExit, match=rf"and {len({one.name for one in installed}) - 4} more"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_first_run_is_made_from_the_files_that_git_knows_and_the_new_tests(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """In a checkout, a report that the tool wrote beside the project is no part of it."""
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+
+    def git(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=project, check=True, capture_output=True)
+
+    def files() -> set[str]:
+        return {name for name in mutation.made_from(project) if (project / name).is_file()}
+
+    git("init", "-q")
+    (project / ".gitignore").write_text("scratch/\n", encoding="utf-8")
+    git("add", ".")
+    known = {*PROJECT, ".gitignore"}
+    assert files() == known
+    for name in ("details.json", "scratch/notes.py", "tests/test_new.py"):
+        (project / name).parent.mkdir(exist_ok=True)
+        (project / name).write_text("", encoding="utf-8")
+    assert files() == known | {"tests/test_new.py"}
+    (project / "tests/test_state.py").unlink()  # git still knows it
+    assert "tests/test_state.py" not in mutation.made_from(project)
+    # What is copied for a change is all of it: the report is a file like any other there.
+    copied = mutation.copy_project(project, tmp_path_factory.mktemp("copy"))
+    assert (copied / "details.json").is_file()
+    assert not (copied / "scratch").exists()
+
+
+def test_what_a_first_run_found_is_written_in_a_compact_form(
+    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    ran = {f"test:tests/t.py::test_a[{case}]" for case in ("x", "\u00e9", "::", "")}
+    lines: mutation.Lines = {
+        "src/toy/a.py": {3: set(ran), 12: set(ran), 1: {"collect:tests/t.py", "shared:"}},
+        "src/toy/empty.py": {},
+    }
+    first: mutation.FirstRun = (lines, {"tests/t.py::test_a[x]": 0.1 + 0.2}, {"tests/t.py::b"})
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    mutation.write_first_run(kept, first, mutation.made_from(tmp_path))
+    assert mutation.read_first_run(kept, tmp_path) == first
+    # The two lines that the same tests run have one set between them.
+    assert len(json.loads(kept.read_text(encoding="utf-8"))["sets"]) == 2
+
+
+def test_a_run_has_the_parts_that_its_constants_fill(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    count = len(TRUTH)
+    for size, parts in ((count, 1), (count - 1, 2), (1, count), (1000, 1), (6, 3)):
+        assert mutation.main(["--parts-of", str(size), "--only", "toy/formula.py"]) == 0
+        assert json.loads(capsys.readouterr().out) == list(range(1, parts + 1))
+    for wrong, said in (
+        (["--parts-of", "0"], "'0' is not a number of constants"),
+        (
+            ["--parts-of", "6", "--only", "gas.py"],
+            "no constant is in a file with gas.py in its path",
+        ),
+        (["--parts-of", "6", "--first-run", "first.json"], "not allowed with argument"),
+    ):
+        with pytest.raises(SystemExit) as refused:
+            mutation.main(wrong)
+        assert refused.value.code == 2
+        assert said in capsys.readouterr().err
 
 
 def test_a_test_that_counts_work_is_not_a_test_of_a_change(

@@ -39,6 +39,13 @@ that file says, and ``--update`` writes the file again::
 A constant that the record lists cannot be held less well than "no test notices it", so a
 run that only looks for what got worse can leave those changes out: ``--trust-record``.
 
+A run can be made in parts, each on a machine of its own (``--part 2/4``), and their verdicts
+are read together (``--details``, ``--from``). The first run is the same for all of them:
+``--write-first-run`` makes it alone and writes what it found to a file, and ``--first-run``
+reads that file in its place. The file says what it was made from, and is refused where the
+project, Python, a package or the system is another. ``--parts-of 800`` prints the numbers of
+the parts that a run needs for each to have 800 constants at most: the jobs of the workflow.
+
 The numbers of the package are never changed where they are: every change is made in a copy
 of the project, in a temporary directory. *Tests* in ``CONTRIBUTING.md`` says when to run it.
 """
@@ -47,10 +54,14 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
+import hashlib
+import importlib.metadata
 import importlib.util
 import json
 import math
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -84,6 +95,9 @@ _RANK = {A_TEST: 0, REFERENCE_DATA: 1, NONE: 2, NOT_TRIED: 2}  # how well it is 
 
 Record = dict[str, dict[str, str]]  # file -> constant -> the outcome of each change
 Lines = dict[str, dict[int, set[str]]]  # file -> line -> what runs it (see mutation_contexts)
+#: What the first run finds (``tests_by_line``): what runs each line, the time of each test,
+#: and the tests that compare with a stored output.
+FirstRun = tuple[Lines, dict[str, float], set[str]]
 
 
 # --------------------------------------------------------------------------- #
@@ -551,7 +565,7 @@ def _tracer() -> str:
     return "ctrace" if importlib.util.find_spec("coverage.tracer") else "pytrace"
 
 
-def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], set[str]]:
+def tests_by_line(root: Path, scratch: Path) -> FirstRun:
     """Run every test once: what runs each line of the package, and the time of each test.
 
     Every test but those that count work: the plugin leaves them out, and none of them is
@@ -597,6 +611,79 @@ def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], s
     seconds: dict[str, float] = json.loads(seconds_file.read_text(encoding="utf-8"))
     stored: list[str] = json.loads(stored_file.read_text(encoding="utf-8"))
     return lines, seconds, set(stored)
+
+
+def made_from(root: Path) -> dict[str, str]:
+    """What a first run depends on, by name: the files of the project, Python and the rest.
+
+    The files are those that git knows, and those that it would add in a directory of the
+    project: a new test belongs to the first run, and what an earlier run of the tool wrote
+    beside the project does not. A package that is not installed skips the tests that need it,
+    and they would then be tests of no constant.
+    """
+    files = _git_files(root, "-c") or _all_files(root)
+    files += [file for file in _git_files(root, "-o", "--exclude-standard") if len(file.parts) > 1]
+    return {
+        "Python": " ".join(
+            [platform.python_implementation(), *platform.python_version_tuple()[:2]]
+        ),
+        "the system": f"{platform.system()} {platform.machine()}",
+        **{f"the package {one.name}": one.version for one in importlib.metadata.distributions()},
+        **{
+            file.as_posix(): hashlib.sha256((root / file).read_bytes()).hexdigest()
+            for file in files
+            if (root / file).is_file()
+        },
+    }
+
+
+def write_first_run(path: Path, first: FirstRun, origin: Mapping[str, str]) -> None:
+    """What a first run found, as JSON, with what it was made from (``made_from``).
+
+    Many lines are run by the same tests, so each name is written once and each set of names
+    once: written out line by line, the names would make a file fifty times as large.
+    """
+    lines, seconds, stored = first
+    runs = [ran for by_line in lines.values() for ran in by_line.values()]
+    contexts = sorted(set().union(*runs))
+    number = {context: index for index, context in enumerate(contexts)}
+    sets: dict[tuple[int, ...], int] = {}  # the names of a set by their numbers, and its own
+    by_file = {
+        file: {
+            line: sets.setdefault(tuple(sorted(number[context] for context in ran)), len(sets))
+            for line, ran in sorted(by_line.items())
+        }
+        for file, by_line in sorted(lines.items())
+    }
+    kept = {
+        "made from": dict(origin),
+        "contexts": contexts,
+        "sets": list(sets),
+        "lines": by_file,
+        "seconds": seconds,
+        "stored": sorted(stored),
+    }
+    path.write_text(json.dumps(kept, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def read_first_run(path: Path, root: Path) -> FirstRun:
+    """What ``write_first_run`` wrote, when it was made from what is here now."""
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    then, now = kept["made from"], made_from(root)
+    other = sorted(name for name in then.keys() | now.keys() if then.get(name) != now.get(name))
+    if other:
+        more = f" and {len(other) - 5} more" if len(other) > 5 else ""
+        raise SystemExit(
+            f"{path} was made from another state of the project. What differs:"
+            f" {', '.join(other[:5])}{more}. Write it again, with --write-first-run."
+        )
+    contexts = kept["contexts"]
+    sets = [{contexts[index] for index in members} for members in kept["sets"]]
+    lines = {
+        file: {int(line): sets[index] for line, index in by_line.items()}
+        for file, by_line in kept["lines"].items()
+    }
+    return lines, kept["seconds"], set(kept["stored"])
 
 
 _SAFE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.,=+/:[] ")
@@ -702,29 +789,31 @@ def reference_files(root: Path) -> set[str]:
 # --------------------------------------------------------------------------- #
 
 
-def copy_project(root: Path, destination: Path) -> Path:
-    """A copy of the files of the project that git knows or would add."""
+def _git_files(root: Path, *which: str) -> list[Path]:
+    """The files that ``git ls-files`` lists, or none where there is no repository."""
     try:
         listed = subprocess.run(
-            ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-            cwd=root,
-            capture_output=True,
-            check=True,
+            ["git", "ls-files", "-z", *which], cwd=root, capture_output=True, check=True
         ).stdout.split(b"\0")
-        files = [Path(os.fsdecode(name)) for name in listed if name]
     except (OSError, subprocess.CalledProcessError):
-        files = []
-    if not files:  # not a git repository
-        hidden = ("__pycache__", "site", "dist", "build")
-        files = [
-            path.relative_to(root)
-            for path in root.rglob("*")
-            if path.is_file()
-            and not any(
-                part.startswith(".") or part in hidden for part in path.relative_to(root).parts
-            )
-        ]
-    for file in files:
+        return []
+    return [Path(os.fsdecode(name)) for name in listed if name]
+
+
+def _all_files(root: Path) -> list[Path]:
+    """The files of a project that is not a git repository."""
+    hidden = ("__pycache__", "site", "dist", "build")
+    return [
+        path.relative_to(root)
+        for path in root.rglob("*")
+        if path.is_file()
+        and not any(part.startswith(".") or part in hidden for part in path.relative_to(root).parts)
+    ]
+
+
+def copy_project(root: Path, destination: Path) -> Path:
+    """A copy of the files of the project that git knows or would add."""
+    for file in _git_files(root, "-co", "--exclude-standard") or _all_files(root):
         if (root / file).is_file():
             (destination / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / file, destination / file)
@@ -848,6 +937,21 @@ def judge(
     return Verdict(literal.path, literal.name, literal.line, tuple(outcomes), tuple(killers))
 
 
+@contextlib.contextmanager
+def _stage(name: str, progress: bool = True) -> Iterator[None]:
+    """Say on the error stream how long a stage of the tool took."""
+    started = time.monotonic()
+    yield
+    if progress:
+        print(f"{name}: {(time.monotonic() - started) / 60.0:.1f} min", file=sys.stderr)
+
+
+def first_run(root: Path, scratch: Path, *, progress: bool = True) -> FirstRun:
+    """Every test once, to see what runs each line (``tests_by_line``), and the time of it."""
+    with _stage("First run, every test once", progress):
+        return tests_by_line(root, scratch)
+
+
 def run(
     root: Path,
     literals: Sequence[Literal],
@@ -856,8 +960,11 @@ def run(
     progress: bool = True,
     trusted: Record | None = None,
     every_test: bool = False,
+    first: FirstRun | None = None,
 ) -> list[Verdict]:
     """The verdict on each literal, with ``jobs`` copies of the project at work.
+
+    ``first`` is what the first run found, where it was made before (``read_first_run``).
 
     With a record in ``trusted``, a change that it says no test notices is not tried again
     (see ``judge``). A constant that the record does not list is one that it says is held.
@@ -882,7 +989,7 @@ def run(
     with tempfile.TemporaryDirectory(prefix="mutation-") as temporary:
         # The directory as the system names it: pytest names a test by its path from there.
         scratch = Path(temporary).resolve()
-        lines, seconds, stored = tests_by_line(root, scratch)
+        lines, seconds, stored = first or first_run(root, scratch, progress=progress)
         # A test is named as it is run: by all its cases, when the name of a case is unusual.
         reference |= {_selectable(test) for test in stored}
         files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
@@ -907,20 +1014,21 @@ def run(
 
         # The copies must be what Python imports, and the tests must pass in them unchanged:
         # otherwise every change would seem to be noticed, or none.
-        first = copies[0].path
+        unchanged = copies[0].path
         where = subprocess.run(
             [sys.executable, "-c", f"import {package}; print({package}.__file__)"],
-            cwd=first,
-            env=_environment(first),
+            cwd=unchanged,
+            env=_environment(unchanged),
             capture_output=True,
             text=True,
             check=True,
         ).stdout.strip()
-        if not Path(where).resolve().is_relative_to(first.resolve()):
-            raise SystemExit(f"Python imports {where}, not the copy in {first}.")
+        if not Path(where).resolve().is_relative_to(unchanged.resolve()):
+            raise SystemExit(f"Python imports {where}, not the copy in {unchanged}.")
         everything = sorted({test for tests in selected.values() for test in tests})
         started = time.monotonic()
-        broken = fails(first, everything, 3600.0)
+        with _stage(f"The {len(everything)} tests selected, in an unchanged copy", progress):
+            broken = fails(unchanged, everything, 3600.0)
         if broken is not None:
             raise SystemExit(f"In an unchanged copy of the project, this fails: {broken}")
         if every_test:
@@ -929,7 +1037,7 @@ def run(
             selected_by_some = set(everything)
             rest = [test for test in every if test not in selected_by_some]
             unusable: set[str] = set()
-            while (broken := fails(first, rest, 3600.0)) is not None:
+            while (broken := fails(unchanged, rest, 3600.0)) is not None:
                 found = [test for test in (broken, _selectable(broken)) if test in rest]
                 if not found:
                     raise SystemExit(f"In an unchanged copy of the project, this fails: {broken}")
@@ -967,14 +1075,16 @@ def run(
                 print(f"{count} of {len(literals)} constants, {minutes:.1f} min", file=sys.stderr)
             return verdict
 
-        with ThreadPoolExecutor(max_workers=len(copies)) as pool:
-            verdicts = list(pool.map(one, literals))
-        # The limit comes from a run that had the machine to itself, and the copies work
-        # together. Tests that gave no result may only have been slow, so their change is
-        # tried again with nothing else at work: a loop that does not end does not end twice.
-        for index, verdict in enumerate(verdicts):
-            if verdict.unfinished:
-                verdicts[index] = judged(literals[index])
+        with _stage(f"The changes of {len(literals)} constants", progress):
+            with ThreadPoolExecutor(max_workers=len(copies)) as pool:
+                verdicts = list(pool.map(one, literals))
+            # The limit comes from a run that had the machine to itself, and the copies work
+            # together. Tests that gave no result may only have been slow, so their change is
+            # tried again with nothing else at work: a loop that does not end does not end
+            # twice.
+            for index, verdict in enumerate(verdicts):
+                if verdict.unfinished:
+                    verdicts[index] = judged(literals[index])
         return verdicts
 
 
@@ -1118,18 +1228,43 @@ def _part(text: str) -> tuple[int, int]:
     return int(number), int(of)
 
 
+def _size(text: str) -> int:
+    if int(text) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number of constants")
+    return int(text)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--only", action="append", default=[], help="a part of the path of a file")
     parser.add_argument("--part", type=_part, default=(1, 1), help="K/N: the K-th of N parts")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--details", type=Path, help="write every verdict to this file, as JSON")
-    parser.add_argument(
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument(
         "--from",
         dest="earlier",
         type=Path,
         nargs="+",
         help="run nothing: read the verdicts that --details wrote",
+    )
+    stages.add_argument(
+        "--parts-of",
+        type=_size,
+        metavar="N",
+        help="run nothing: print the numbers of the parts of N constants at most, as JSON",
+    )
+    stages.add_argument(
+        "--write-first-run",
+        type=Path,
+        metavar="FILE",
+        help="run every test once, to see what runs each line, and write that to this file",
+    )
+    stages.add_argument(
+        "--first-run",
+        type=Path,
+        metavar="FILE",
+        help="read what --write-first-run wrote, in place of running every test once",
     )
     parser.add_argument("--check", action="store_true", help="fail on a constant held less well")
     parser.add_argument("--update", action="store_true", help="write the record again")
@@ -1145,22 +1280,32 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--summary", type=Path, help="append the report to this file")
     options = parser.parse_args(arguments)
+    if options.write_first_run:
+        origin = made_from(ROOT)  # before the tests run: what changes meanwhile is then seen
+        with tempfile.TemporaryDirectory(prefix="mutation-") as scratch:
+            write_first_run(options.write_first_run, first_run(ROOT, Path(scratch)), origin)
+        return 0
 
     literals = {
         file: find_literals((ROOT / file).read_text(encoding="utf-8"), file)
         for file in python_files(ROOT, TARGETS)
     }
     existing = {file: [literal.name for literal in found] for file, found in literals.items()}
+    wanted = [
+        literal
+        for file, found in literals.items()
+        if not options.only or any(part in file for part in options.only)
+        for literal in found
+    ]
+    if options.only and not wanted:
+        parser.error(f"no constant is in a file with {' or '.join(options.only)} in its path")
+    if options.parts_of:
+        print(json.dumps(list(range(1, math.ceil(len(wanted) / options.parts_of) + 1))))
+        return 0
     recorded = read_record(ROOT / RECORD)
     if options.earlier:
         verdicts = read_verdicts(options.earlier)
     else:
-        wanted = [
-            literal
-            for file, found in literals.items()
-            if not options.only or any(part in file for part in options.only)
-            for literal in found
-        ]
         number, of = options.part
         trusted = recorded if options.trust_record else None
         verdicts = run(
@@ -1169,6 +1314,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             jobs=options.jobs,
             trusted=trusted,
             every_test=options.every_test,
+            first=read_first_run(options.first_run, ROOT) if options.first_run else None,
         )
     worse, better = compare(verdicts, recorded, existing)
 
