@@ -688,15 +688,19 @@ its groups are enough for its checks; the *Docs* workflow publishes the site wit
 group `docs` alone. The *Release* workflow and the second job of *Weekly* install every
 development tool, as the `test` jobs do.
 
-The *Mutation* workflow is not part of a pull request. Once a week, and in a pull request
-that changes `tests/mutation.py`, its plugin, its record or the workflow, its four
-`constants` jobs change the constants of the fluid properties and of the flow
-correlations, and its `record` job fails when a constant is held less well than
-`tests/mutation_record.json` says (see [Tests](#tests)). The summary of that job has the
-table by module, and its artifact the verdict on every constant. Those runs trust the
-record for what no test notices. A run on request (*Run workflow* on the page of the
-workflow) tries every change, and its artifact is what the record is written from when
-the tests have come to hold more: `python tests/mutation.py --from mutation.json --update`.
+The *Mutation* workflow is not part of a pull request. It runs once a week, and in a pull
+request that changes `tests/mutation.py`, its plugin, its record or the workflow. Its job
+`first run` runs every test once, to see what runs each line. Its `constants` jobs read
+what that job found, share out the constants of the fluid properties and of the flow
+correlations, up to 800 for each job, and change them. Its `record` job fails when a
+constant is held less well than `tests/mutation_record.json` says (see [Tests](#tests)).
+The summary of that job has the table by module, and its artifact the verdict on every
+constant. Those runs trust the record for what no test notices.
+
+A run on request (*Run workflow* on the page of the workflow) tries every change, with up
+to 100 constants for each job: those of one file when you name it, as in `pvt/oil.py`, and
+otherwise all of them. The record is written from its artifact when the tests have come to
+hold more: `python tests/mutation.py --from mutation.json --update`.
 
 The workflows *Cross-checks (GPL)* and *Cross-check (ResX)* are apart from these: they
 run every week, on demand, and on a pull request that changes their files (for ResX,
