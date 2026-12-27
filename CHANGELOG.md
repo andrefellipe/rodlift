@@ -175,6 +175,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **A run of tests that ends badly is no longer taken for a test that noticed a change**
+  (#504). The library is not changed. `tests/mutation.py` runs sessions of pytest side by
+  side, which shared a folder for temporary files. When two cleaned it up at the same
+  moment, one could end with an error though its tests passed (pytest-dev/pytest#15435),
+  and the constant that it was run for counted as noticed. Each copy of the project has a
+  folder of its own now. A session that ends with an error and names no test is run once
+  more, and if it ends so again the tool stops with what pytest printed. The mutation
+  record has no constant that was counted in this way.
+
 - **The workflow *Mutation* can try every change within its limit** (#512). The library
   is not changed. A run on request, which changes every constant of the fluid properties
   and of the flow correlations whatever the record says, could not end within the 150

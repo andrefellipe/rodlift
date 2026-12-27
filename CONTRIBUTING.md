@@ -281,7 +281,9 @@ are listed in `tests/mutation_record.json`, each with what happened: `a test`,
 `reference data` (only a test against `tests/reference/` or against a stored output fails)
 or `none`. A change can keep a loop from ending: tests that give no result in four times
 their usual time are run again with nothing else at work, and when they do not end then
-either the change counts as one that a test notices, and the report names it. The tool
+either the change counts as one that a test notices, and the report names it. pytest can
+also end with an error and name no test, though its tests pass. The tests are then run
+once more, and if they end so again the tool stops with what pytest printed. The tool
 gives a changed copy of the package to the tests through `PYTHONPATH`. A test that starts
 the library in a process which would not get that variable passes it on (`as_started` in
 `tests/test_mcp.py`): the process would otherwise be the installed package, and a
