@@ -1,6 +1,33 @@
 {
   "format": 1,
   "changes": ["10 %", "1 %"],
+  "judged": {
+    "src/rodlift/flow/correlations/__init__.py": 11,
+    "src/rodlift/flow/correlations/_common.py": 26,
+    "src/rodlift/flow/correlations/aziz_govier_fogarasi.py": 42,
+    "src/rodlift/flow/correlations/beggs_brill.py": 75,
+    "src/rodlift/flow/correlations/chierici.py": 34,
+    "src/rodlift/flow/correlations/dukler.py": 16,
+    "src/rodlift/flow/correlations/duns_ros.py": 619,
+    "src/rodlift/flow/correlations/eaton.py": 84,
+    "src/rodlift/flow/correlations/guzhov.py": 88,
+    "src/rodlift/flow/correlations/hagedorn_brown.py": 172,
+    "src/rodlift/flow/correlations/hasan_kabir.py": 58,
+    "src/rodlift/flow/correlations/lockhart_martinelli.py": 32,
+    "src/rodlift/flow/correlations/mukherjee_brill.py": 84,
+    "src/rodlift/flow/correlations/oliemans.py": 5,
+    "src/rodlift/flow/correlations/olujic.py": 67,
+    "src/rodlift/flow/correlations/orkiszewski.py": 211,
+    "src/rodlift/flow/correlations/pearson.py": 252,
+    "src/rodlift/flow/correlations/poettmann_carpenter.py": 200,
+    "src/rodlift/flow/correlations/yocum.py": 71,
+    "src/rodlift/pvt/__init__.py": 0,
+    "src/rodlift/pvt/black_oil.py": 31,
+    "src/rodlift/pvt/gas.py": 77,
+    "src/rodlift/pvt/liquid.py": 91,
+    "src/rodlift/pvt/oil.py": 692,
+    "src/rodlift/pvt/water.py": 140
+  },
   "constants": {
     "src/rodlift/flow/correlations/__init__.py": {},
     "src/rodlift/flow/correlations/_common.py": {

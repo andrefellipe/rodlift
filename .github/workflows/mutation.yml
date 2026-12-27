@@ -7,12 +7,12 @@ name: Mutation
 # file.
 #
 # The job `record` fails when a constant is held less well than tests/mutation_record.json
-# says: a new constant that no test holds, or a test that was loosened. Its summary names
-# the constants, and its artifact has the verdict on every constant. A failure of the
-# weekly run is a finding and not a broken pull request: it gets an issue. GitHub sends the
-# notice of a failed scheduled run to whoever created this file or last changed the
-# schedule below, and switches the schedule off when the repository has had no activity
-# for 60 days.
+# says: a new constant that no test holds, or a test that was loosened. It fails as well
+# when a constant has no verdict. Its summary names the constants that are held less well,
+# and its artifact has the verdict on every constant. A failure of the weekly run is a
+# finding and not a broken pull request: it gets an issue. GitHub sends the notice of a
+# failed scheduled run to whoever created this file or last changed the schedule below,
+# and switches the schedule off when the repository has had no activity for 60 days.
 #
 # The weekly run and that of a pull request look only for what got worse: a change that the
 # record says no test notices is not tried again (--trust-record), which leaves a part of
@@ -22,7 +22,8 @@ name: Mutation
 #
 # The job `first-run` runs every test once to see what runs each line, which the jobs after
 # it all need, and says how many jobs there are. That follows the time of the tests: those of
-# a constant that no test notices are all run, and for some constants they take minutes.
+# a constant that no test notices are all run, and for some constants they take minutes. A
+# constant that the record does not know yet counts as one of these.
 
 on:
   schedule:
@@ -41,8 +42,9 @@ on:
       - tests/mutation_record.json
 
 concurrency:
-  # Runs on request of two files do not end one another.
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.only }}
+  # A run ends an earlier one that was started in the same way for the same branch and file.
+  # A run of every change takes hours: it does not end the weekly one, or the other way round.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ inputs.only }}
   cancel-in-progress: true
 
 permissions:
@@ -88,8 +90,7 @@ jobs:
           if-no-files-found: error
 
   # The constants in parts, each on a machine of its own. The first of four parts takes the
-  # constants 1, 5, 9 and so on: the constants of a file, whose tests take about as long,
-  # are shared out among the parts.
+  # constants 1, 5, 9 and so on, which shares out those of a file among the parts.
   constants:
     name: constants (part ${{ matrix.part }} of ${{ strategy.job-total }})
     needs: first-run
@@ -97,7 +98,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      # A run of every change has more than eighty parts: this leaves machines for other
+      # A run of every change has about a hundred parts: this leaves machines for other
       # checks.
       max-parallel: 16
       matrix:
@@ -151,8 +152,8 @@ jobs:
           path: parts
           merge-multiple: true
       - run: >-
-          uv run --no-sync python tests/mutation.py ${TRUST:+"$TRUST"} --from parts/part-*.json
-          --check --summary "$GITHUB_STEP_SUMMARY" --details mutation.json
+          uv run --no-sync python tests/mutation.py ${TRUST:+"$TRUST"} ${ONLY:+--only "$ONLY"}
+          --from parts/part-*.json --check --summary "$GITHUB_STEP_SUMMARY" --details mutation.json
       # The verdict on every constant, with the first test that failed. To write the record
       # from it: `uv run python tests/mutation.py --from mutation.json --update`.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

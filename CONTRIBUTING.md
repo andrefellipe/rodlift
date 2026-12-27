@@ -295,7 +295,9 @@ uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
 It fails when a constant is held less well than the record says, and names it. Add the
 test that is missing: a published example that would be wrong with the constant 1 % off
 holds it best. Where there is no such example, say so in the pull request and write the
-record again, with `--update` in place of `--check`. The record is not edited by hand.
+record again, with `--update` in place of `--check`. Write it again as well when you have
+added constants that are held: it has the number of constants of each file, which tells one
+that is held from one that no run has tried yet. The record is not edited by hand.
 One module takes minutes: four for `pvt/gas.py` and twelve for `pvt/oil.py`, the largest,
 with fourteen processes. All of them take ten hours of processor time. The *Mutation*
 workflow looks only for what got worse, with `--trust-record`: a change that the record
@@ -695,10 +697,11 @@ what that job found, share out the constants of the fluid properties and of the 
 correlations, and change them. There are as many of these jobs as the tests of the
 constants need, with about two hours of tests for each: the time of a test is that of the
 first run, and the record says whether a change will take all the tests of its constant or
-only the first few. Its `record` job fails when a constant is held less well than
-`tests/mutation_record.json` says (see [Tests](#tests)). The summary of that job has the
-table by module, and its artifact the verdict on every constant. Those runs trust the
-record for what no test notices.
+only the first few. A constant that the record does not know yet counts as one that takes
+them all. Its `record` job fails when a constant is held less well than
+`tests/mutation_record.json` says (see [Tests](#tests)), or has no verdict. The summary of
+that job has the table by module, and its artifact the verdict on every constant. Those
+runs trust the record for what no test notices.
 
 A run on request (*Run workflow* on the page of the workflow) tries every change: those of
 one file when you name it, as in `pvt/oil.py`, and otherwise all of them. The record is
@@ -724,12 +727,12 @@ runner failures* workflow); jobs whose own steps failed are never re-run.
 
 In every workflow, a job that runs the whole suite has a time limit of 45 minutes, and of
 90 where it runs the suite on Windows or more than once (`test` and `test-macos`); the
-weekly run with fifty times the examples has 240. `tests/test_ci_configuration.py` holds
-it. The limit is there to stop a job that hangs, and it has room for a slow runner, on
-which the same job has taken almost twice as long as on a fast one. A job that reaches
-its limit is cancelled, and the *Retry runner failures* workflow leaves it alone, and the
-run with it, as it does a job whose own steps failed: read the log of the job before you
-run it again.
+weekly run with fifty times the examples has 240, and the jobs of *Mutation* that run
+tests have 150. `tests/test_ci_configuration.py` holds it. The limit is there to stop a
+job that hangs, and it has room for a slow runner, on which the same job has taken almost
+twice as long as on a fast one. A job that reaches its limit is cancelled, and the *Retry
+runner failures* workflow leaves it alone, and the run with it, as it does a job whose
+own steps failed: read the log of the job before you run it again.
 
 Three more workflows do not decide a merge:
 
