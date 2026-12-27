@@ -21,7 +21,8 @@ name: Mutation
 # record is then written from. It can be asked for one file, with `only`.
 #
 # The job `first-run` runs every test once to see what runs each line, which the jobs after
-# it all need, and says how many jobs there are: the more constants, the more parts.
+# it all need, and says how many jobs there are. That follows the time of the tests: those of
+# a constant that no test notices are all run, and for some constants they take minutes.
 
 on:
   schedule:
@@ -50,8 +51,6 @@ permissions:
 env:
   ONLY: ${{ inputs.only }}
   TRUST: ${{ github.event_name != 'workflow_dispatch' && '--trust-record' || '' }}
-  # How many constants a part has at most.
-  SIZE: ${{ github.event_name != 'workflow_dispatch' && '800' || '100' }}
 
 jobs:
   first-run:
@@ -71,11 +70,17 @@ jobs:
           python-version: "3.12"
       # What `constants` installs: the tool refuses a first run made with other packages.
       - run: uv sync --locked --no-default-groups --group test --group crosscheck
+      # With a name in `only` that no file has, this ends before the tests.
+      - run: >-
+          uv run --no-sync python tests/mutation.py ${ONLY:+--only "$ONLY"}
+          --write-first-run "$RUNNER_TEMP/first-run.json"
+      # Two hours of tests for a part, by the times of the first run, which has one process.
+      # A part has four.
       - id: parts
         run: |
-          parts=$(uv run --no-sync python tests/mutation.py --parts-of "$SIZE" ${ONLY:+--only "$ONLY"})
+          parts=$(uv run --no-sync python tests/mutation.py ${TRUST:+"$TRUST"} ${ONLY:+--only "$ONLY"} \
+            --first-run "$RUNNER_TEMP/first-run.json" --parts-of 120)
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
-      - run: uv run --no-sync python tests/mutation.py --write-first-run "$RUNNER_TEMP/first-run.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: mutation-first-run
@@ -83,7 +88,8 @@ jobs:
           if-no-files-found: error
 
   # The constants in parts, each on a machine of its own. The first of four parts takes the
-  # constants 1, 5, 9 and so on, so the parts take about the same time.
+  # constants 1, 5, 9 and so on: the constants of a file, whose tests take about as long,
+  # are shared out among the parts.
   constants:
     name: constants (part ${{ matrix.part }} of ${{ strategy.job-total }})
     needs: first-run
@@ -91,7 +97,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      # A run of every change has some thirty parts: this leaves machines for other checks.
+      # A run of every change has some ninety parts: this leaves machines for other checks.
       max-parallel: 16
       matrix:
         part: ${{ fromJSON(needs.first-run.outputs.parts) }}

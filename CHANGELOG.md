@@ -181,11 +181,11 @@ All notable changes to this project are documented here. The format follows
   of a job, and the record was written from runs on one computer. Each of its four jobs
   began with a run of every test, to see what runs each line. That run is now made once, in
   a job of its own, and the other jobs read what it found. The number of those jobs follows
-  the number of constants, and a run on request can be asked for one file.
-  `tests/mutation.py` has the options for it (`--write-first-run`, `--first-run` and
-  `--parts-of`) and prints how long each of its stages took. What a first run found is
-  refused when the project, Python, a package or the system is not the one that it was made
-  from.
+  the time that the tests of the constants take, and a run on request can be asked for one
+  file. `tests/mutation.py` has the options for it (`--write-first-run`, `--first-run` and
+  `--parts-of`), starts with the constants whose tests take longest and prints how long each
+  of its stages took. What a first run found is refused when the project, Python, a package
+  or the system is not the one that it was made from.
 
 - **The weekly run of the CI draws new examples** (#487). The library is not changed.
   Where Hypothesis finds the variables of a CI server it loads settings of its own, with

@@ -692,15 +692,18 @@ The *Mutation* workflow is not part of a pull request. It runs once a week, and 
 request that changes `tests/mutation.py`, its plugin, its record or the workflow. Its job
 `first run` runs every test once, to see what runs each line. Its `constants` jobs read
 what that job found, share out the constants of the fluid properties and of the flow
-correlations, up to 800 for each job, and change them. Its `record` job fails when a
-constant is held less well than `tests/mutation_record.json` says (see [Tests](#tests)).
-The summary of that job has the table by module, and its artifact the verdict on every
-constant. Those runs trust the record for what no test notices.
+correlations, and change them. There are as many of these jobs as the tests of the
+constants need, with about two hours of tests for each: the time of a test is that of the
+first run, and the record says whether a change will take all the tests of its constant or
+only the first few. Its `record` job fails when a constant is held less well than
+`tests/mutation_record.json` says (see [Tests](#tests)). The summary of that job has the
+table by module, and its artifact the verdict on every constant. Those runs trust the
+record for what no test notices.
 
-A run on request (*Run workflow* on the page of the workflow) tries every change, with up
-to 100 constants for each job: those of one file when you name it, as in `pvt/oil.py`, and
-otherwise all of them. The record is written from its artifact when the tests have come to
-hold more: `python tests/mutation.py --from mutation.json --update`.
+A run on request (*Run workflow* on the page of the workflow) tries every change: those of
+one file when you name it, as in `pvt/oil.py`, and otherwise all of them. The record is
+written from its artifact when the tests have come to hold more:
+`python tests/mutation.py --from mutation.json --update`.
 
 The workflows *Cross-checks (GPL)* and *Cross-check (ResX)* are apart from these: they
 run every week, on demand, and on a pull request that changes their files (for ResX,
