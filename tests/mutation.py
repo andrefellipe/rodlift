@@ -43,8 +43,11 @@ A run can be made in parts, each on a machine of its own (``--part 2/4``), and t
 are read together (``--details``, ``--from``). The first run is the same for all of them:
 ``--write-first-run`` makes it alone and writes what it found to a file, and ``--first-run``
 reads that file in its place. The file says what it was made from, and is refused where the
-project, Python, a package or the system is another. ``--parts-of 800`` prints the numbers of
-the parts that a run needs for each to have 800 constants at most: the jobs of the workflow.
+project, Python, a package or the system is another. ``--parts-of 120`` prints the numbers of
+the parts that a run needs for the tests of each to take about 120 minutes, one after the
+other: the jobs of the workflow. It counts with the times of the first run and with what the
+record says of each change, because a constant whose change no test notices takes all its
+tests, and one that a test notices only a few (``work_of``).
 
 The numbers of the package are never changed where they are: every change is made in a copy
 of the project, in a temporary directory. *Tests* in ``CONTRIBUTING.md`` says when to run it.
@@ -696,11 +699,17 @@ def _selectable(test: str) -> str:
     return test.partition("[")[0]
 
 
+def _costs(seconds: Mapping[str, float]) -> dict[str, float]:
+    """The time of each test, by the name that pytest takes on the command line."""
+    costs: dict[str, float] = {}
+    for test, took in seconds.items():
+        costs[_selectable(test)] = costs.get(_selectable(test), 0.0) + took
+    return costs
+
+
 def _quickest_first(tests: Iterable[str], seconds: Mapping[str, float]) -> list[str]:
-    cost: dict[str, float] = {}
-    for test in tests:
-        cost[_selectable(test)] = cost.get(_selectable(test), 0.0) + seconds.get(test, 0.0)
-    return sorted(cost, key=lambda test: (cost[test], test))
+    costs = _costs({test: seconds.get(test, 0.0) for test in tests})
+    return sorted(costs, key=lambda test: (costs[test], test))
 
 
 #: What a statement reads when it looks at a signature and not at what the function returns.
@@ -766,9 +775,73 @@ def tests_of(
     return [*first, *(test for test in then if test not in already)]
 
 
+def select(
+    root: Path, literals: Sequence[Literal], first: FirstRun
+) -> tuple[dict[Literal, list[str]], set[str]]:
+    """The tests of each literal (``tests_of``), from what a first run found.
+
+    The second result says which tests are of the reference data: files of tests, and single
+    tests that compare with a stored output.
+    """
+    lines, seconds, stored = first
+    sources = {
+        path: (root / path).read_text(encoding="utf-8")
+        for path in python_files(root, [f"{SOURCE}/{_package(root)}"])
+    }
+    modules = {module_name(path): path for path in sources}
+    statements = {path: find_statements(source, path) for path, source in sources.items()}
+    imports = {path: find_imports(source, path, modules) for path, source in sources.items()}
+    files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
+    texts = {
+        path: (root / path).read_text(encoding="utf-8") for path in files if (root / path).is_file()
+    }
+    tests = {path: find_statements(text, path) for path, text in texts.items()}
+    imports.update({path: find_imports(text, path, modules) for path, text in texts.items()})
+    selected = {
+        literal: tests_of(literal, lines, statements, imports, seconds, tests)
+        for literal in literals
+    }
+    # A test is named as it is run: by all its cases, when the name of a case is unusual.
+    return selected, reference_files(root) | {_selectable(test) for test in stored}
+
+
 def _of_reference(test: str, reference: set[str]) -> bool:
     """Whether a test is one of ``reference``, which has files of tests and single tests."""
     return test in reference or test.partition("::")[0] in reference
+
+
+#: What a change that a test notices counts for in ``work_of``, in seconds: the start of pytest,
+#: the collection of the tests and those that pass before the one that fails.
+_NOTICED = 10.0
+
+
+def work_of(
+    tests: Sequence[str],
+    reference: set[str],
+    costs: Mapping[str, float],
+    said: Sequence[str],
+    *,
+    trusted: bool = False,
+) -> float:
+    """About how long the tests of a literal take, in seconds, by what a record says of it.
+
+    A change that no test notices takes all of them, and one that only the reference data
+    notice all that are not of the reference data. The run on a change that a test notices ends
+    at that test. Which one it is, is not known before, but the quickest come first: it counts
+    as ``_NOTICED``. ``trusted`` is for a run that does not try again what the record says that
+    no test notices (see ``judge``).
+    """
+    work = 0.0
+    for outcome in said:
+        if outcome in (A_TEST, REFERENCE_DATA):
+            work += _NOTICED
+        if outcome in (REFERENCE_DATA, NONE) and not trusted:
+            work += sum(
+                costs.get(test, 0.0)
+                for test in tests
+                if outcome == NONE or not _of_reference(test, reference)
+            )
+    return work
 
 
 def reference_files(root: Path) -> set[str]:
@@ -977,33 +1050,13 @@ def run(
     """
     if not literals:
         return []
-    reference = reference_files(root)
     package = _package(root)
-    sources = {
-        path: (root / path).read_text(encoding="utf-8")
-        for path in python_files(root, [f"{SOURCE}/{package}"])
-    }
-    modules = {module_name(path): path for path in sources}
-    statements = {path: find_statements(source, path) for path, source in sources.items()}
-    imports = {path: find_imports(source, path, modules) for path, source in sources.items()}
     with tempfile.TemporaryDirectory(prefix="mutation-") as temporary:
         # The directory as the system names it: pytest names a test by its path from there.
         scratch = Path(temporary).resolve()
-        lines, seconds, stored = first or first_run(root, scratch, progress=progress)
-        # A test is named as it is run: by all its cases, when the name of a case is unusual.
-        reference |= {_selectable(test) for test in stored}
-        files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
-        texts = {
-            path: (root / path).read_text(encoding="utf-8")
-            for path in files
-            if (root / path).is_file()
-        }
-        tests = {path: find_statements(text, path) for path, text in texts.items()}
-        imports.update({path: find_imports(text, path, modules) for path, text in texts.items()})
-        selected = {
-            literal: tests_of(literal, lines, statements, imports, seconds, tests)
-            for literal in literals
-        }
+        found = first or first_run(root, scratch, progress=progress)
+        selected, reference = select(root, literals, found)
+        seconds = found[1]
         copies = [
             _Tree(copy_project(root, scratch / f"copy{number}"))
             for number in range(max(1, min(jobs, len(literals))))
@@ -1038,12 +1091,12 @@ def run(
             rest = [test for test in every if test not in selected_by_some]
             unusable: set[str] = set()
             while (broken := fails(unchanged, rest, 3600.0)) is not None:
-                found = [test for test in (broken, _selectable(broken)) if test in rest]
-                if not found:
+                named = [test for test in (broken, _selectable(broken)) if test in rest]
+                if not named:
                     raise SystemExit(f"In an unchanged copy of the project, this fails: {broken}")
-                rest.remove(found[0])
-                unusable.add(found[0])
-                print(f"Fails in an unchanged copy, and is left out: {found[0]}", file=sys.stderr)
+                rest.remove(named[0])
+                unusable.add(named[0])
+                print(f"Fails in an unchanged copy, and is left out: {named[0]}", file=sys.stderr)
             for literal, chosen in selected.items():
                 skipped = unusable | set(chosen)
                 selected[literal] = [*chosen, *(test for test in every if test not in skipped)]
@@ -1051,6 +1104,14 @@ def run(
         # than four times what all of them took.
         timeout = max(60.0, 4.0 * (time.monotonic() - started))
 
+        # The constants whose tests take longest go first: with one of them at the end, the
+        # other copies would wait for it.
+        costs = _costs(seconds)
+        longest_first = sorted(
+            literals,
+            key=lambda literal: sum(costs.get(test, 0.0) for test in selected[literal]),
+            reverse=True,
+        )
         started = time.monotonic()
         count = 0
 
@@ -1077,7 +1138,8 @@ def run(
 
         with _stage(f"The changes of {len(literals)} constants", progress):
             with ThreadPoolExecutor(max_workers=len(copies)) as pool:
-                verdicts = list(pool.map(one, literals))
+                by_literal = dict(zip(longest_first, pool.map(one, longest_first), strict=True))
+            verdicts = [by_literal[literal] for literal in literals]
             # The limit comes from a run that had the machine to itself, and the copies work
             # together. Tests that gave no result may only have been slow, so their change is
             # tried again with nothing else at work: a loop that does not end does not end
@@ -1086,6 +1148,34 @@ def run(
                 if verdict.unfinished:
                     verdicts[index] = judged(literals[index])
         return verdicts
+
+
+def parts_of(
+    minutes: int,
+    root: Path,
+    literals: Sequence[Literal],
+    first: FirstRun,
+    record: Record,
+    *,
+    trusted: bool = False,
+) -> int:
+    """How many parts a run needs for the tests of each to take about so many minutes.
+
+    The minutes are those of the first run, one test after the other (``work_of``). The parts
+    take the literals in turn, so some have more work than others.
+    """
+    selected, reference = select(root, literals, first)
+    costs = _costs(first[1])
+    work = 0.0
+    for literal, tests in selected.items():
+        said = _outcomes(record.get(literal.path, {}).get(literal.name, _HELD))
+        work += work_of(tests, reference, costs, said, trusted=trusted)
+    parts = max(1, math.ceil(work / 60.0 / minutes))
+    print(
+        f"The tests of {len(literals)} constants: {work / 60.0:.0f} min, in {parts} parts",
+        file=sys.stderr,
+    )
+    return parts
 
 
 # --------------------------------------------------------------------------- #
@@ -1228,9 +1318,9 @@ def _part(text: str) -> tuple[int, int]:
     return int(number), int(of)
 
 
-def _size(text: str) -> int:
+def _minutes(text: str) -> int:
     if int(text) < 1:
-        raise argparse.ArgumentTypeError(f"{text!r} is not a number of constants")
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number of minutes")
     return int(text)
 
 
@@ -1249,12 +1339,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
         help="run nothing: read the verdicts that --details wrote",
     )
     stages.add_argument(
-        "--parts-of",
-        type=_size,
-        metavar="N",
-        help="run nothing: print the numbers of the parts of N constants at most, as JSON",
-    )
-    stages.add_argument(
         "--write-first-run",
         type=Path,
         metavar="FILE",
@@ -1265,6 +1349,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         type=Path,
         metavar="FILE",
         help="read what --write-first-run wrote, in place of running every test once",
+    )
+    parser.add_argument(
+        "--parts-of",
+        type=_minutes,
+        metavar="MINUTES",
+        help="run nothing: print the numbers of the parts whose tests take about so many minutes"
+        " each by the times of --first-run, as JSON",
     )
     parser.add_argument("--check", action="store_true", help="fail on a constant held less well")
     parser.add_argument("--update", action="store_true", help="write the record again")
@@ -1280,12 +1371,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--summary", type=Path, help="append the report to this file")
     options = parser.parse_args(arguments)
-    if options.write_first_run:
-        origin = made_from(ROOT)  # before the tests run: what changes meanwhile is then seen
-        with tempfile.TemporaryDirectory(prefix="mutation-") as scratch:
-            write_first_run(options.write_first_run, first_run(ROOT, Path(scratch)), origin)
-        return 0
-
+    if options.parts_of and not options.first_run:
+        parser.error("--parts-of counts with the times of a first run: name it with --first-run")
     literals = {
         file: find_literals((ROOT / file).read_text(encoding="utf-8"), file)
         for file in python_files(ROOT, TARGETS)
@@ -1299,10 +1386,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
     ]
     if options.only and not wanted:
         parser.error(f"no constant is in a file with {' or '.join(options.only)} in its path")
-    if options.parts_of:
-        print(json.dumps(list(range(1, math.ceil(len(wanted) / options.parts_of) + 1))))
+    if options.write_first_run:
+        origin = made_from(ROOT)  # before the tests run: what changes meanwhile is then seen
+        with tempfile.TemporaryDirectory(prefix="mutation-") as scratch:
+            write_first_run(options.write_first_run, first_run(ROOT, Path(scratch)), origin)
         return 0
     recorded = read_record(ROOT / RECORD)
+    first = read_first_run(options.first_run, ROOT) if options.first_run else None
+    if first and options.parts_of:
+        parts = parts_of(
+            options.parts_of, ROOT, wanted, first, recorded, trusted=options.trust_record
+        )
+        print(json.dumps(list(range(1, parts + 1))))
+        return 0
     if options.earlier:
         verdicts = read_verdicts(options.earlier)
     else:
@@ -1314,7 +1410,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             jobs=options.jobs,
             trusted=trusted,
             every_test=options.every_test,
-            first=read_first_run(options.first_run, ROOT) if options.first_run else None,
+            first=first,
         )
     worse, better = compare(verdicts, recorded, existing)
 

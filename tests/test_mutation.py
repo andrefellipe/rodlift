@@ -1176,27 +1176,124 @@ def test_what_a_first_run_found_is_written_in_a_compact_form(
     assert len(json.loads(kept.read_text(encoding="utf-8"))["sets"]) == 2
 
 
-def test_a_run_has_the_parts_that_its_constants_fill(
-    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize(
+    ("said", "every", "trusted"),
+    [
+        # Two runs that end at the test that notices.
+        ((A_TEST, A_TEST), 20.0, 20.0),
+        # The larger change ends early. At the smaller one the two tests pass that are not of
+        # the reference data (43 s), and one of the reference data ends the run.
+        ((A_TEST, REFERENCE_DATA), 10.0 + 43.0 + 10.0, 20.0),
+        ((REFERENCE_DATA, REFERENCE_DATA), 43.0 + 10.0 + 43.0 + 10.0, 20.0),
+        # Every test passes (643 s), and a run that trusts the record does not try that again.
+        ((A_TEST, NONE), 10.0 + 643.0, 10.0),
+        ((REFERENCE_DATA, NONE), 43.0 + 10.0 + 643.0, 10.0),
+        ((NONE, NOT_TRIED), 643.0, 0.0),
+    ],
+)
+def test_the_work_of_a_constant_is_told_from_what_the_record_says_of_it(
+    said: tuple[str, str], every: float, trusted: float
 ) -> None:
+    seconds = {
+        "tests/test_a.py::test_x": 3.0,
+        "tests/test_a.py::test_y[\u00e9]": 40.0,
+        "tests/test_reference.py::test_z": 100.0,
+        "tests/test_page.py::test_shown": 500.0,
+    }
+    tests = [*seconds]
+    tests[1] = "tests/test_a.py::test_y"  # as pytest is given a test with such a case
+    reference = {"tests/test_reference.py", "tests/test_page.py::test_shown"}
+    costs = mutation._costs(seconds)
+    assert mutation.work_of(tests, reference, costs, said) == every
+    assert mutation.work_of(tests, reference, costs, said, trusted=True) == trusted
+
+
+def test_a_run_has_the_parts_that_the_time_of_its_tests_asks_for(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    file = "src/toy/formula.py"
+    scratch = tmp_path_factory.mktemp("scratch")
+    lines, seconds, stored = mutation.first_run(project, scratch, progress=False)
+    first = lines, dict.fromkeys(seconds, 60.0), stored  # as if every test took a minute
+    record = {file: TRUTH}
+
+    # Each change by what the record says of it: of ``area``, that its first test passes at
+    # both sizes and the reference data fail, so 2 x (60 + 10) s; of ``_SCALE``, that the first
+    # test fails at 10 % and passes at 1 %, so 10 + (60 + 10) s; of ``volume``, that its one
+    # test passes, so 60 s. Together 280 s.
+    wanted = ("_SCALE: 2.5", "area: 0.5", "volume: 4.0")
+    literals = [one for one in mutation.find_literals(*_the_formula()) if one.name in wanted]
+    for minutes, parts in ((1, 5), (2, 3), (4, 2), (5, 1), (1000, 1)):
+        assert mutation.parts_of(minutes, project, literals, first, record) == parts
+        assert capsys.readouterr().err == f"The tests of 3 constants: 5 min, in {parts} parts\n"
+    # A constant that the record does not list is held: two runs that end early, 20 s.
+    assert mutation.parts_of(1, project, literals, first, {}) == 1
+    assert capsys.readouterr().err == "The tests of 3 constants: 1 min, in 1 parts\n"
+
+    # On the command line, for every constant of the project. A run that trusts the record
+    # tries the 18 changes that it says a test or the reference data notice, 10 s for each.
+    kept = scratch / "first.json"
     monkeypatch.setattr(mutation, "ROOT", project)
     monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
-    count = len(TRUTH)
-    for size, parts in ((count, 1), (count - 1, 2), (1, count), (1000, 1), (6, 3)):
-        assert mutation.main(["--parts-of", str(size), "--only", "toy/formula.py"]) == 0
-        assert json.loads(capsys.readouterr().out) == list(range(1, parts + 1))
+    mutation.write_record(project / mutation.RECORD, record)
+    mutation.write_first_run(kept, first, mutation.made_from(project))
+    command = ["--first-run", str(kept), "--parts-of", "1"]
+    assert mutation.main([*command, "--trust-record"]) == 0
+    assert json.loads(capsys.readouterr().out) == [1, 2, 3]
+    assert mutation.main(command) == 0
+    assert len(json.loads(capsys.readouterr().out)) > 3
+
+
+def test_a_run_refuses_what_it_cannot_do_before_it_runs_a_test(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def started(root: Path, scratch: Path) -> mutation.FirstRun:
+        raise AssertionError("the tests are run")
+
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    monkeypatch.setattr(mutation, "tests_by_line", started)
     for wrong, said in (
-        (["--parts-of", "0"], "'0' is not a number of constants"),
-        (
-            ["--parts-of", "6", "--only", "gas.py"],
-            "no constant is in a file with gas.py in its path",
-        ),
-        (["--parts-of", "6", "--first-run", "first.json"], "not allowed with argument"),
+        (["--write-first-run", "a.json", "--only", "gas.py"], "no constant is in a file with gas"),
+        (["--write-first-run", "a.json", "--first-run", "b.json"], "not allowed with argument"),
+        (["--parts-of", "0", "--first-run", "b.json"], "'0' is not a number of minutes"),
+        (["--parts-of", "120"], "name it with --first-run"),
     ):
         with pytest.raises(SystemExit) as refused:
             mutation.main(wrong)
         assert refused.value.code == 2
         assert said in capsys.readouterr().err
+
+
+def test_the_constants_whose_tests_take_longest_go_first(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of them at the end of a run would leave the other copies without work."""
+    literals = mutation.find_literals(*_the_formula())
+    scratch = tmp_path_factory.mktemp("scratch")
+    lines, seconds, stored = mutation.first_run(project, scratch, progress=False)
+    # As if one of the two tests of ``area`` took a minute, each of the two of the page 20 s,
+    # and the others no time.
+    slow = {"tests/test_formula.py::test_area_to_five_per_cent": 60.0}
+    slow |= {test: 20.0 for test in seconds if test.startswith("tests/test_page.py")}
+    tried: list[str] = []
+
+    def judge(tree: object, literal: Literal, *_: object, **__: object) -> Verdict:
+        tried.append(literal.name)
+        return Verdict(literal.path, literal.name, literal.line, (A_TEST, A_TEST))
+
+    monkeypatch.setattr(mutation, "judge", judge)
+    first = lines, {test: slow.get(test, 0.0) for test in seconds}, stored
+    verdicts = mutation.run(project, literals, jobs=1, progress=False, first=first)
+    # Every test can ask for the fixture that runs ``depth``. The page shows ``girth`` once
+    # and ``span`` in both its tests.
+    names = [literal.name for literal in literals]
+    longest = ["depth: 5.0", "_SCALE: 2.5", "area: 0.5", "span: 12.0", "girth: 11.0"]
+    assert tried == [*longest, *(name for name in names if name not in longest)]
+    assert [verdict.constant for verdict in verdicts] == names  # in the order of the source
 
 
 def test_a_test_that_counts_work_is_not_a_test_of_a_change(
