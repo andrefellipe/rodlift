@@ -811,8 +811,9 @@ def _of_reference(test: str, reference: set[str]) -> bool:
 
 
 #: What a change that a test notices counts for in ``work_of``, in seconds: the start of pytest,
-#: the collection of the tests and those that pass before the one that fails.
-_NOTICED = 10.0
+#: the collection of the tests and those that pass before the one that fails. It is about what
+#: one took in the weekly run of 26 December 2026, on a machine of GitHub.
+_NOTICED = 5.0
 
 
 def work_of(

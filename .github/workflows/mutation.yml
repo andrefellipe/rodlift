@@ -97,7 +97,8 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      # A run of every change has some ninety parts: this leaves machines for other checks.
+      # A run of every change has more than eighty parts: this leaves machines for other
+      # checks.
       max-parallel: 16
       matrix:
         part: ${{ fromJSON(needs.first-run.outputs.parts) }}

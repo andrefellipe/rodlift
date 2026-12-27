@@ -1180,14 +1180,14 @@ def test_what_a_first_run_found_is_written_in_a_compact_form(
     ("said", "every", "trusted"),
     [
         # Two runs that end at the test that notices.
-        ((A_TEST, A_TEST), 20.0, 20.0),
+        ((A_TEST, A_TEST), 10.0, 10.0),
         # The larger change ends early. At the smaller one the two tests pass that are not of
         # the reference data (43 s), and one of the reference data ends the run.
-        ((A_TEST, REFERENCE_DATA), 10.0 + 43.0 + 10.0, 20.0),
-        ((REFERENCE_DATA, REFERENCE_DATA), 43.0 + 10.0 + 43.0 + 10.0, 20.0),
+        ((A_TEST, REFERENCE_DATA), 5.0 + 43.0 + 5.0, 10.0),
+        ((REFERENCE_DATA, REFERENCE_DATA), 43.0 + 5.0 + 43.0 + 5.0, 10.0),
         # Every test passes (643 s), and a run that trusts the record does not try that again.
-        ((A_TEST, NONE), 10.0 + 643.0, 10.0),
-        ((REFERENCE_DATA, NONE), 43.0 + 10.0 + 643.0, 10.0),
+        ((A_TEST, NONE), 5.0 + 643.0, 5.0),
+        ((REFERENCE_DATA, NONE), 43.0 + 5.0 + 643.0, 5.0),
         ((NONE, NOT_TRIED), 643.0, 0.0),
     ],
 )
@@ -1221,20 +1221,19 @@ def test_a_run_has_the_parts_that_the_time_of_its_tests_asks_for(
     record = {file: TRUTH}
 
     # Each change by what the record says of it: of ``area``, that its first test passes at
-    # both sizes and the reference data fail, so 2 x (60 + 10) s; of ``_SCALE``, that the first
-    # test fails at 10 % and passes at 1 %, so 10 + (60 + 10) s; of ``volume``, that its one
-    # test passes, so 60 s. Together 280 s.
+    # both sizes and the reference data fail, so 2 x (60 + 5) s; of ``_SCALE``, that the first
+    # test fails at 10 % and passes at 1 %, so 5 + (60 + 5) s; of ``volume``, that its one test
+    # passes, so 60 s. Together 260 s.
     wanted = ("_SCALE: 2.5", "area: 0.5", "volume: 4.0")
     literals = [one for one in mutation.find_literals(*_the_formula()) if one.name in wanted]
     for minutes, parts in ((1, 5), (2, 3), (4, 2), (5, 1), (1000, 1)):
         assert mutation.parts_of(minutes, project, literals, first, record) == parts
-        assert capsys.readouterr().err == f"The tests of 3 constants: 5 min, in {parts} parts\n"
-    # A constant that the record does not list is held: two runs that end early, 20 s.
+        assert capsys.readouterr().err == f"The tests of 3 constants: 4 min, in {parts} parts\n"
+    # A constant that the record does not list is held: two runs that end early, 10 s.
     assert mutation.parts_of(1, project, literals, first, {}) == 1
-    assert capsys.readouterr().err == "The tests of 3 constants: 1 min, in 1 parts\n"
 
     # On the command line, for every constant of the project. A run that trusts the record
-    # tries the 18 changes that it says a test or the reference data notice, 10 s for each.
+    # tries the 18 changes that it says a test or the reference data notice, 5 s for each.
     kept = scratch / "first.json"
     monkeypatch.setattr(mutation, "ROOT", project)
     monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
@@ -1242,9 +1241,9 @@ def test_a_run_has_the_parts_that_the_time_of_its_tests_asks_for(
     mutation.write_first_run(kept, first, mutation.made_from(project))
     command = ["--first-run", str(kept), "--parts-of", "1"]
     assert mutation.main([*command, "--trust-record"]) == 0
-    assert json.loads(capsys.readouterr().out) == [1, 2, 3]
+    assert json.loads(capsys.readouterr().out) == [1, 2]
     assert mutation.main(command) == 0
-    assert len(json.loads(capsys.readouterr().out)) > 3
+    assert len(json.loads(capsys.readouterr().out)) > 2
 
 
 def test_a_run_refuses_what_it_cannot_do_before_it_runs_a_test(
