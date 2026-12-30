@@ -295,12 +295,31 @@ uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
 It fails when a constant is held less well than the record says, and names it. Add the
 test that is missing: a published example that would be wrong with the constant 1 % off
 holds it best. Where there is no such example, say so in the pull request and write the
-record again, with `--update` in place of `--check`. The record is not edited by hand.
-One module takes minutes: four for `pvt/gas.py` and twelve for `pvt/oil.py`, the largest,
-with fourteen processes. All of them take ten hours of processor time. The *Mutation*
-workflow looks only for what got worse, with `--trust-record`: a change that the record
-says no test notices is not tried again, which leaves a little more than one hour (see
-[Continuous integration](#continuous-integration)).
+record again, with `--update` in place of `--check`. Write it again as well when the check
+says that it has another number of constants, as after you have added some that are held:
+the number tells one that is held from one that no run has tried yet. The record is not
+edited by hand.
+
+The tool begins with a run of every test, in one process, to see what runs each line. In
+December 2026 that took nineteen minutes on a machine of 15 cores. With fourteen processes
+`pvt/gas.py` then took fourteen minutes, `pvt/oil.py` twenty-three, and `pvt/water.py` an
+hour, though it has a fifth of the constants of `pvt/oil.py`. A change that no test
+notices runs every test of its constant: most constants of `pvt/water.py` have thousands
+of tests, and most of `pvt/oil.py` fewer than two hundred. What the first run found can
+be kept, for another module or another try:
+
+```bash
+uv run --group crosscheck python tests/mutation.py --write-first-run ../first-run.json
+uv run --group crosscheck python tests/mutation.py --first-run ../first-run.json \
+    --only pvt/oil.py --check
+```
+
+The tool refuses it when a file of the project, Python or a package has changed since: a
+test that you add needs a new first run. Every change of all the constants is work for
+the *Mutation* workflow, which does it on request: in December 2026 that took six hours,
+with sixteen machines of GitHub at a time. Once a week the workflow looks only for what
+got worse, with `--trust-record`: a change that the record says no test notices is not
+tried again (see [Continuous integration](#continuous-integration)).
 
 **Questions for an assistant.** The tests of the server for AI assistants show that a tool
 gives what the library computes, and not that a model picks the right tool, gives it the
@@ -688,15 +707,23 @@ its groups are enough for its checks; the *Docs* workflow publishes the site wit
 group `docs` alone. The *Release* workflow and the second job of *Weekly* install every
 development tool, as the `test` jobs do.
 
-The *Mutation* workflow is not part of a pull request. Once a week, and in a pull request
-that changes `tests/mutation.py`, its plugin, its record or the workflow, its four
-`constants` jobs change the constants of the fluid properties and of the flow
-correlations, and its `record` job fails when a constant is held less well than
-`tests/mutation_record.json` says (see [Tests](#tests)). The summary of that job has the
-table by module, and its artifact the verdict on every constant. Those runs trust the
-record for what no test notices. A run on request (*Run workflow* on the page of the
-workflow) tries every change, and its artifact is what the record is written from when
-the tests have come to hold more: `python tests/mutation.py --from mutation.json --update`.
+The *Mutation* workflow is not part of a pull request. It runs once a week, and in a pull
+request that changes `tests/mutation.py`, its plugin, its record or the workflow. Its job
+`first run` runs every test once, to see what runs each line. Its `constants` jobs read
+what that job found, share out the constants of the fluid properties and of the flow
+correlations, and change them. There are as many of these jobs as the tests of the
+constants need, with about two hours of tests for each: the time of a test is that of the
+first run, and the record says whether a change will take all the tests of its constant or
+only the first few. A constant that the record does not know yet counts as one that takes
+them all. Its `record` job fails when a constant is held less well than
+`tests/mutation_record.json` says (see [Tests](#tests)), or has no verdict. The summary of
+that job has the table by module, and its artifact the verdict on every constant. Those
+runs trust the record for what no test notices.
+
+A run on request (*Run workflow* on the page of the workflow) tries every change: those of
+one file when you name it, as in `pvt/oil.py`, and otherwise all of them. The record is
+written from its artifact when the tests have come to hold more:
+`python tests/mutation.py --from mutation.json --update`.
 
 The workflows *Cross-checks (GPL)* and *Cross-check (ResX)* are apart from these: they
 run every week, on demand, and on a pull request that changes their files (for ResX,
@@ -717,12 +744,12 @@ runner failures* workflow); jobs whose own steps failed are never re-run.
 
 In every workflow, a job that runs the whole suite has a time limit of 45 minutes, and of
 90 where it runs the suite on Windows or more than once (`test` and `test-macos`); the
-weekly run with fifty times the examples has 240. `tests/test_ci_configuration.py` holds
-it. The limit is there to stop a job that hangs, and it has room for a slow runner, on
-which the same job has taken almost twice as long as on a fast one. A job that reaches
-its limit is cancelled, and the *Retry runner failures* workflow leaves it alone, and the
-run with it, as it does a job whose own steps failed: read the log of the job before you
-run it again.
+weekly run with fifty times the examples has 240, and the jobs of *Mutation* that run
+tests have 150. `tests/test_ci_configuration.py` holds it. The limit is there to stop a
+job that hangs, and it has room for a slow runner, on which the same job has taken almost
+twice as long as on a fast one. A job that reaches its limit is cancelled, and the *Retry
+runner failures* workflow leaves it alone, and the run with it, as it does a job whose
+own steps failed: read the log of the job before you run it again.
 
 Three more workflows do not decide a merge:
 

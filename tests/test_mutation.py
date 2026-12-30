@@ -8,10 +8,17 @@ whose answers are known, and the whole of it on a project of a few functions.
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import itertools
+import json
+import platform
+import re
+import shutil
+import subprocess
 import textwrap
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -516,9 +523,31 @@ def test_the_record_lists_what_no_test_holds_and_is_read_back(tmp_path: Path) ->
         },
         "src/toy/held.py": {},
     }
-    mutation.write_record(tmp_path / "record.json", record)
+    mutation.write_record(tmp_path / "record.json", record, {})
     assert mutation.read_record(tmp_path / "record.json") == record
     assert mutation.read_record(tmp_path / "absent.json") == {}
+
+
+def test_the_record_says_how_many_constants_a_file_had_when_all_were_judged(
+    tmp_path: Path,
+) -> None:
+    names = list(_literals())
+    verdicts = [_verdict(name, A_TEST, NONE) for name in names]
+    existing = {FILE: names, "src/toy/other.py": ["g: 2.0"], "src/toy/empty.py": []}
+    before = {FILE: 3, "src/toy/other.py": 1, "src/toy/removed.py": 5}
+    whole = mutation.judged_by(before, verdicts, existing)
+    assert whole == {FILE: len(names), "src/toy/other.py": 1, "src/toy/empty.py": 0}
+    # A run of some of them says nothing of the others, so the number stays.
+    assert mutation.judged_by(before, verdicts[1:], existing) == {**whole, FILE: 3}
+    assert mutation.judged_by({}, verdicts[1:], existing) == {"src/toy/empty.py": 0}
+
+    kept = tmp_path / "record.json"
+    mutation.write_record(kept, {FILE: {}}, whole)
+    assert mutation.read_judged(kept) == whole
+    assert mutation.read_judged(tmp_path / "absent.json") == {}
+    # A record that was written without the numbers has none.
+    kept.write_text(json.dumps({"constants": {FILE: {}}}), encoding="utf-8")
+    assert mutation.read_judged(kept) == {}
 
 
 def test_a_run_of_some_constants_keeps_what_the_record_says_of_the_others() -> None:
@@ -598,7 +627,9 @@ def test_the_report_of_earlier_runs_checks_the_record_and_writes_it(
     monkeypatch.setattr(mutation, "ROOT", tmp_path)
     monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
     details, summary = tmp_path / "details.json", tmp_path / "summary.md"
-    verdicts = [_verdict("formula: 10.0", A_TEST, NONE), _verdict("formula: 0.83", A_TEST, A_TEST)]
+    names = list(_literals())
+    said = {"formula: 10.0": (A_TEST, NONE)}
+    verdicts = [_verdict(name, *said.get(name, (A_TEST, A_TEST))) for name in names]
     mutation.write_verdicts(details, verdicts)
 
     # No record yet: every constant counts as held, and one is not.
@@ -613,11 +644,79 @@ def test_the_report_of_earlier_runs_checks_the_record_and_writes_it(
     assert mutation.main(["--from", str(details), "--update"]) == 0
     record = mutation.read_record(tmp_path / mutation.RECORD)
     assert record == {FILE: {"formula: 10.0": "10 %: a test, 1 %: none"}}
+    assert mutation.read_judged(tmp_path / mutation.RECORD) == {FILE: len(names)}
+    capsys.readouterr()
     assert mutation.main(["--from", str(details), "--check"]) == 0
-    assert "was not tried again" not in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "was not tried again" not in printed
+    assert "another number of constants" not in printed
     # The report of a run that trusted the record says so.
     assert mutation.main(["--from", str(details), "--check", "--trust-record"]) == 0
     assert "was not tried again" in capsys.readouterr().out
+
+
+def test_a_constant_without_a_verdict_fails_the_check_of_the_parts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The verdicts of a run come from its parts: one that is not there must not go unseen."""
+    (tmp_path / "src/toy").mkdir(parents=True)
+    (tmp_path / FILE).write_text(SOURCE, encoding="utf-8")
+    (tmp_path / "src/toy/b.py").write_text("RATIO = 0.5\n", encoding="utf-8")
+    monkeypatch.setattr(mutation, "ROOT", tmp_path)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    names = list(_literals())
+    parts = [tmp_path / f"part-{number}.json" for number in (1, 2, 3)]
+    for number, part in enumerate(parts):
+        held = [_verdict(name, A_TEST, A_TEST) for name in names[number::3]]
+        mutation.write_verdicts(part, held)
+
+    def said(*arguments: object) -> tuple[int, str]:
+        code = mutation.main([str(argument) for argument in arguments])
+        return code, capsys.readouterr().out
+
+    code, printed = said("--from", *parts, "--check")
+    assert code == 1
+    assert "### Constants without a verdict: 1\n\n- `src/toy/b.py`: 1\n" in printed
+    code, printed = said("--from", *parts, "--check", "--only", "a.py")
+    assert code == 0
+    assert "without a verdict" not in printed
+    code, printed = said("--from", *parts[:2], "--check", "--only", "a.py")
+    assert code == 1
+    assert f"### Constants without a verdict: {len(names[2::3])}" in printed
+    # Without --check it is a report on the verdicts that there are.
+    code, printed = said("--from", *parts[:2])
+    assert code == 0
+    assert "without a verdict" not in printed
+
+
+def test_the_check_says_that_a_file_has_other_constants_than_the_record_knows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """New constants that are held pass the check, and the record is to be written again."""
+    (tmp_path / "src/toy").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / FILE).write_text(SOURCE, encoding="utf-8")
+    (tmp_path / "src/toy/same.py").write_text("SAME = 1.5\n", encoding="utf-8")
+    monkeypatch.setattr(mutation, "ROOT", tmp_path)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    names = list(_literals())
+    record, details = tmp_path / mutation.RECORD, tmp_path / "details.json"
+    known = {FILE: len(names) - 2, "src/toy/gone.py": 7, "src/toy/same.py": 1}
+    mutation.write_record(record, {FILE: {}}, known)
+    mutation.write_verdicts(details, [_verdict(name, A_TEST, A_TEST) for name in names])
+
+    command = ["--from", str(details), "--only", "a.py"]
+    assert mutation.main([*command, "--check"]) == 0
+    said = capsys.readouterr().out.partition("### The record has another number of constants\n")[2]
+    assert [line for line in said.splitlines() if line.startswith("- ")] == [
+        f"- `{FILE}`: {len(names)}, and {len(names) - 2} in the record",
+        "- `src/toy/gone.py`: 0, and 7 in the record",
+    ]
+    assert mutation.main([*command, "--update"]) == 0
+    assert mutation.read_judged(record) == {FILE: len(names), "src/toy/same.py": 1}
+    capsys.readouterr()
+    assert mutation.main([*command, "--check"]) == 0
+    assert "another number of constants" not in capsys.readouterr().out
 
 
 def test_a_part_of_a_run_is_given_as_a_number_of_a_number() -> None:
@@ -960,9 +1059,18 @@ TRUTH = {
 }
 
 
-def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> None:
+@pytest.mark.parametrize("kept", [False, True], ids=["its own first run", "one from a file"])
+def test_the_verdicts_on_a_project_whose_answers_are_known(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, kept: bool
+) -> None:
+    first = None
+    if kept:
+        scratch = tmp_path_factory.mktemp("scratch")
+        found = mutation.first_run(project, scratch, progress=False)
+        mutation.write_first_run(scratch / "first.json", found, mutation.made_from(project))
+        first = mutation.read_first_run(scratch / "first.json", project)
     literals = mutation.find_literals(PROJECT["src/toy/formula.py"], "src/toy/formula.py")
-    verdicts = mutation.run(project, literals, jobs=3, progress=False)
+    verdicts = mutation.run(project, literals, jobs=3, progress=False, first=first)
     assert {verdict.constant: verdict.text for verdict in verdicts} == TRUTH
     killers = {verdict.constant: verdict.killers for verdict in verdicts}
     assert killers["_SCALE: 2.5"] == (
@@ -1002,6 +1110,405 @@ def test_the_verdicts_on_a_project_whose_answers_are_known(project: Path) -> Non
     assert (project / "src/toy/formula.py").read_text(encoding="utf-8") == PROJECT[
         "src/toy/formula.py"
     ]
+
+
+def test_the_first_run_is_made_once_for_the_parts_of_a_run(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """As the workflow does it: one command writes the first run, and each part reads it."""
+    folder = tmp_path_factory.mktemp("kept")
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    assert mutation.main(["--write-first-run", str(folder / "first.json")]) == 0
+    printed = capsys.readouterr()
+    assert re.fullmatch(r"First run, every test once: \d+\.\d min\n", printed.err)
+    assert printed.out == ""
+
+    def another(root: Path, scratch: Path) -> mutation.FirstRun:
+        raise AssertionError("the first run is made again")
+
+    monkeypatch.setattr(mutation, "tests_by_line", another)
+    command = ["--first-run", str(folder / "first.json"), "--jobs", "2"]
+    for part in ("1/9", "2/9"):
+        details = ["--part", part, "--details", str(folder / f"{part[0]}.json")]
+        assert mutation.main([*command, *details]) == 0
+        said = capsys.readouterr().err
+        assert re.search(r"^The \d+ tests selected, in an unchanged copy: \d", said, re.MULTILINE)
+        assert re.search(r"^The changes of 2 constants: \d+\.\d min$", said, re.MULTILINE)
+    verdicts = mutation.read_verdicts([folder / "1.json", folder / "2.json"])
+    names = [literal.name for literal in mutation.find_literals(*_the_formula())]
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        name: TRUTH[name] for name in (*names[0::9], *names[1::9])
+    }
+
+
+def _the_formula() -> tuple[str, str]:
+    return PROJECT["src/toy/formula.py"], "src/toy/formula.py"
+
+
+def _add_a_test(project: Path) -> None:
+    (project / "tests/test_new.py").write_text("def test_new(): ...\n", encoding="utf-8")
+
+
+def _change_a_test(project: Path) -> None:
+    with (project / "tests/test_page.py").open("a", encoding="utf-8") as file:
+        file.write("# one line more\n")
+
+
+@pytest.mark.parametrize(
+    ("change", "name"),
+    [
+        (_add_a_test, "tests/test_new.py"),
+        (_change_a_test, "tests/test_page.py"),
+        (lambda project: (project / "tests/test_state.py").unlink(), "tests/test_state.py"),
+    ],
+    ids=["a new file", "a file changed", "a file gone"],
+)
+def test_a_first_run_of_other_files_is_refused(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    change: Callable[[Path], None],
+    name: str,
+) -> None:
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    first: mutation.FirstRun = ({}, {}, set())
+    mutation.write_first_run(kept, first, mutation.made_from(project))
+    assert mutation.read_first_run(kept, project) == first
+    change(project)
+    with pytest.raises(SystemExit, match=rf"What differs: {re.escape(name)}\. Write it again"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_file_that_changes_during_the_first_run_is_seen(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run takes minutes, and what it found is of the files that it started with."""
+
+    def meanwhile(root: Path, scratch: Path) -> mutation.FirstRun:
+        _change_a_test(root)
+        return {}, {}, set()
+
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "tests_by_line", meanwhile)
+    assert mutation.main(["--write-first-run", str(kept)]) == 0
+    with pytest.raises(SystemExit, match=r"What differs: tests/test_page\.py\. Write it again"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_first_run_of_another_installation_is_refused(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A package that is missing skips the tests that need it: they would hold nothing."""
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    first: mutation.FirstRun = ({}, {}, set())
+    mutation.write_first_run(kept, first, mutation.made_from(project))
+    installed = list(importlib.metadata.distributions())
+    old = SimpleNamespace(name="pytest", version="0.1")
+    without = [one for one in installed if one.name not in ("pytest", "coverage")]
+    for packages, differs in (
+        (without, "the package coverage, the package pytest"),
+        # Python imports the one that is first on its path.
+        ([old, *installed], "the package pytest"),
+        ([*installed, old], None),
+    ):
+        monkeypatch.setattr(importlib.metadata, "distributions", lambda found=packages: found)
+        if differs is None:
+            assert mutation.read_first_run(kept, project) == first
+        else:
+            with pytest.raises(SystemExit, match=rf"What differs: {differs}\. Write it again"):
+                mutation.read_first_run(kept, project)
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: installed)
+    major, minor, patch = platform.python_version_tuple()
+    another = f"{major}.{minor}.{patch}1"
+    for name, value, differs in (
+        ("python_version", another, "Python"),
+        ("python_implementation", "another", "Python"),
+        ("system", "another", "the system"),
+        ("machine", "another", "the system"),
+    ):
+        with monkeypatch.context() as here:
+            here.setattr(platform, name, lambda found=value: found)
+            with pytest.raises(SystemExit, match=rf"What differs: {differs}\. Write it again"):
+                mutation.read_first_run(kept, project)
+    # Of many things that differ, five are named.
+    monkeypatch.setattr(importlib.metadata, "distributions", lambda: [])
+    with pytest.raises(SystemExit, match=rf"and {len({one.name for one in installed}) - 5} more"):
+        mutation.read_first_run(kept, project)
+
+
+def test_a_first_run_is_made_from_the_files_that_git_knows_and_the_new_ones(
+    project: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """In a checkout, a report that the tool wrote beside the project is no part of it."""
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+
+    def git(*arguments: str) -> None:
+        subprocess.run(["git", *arguments], cwd=project, check=True, capture_output=True)
+
+    def files() -> set[str]:
+        return {name for name in mutation.made_from(project) if (project / name).is_file()}
+
+    git("init", "-q")
+    (project / ".gitignore").write_text("scratch/\n", encoding="utf-8")
+    git("add", ".")
+    known = {*PROJECT, ".gitignore"}
+    assert files() == known
+    new = {"conftest.py", "tests/test_new.py", "tests/new.json", "tools/plugin.py"}
+    left = {"details.json", "report.md", "verdicts/1.json", "scratch/notes.py", mutation.RECORD}
+    for name in new | left:
+        (project / name).parent.mkdir(exist_ok=True)
+        (project / name).write_text("", encoding="utf-8")
+    assert files() == known | new
+    git("add", mutation.RECORD)  # what ``--update`` writes is left out where git knows it too
+    assert files() == known | new
+    (project / "tests/test_state.py").unlink()  # git still knows it
+    assert "tests/test_state.py" not in mutation.made_from(project)
+    # What is copied for a change is all of it: the report is a file like any other there.
+    copied = mutation.copy_project(project, tmp_path_factory.mktemp("copy"))
+    assert (copied / "details.json").is_file()
+    assert not (copied / "scratch").exists()
+
+
+def test_one_first_run_serves_after_the_tool_has_written_in_the_project(project: Path) -> None:
+    first: mutation.FirstRun = ({}, {}, set())
+    kept = project / "tests/first.json"
+    for _ in range(2):  # the second time over the first
+        mutation.write_first_run(kept, first, mutation.made_from(project))
+        assert mutation.read_first_run(kept, project) == first
+    # ``--update`` for one file, and then a run for another.
+    mutation.write_record(project / mutation.RECORD, {}, {"src/toy/formula.py": len(TRUTH)})
+    assert mutation.read_first_run(kept, project) == first
+    shutil.copy(kept, project / "tests/another.json")
+    with pytest.raises(SystemExit, match=r"What differs: tests/another\.json\. Write it again"):
+        mutation.read_first_run(kept, project)
+
+
+def test_what_a_first_run_found_is_written_in_a_compact_form(
+    tmp_path: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    ran = {f"test:tests/t.py::test_a[{case}]" for case in ("x", "\u00e9", "::", "")}
+    lines: mutation.Lines = {
+        "src/toy/a.py": {3: set(ran), 12: set(ran), 1: {"collect:tests/t.py", "shared:"}},
+        "src/toy/empty.py": {},
+    }
+    first: mutation.FirstRun = (lines, {"tests/t.py::test_a[x]": 0.1 + 0.2}, {"tests/t.py::b"})
+    kept = tmp_path_factory.mktemp("kept") / "first.json"
+    mutation.write_first_run(kept, first, mutation.made_from(tmp_path))
+    assert mutation.read_first_run(kept, tmp_path) == first
+    # The two lines that the same tests run have one set between them.
+    assert len(json.loads(kept.read_text(encoding="utf-8"))["sets"]) == 2
+
+
+@pytest.mark.parametrize(
+    ("said", "every", "trusted"),
+    [
+        # Two runs that end at the test that notices.
+        ((A_TEST, A_TEST), 10.0, 10.0),
+        # The larger change ends early. At the smaller one the two tests pass that are not of
+        # the reference data (43 s), and one of the reference data ends the run.
+        ((A_TEST, REFERENCE_DATA), 5.0 + 43.0 + 5.0, 10.0),
+        ((REFERENCE_DATA, REFERENCE_DATA), 43.0 + 5.0 + 43.0 + 5.0, 10.0),
+        # Every test passes (643 s), and a run that trusts the record does not try that again.
+        ((A_TEST, NONE), 5.0 + 643.0, 5.0),
+        ((REFERENCE_DATA, NONE), 43.0 + 5.0 + 643.0, 5.0),
+        ((NONE, NOT_TRIED), 643.0, 0.0),
+    ],
+)
+def test_the_work_of_a_constant_is_told_from_what_the_record_says_of_it(
+    said: tuple[str, str], every: float, trusted: float
+) -> None:
+    seconds = {
+        "tests/test_a.py::test_x": 3.0,
+        "tests/test_a.py::test_y[\u00e9]": 15.0,
+        "tests/test_a.py::test_y[\u00fc]": 25.0,
+        "tests/test_reference.py::test_z": 100.0,
+        "tests/test_page.py::test_shown": 500.0,
+    }
+    # As pytest is given a test with such cases: by its name, for all of them.
+    tests = ["tests/test_a.py::test_x", "tests/test_a.py::test_y", *[*seconds][3:]]
+    reference = {"tests/test_reference.py", "tests/test_page.py::test_shown"}
+    costs = mutation._costs(seconds)
+    assert mutation.work_of(tests, reference, costs, said) == every
+    assert mutation.work_of(tests, reference, costs, said, trusted=True) == trusted
+
+
+def _a_minute_for_each_test(project: Path, scratch: Path) -> mutation.FirstRun:
+    lines, seconds, stored = mutation.first_run(project, scratch, progress=False)
+    return lines, dict.fromkeys(seconds, 60.0), stored
+
+
+#: Three constants of the project. ``_SCALE`` and ``area`` have two tests, one of them of the
+#: reference data, and ``volume`` has one.
+THREE = ("_SCALE: 2.5", "area: 0.5", "volume: 4.0")
+
+
+def _the_three() -> list[Literal]:
+    return [one for one in mutation.find_literals(*_the_formula()) if one.name in THREE]
+
+
+def test_a_run_has_the_parts_that_the_time_of_its_tests_asks_for(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = "src/toy/formula.py"
+    first = _a_minute_for_each_test(project, tmp_path_factory.mktemp("scratch"))
+    record, judged = {file: TRUTH}, {file: len(TRUTH)}
+
+    # Each change by what the record says of it: of ``area``, that its first test passes at
+    # both sizes and the reference data fail, so 2 x (60 + 5) s; of ``_SCALE``, that the first
+    # test fails at 10 % and passes at 1 %, so 5 + (60 + 5) s; of ``volume``, that its one test
+    # passes, so 60 s. Together 260 s.
+    for minutes, parts in ((1, 5), (2, 3), (4, 2), (5, 1), (1000, 1)):
+        assert mutation.parts_of(minutes, project, _the_three(), first, record, judged) == parts
+        assert capsys.readouterr().err == f"The tests of 3 constants: 4 min, in {parts} parts\n"
+    # Where a run that trusts the record has no change to try, it has a part nevertheless.
+    unseen = {file: dict.fromkeys(THREE, "10 %: none, 1 %: not tried")}
+    nothing = mutation.parts_of(1, project, _the_three(), first, unseen, {file: 3}, trusted=True)
+    assert nothing == 1
+    # GitHub starts 256 jobs for one matrix, and no more.
+    lines, seconds, stored = first
+    slow = lines, dict.fromkeys(seconds, 6000.0), stored
+    assert mutation.parts_of(1, project, _the_three(), slow, record, judged) == 256
+
+
+@pytest.mark.parametrize("trusted", [False, True])
+@pytest.mark.parametrize(
+    ("listed", "judged", "new", "parts"),
+    [
+        # The record knows three, and lists none: they are held. Two runs that end early for
+        # each, 30 s in all.
+        ({}, {"src/toy/formula.py": 3}, 0, 1),
+        # It does not know the file. Nothing says that a test notices a change of them: the
+        # tests of ``_SCALE`` and ``area`` then take 60 + 5 s and 120 s, and that of ``volume``
+        # 60 + 5 s and 60 s. Together 495 s.
+        ({}, {}, 3, 9),
+        # It knows two, and there are three. The new one is taken to be one of those whose
+        # tests take longest: 185 s, and 10 s for each of the others.
+        ({}, {"src/toy/formula.py": 2}, 1, 4),
+        # It knows three, and one that it lists is no longer there: it has another value now.
+        ({"area: 0.4": "10 %: none, 1 %: not tried"}, {"src/toy/formula.py": 3}, 1, 4),
+        # It knows four, and one that was held is gone.
+        ({}, {"src/toy/formula.py": 4}, 0, 1),
+    ],
+    ids=["held", "a new file", "a new constant", "another value", "one fewer"],
+)
+def test_a_constant_that_no_run_has_judged_counts_as_what_takes_longest(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    capsys: pytest.CaptureFixture[str],
+    listed: dict[str, str],
+    judged: dict[str, int],
+    new: int,
+    parts: int,
+    trusted: bool,
+) -> None:
+    """The record lists what is not held: a constant that is not in it is held, or is new.
+
+    Counted as held, a new file of charts had one part, which no job could end.
+    """
+    first = _a_minute_for_each_test(project, tmp_path_factory.mktemp("scratch"))
+    record = {"src/toy/formula.py": listed}
+    literals = _the_three()
+    assert mutation.parts_of(1, project, literals, first, record, judged, trusted=trusted) == parts
+    said = f", {new} of them not in the record yet:" if new else ":"
+    assert capsys.readouterr().err.startswith(f"The tests of 3 constants{said}")
+
+
+def test_the_parts_are_those_of_the_run_that_is_asked_for(
+    project: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    file, more = "src/toy/formula.py", "src/toy/more.py"
+    table = [number + 0.5 for number in range(100)]
+    (project / more).write_text(f"TABLE = {table}\n", encoding="utf-8")
+    scratch = tmp_path_factory.mktemp("scratch")
+    kept = scratch / "first.json"
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    mutation.write_record(project / mutation.RECORD, {file: TRUTH}, {file: len(TRUTH)})
+    first = _a_minute_for_each_test(project, scratch)
+    mutation.write_first_run(kept, first, mutation.made_from(project))
+
+    def parts(*options: str) -> int:
+        assert mutation.main(["--first-run", str(kept), "--parts-of", "1", *options]) == 0
+        numbers = json.loads(capsys.readouterr().out)
+        assert numbers == [*range(1, len(numbers) + 1)]
+        return len(numbers)
+
+    # A run that trusts the record tries the 18 changes that it says a test or the reference
+    # data notice, 5 s for each.
+    assert parts("--only", "formula", "--trust-record") == 2
+    every = parts("--only", "formula")
+    assert every > 2
+    # The other file has a hundred constants, which the record does not know and no test runs:
+    # 5 s for each.
+    assert parts() - every in (8, 9)
+    # With a record that knows them, they are held: 10 s for each.
+    known = {file: len(TRUTH), more: 100}
+    mutation.write_record(project / mutation.RECORD, {file: TRUTH}, known)
+    assert parts() - every in (16, 17)
+
+
+def test_a_run_refuses_what_it_cannot_do_before_it_runs_a_test(
+    project: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def started(root: Path, scratch: Path) -> mutation.FirstRun:
+        raise AssertionError("the tests are run")
+
+    monkeypatch.setattr(mutation, "ROOT", project)
+    monkeypatch.setattr(mutation, "TARGETS", ("src/toy",))
+    monkeypatch.setattr(mutation, "tests_by_line", started)
+    for wrong, said in (
+        (["--write-first-run", "a.json", "--only", "gas.py"], "no constant is in a file with gas"),
+        (["--write-first-run", "a.json", "--first-run", "b.json"], "not allowed with argument"),
+        (["--parts-of", "0", "--first-run", "b.json"], "'0' is not a number of minutes"),
+        (["--parts-of", "120"], "name it with --first-run"),
+        (["--write-first-run", "none/a.json"], "there is no directory none for a.json"),
+        (["--details", "none/a.json"], "there is no directory none for a.json"),
+        (["--summary", "none/a.md"], "there is no directory none for a.md"),
+        (["--write-first-run", "a.json", "--check"], "it does not go with --check"),
+        (["--write-first-run", "a.json", "--update"], "it does not go with --update"),
+        (["--write-first-run", "a.json", "--details", "c.json"], "not go with --details"),
+        (["--first-run", "b.json", "--parts-of", "9", "--summary", "c.md"], "--summary"),
+    ):
+        with pytest.raises(SystemExit) as refused:
+            mutation.main(wrong)
+        assert refused.value.code == 2
+        assert said in capsys.readouterr().err
+
+
+def test_the_constants_whose_tests_take_longest_go_first(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of them at the end of a run would leave the other copies without work."""
+    literals = mutation.find_literals(*_the_formula())
+    scratch = tmp_path_factory.mktemp("scratch")
+    lines, seconds, stored = mutation.first_run(project, scratch, progress=False)
+    # As if one of the two tests of ``area`` took a minute, each of the two of the page 20 s,
+    # and the others no time.
+    slow = {"tests/test_formula.py::test_area_to_five_per_cent": 60.0}
+    slow |= {test: 20.0 for test in seconds if test.startswith("tests/test_page.py")}
+    tried: list[str] = []
+
+    def judge(tree: object, literal: Literal, *_: object, **__: object) -> Verdict:
+        tried.append(literal.name)
+        return Verdict(literal.path, literal.name, literal.line, (A_TEST, A_TEST))
+
+    monkeypatch.setattr(mutation, "judge", judge)
+    first = lines, {test: slow.get(test, 0.0) for test in seconds}, stored
+    verdicts = mutation.run(project, literals, jobs=1, progress=False, first=first)
+    # Every test can ask for the fixture that runs ``depth``. The page shows ``girth`` once
+    # and ``span`` in both its tests.
+    names = [literal.name for literal in literals]
+    longest = ["depth: 5.0", "_SCALE: 2.5", "area: 0.5", "span: 12.0", "girth: 11.0"]
+    assert tried == [*longest, *(name for name in names if name not in longest)]
+    assert [verdict.constant for verdict in verdicts] == names  # in the order of the source
 
 
 def test_a_test_that_counts_work_is_not_a_test_of_a_change(

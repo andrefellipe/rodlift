@@ -30,14 +30,26 @@ tool is one of all the tests with the plugin
 every change, whatever the selection says: it is slow, and it is how the selection is checked.
 
 The constants that are not held by ``a test`` at both sizes are listed in
-``tests/mutation_record.json``. ``--check`` fails when a constant is held less well than
-that file says, and ``--update`` writes the file again::
+``tests/mutation_record.json``, with the number of constants that each file had. ``--check``
+fails when a constant is held less well than that file says, and ``--update`` writes the file
+again::
 
     uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --check
     uv run --group crosscheck python tests/mutation.py --only pvt/gas.py --update
 
 A constant that the record lists cannot be held less well than "no test notices it", so a
 run that only looks for what got worse can leave those changes out: ``--trust-record``.
+
+A run can be made in parts, each on a machine of its own (``--part 2/4``), and their verdicts
+are read together (``--details``, ``--from``). The first run is the same for all of them:
+``--write-first-run`` makes it alone and writes what it found to a file, and ``--first-run``
+reads that file in its place. The file says what it was made from, and is refused where the
+project, Python, a package or the system is another. ``--parts-of 120`` prints the numbers of
+the parts that a run needs for the tests of each to take about 120 minutes, one after the
+other: the jobs of the workflow. It counts with the times of the first run and with what the
+record says of each change, because a constant whose change no test notices takes all its
+tests, and one that a test notices only a few (``work_of``). A constant that no run has
+judged yet counts as one that takes them all.
 
 The numbers of the package are never changed where they are: every change is made in a copy
 of the project, in a temporary directory. *Tests* in ``CONTRIBUTING.md`` says when to run it.
@@ -47,16 +59,21 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
+import hashlib
+import importlib.metadata
 import importlib.util
 import json
 import math
 import os
+import platform
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -84,6 +101,9 @@ _RANK = {A_TEST: 0, REFERENCE_DATA: 1, NONE: 2, NOT_TRIED: 2}  # how well it is 
 
 Record = dict[str, dict[str, str]]  # file -> constant -> the outcome of each change
 Lines = dict[str, dict[int, set[str]]]  # file -> line -> what runs it (see mutation_contexts)
+#: What the first run finds (``tests_by_line``): what runs each line, the time of each test,
+#: and the tests that compare with a stored output.
+FirstRun = tuple[Lines, dict[str, float], set[str]]
 
 
 # --------------------------------------------------------------------------- #
@@ -551,7 +571,7 @@ def _tracer() -> str:
     return "ctrace" if importlib.util.find_spec("coverage.tracer") else "pytrace"
 
 
-def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], set[str]]:
+def tests_by_line(root: Path, scratch: Path) -> FirstRun:
     """Run every test once: what runs each line of the package, and the time of each test.
 
     Every test but those that count work: the plugin leaves them out, and none of them is
@@ -599,6 +619,98 @@ def tests_by_line(root: Path, scratch: Path) -> tuple[Lines, dict[str, float], s
     return lines, seconds, set(stored)
 
 
+#: What the tool writes, and what keeps the text that it prints.
+_WRITTEN = frozenset({".json", ".md", ".txt", ".log", ".out"})
+
+
+def made_from(root: Path) -> dict[str, str]:
+    """What a first run depends on, by name: the files of the project, Python and the rest.
+
+    The files are those that git knows and those that it would add: a copy of the project has
+    both (``copy_project``), and a new ``conftest.py`` changes the tests as a new test does.
+    Two kinds are left out, which no test reads. One is the record, which ``--update`` writes.
+    The other is what an earlier run left beside the project, as with ``--details``: a new file
+    with verdicts or a report, in none of the directories that git knows.
+
+    A package that is not installed skips the tests that need it, and they would then be tests
+    of no constant.
+    """
+    known = _git_files(root, "-c") or _all_files(root)
+    directories = {file.parts[0] for file in known if len(file.parts) > 1}
+    new = [
+        file
+        for file in _git_files(root, "-o", "--exclude-standard")
+        if file.parts[0] in directories or file.suffix not in _WRITTEN
+    ]
+    return {
+        "Python": f"{platform.python_implementation()} {platform.python_version()}",
+        "the system": f"{platform.system()} {platform.machine()}",
+        # Of a package that is on the path twice, Python imports the first.
+        **{
+            f"the package {one.name}": one.version
+            for one in reversed([*importlib.metadata.distributions()])
+        },
+        **{
+            file.as_posix(): hashlib.sha256((root / file).read_bytes()).hexdigest()
+            for file in [*known, *new]
+            if (root / file).is_file() and file != Path(RECORD)
+        },
+    }
+
+
+def write_first_run(path: Path, first: FirstRun, origin: Mapping[str, str]) -> None:
+    """What a first run found, as JSON, with what it was made from (``made_from``).
+
+    Many lines are run by the same tests, so each name is written once and each set of names
+    once: written out line by line, the names would make a file fifty times as large.
+    """
+    lines, seconds, stored = first
+    runs = [ran for by_line in lines.values() for ran in by_line.values()]
+    contexts = sorted(set().union(*runs))
+    number = {context: index for index, context in enumerate(contexts)}
+    sets: dict[tuple[int, ...], int] = {}  # the names of a set by their numbers, and its own
+    by_file = {
+        file: {
+            line: sets.setdefault(tuple(sorted(number[context] for context in ran)), len(sets))
+            for line, ran in sorted(by_line.items())
+        }
+        for file, by_line in sorted(lines.items())
+    }
+    kept = {
+        "made from": dict(origin),
+        "contexts": contexts,
+        "sets": list(sets),
+        "lines": by_file,
+        "seconds": seconds,
+        "stored": sorted(stored),
+    }
+    path.write_text(json.dumps(kept, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def read_first_run(path: Path, root: Path) -> FirstRun:
+    """What ``write_first_run`` wrote, when it was made from what is here now."""
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    then, now = kept["made from"], made_from(root)
+    if path.resolve().is_relative_to(root.resolve()):
+        # Written in the project, it is a file that was not there when its tests were run.
+        for origin in (then, now):
+            origin.pop(path.resolve().relative_to(root.resolve()).as_posix(), None)
+    other = sorted(name for name in then.keys() | now.keys() if then.get(name) != now.get(name))
+    if other:
+        more = f" and {len(other) - 5} more" if len(other) > 5 else ""
+        raise SystemExit(
+            f"{path} was made from another state of the project. What differs:"
+            f" {', '.join(other[:5])}{more}. Write it again, with --write-first-run."
+        )
+    contexts = kept["contexts"]
+    sets = [{contexts[index] for index in members} for members in kept["sets"]]
+    lines = {
+        file: {int(line): sets[index] for line, index in by_line.items()}
+        for file, by_line in kept["lines"].items()
+    }
+    return lines, kept["seconds"], set(kept["stored"])
+
+
 _SAFE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.,=+/:[] ")
 
 
@@ -609,11 +721,17 @@ def _selectable(test: str) -> str:
     return test.partition("[")[0]
 
 
+def _costs(seconds: Mapping[str, float]) -> dict[str, float]:
+    """The time of each test, by the name that pytest takes on the command line."""
+    costs: dict[str, float] = {}
+    for test, took in seconds.items():
+        costs[_selectable(test)] = costs.get(_selectable(test), 0.0) + took
+    return costs
+
+
 def _quickest_first(tests: Iterable[str], seconds: Mapping[str, float]) -> list[str]:
-    cost: dict[str, float] = {}
-    for test in tests:
-        cost[_selectable(test)] = cost.get(_selectable(test), 0.0) + seconds.get(test, 0.0)
-    return sorted(cost, key=lambda test: (cost[test], test))
+    costs = _costs({test: seconds.get(test, 0.0) for test in tests})
+    return sorted(costs, key=lambda test: (costs[test], test))
 
 
 #: What a statement reads when it looks at a signature and not at what the function returns.
@@ -679,9 +797,74 @@ def tests_of(
     return [*first, *(test for test in then if test not in already)]
 
 
+def select(
+    root: Path, literals: Sequence[Literal], first: FirstRun
+) -> tuple[dict[Literal, list[str]], set[str]]:
+    """The tests of each literal (``tests_of``), from what a first run found.
+
+    The second result says which tests are of the reference data: files of tests, and single
+    tests that compare with a stored output.
+    """
+    lines, seconds, stored = first
+    sources = {
+        path: (root / path).read_text(encoding="utf-8")
+        for path in python_files(root, [f"{SOURCE}/{_package(root)}"])
+    }
+    modules = {module_name(path): path for path in sources}
+    statements = {path: find_statements(source, path) for path, source in sources.items()}
+    imports = {path: find_imports(source, path, modules) for path, source in sources.items()}
+    files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
+    texts = {
+        path: (root / path).read_text(encoding="utf-8") for path in files if (root / path).is_file()
+    }
+    tests = {path: find_statements(text, path) for path, text in texts.items()}
+    imports.update({path: find_imports(text, path, modules) for path, text in texts.items()})
+    selected = {
+        literal: tests_of(literal, lines, statements, imports, seconds, tests)
+        for literal in literals
+    }
+    # A test is named as it is run: by all its cases, when the name of a case is unusual.
+    return selected, reference_files(root) | {_selectable(test) for test in stored}
+
+
 def _of_reference(test: str, reference: set[str]) -> bool:
     """Whether a test is one of ``reference``, which has files of tests and single tests."""
     return test in reference or test.partition("::")[0] in reference
+
+
+#: What a change that a test notices counts for in ``work_of``, in seconds: the start of pytest,
+#: the collection of the tests and those that pass before the one that fails. It is about what
+#: one took in the weekly run of 26 December 2026, on a machine of GitHub.
+_NOTICED = 5.0
+
+
+def work_of(
+    tests: Sequence[str],
+    reference: set[str],
+    costs: Mapping[str, float],
+    said: Sequence[str],
+    *,
+    trusted: bool = False,
+) -> float:
+    """About how long the tests of a literal take, in seconds, by what a record says of it.
+
+    A change that no test notices takes all of them, and one that only the reference data
+    notice all that are not of the reference data. The run on a change that a test notices ends
+    at that test. Which one it is, is not known before, but the quickest come first: it counts
+    as ``_NOTICED``. ``trusted`` is for a run that does not try again what the record says that
+    no test notices (see ``judge``).
+    """
+    work = 0.0
+    for outcome in said:
+        if outcome in (A_TEST, REFERENCE_DATA):
+            work += _NOTICED
+        if outcome in (REFERENCE_DATA, NONE) and not trusted:
+            work += sum(
+                costs.get(test, 0.0)
+                for test in tests
+                if outcome == NONE or not _of_reference(test, reference)
+            )
+    return work
 
 
 def reference_files(root: Path) -> set[str]:
@@ -702,29 +885,31 @@ def reference_files(root: Path) -> set[str]:
 # --------------------------------------------------------------------------- #
 
 
-def copy_project(root: Path, destination: Path) -> Path:
-    """A copy of the files of the project that git knows or would add."""
+def _git_files(root: Path, *which: str) -> list[Path]:
+    """The files that ``git ls-files`` lists, or none where there is no repository."""
     try:
         listed = subprocess.run(
-            ["git", "ls-files", "-co", "--exclude-standard", "-z"],
-            cwd=root,
-            capture_output=True,
-            check=True,
+            ["git", "ls-files", "-z", *which], cwd=root, capture_output=True, check=True
         ).stdout.split(b"\0")
-        files = [Path(os.fsdecode(name)) for name in listed if name]
     except (OSError, subprocess.CalledProcessError):
-        files = []
-    if not files:  # not a git repository
-        hidden = ("__pycache__", "site", "dist", "build")
-        files = [
-            path.relative_to(root)
-            for path in root.rglob("*")
-            if path.is_file()
-            and not any(
-                part.startswith(".") or part in hidden for part in path.relative_to(root).parts
-            )
-        ]
-    for file in files:
+        return []
+    return [Path(os.fsdecode(name)) for name in listed if name]
+
+
+def _all_files(root: Path) -> list[Path]:
+    """The files of a project that is not a git repository."""
+    hidden = ("__pycache__", "site", "dist", "build")
+    return [
+        path.relative_to(root)
+        for path in root.rglob("*")
+        if path.is_file()
+        and not any(part.startswith(".") or part in hidden for part in path.relative_to(root).parts)
+    ]
+
+
+def copy_project(root: Path, destination: Path) -> Path:
+    """A copy of the files of the project that git knows or would add."""
+    for file in _git_files(root, "-co", "--exclude-standard") or _all_files(root):
         if (root / file).is_file():
             (destination / file).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / file, destination / file)
@@ -848,6 +1033,21 @@ def judge(
     return Verdict(literal.path, literal.name, literal.line, tuple(outcomes), tuple(killers))
 
 
+@contextlib.contextmanager
+def _stage(name: str, progress: bool = True) -> Iterator[None]:
+    """Say on the error stream how long a stage of the tool took."""
+    started = time.monotonic()
+    yield
+    if progress:
+        print(f"{name}: {(time.monotonic() - started) / 60.0:.1f} min", file=sys.stderr)
+
+
+def first_run(root: Path, scratch: Path, *, progress: bool = True) -> FirstRun:
+    """Every test once, to see what runs each line (``tests_by_line``), and the time of it."""
+    with _stage("First run, every test once", progress):
+        return tests_by_line(root, scratch)
+
+
 def run(
     root: Path,
     literals: Sequence[Literal],
@@ -856,8 +1056,11 @@ def run(
     progress: bool = True,
     trusted: Record | None = None,
     every_test: bool = False,
+    first: FirstRun | None = None,
 ) -> list[Verdict]:
     """The verdict on each literal, with ``jobs`` copies of the project at work.
+
+    ``first`` is what the first run found, where it was made before (``read_first_run``).
 
     With a record in ``trusted``, a change that it says no test notices is not tried again
     (see ``judge``). A constant that the record does not list is one that it says is held.
@@ -870,33 +1073,13 @@ def run(
     """
     if not literals:
         return []
-    reference = reference_files(root)
     package = _package(root)
-    sources = {
-        path: (root / path).read_text(encoding="utf-8")
-        for path in python_files(root, [f"{SOURCE}/{package}"])
-    }
-    modules = {module_name(path): path for path in sources}
-    statements = {path: find_statements(source, path) for path, source in sources.items()}
-    imports = {path: find_imports(source, path, modules) for path, source in sources.items()}
     with tempfile.TemporaryDirectory(prefix="mutation-") as temporary:
         # The directory as the system names it: pytest names a test by its path from there.
         scratch = Path(temporary).resolve()
-        lines, seconds, stored = tests_by_line(root, scratch)
-        # A test is named as it is run: by all its cases, when the name of a case is unusual.
-        reference |= {_selectable(test) for test in stored}
-        files = sorted({test.partition("::")[0] for test in seconds} - set(sources))
-        texts = {
-            path: (root / path).read_text(encoding="utf-8")
-            for path in files
-            if (root / path).is_file()
-        }
-        tests = {path: find_statements(text, path) for path, text in texts.items()}
-        imports.update({path: find_imports(text, path, modules) for path, text in texts.items()})
-        selected = {
-            literal: tests_of(literal, lines, statements, imports, seconds, tests)
-            for literal in literals
-        }
+        found = first or first_run(root, scratch, progress=progress)
+        selected, reference = select(root, literals, found)
+        seconds = found[1]
         copies = [
             _Tree(copy_project(root, scratch / f"copy{number}"))
             for number in range(max(1, min(jobs, len(literals))))
@@ -907,20 +1090,21 @@ def run(
 
         # The copies must be what Python imports, and the tests must pass in them unchanged:
         # otherwise every change would seem to be noticed, or none.
-        first = copies[0].path
+        unchanged = copies[0].path
         where = subprocess.run(
             [sys.executable, "-c", f"import {package}; print({package}.__file__)"],
-            cwd=first,
-            env=_environment(first),
+            cwd=unchanged,
+            env=_environment(unchanged),
             capture_output=True,
             text=True,
             check=True,
         ).stdout.strip()
-        if not Path(where).resolve().is_relative_to(first.resolve()):
-            raise SystemExit(f"Python imports {where}, not the copy in {first}.")
+        if not Path(where).resolve().is_relative_to(unchanged.resolve()):
+            raise SystemExit(f"Python imports {where}, not the copy in {unchanged}.")
         everything = sorted({test for tests in selected.values() for test in tests})
         started = time.monotonic()
-        broken = fails(first, everything, 3600.0)
+        with _stage(f"The {len(everything)} tests selected, in an unchanged copy", progress):
+            broken = fails(unchanged, everything, 3600.0)
         if broken is not None:
             raise SystemExit(f"In an unchanged copy of the project, this fails: {broken}")
         if every_test:
@@ -929,13 +1113,13 @@ def run(
             selected_by_some = set(everything)
             rest = [test for test in every if test not in selected_by_some]
             unusable: set[str] = set()
-            while (broken := fails(first, rest, 3600.0)) is not None:
-                found = [test for test in (broken, _selectable(broken)) if test in rest]
-                if not found:
+            while (broken := fails(unchanged, rest, 3600.0)) is not None:
+                named = [test for test in (broken, _selectable(broken)) if test in rest]
+                if not named:
                     raise SystemExit(f"In an unchanged copy of the project, this fails: {broken}")
-                rest.remove(found[0])
-                unusable.add(found[0])
-                print(f"Fails in an unchanged copy, and is left out: {found[0]}", file=sys.stderr)
+                rest.remove(named[0])
+                unusable.add(named[0])
+                print(f"Fails in an unchanged copy, and is left out: {named[0]}", file=sys.stderr)
             for literal, chosen in selected.items():
                 skipped = unusable | set(chosen)
                 selected[literal] = [*chosen, *(test for test in every if test not in skipped)]
@@ -943,6 +1127,14 @@ def run(
         # than four times what all of them took.
         timeout = max(60.0, 4.0 * (time.monotonic() - started))
 
+        # The constants whose tests take longest go first: with one of them at the end, the
+        # other copies would wait for it.
+        costs = _costs(seconds)
+        longest_first = sorted(
+            literals,
+            key=lambda literal: sum(costs.get(test, 0.0) for test in selected[literal]),
+            reverse=True,
+        )
         started = time.monotonic()
         count = 0
 
@@ -967,15 +1159,86 @@ def run(
                 print(f"{count} of {len(literals)} constants, {minutes:.1f} min", file=sys.stderr)
             return verdict
 
-        with ThreadPoolExecutor(max_workers=len(copies)) as pool:
-            verdicts = list(pool.map(one, literals))
-        # The limit comes from a run that had the machine to itself, and the copies work
-        # together. Tests that gave no result may only have been slow, so their change is
-        # tried again with nothing else at work: a loop that does not end does not end twice.
-        for index, verdict in enumerate(verdicts):
-            if verdict.unfinished:
-                verdicts[index] = judged(literals[index])
+        with _stage(f"The changes of {len(literals)} constants", progress):
+            with ThreadPoolExecutor(max_workers=len(copies)) as pool:
+                by_literal = dict(zip(longest_first, pool.map(one, longest_first), strict=True))
+            verdicts = [by_literal[literal] for literal in literals]
+            # The limit comes from a run that had the machine to itself, and the copies work
+            # together. Tests that gave no result may only have been slow, so their change is
+            # tried again with nothing else at work: a loop that does not end does not end
+            # twice.
+            for index, verdict in enumerate(verdicts):
+                if verdict.unfinished:
+                    verdicts[index] = judged(literals[index])
         return verdicts
+
+
+#: What a constant that no run has judged counts as in ``parts_of``: what takes longest.
+_NOT_JUDGED = (REFERENCE_DATA, NONE)
+#: The most jobs that GitHub starts for one matrix.
+_MOST_PARTS = 256
+
+
+def not_judged(
+    literals: Iterable[Literal],
+    record: Record,
+    judged: Mapping[str, int],
+    longest: Callable[[Literal], float],
+) -> set[Literal]:
+    """The constants that no run has judged yet, as far as a record can tell.
+
+    A record lists the constants that are not held, and says how many each file had
+    (``judged_by``): the difference were held. Where a file now has more constants that are not
+    listed, the rest of them are new, or have another value. The record does not say which ones
+    these are, and those with the largest value of ``longest`` are taken.
+    """
+    others: dict[str, list[Literal]] = {}
+    for literal in literals:
+        if literal.name not in record.get(literal.path, {}):
+            others.setdefault(literal.path, []).append(literal)
+    new: set[Literal] = set()
+    for path, group in others.items():
+        held = judged.get(path, 0) - len(record.get(path, {}))
+        group.sort(key=longest, reverse=True)
+        new.update(group[: max(0, len(group) - held)])
+    return new
+
+
+def parts_of(
+    minutes: int,
+    root: Path,
+    literals: Sequence[Literal],
+    first: FirstRun,
+    record: Record,
+    judged: Mapping[str, int],
+    *,
+    trusted: bool = False,
+) -> int:
+    """How many parts a run needs for the tests of each to take about so many minutes.
+
+    ``literals`` are all those of their files, and ``judged`` is how many each file had when
+    the record was written. The minutes are those of the first run, one test after the other
+    (``work_of``). The parts take the literals in turn, so some have more work than others.
+    """
+    selected, reference = select(root, literals, first)
+    costs = _costs(first[1])
+    new = not_judged(
+        literals, record, judged, lambda one: sum(costs.get(test, 0.0) for test in selected[one])
+    )
+    work = 0.0
+    for literal, tests in selected.items():
+        if literal in new:
+            work += work_of(tests, reference, costs, _NOT_JUDGED)
+        else:
+            said = _outcomes(record.get(literal.path, {}).get(literal.name, _HELD))
+            work += work_of(tests, reference, costs, said, trusted=trusted)
+    parts = min(max(1, math.ceil(work / 60.0 / minutes)), _MOST_PARTS)
+    unknown = f", {len(new)} of them not in the record yet" if new else ""
+    print(
+        f"The tests of {len(literals)} constants{unknown}: {work / 60.0:.0f} min, in {parts} parts",
+        file=sys.stderr,
+    )
+    return parts
 
 
 # --------------------------------------------------------------------------- #
@@ -1024,9 +1287,19 @@ def read_record(path: Path) -> Record:
     return record
 
 
-def write_record(path: Path, record: Record) -> None:
+def read_judged(path: Path) -> dict[str, int]:
+    """How many constants each file had when the record was written (``judged_by``)."""
+    if not path.exists():
+        return {}
+    judged: dict[str, int] = json.loads(path.read_text(encoding="utf-8")).get("judged", {})
+    return judged
+
+
+def write_record(path: Path, record: Record, judged: Mapping[str, int]) -> None:
     """One constant on a line, files and constants in the order of their names."""
-    lines = ["{", '  "format": 1,', '  "changes": ' + json.dumps(_SIZES) + ",", '  "constants": {']
+    lines = ["{", '  "format": 1,', '  "changes": ' + json.dumps(_SIZES) + ",", '  "judged": {']
+    lines += [",\n".join(f"    {json.dumps(file)}: {judged[file]}" for file in sorted(judged))]
+    lines += ["  },", '  "constants": {']
     files = sorted(record)
     for file in files:
         entries = record[file]
@@ -1059,6 +1332,23 @@ def updated(
         if not verdict.held:
             entries[verdict.constant] = verdict.text
     return record
+
+
+def judged_by(
+    before: Mapping[str, int], verdicts: Iterable[Verdict], existing: Mapping[str, Iterable[str]]
+) -> dict[str, int]:
+    """How many constants each file has, where a run has judged them all.
+
+    A run of some of the constants of a file leaves the number of that file as it was.
+    """
+    judged: dict[str, set[str]] = {}
+    for verdict in verdicts:
+        judged.setdefault(verdict.file, set()).add(verdict.constant)
+    counts = {file: before[file] for file in existing if file in before}
+    for file, names in existing.items():
+        if judged.get(file, set()).issuperset(names):
+            counts[file] = len(set(names))
+    return counts
 
 
 def _outcomes(text: str) -> list[str]:
@@ -1118,18 +1408,44 @@ def _part(text: str) -> tuple[int, int]:
     return int(number), int(of)
 
 
+def _minutes(text: str) -> int:
+    if int(text) < 1:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a number of minutes")
+    return int(text)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--only", action="append", default=[], help="a part of the path of a file")
     parser.add_argument("--part", type=_part, default=(1, 1), help="K/N: the K-th of N parts")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--details", type=Path, help="write every verdict to this file, as JSON")
-    parser.add_argument(
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument(
         "--from",
         dest="earlier",
         type=Path,
         nargs="+",
         help="run nothing: read the verdicts that --details wrote",
+    )
+    stages.add_argument(
+        "--write-first-run",
+        type=Path,
+        metavar="FILE",
+        help="run every test once, to see what runs each line, and write that to this file",
+    )
+    stages.add_argument(
+        "--first-run",
+        type=Path,
+        metavar="FILE",
+        help="read what --write-first-run wrote, in place of running every test once",
+    )
+    parser.add_argument(
+        "--parts-of",
+        type=_minutes,
+        metavar="MINUTES",
+        help="run nothing: print the numbers of the parts whose tests take about so many minutes"
+        " each by the times of --first-run, as JSON",
     )
     parser.add_argument("--check", action="store_true", help="fail on a constant held less well")
     parser.add_argument("--update", action="store_true", help="write the record again")
@@ -1145,22 +1461,45 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--summary", type=Path, help="append the report to this file")
     options = parser.parse_args(arguments)
-
+    if options.parts_of and not options.first_run:
+        parser.error("--parts-of counts with the times of a first run: name it with --first-run")
+    if options.write_first_run or options.parts_of:
+        stage = "--write-first-run" if options.write_first_run else "--parts-of"
+        for name in ("check", "update", "details", "summary"):
+            if getattr(options, name):
+                parser.error(f"{stage} gives no verdict: it does not go with --{name}")
+    for file in (options.write_first_run, options.details, options.summary):
+        if file and not file.parent.is_dir():
+            parser.error(f"there is no directory {file.parent} for {file.name}")
     literals = {
         file: find_literals((ROOT / file).read_text(encoding="utf-8"), file)
         for file in python_files(ROOT, TARGETS)
     }
     existing = {file: [literal.name for literal in found] for file, found in literals.items()}
-    recorded = read_record(ROOT / RECORD)
+    wanted = [
+        literal
+        for file, found in literals.items()
+        if not options.only or any(part in file for part in options.only)
+        for literal in found
+    ]
+    if options.only and not wanted:
+        parser.error(f"no constant is in a file with {' or '.join(options.only)} in its path")
+    if options.write_first_run:
+        origin = made_from(ROOT)  # before the tests run: what changes meanwhile is then seen
+        with tempfile.TemporaryDirectory(prefix="mutation-") as scratch:
+            write_first_run(options.write_first_run, first_run(ROOT, Path(scratch)), origin)
+        return 0
+    recorded, judged = read_record(ROOT / RECORD), read_judged(ROOT / RECORD)
+    first = read_first_run(options.first_run, ROOT) if options.first_run else None
+    if first and options.parts_of:
+        parts = parts_of(
+            options.parts_of, ROOT, wanted, first, recorded, judged, trusted=options.trust_record
+        )
+        print(json.dumps(list(range(1, parts + 1))))
+        return 0
     if options.earlier:
         verdicts = read_verdicts(options.earlier)
     else:
-        wanted = [
-            literal
-            for file, found in literals.items()
-            if not options.only or any(part in file for part in options.only)
-            for literal in found
-        ]
         number, of = options.part
         trusted = recorded if options.trust_record else None
         verdicts = run(
@@ -1169,8 +1508,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
             jobs=options.jobs,
             trusted=trusted,
             every_test=options.every_test,
+            first=first,
         )
     worse, better = compare(verdicts, recorded, existing)
+    # Of the verdicts of several parts, whether they are those of every constant: a part that
+    # is not there would otherwise say nothing.
+    given = {(verdict.file, verdict.constant) for verdict in verdicts}
+    missing = Counter(
+        literal.path
+        for literal in wanted
+        if options.earlier and options.check and (literal.path, literal.name) not in given
+    )
 
     text = ["## Mutation testing of the constants", "", *report(verdicts), ""]
     if options.trust_record:
@@ -1195,6 +1543,27 @@ def main(arguments: Sequence[str] | None = None) -> int:
             *(f"- `{name}`" for name in unfinished),
             "",
         ]
+    if missing:
+        text += [
+            f"### Constants without a verdict: {missing.total()}",
+            "",
+            *(f"- `{file}`: {count}" for file, count in sorted(missing.items())),
+            "",
+        ]
+    counts = judged_by(judged, verdicts, existing)
+    if options.check and counts != judged:
+        text += [
+            "### The record has another number of constants",
+            "",
+            "Write it again, with `--update`: the parts of a run are counted with it.",
+            "",
+            *(
+                f"- `{file}`: {counts.get(file, 0)}, and {judged.get(file, 0)} in the record"
+                for file in sorted(counts.keys() | judged.keys())
+                if counts.get(file) != judged.get(file)
+            ),
+            "",
+        ]
     print("\n".join(text))
     if options.summary:
         with options.summary.open("a", encoding="utf-8") as summary:
@@ -1202,8 +1571,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if options.details:
         write_verdicts(options.details, verdicts)
     if options.update:
-        write_record(ROOT / RECORD, updated(recorded, verdicts, existing))
-    return 1 if options.check and worse else 0
+        write_record(ROOT / RECORD, updated(recorded, verdicts, existing), counts)
+    return 1 if options.check and (worse or missing) else 0
 
 
 if __name__ == "__main__":

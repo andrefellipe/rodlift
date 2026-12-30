@@ -98,8 +98,9 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
     with 45 ``test-macos``, which runs the suite five times, ended four seconds before
     its limit. So a job of any workflow that runs the whole suite has 45 minutes, and 90
     where it runs it on Windows, the slowest of the runners, or more than once. With
-    fifty times the examples it has 240. A job that is added later is held to the same
-    rule.
+    fifty times the examples it has 240. Two jobs of *Mutation* have 150: one runs the suite
+    in a single process that keeps what runs each line, and the others have two hours of
+    tests each, for four processes. A job that is added later is held to the same rule.
     """
     limits = {}
     for workflow in sorted(WORKFLOWS.glob("*.yml")):
@@ -111,12 +112,18 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
                 if not line.lstrip().startswith("#")
             ]
             runs = sum(runs_the_whole_suite(line) for line in lines)
-            if not runs:
+            command = " ".join(lines)
+            mutation = "python tests/mutation.py" in command and (
+                "--write-first-run" in command or "--part " in command
+            )
+            if not runs and not mutation:
                 continue
             name = f"{workflow.name}, {job.partition(':')[0].strip()}"
             (limit,) = re.findall(r"^    timeout-minutes: (\d+)\b", job, re.MULTILINE)
             if "HYPOTHESIS_EXAMPLES_FACTOR" in job:
                 needed = 240
+            elif mutation:
+                needed = 150
             elif runs > 1 or "windows" in job:
                 needed = 90
             else:
@@ -128,10 +135,42 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
         "ci.yml, test-macos",
         "ci.yml, lowest-deps",
         "ci.yml, build",
+        "mutation.yml, first-run",
+        "mutation.yml, constants",
         "release.yml, build",
         "weekly.yml, numpy-prerelease",
         "weekly.yml, more-examples",
     }, "a job that runs the whole suite was added or removed: name it here"
+
+
+def test_the_jobs_of_mutation_try_the_constants_that_were_counted() -> None:
+    """The first job counts the parts of a run, the second tries them, and the third reads them.
+
+    Each job asks ``tests/mutation.py`` for the constants again. Where one of them asked for
+    another file, for another number of parts or without the record, there would be too few
+    parts to end in time, or a constant that none of them has.
+    """
+    text = (WORKFLOWS / "mutation.yml").read_text(encoding="utf-8")
+    steps = [
+        " ".join(
+            line.strip(" \\") for line in step.splitlines() if not line.lstrip().startswith("#")
+        )
+        for step in text.split("\n      - ")
+    ]
+    runs = [step for step in steps if "python tests/mutation.py" in step]
+    first, count, part, record = runs
+    assert all('${ONLY:+--only "$ONLY"}' in step for step in runs)
+    assert all('${TRUST:+"$TRUST"}' in step for step in (count, part, record))
+    kept = '"$RUNNER_TEMP/first-run.json"'
+    assert f"--write-first-run {kept}" in first
+    assert f"--first-run {kept} --parts-of " in count
+    assert f'--first-run {kept} --part "$PART/$PARTS"' in part
+    assert "PART: ${{ matrix.part }} PARTS: ${{ strategy.job-total }}" in part
+    assert "part: ${{ fromJSON(needs.first-run.outputs.parts) }}" in text
+    assert "--from parts/part-*.json --check" in record
+    # A request takes hours, and the weekly run can start meanwhile: neither ends the other.
+    (group,) = re.findall(r"^  group: (.+)$", text, re.MULTILINE)
+    assert "github.event_name" in group
 
 
 @pytest.mark.parametrize(
