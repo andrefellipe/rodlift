@@ -3951,6 +3951,21 @@
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
+<p><strong>The workflow <em>Mutation</em> can try every change within its limit</strong> (#512). The library
+  is not changed. A run on request, which changes every constant of the fluid properties
+  and of the flow correlations whatever the record says, could not end within the 150
+  minutes of a job, and the record was written from runs on one computer. Each of its
+  four jobs began with a run of every test, to see what runs each line. That run is now
+  made once, in a job of its own, and the other jobs read what it found. The number of
+  those jobs follows the time that the tests of the constants take, and a run on request
+  can be asked for one file. The record has the number of constants of each file, so
+  that one that no run has tried yet is not taken for one that is held.
+  <code>tests/mutation.py</code> has the options for it (<code>--write-first-run</code>, <code>--first-run</code> and
+  <code>--parts-of</code>), starts with the constants whose tests take longest and prints how long
+  each of its stages took. What a first run found is refused when the project, Python, a
+  package or the system is not the one that it was made from.</p>
+</li>
+<li>
 <p><strong>The weekly run of the CI draws new examples</strong> (#487). The library is not changed.
   Where Hypothesis finds the variables of a CI server it loads settings of its own, with
   fixed examples and no limit of time for one, and the profiles of <code>tests/conftest.py</code>
