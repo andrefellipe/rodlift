@@ -11,8 +11,9 @@ says so: its items come out one level up, or as text with a dash in front, or th
 the items that follow into their own list.
 
 So each page is compared with its source. Every list item that is written must come out
-as one, at the level at which it is written, and no wrapped line of a paragraph may begin
-with a list marker. A difference is a warning, which fails ``mkdocs build --strict``.
+as one, at the level at which it is written, no wrapped line of a paragraph may begin
+with a list marker, and no item may begin in a line after other text. A difference is a
+warning, which fails ``mkdocs build --strict``.
 ``CONTRIBUTING.md`` gives the forms that work.
 
 The comparison counts items, so it does not know a list inside an admonition or a block
@@ -64,6 +65,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("mkdocs.hooks.checks")
 
 _ITEM = re.compile(r"(?P<indent> *)(?:[-*+]|\d+\.) ")
+_ITEM_AFTER_TEXT = re.compile(r"\S +[-*+] \*\*")
 _SNIPPET = re.compile(r'^--8<-- "(?P<path>[^"]+)"$', re.MULTILINE)
 _GENERATED = re.compile(r"^:::", re.MULTILINE)
 _LOADED = re.compile(r'<(?:link|script)\b[^>]*?\b(?:href|src)="(?P<address>https?://[^"]+)"[^>]*>')
@@ -165,6 +167,20 @@ def wrapped_markers(markdown: str) -> list[int]:
         if text_column == len(item["indent"]):
             found.append(number)
     return found
+
+
+def items_after_text(markdown: str) -> list[int]:
+    """Numbers of the lines in which a list item begins after other text.
+
+    ``for six days. - **The next entry.**`` is not a new item: it comes out as a dash in
+    the middle of the one before it, and no count of items sees that. Only an item that
+    begins in bold is known from a dash in a sentence.
+    """
+    return [
+        number
+        for number, line in enumerate(_prose(markdown), start=1)
+        if _ITEM_AFTER_TEXT.search(line.removeprefix("> "))
+    ]
 
 
 _MARKER = re.compile(r"\[[A-Za-z][A-Za-z0-9]*\]_")
@@ -275,6 +291,11 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
         log.warning(
             "%s: line %d begins with a list marker in the column of the text above it: "
             "wrap the paragraph elsewhere, or indent the nested list by four spaces.",
+            name, number,
+        )  # fmt: skip
+    for number in items_after_text(source):
+        log.warning(
+            "%s: in line %d a list item begins after other text: begin it on a line of its own.",
             name, number,
         )  # fmt: skip
     return html
