@@ -173,6 +173,13 @@ All notable changes to this project are documented here. The format follows
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
 
+### Documentation
+
+- **petrokit in the tables of *Why rodlift*** (#517). It is newer than the searches
+  behind the tables. It has fluid properties, traverses with two pressure-gradient
+  correlations and nodal analysis, with gas lift and more that rodlift does not have, and
+  no rod pump.
+
 ### Internal
 
 - **A run of tests that ends badly is no longer taken for a test that noticed a change**

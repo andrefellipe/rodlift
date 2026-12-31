@@ -65,7 +65,8 @@ rodlift is that model and its chain, as a library:
 
 ## Other open-source tools
 
-The tables are what we found and read on 2026-12-06 and 2026-12-09:
+The tables are what we found and read on 2026-12-06 and 2026-12-09, and petrokit, which
+is newer, on 2026-12-31:
 
 - a scan of the names of the projects on PyPI by keyword;
 - searches of the public repositories on GitHub, by words (sucker rod, rod pump, beam
@@ -102,6 +103,7 @@ what is named otherwise: if a line is wrong or a tool is missing, please
 | [PressureDrop.jl](https://github.com/jnoynaert/PressureDrop.jl) 1.0.7 | Pressure and temperature traverses of a well by Beggs & Brill and by Hagedorn & Brown, with its own fluid-property correlations, for the analysis of gas lift (Noynaert 2019) | Apache-2.0 | Julia | Yes |
 | [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) 3.10.2 | Fluid properties, and nodal analysis with four pressure-gradient correlations, within a toolbox for reservoir engineering | GPL-3.0-or-later | Python, with Rust sources | Yes |
 | [ResX](https://github.com/shailesh2790/resx-engine) 0.1.0 | Fluid properties, traverses by Beggs & Brill and by Hagedorn & Brown, and nodal analysis, among much else in production engineering (gas networks, gas lift, decline curves, flow assurance); its rod-pump module is in the next table. Installed from its repository | Apache-2.0 | Python | Yes |
+| [petrokit](https://github.com/MatinShahin/petrokit) 0.5.0 | Fluid properties, traverses by Beggs & Brill and by Hagedorn & Brown, inflow curves and nodal analysis, among much else in petroleum engineering (gas lift, submersible pumps, reservoir, drilling, well tests, logs, economics) | MIT | Python | Yes |
 | [psapy](https://github.com/orkahub/production_systems_analysis) 0.5 | Fluid properties, two pressure-gradient correlations, Vogel's curve | MIT | Python | One test module |
 | [nodanapy](https://github.com/EverJRamosI/nodanapy) 1.0.2 | Inflow curves (Vogel, Fetkovich, Darcy) and outflow curves by Hagedorn & Brown, Beggs & Brill and Gray | LGPL-3.0 | Python | None in the repository |
 | [rNodal](https://github.com/f0nzie/rNodal) | Outflow curves by Hagedorn & Brown, Duns & Ros, Fancher & Brown and Poettmann & Carpenter. Installed from its repository, last changed in 2019 | GPL-2 | R | Yes |
@@ -132,10 +134,10 @@ these projects:
   equations of state, which rodlift does not. rodlift has the properties that the rest
   of its chain needs.
 - **For a well that flows or is on gas lift**, PressureDrop.jl has the traverse and the
-  analysis of gas-lift valves, and ResX and, under the GPL, pyResToolbox have the
-  traverse and the operating point, with chokes and more that rodlift does not have.
+  analysis of gas-lift valves, and ResX, petrokit and, under the GPL, pyResToolbox have
+  the traverse and the operating point, with chokes and more that rodlift does not have.
   rodlift has 25 pressure-gradient correlations, where the documentation of each of the
-  three names two to four, and it has no gas lift.
+  four names two to four, and it has no gas lift.
 - **For a rod-pumped well**, the three projects of the last table are what we found. PU
   is a set of scripts for Python 2 and Modelica under the GPL, and the scripts of Hansen
   et al. have no licence: neither could be the base of a library for Python 3 under a

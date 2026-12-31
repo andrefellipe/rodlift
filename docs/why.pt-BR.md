@@ -72,7 +72,8 @@ O rodlift é esse modelo e a sua cadeia, na forma de uma biblioteca:
 
 ## Outras ferramentas de código aberto
 
-As tabelas são o que encontramos e lemos em 06/12/2026 e 09/12/2026:
+As tabelas são o que encontramos e lemos em 06/12/2026 e 09/12/2026, e o petrokit, que é
+mais novo, em 31/12/2026:
 
 - uma varredura dos nomes dos projetos do PyPI por palavra-chave;
 - buscas nos repositórios públicos do GitHub, por palavras (sucker rod, rod pump, beam
@@ -110,6 +111,7 @@ outro nome: se uma linha estiver errada ou faltar uma ferramenta,
 | [PressureDrop.jl](https://github.com/jnoynaert/PressureDrop.jl) 1.0.7 | Perfis de pressão e de temperatura de um poço por Beggs & Brill e por Hagedorn & Brown, com as suas próprias correlações de propriedades de fluidos, para a análise de gas lift (Noynaert 2019) | Apache-2.0 | Julia | Sim |
 | [pyResToolbox](https://github.com/mwburgoyne/pyResToolbox) 3.10.2 | Propriedades de fluidos, e análise nodal com quatro correlações de gradiente de pressão, em um conjunto de ferramentas de engenharia de reservatórios | GPL-3.0-or-later | Python, com fontes em Rust | Sim |
 | [ResX](https://github.com/shailesh2790/resx-engine) 0.1.0 | Propriedades de fluidos, perfis de pressão por Beggs & Brill e por Hagedorn & Brown, e análise nodal, entre muito mais de engenharia de produção (redes de gás, gas lift, curvas de declínio, garantia de escoamento); o seu módulo de bombeio mecânico está na tabela seguinte. Instalado a partir do seu repositório | Apache-2.0 | Python | Sim |
+| [petrokit](https://github.com/MatinShahin/petrokit) 0.5.0 | Propriedades de fluidos, perfis de pressão por Beggs & Brill e por Hagedorn & Brown, curvas de influxo e análise nodal, entre muito mais de engenharia de petróleo (gas lift, bombeio centrífugo submerso, reservatórios, perfuração, testes de poços, perfilagem e economia) | MIT | Python | Sim |
 | [psapy](https://github.com/orkahub/production_systems_analysis) 0.5 | Propriedades de fluidos, duas correlações de gradiente de pressão, curva de Vogel | MIT | Python | Um módulo de teste |
 | [nodanapy](https://github.com/EverJRamosI/nodanapy) 1.0.2 | Curvas de influxo (Vogel, Fetkovich, Darcy) e curvas de pressão requerida por Hagedorn & Brown, Beggs & Brill e Gray | LGPL-3.0 | Python | Nenhum no repositório |
 | [rNodal](https://github.com/f0nzie/rNodal) | Curvas de pressão requerida por Hagedorn & Brown, Duns & Ros, Fancher & Brown e Poettmann & Carpenter. Instalado a partir do seu repositório, alterado pela última vez em 2019 | GPL-2 | R | Sim |
@@ -140,10 +142,10 @@ um desses projetos:
   tem equações de estado, que o rodlift não tem. O rodlift tem as propriedades de que o
   resto da sua cadeia precisa.
 - **Para um poço surgente ou com gas lift**, o PressureDrop.jl tem o perfil de pressão e
-  a análise das válvulas de gas lift, e o ResX e, sob a GPL, o pyResToolbox têm o perfil
-  de pressão e o ponto de operação, com chokes e mais coisas que o rodlift não tem. O
-  rodlift tem 25 correlações de gradiente de pressão, onde a documentação de cada um dos
-  três cita de duas a quatro, e não tem gas lift.
+  a análise das válvulas de gas lift, e o ResX, o petrokit e, sob a GPL, o pyResToolbox
+  têm o perfil de pressão e o ponto de operação, com chokes e mais coisas que o rodlift
+  não tem. O rodlift tem 25 correlações de gradiente de pressão, onde a documentação de
+  cada um dos quatro cita de duas a quatro, e não tem gas lift.
 - **Para um poço com bombeio mecânico**, os três projetos da última tabela são o que
   encontramos. O PU é um conjunto de scripts para Python 2 e Modelica sob a GPL, e os
   scripts de Hansen et al. não têm licença: nenhum dos dois poderia ser a base de uma
