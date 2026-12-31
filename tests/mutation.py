@@ -549,9 +549,15 @@ def _environment(tree: Path) -> dict[str, str]:
     }
 
 
-def _pytest(tree: Path, *arguments: str) -> list[str]:
+def _pytest(tree: Path, temporary: Path, *arguments: str) -> list[str]:
+    """The command of a session of pytest in ``tree``, with its folder for temporary files.
+
+    By default the sessions of one user share that folder, and each one cleans up after older
+    ones when it ends. Of two that do so at the same moment, one can end with an error though
+    its tests pass.
+    """
     options = ("-q", "--no-header", "-p", "no:cacheprovider", "--rootdir", str(tree))
-    return [sys.executable, "-m", "pytest", *options, *arguments]
+    return [sys.executable, "-m", "pytest", *options, "--basetemp", str(temporary), *arguments]
 
 
 def _package(root: Path) -> str:
@@ -585,6 +591,7 @@ def tests_by_line(root: Path, scratch: Path) -> FirstRun:
     stored_file = scratch / "stored.json"
     command = _pytest(
         root,
+        scratch / "temporary",
         "-p",
         mutation_contexts.__name__,
         f"--cov={_package(root)}",
@@ -917,31 +924,41 @@ def copy_project(root: Path, destination: Path) -> Path:
 
 
 def fails(tree: Path, tests: Sequence[str], timeout: float) -> str | None:
-    """The first of ``tests`` that fails in ``tree``, or None when all pass."""
+    """The first of ``tests`` that fails in ``tree``, or None when all pass.
+
+    pytest can end with an error after its tests have passed, and it then names none of them.
+    That says nothing of a change, so the tests are run once more. If they end so again,
+    RuntimeError has what pytest printed, as for an exit code that is not about a test.
+    """
     if not tests:
         return None
-    try:
-        done = subprocess.run(
-            _pytest(tree, "-x", *tests),
-            cwd=tree,
-            env=_environment(tree),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        return f"{NO_RESULT} {timeout:.0f} s"
-    if done.returncode == 0:
-        return None
-    if done.returncode not in (1, 2):  # 1: a test failed; 2: an error while collecting
-        raise RuntimeError(
-            f"pytest ended with {done.returncode}:\n{done.stdout[-2000:]}{done.stderr}"
-        )
-    for line in done.stdout.splitlines():
-        if line.startswith(("FAILED ", "ERROR ")):
-            return line.split(" - ")[0].split(" ", 1)[1]
-    return "an error while the tests were collected"
+    command = _pytest(tree, tree.with_name(f"{tree.name}-temporary"), "-x", *tests)
+    said = ""
+    for again in (True, False):
+        try:
+            done = subprocess.run(
+                command,
+                cwd=tree,
+                env=_environment(tree),
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return f"{NO_RESULT} {timeout:.0f} s"
+        if done.returncode == 0:
+            return None
+        printed = f"{done.stdout[-2000:]}{done.stderr}"
+        if done.returncode not in (1, 2):  # 1: a test failed; 2: an error while collecting
+            raise RuntimeError(f"pytest ended with {done.returncode}:\n{printed}")
+        for line in done.stdout.splitlines():
+            if line.startswith(("FAILED ", "ERROR ")):
+                return line.split(" - ")[0].split(" ", 1)[1]
+        said = f"pytest ended with {done.returncode} and named no test:\n{printed}"
+        if again:
+            print(f"The tests are run again, because {said}", file=sys.stderr)
+    raise RuntimeError(f"Run again, {said}")
 
 
 @dataclass(frozen=True)
@@ -1028,6 +1045,10 @@ def judge(
                 outcome = NONE if killer is None else REFERENCE_DATA
             outcomes.append(outcome)
             killers.append(killer)
+    except RuntimeError as error:
+        size, _ = CHANGES[len(outcomes)]  # the one that has no outcome yet
+        error.add_note(f"The change: {literal.path}: {literal.name}, {size}.")
+        raise
     finally:
         tree.write(literal.path, pristine)
     return Verdict(literal.path, literal.name, literal.line, tuple(outcomes), tuple(killers))

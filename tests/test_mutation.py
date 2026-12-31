@@ -1577,6 +1577,154 @@ def test_a_run_that_trusts_the_record_tries_only_what_can_have_got_worse(project
     assert better == []
 
 
+def test_sessions_side_by_side_do_not_share_a_temporary_folder(tmp_path: Path) -> None:
+    """Of two that clean up one folder at once, one can end with an error (pytest #15435)."""
+    said = []
+    for name in ("copy-0", "copy-1"):
+        tree = tmp_path / name
+        (tree / "src").mkdir(parents=True)
+        (tree / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+        (tree / "test_toy.py").write_text(
+            "from pathlib import Path\n"
+            "def test_toy(tmp_path_factory):\n"
+            "    folder = tmp_path_factory.getbasetemp()\n"
+            "    Path('said.txt').write_text(str(folder), encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        assert mutation.fails(tree, ["test_toy.py"], 60.0) is None
+        said.append(Path((tree / "said.txt").read_text(encoding="utf-8")))
+    # Each is beside its copy: a test that looks through the project does not find it there.
+    assert [folder.parent for folder in said] == [tmp_path.resolve()] * 2
+    assert len(set(said)) == 2
+    assert not any(folder.is_relative_to(tmp_path.resolve() / "copy-0") for folder in said)
+
+
+def test_the_first_run_has_its_temporary_files_with_what_it_finds(
+    project: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not beside the project, where they would stay."""
+    commands: list[list[str]] = []
+    run = subprocess.run
+
+    def noted(command: list[str], **options: object) -> object:
+        commands.append([str(part) for part in command])
+        return run(command, **options)  # type: ignore[call-overload]
+
+    monkeypatch.setattr(subprocess, "run", noted)
+    scratch = tmp_path_factory.mktemp("scratch")
+    mutation.tests_by_line(project, scratch)
+    (command,) = [one for one in commands if "pytest" in one]
+    assert command[command.index("--basetemp") + 1] == str(scratch / "temporary")
+
+
+#: Ends a session of pytest with ``CODE`` and names no test, the first ``TIMES`` times that it
+#: is asked to with one version of the module. In the project itself it does nothing.
+ENDS_BADLY = textwrap.dedent(
+    """\
+    import hashlib
+    from pathlib import Path
+
+    import pytest
+
+
+    def pytest_sessionfinish():
+        if not Path.cwd().name.startswith("copy"):
+            return
+        module = Path("src/toy/formula.py").read_bytes()
+        ends = Path(hashlib.sha256(module).hexdigest())  # a file with a byte for each of them
+        ended = len(ends.read_bytes()) if ends.exists() else 0
+        if ended < TIMES:
+            ends.write_bytes(b"x" * (ended + 1))
+            pytest.exit("said when the tests had ended", returncode=CODE)
+    """
+)
+
+
+def _ends_badly(tree: Path, code: int, times: int, test: str = "pass") -> None:
+    """One test in ``tree``, and a session that ends with an error after it."""
+    for name, content in {
+        "src/toy/formula.py": "",
+        "pytest.ini": "[pytest]\n",
+        "test_toy.py": f"def test_toy(): {test}\n",
+        "conftest.py": ENDS_BADLY.replace("CODE", str(code)).replace("TIMES", str(times)),
+    }.items():
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        (tree / name).write_text(content, encoding="utf-8")
+
+
+@pytest.mark.parametrize("code", [1, 2])
+@pytest.mark.parametrize(
+    ("test", "first_to_fail"), [("pass", None), ("assert False", "test_toy.py::test_toy")]
+)
+def test_a_session_that_names_no_test_is_run_again(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    code: int,
+    test: str,
+    first_to_fail: str | None,
+) -> None:
+    """pytest ends with 1 after its tests have passed when its own code raises an error."""
+    _ends_badly(tmp_path / "copy", code, 1, test)
+    assert mutation.fails(tmp_path / "copy", ["test_toy.py"], 60.0) == first_to_fail
+    said = capsys.readouterr().err
+    assert said.count("The tests are run again, because") == 1
+    assert f"because pytest ended with {code} and named no test:\n" in said
+    assert "said when the tests had ended" in said
+
+
+@pytest.mark.parametrize("code", [1, 2])
+def test_a_session_that_names_no_test_twice_is_an_error_of_the_tool(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], code: int
+) -> None:
+    """Whether a test notices the change is not known, so nothing is said of it."""
+    _ends_badly(tmp_path / "copy", code, 2)
+    with pytest.raises(RuntimeError) as raised:
+        mutation.fails(tmp_path / "copy", ["test_toy.py"], 60.0)
+    said = str(raised.value)
+    assert said.startswith(f"Run again, pytest ended with {code} and named no test:\n")
+    assert "said when the tests had ended" in said
+    assert capsys.readouterr().err.count("The tests are run again, because") == 1
+
+
+def test_a_verdict_does_not_come_from_a_session_that_names_no_test(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Every change is tried in a session that ends with an error, and then in one that does not."""
+    file = "src/toy/formula.py"
+    names = ("volume: 4.0", "height: 8.0", "girth: 11.0")
+    literals = [one for one in mutation.find_literals(PROJECT[file], file) if one.name in names]
+    ends_badly = ENDS_BADLY.replace("CODE", "1").replace("TIMES", "1")
+    with (project / "tests/conftest.py").open("a", encoding="utf-8") as conftest:
+        conftest.write(f"\n\n{ends_badly}")
+    verdicts = mutation.run(project, literals, jobs=2, progress=False)
+    assert {verdict.constant: verdict.text for verdict in verdicts} == {
+        name: TRUTH[name] for name in names
+    }
+    # The unchanged copy, one change of ``volume`` and two of each of the others.
+    assert capsys.readouterr().err.count("The tests are run again, because") == 6
+
+
+@pytest.mark.parametrize(("size", "changed"), [("10 %", "8.8"), ("1 %", "8.08")])
+def test_the_tool_says_with_which_change_pytest_names_no_test(
+    project: Path, monkeypatch: pytest.MonkeyPatch, size: str, changed: str
+) -> None:
+    file = "src/toy/formula.py"
+    literals = [
+        one for one in mutation.find_literals(PROJECT[file], file) if one.name == "height: 8.0"
+    ]
+    really_fails = mutation.fails
+
+    def fails_with_an_error(tree: Path, tests: Sequence[str], timeout: float) -> str | None:
+        if f"return {changed} * x" in (tree / file).read_text(encoding="utf-8"):
+            raise RuntimeError("Run again, pytest ended with 1 and named no test")
+        return really_fails(tree, tests, timeout)
+
+    monkeypatch.setattr(mutation, "fails", fails_with_an_error)
+    with pytest.raises(RuntimeError, match="Run again") as raised:
+        mutation.run(project, literals, jobs=1, progress=False)
+    assert raised.value.__notes__ == [f"The change: {file}: height: 8.0, {size}."]
+
+
 def test_tests_that_gave_no_result_are_run_again_alone(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
