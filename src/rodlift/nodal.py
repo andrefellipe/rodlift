@@ -780,7 +780,12 @@ surface_temperature, damping_viscosity, points_per_cycle
         the slippage of :func:`~rodlift.rodpump.plunger_slippage` is subtracted from the
         volume that the pump takes in over its effective stroke.
     slippage_method
-        Slippage method (default ``"patterson_2007"``).
+        Slippage method (default ``"patterson_2007"``). A method that takes the pumping
+        speed is given that of the motion. ``"laminar"`` is also given the stroke of the
+        plunger in its barrel at each intake pressure tried (``pump_stroke`` of the
+        simulation; ``respaced_pump_stroke`` for a pump that tags), so that its slippage
+        has the drag of the moving plunger. Its plunger is on the axis of the barrel
+        (an ``eccentricity`` of 0).
     slippage_viscosity
         Viscosity of the leaking liquid at pump conditions, Pa·s (default:
         ``damping_viscosity``).
@@ -899,6 +904,9 @@ surface_temperature, damping_viscosity, points_per_cycle
             )
             slip = 0.0
             if plunger_clearance is not None and plunger_length is not None:
+                # The laminar method takes the stroke of the plunger too, for the drag
+                # of its motion: the stroke in the barrel of the simulated pump.
+                laminar = slippage_method == "laminar"
                 slip = float(
                     plunger_slippage(
                         plunger_diameter=pump.plunger_diameter,
@@ -908,6 +916,7 @@ surface_temperature, damping_viscosity, points_per_cycle
                         viscosity=viscosity,
                         method=slippage_method,
                         strokes_per_minute=motion.strokes_per_minute,
+                        stroke_length=result.respaced_pump_stroke if laminar else None,
                     )
                 )
             # Volume taken in per unit time over the effective stroke, at the intake.
