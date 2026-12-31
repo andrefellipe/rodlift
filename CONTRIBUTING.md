@@ -455,9 +455,10 @@ spaces as well, with a blank line before and after each of them, the next item i
 ```
 
 Do not let a wrapped line begin with a list marker, such as `1. ` after a sentence that
-ends in "from 0 to". Other forms are rendered too, as something else: the nested items
-one level up, or the following items inside the nested list. `mkdocs build --strict`
-fails when the lists of a page do not come out as they are written (`mkdocs_hooks.py`).
+ends in "from 0 to", and begin every item on a line of its own. Other forms are rendered
+too, as something else: the nested items one level up, or the following items inside the
+nested list. `mkdocs build --strict` fails when the lists of a page do not come out as
+they are written (`mkdocs_hooks.py`).
 
 ### Formulas in the documentation
 

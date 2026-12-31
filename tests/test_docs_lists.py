@@ -127,6 +127,27 @@ def test_no_page_has_a_wrapped_line_that_begins_with_a_marker(page: Path) -> Non
     assert _hooks().wrapped_markers(page.read_text(encoding="utf-8")) == []
 
 
+def test_item_that_begins_after_other_text_in_a_line_is_found() -> None:
+    hooks = _hooks()
+    joined = (
+        "- **One.** Text of one\n"
+        "  goes on. - **Two.** Text of two.\n"
+        "    - nested, and its end; * **Three** in the same line.\n"
+        "> - **Four.** Quoted. - **Five.** Quoted too.\n"
+    )
+    assert hooks.items_after_text(joined) == [2, 3, 4]
+    assert hooks.items_after_text(TIGHT) == []
+    assert hooks.items_after_text(WITH_PARAGRAPHS) == []
+    assert hooks.items_after_text("> - **Quoted.** Text\n>     - **nested**\n") == []
+    assert hooks.items_after_text("A dash - in a sentence with **bold** text.\n") == []
+    assert hooks.items_after_text("```text\na. - **b**\n```\n") == []
+
+
+@pytest.mark.parametrize("page", _pages(), ids=lambda p: p.name)
+def test_no_page_has_an_item_that_begins_after_other_text(page: Path) -> None:
+    assert _hooks().items_after_text(page.read_text(encoding="utf-8")) == []
+
+
 def test_forms_that_the_renderer_takes_and_forms_that_it_does_not() -> None:
     """The forms of ``CONTRIBUTING.md`` come out as written; four others do not."""
     markdown = pytest.importorskip("markdown")
