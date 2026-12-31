@@ -134,6 +134,27 @@ All notable changes to this project are documented here. The format follows
   return of its bottom to the standing valve in one time step, which the issue named,
   is not the cause: with the bottom kept where the plunger left it, the well goes
   between the same two cycles.
+- **The warning of a pump that does not pump gives two travels, and names neither a
+  cause nor a cure** (#509). With free gas in the fluid, the warning of a run with the
+  status `"not_pumping"` named a gas lock and four cures: a smaller dead space, a longer
+  stroke, a higher intake pressure and a gas separator. It did so also where the rods
+  stretch under the fluid load by more than the polished rod travels: a pump that does
+  not pump water either, and that neither a separator nor a hundredth of the dead space
+  makes work. Without free gas it named the stretch of the tubing, also where the tubing
+  is anchored. The warning now says what the run shows: `the pump does not pump: no
+  fluid came in through its standing valve in the last cycle. The plunger travels
+  0.0346 m in its barrel under a polished-rod stroke of 0.25 m, and the fluid between
+  the valves (39.3 % free gas by volume at the intake), 0.498 m apart at their closest,
+  takes 0.272 m of plunger travel to go from the discharge pressure to the intake
+  pressure, where the standing valve opens`. A plunger with most of the stroke whose
+  fluid takes more is a gas-locked pump; a plunger with little of the stroke has lost
+  the rest to the stretch of the rods and of the tubing; and a pump can have something
+  of each. The last cycle of a run of a few given `cycles` need not repeat: where its
+  plunger travels more than its fluid takes and nothing comes in, or where fluid comes
+  in and none leaves, the warning says that the cycle is not one that repeats, in place
+  of `no fluid went through its valves`. The status, the result and the category of the
+  warning (`SimulationWarning`) are as they were. A program that looked for the words
+  `gas lock` or `went through its valves` in the message does not find them.
 - **A pump that tags, and whose travelling valve closes a second time on the way down**
   (#493). The run of a pump that tags is that of the same pump with the standing valve
   lower by the distance that the plunger passes it, and `min_valve_spacing` and the

@@ -66,8 +66,22 @@ dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).
 
 Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descendente
 (`dead_space`), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
-válvulas. A simulação tem então o `status` `"not_pumping"` em vez de `"ok"`, vazão nula e
-um aviso que indica o bloqueio de gás.
+válvulas: um bloqueio de gás. A simulação tem então o `status` `"not_pumping"` em vez de
+`"ok"`, vazão nula e um aviso com dois percursos: o que o pistão percorre na camisa, e o
+percurso que o fluido entre as válvulas leva para ir da pressão de descarga à pressão de
+sucção, onde a válvula de pé abre. Uma bomba cujas hastes e coluna de produção se
+alongam, sob a carga de fluido, tanto quanto a haste polida percorre termina do mesmo
+modo, e também não bombeia um líquido. O aviso não nomeia nenhuma das duas causas, nem
+uma solução. Onde o pistão tem quase todo o curso e o seu fluido leva mais, a bomba está
+bloqueada por gás; onde ele tem pouco do curso, o alongamento ficou com o resto; e uma
+bomba pode ter um pouco de cada. O percurso que o fluido leva é proporcional à menor
+distância entre as válvulas, que o aviso informa, e é menor com menos gás livre na bomba
+e com uma pressão de sucção mais alta.
+
+O último ciclo de uma simulação com poucos ciclos dados (`cycles`), que parte do repouso,
+pode não ser um ciclo que se repete: o pistão pode percorrer mais do que o seu fluido
+leva sem que a bomba admita nada, ou a bomba pode admitir fluido e não descarregar
+nenhum. O aviso diz então que o ciclo não é um que se repete.
 
 Uma bomba também pode admitir gás que o fluido não trouxe. Onde o poço fornece menos do
 que o pistão desloca, a camisa enche parcialmente com o fluido do poço, e o resto dela
