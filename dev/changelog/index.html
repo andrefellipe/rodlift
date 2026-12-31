@@ -3951,6 +3951,16 @@
 <h3 id="internal">Internal<a class="headerlink" href="#internal" title="Permanent link">&para;</a></h3>
 <ul>
 <li>
+<p><strong>A run of tests that ends badly is no longer taken for a test that noticed a change</strong>
+  (#504). The library is not changed. <code>tests/mutation.py</code> runs sessions of pytest side by
+  side, which shared a folder for temporary files. When two cleaned it up at the same
+  moment, one could end with an error though its tests passed (pytest-dev/pytest#15435),
+  and the constant that it was run for counted as noticed. Each copy of the project has a
+  folder of its own now. A session that ends with an error and names no test is run once
+  more, and if it ends so again the tool stops with what pytest printed. The mutation
+  record has no constant that was counted in this way.</p>
+</li>
+<li>
 <p><strong>The workflow <em>Mutation</em> can try every change within its limit</strong> (#512). The library
   is not changed. A run on request, which changes every constant of the fluid properties
   and of the flow correlations whatever the record says, could not end within the 150
