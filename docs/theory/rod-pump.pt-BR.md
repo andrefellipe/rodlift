@@ -212,6 +212,16 @@ verificado ([Escopo](../scope.md#escoamento-multifasico-e-perfis-de-pressao), *G
 traços de líquido*): `simulate` e `discharge_pressure` dão o comprimento calculado assim
 em um `SimulationWarning`.
 
+Uma bomba que enche chega à mesma regra onde o seu fluido tem ele mesmo tanto gás. Mil
+volumes de gás para um de líquido na cabeça do poço são uma razão gás-líquido de cerca
+de mil vezes a pressão na cabeça do poço em atmosferas: 2.900 m³/m³ para um óleo sem
+água sob 0,3 MPa, e 9.900 m³/m³ sob 1 MPa. Em um poço de 1.500 m com 2 MPa na sucção e
+0,3 MPa na cabeça do poço, cuja bomba admite todo o gás do seu fluido, a pressão de
+descarga é de 8,1 MPa com uma razão gás-óleo de 2.800 m³/m³, de 4,5 MPa com 3.000, com
+os 560 m superiores calculados como gás, e de 0,35 MPa com 3.500, com toda a coluna de
+produção, onde o gás se move a 1,3 m/s. O aviso é o mesmo, e também o que ele diz da
+pressão.
+
 ### A carga de fluido no tempo
 
 A carga de fluido entra na equação do movimento do pistão de forma implícita, como uma
@@ -547,9 +557,9 @@ não diz: acima de tudo, o que vale a pressão de sucção de uma carta diagnost
 - **Uma bomba que enche parcialmente tem o seu gás misturado ao seu fluido**, na
   quantidade que `fillage` dá. Não há um nível de líquido na camisa nem o impacto do
   pistão sobre ele, nem uma bomba com a sucção obstruída, nem um enchimento que muda de
-  um ciclo para o outro. Acima de uma bomba que enche muito pouco, a coluna de produção
-  é calculada como gás que carrega o seu líquido, quer um gás tão lento o carregue ou
-  não.
+  um ciclo para o outro. Acima de uma bomba que enche muito pouco, e acima de uma que
+  enche com um fluido que é quase só gás, a coluna de produção é calculada como gás que
+  carrega o seu líquido, quer um gás tão lento o carregue ou não.
 
 [Escopo e limitações](../scope.md) diz o que cada um desses pontos significa na prática.
 

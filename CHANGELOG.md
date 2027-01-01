@@ -43,11 +43,11 @@ All notable changes to this project are documented here. The format follows
   of the gas, and the pressure rises there as in a column of gas. The gas of a small
   fillage brings a tubing to that rule: in a well of 1,500 m with 1.5 MPa at the intake
   and 1 MPa at the wellhead, the discharge pressure is 11.9 MPa at a fillage of 0.0014
-  and 1.14 MPa at 0.0013. With a `fillage` below 1, `simulate` and `discharge_pressure`
-  report it with a `SimulationWarning` that gives the length computed so, the largest
-  velocity of the gas there and the discharge pressure, which holds only if the gas
-  does carry the liquid. A pump that fills is computed by the same rule where its
-  fluid has that much gas of its own, as before, and is not told of it.
+  and 1.14 MPa at 0.0013. `simulate` and `discharge_pressure` report it with a
+  `SimulationWarning` that gives the length computed so, the largest velocity of the
+  gas there and the discharge pressure, which holds only if the gas does carry the
+  liquid. A pump that fills is computed by the same rule where its fluid has that much
+  gas of its own, as before, and has the same warning (#510, under *Changed*).
 - **The fillage from the command line and for an AI assistant** (#110).
   `rodlift simulate` and `rodlift checks` take `--fillage`, as `0.6` or `"60 %"`, and
   the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The
@@ -114,6 +114,21 @@ All notable changes to this project are documented here. The format follows
   point took one simulation, and it now takes 11 at the median, 14 or fewer in 95 % of
   the points and 31 at most. The warning of a pump that tags there names the fillage
   that was simulated, and that of a gas-locked pump that fills partly its gas.
+- **A pump that fills is told where its tubing is computed as gas** (#510). With a fluid
+  that is nearly all gas, a gas-liquid ratio of about a thousand times the wellhead
+  pressure in atmospheres, the tubing above a pump that fills comes to the rule of the
+  traverse for gas with traces of liquid, and the discharge pressure falls from that of
+  a tubing that holds liquid to that of a column of gas. So it was in 1.1.0, and the run
+  did not say so: in a well of 1,500 m with 2 MPa at the intake and 0.3 MPa at the
+  wellhead, whose pump takes in all the gas of its fluid, the discharge pressure is
+  8.1 MPa at a gas-oil ratio of 2,800 m³/m³, 4.5 MPa at 3,000, with the upper 560 m of
+  the tubing computed as gas, and 0.35 MPa from 3,500 on, with all of it. `simulate`
+  and `discharge_pressure` now give such a run the `SimulationWarning` of a pump that
+  fills very little: the length computed so, the largest velocity of the gas there
+  (1.3 m/s in that well) and the discharge pressure, which holds only if the gas does
+  carry the liquid. No number of a run changes. A run that had no warning in 1.1.0 can
+  have this one, and so can the operating point that `rod_pump_operating_point` finds
+  for such a well: a program that turns warnings into errors may meet it.
 
 ### Fixed
 

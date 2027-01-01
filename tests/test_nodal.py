@@ -1779,6 +1779,40 @@ def test_rod_pump_pumped_off_whose_tubing_is_taken_as_gas_would_flow() -> None:
     )
 
 
+def test_rod_pump_point_of_a_fluid_that_is_nearly_all_gas_says_how_its_tubing_was_computed() -> (
+    None
+):
+    """An oil with 12,000 m³/m³ of gas and a weak reservoir, under a wellhead at 1 MPa.
+
+    The pump fills, and the point is ``ok``: 1.0 MPa at the intake and 1.1 MPa above the
+    pump, which is the pressure of a column of gas. The traverse took the whole tubing
+    as gas that carries its liquid, and the point said nothing of it (issue #510). The
+    warning of its simulation is now with it.
+    """
+    oil = BlackOil(api=30.0, gas_sg=0.7, gor=12_000.0, water_cut=0.0)
+    ipr = LinearIPR(3.0e6, 0.05 / 86_400 / 3.0e6)  # 0.05 m³/d at zero pressure
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, oil, points_per_cycle=COARSE, **CONDITIONS
+        )
+    assert found.status == "ok"
+    assert found.fillage == 1.0
+    assert found.rate * 86_400 == pytest.approx(0.0328, rel=1e-2)
+    assert found.intake_pressure == pytest.approx(1.03e6, rel=1e-2)
+    assert found.pump.discharge_pressure == pytest.approx(1.114e6, rel=2e-3)
+    assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
+    said = str(caught[0].message)
+    assert said.startswith(
+        "the tubing above the pump was computed as gas over 1300 m of its 1300 m: no more "
+        "than 0.1 % of the volume that flows there is liquid"
+    )
+    assert said.endswith(
+        f"the discharge pressure, {found.pump.discharge_pressure:.4g} Pa, holds only if the "
+        "gas does carry the liquid"
+    )
+
+
 def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) -> None:
     ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 25 at 5 MPa
     q = 1 / 86_400  # m³/s per m³/d
