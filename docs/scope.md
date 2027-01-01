@@ -698,11 +698,10 @@ each one has been checked.
       numbers of 0.002 to 0.49, outside abscissas of the holdup chart of 2.3×10⁻⁶ to
       5.2×10⁻³, and above an abscissa of the secondary correction of 0.089.
     - *Extended in a straight line.* Dukler's holdup chart (`dukler`): below a
-      Reynolds number of 100, above 10⁷, where its curve of an infinite Reynolds
-      number is read, and below a no-slip liquid fraction of 0.001. Thom's friction
-      multiplier in the Griffith, Lau, Hon & Pearson method (`pearson`): with a liquid
-      less than 5.3 or more than 794 times as dense as the gas. Yocum's friction chart
-      (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
+      Reynolds number of 100 and below a no-slip liquid fraction of 0.001. Thom's
+      friction multiplier in the Griffith, Lau, Hon & Pearson method (`pearson`): with a
+      liquid less than 5.3 or more than 794 times as dense as the gas. Yocum's friction
+      chart (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
 
     The holdup curve of Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) is not
     one of them. It ends at a Martinelli parameter of 10 with a holdup of 0.57, and its
@@ -883,6 +882,16 @@ each one has been checked.
   diameter, they give 18 Pa/m in a line of 32 in. with gas at 10 m/s and 40 kg/m³ and
   0.3 % of liquid, two thirds of the friction of the gas alone; the curve of 17 in.
   gives 35 Pa/m.
+- **Dukler's holdup with a light gas.** With a gas of about 1 kg/m³, as near the
+  atmospheric pressure, the holdup of `dukler` can fall as the liquid rate rises. In a
+  level pipe of 100 mm with water, and a gas of 1.2 kg/m³ at 8 m/s, it goes from 0.022
+  at 0.05 m/s of liquid to 0.016 at 0.077 m/s, and rises from there on. That is in the
+  holdup chart: more liquid takes the flow to a curve of a higher Reynolds number, whose
+  holdup is lower, and with a light gas this outweighs the rise along each curve. The
+  friction rises all along, and with a gas of 3 kg/m³ the holdup does too. Up to 1.1 the
+  chart was read in another way between its curves: the holdup of this flow stepped down
+  by 24 % at 0.0767 m/s, and that of a large line at high pressure could be below the
+  no-slip holdup ([Modelling choices](verification.md#modelling-choices)).
 - **Temperatures** come from the temperatures of the surroundings at the two ends of
   the pipe. The fluid is at the temperature of the surroundings, or follows it with
   the Shiu & Beggs relaxation distance of each section; there is no coupled energy

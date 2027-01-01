@@ -687,8 +687,8 @@
    "line": {
     "liquid at 0.03 m/s": [
      {"at": 3.003e-05, "from": "liquid", "to": "unknown", "gradient": 0.085333, "total": 0.0008, "friction": 0.0008, "elevation": 0.0, "holdup": -0.0004},
-     {"at": 0.0146385, "from": "unknown", "to": "unknown", "gradient": 0.11505, "total": 0.4154, "friction": 0.4154, "elevation": 0.0, "holdup": 0.0},
-     {"at": 29.97, "from": "unknown", "to": "gas", "gradient": 886.9, "total": -0.1313, "friction": -0.1379, "elevation": 0.0, "holdup": -0.0004}
+     {"at": 0.0145313, "from": "unknown", "to": "unknown", "gradient": 0.11485, "total": 0.4154, "friction": 0.4154, "elevation": 0.0, "holdup": 0.0},
+     {"at": 29.97, "from": "unknown", "to": "gas", "gradient": 896.74, "total": -0.1409, "friction": -0.1474, "elevation": 0.0, "holdup": 0.0}
     ],
     "liquid at 0.3 m/s": [
      {"at": 0.0003003, "from": "liquid", "to": "unknown", "gradient": 6.8378, "total": 0.0052, "friction": 0.0052, "elevation": 0.0, "holdup": -0.0005}
@@ -697,13 +697,13 @@
      {"at": 0.003003, "from": "liquid", "to": "unknown", "gradient": 455.26, "total": -0.1133, "friction": -0.1133, "elevation": 0.0, "holdup": -0.0009}
     ],
     "gas at 0.1 m/s": [
-     {"at": 0.0001001, "from": "gas", "to": "unknown", "gradient": 0.01502, "total": 0.4904, "friction": 0.4904, "elevation": 0.0, "holdup": 0.0119}
+     {"at": 0.0001001, "from": "gas", "to": "unknown", "gradient": 0.01502, "total": 0.4902, "friction": 0.4902, "elevation": 0.0, "holdup": 0.0113}
     ],
     "gas at 1 m/s": [
-     {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4199, "friction": 0.4199, "elevation": 0.0, "holdup": 0.0014}
+     {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4204, "friction": 0.4204, "elevation": 0.0, "holdup": 0.0013}
     ],
     "gas at 10 m/s": [
-     {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2423, "friction": 0.243, "elevation": 0.0, "holdup": 0.0007}
+     {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2532, "friction": 0.2539, "elevation": 0.0, "holdup": 0.0001}
     ]
    }
   },

@@ -45,7 +45,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices*. The one limit of the holdup, the no-slip holdup in uphill and level flow, is that of the program of the method, printed in Brill & Beggs (1991), Appendix A.1 |
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum. The Appendix gives the criteria of the flow patterns without an order: the two of bubbly flow are asked before that of annular flow (*Modelling choices*, below) |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
-| `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
+| `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991), which does not say how to read between its curves (*Modelling choices*); worked example |
 | `dukler_minami` | ✅ | Case II friction as above; the general holdup of Minami & Brill (1987), checked against the paper (`minami_brill`, below) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
 | `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve |
@@ -961,6 +961,26 @@ documentation. Notable cases:
   he has 0.79 and 520), and 8 % above and 9 % below in Example 2 (at his pseudo-reduced
   temperature and pressure, since that example starts from a measured gradient of the
   reservoir liquid).
+- **Dukler's holdup chart, between its curves.** Brill & Beggs (1991, Fig. 4.4) give the
+  chart with curves for ten Reynolds numbers, from 100 to 200,000, and one for an
+  infinite Reynolds number, and do not say how to read between them. rodlift reads it in
+  the logarithm of the Reynolds number between two of the ten, which are 2 to 5 times
+  apart, and in its inverse from 200,000 on, so that the last curve is met at infinity.
+  The chart bears this out: each of the nine curves that have a neighbour on both sides,
+  left out and read from the two at the ten liquid fractions of the table below 1, comes
+  out 5 % off on average and 15 % at most. Up to 1.1 the chart was read in the Reynolds
+  number itself, with the last curve at 10⁷: 20 % off on average and 102 % at most, and
+  a holdup below the no-slip one beyond 10⁷. In the worked example of the book the
+  Reynolds number is 7.4 million, and the holdup is read from the curve of an infinite
+  one, 0.02 (p. 4-15): rodlift has 0.0209, and had 0.0232.
+- **Dukler's holdup, one solution.** The Reynolds number of the chart depends on the
+  holdup, which the book finds by trial and error, "Agreement within 5% is considered
+  close enough" (p. 4-13). rodlift solves the equation. With the reading above it has
+  one solution unless the gas is lighter than 1.2×10⁻⁴ of the liquid. More than one
+  takes a slope `-d ln H/d ln Re` above 1, and the chart has that only between the
+  curves of 100,000 and 200,000, at liquid fractions of 0.003 to 0.01, where it is 1.03
+  at most. With the reading of before there was more than one in some flows near the
+  atmospheric pressure, and the holdup stepped from one to another.
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form

@@ -594,16 +594,15 @@ def test_the_outflow_curve_keeps_what_its_traverses_reported() -> None:
 # --- reports that the other tests do not reach ------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["hughmark", "dukler"])
-def test_a_holdup_iteration_that_stops_says_so(name: str, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_holdup_iteration_that_stops_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     state = FlowState(
         vsl=0.6, vsg=3.0, rho_l=850.0, rho_g=18.0, mu_l=3e-3, mu_g=1.5e-5, sigma=0.025,
         diameter=0.1016, inclination=0.0, pressure=2.0e6,
     )  # fmt: skip
-    converged = getattr(holdup_module, name)(state)
+    converged = holdup_module.hughmark(state)
     monkeypatch.setattr(holdup_module, "_MAX_ITER", 1)
     with pytest.warns(ConvergenceWarning, match="holdup iteration did not converge") as record:
-        stopped = getattr(holdup_module, name)(state)
+        stopped = holdup_module.hughmark(state)
     assert [w.filename for w in record] == [__file__]
     assert 0.0 < stopped <= 1.0
     assert stopped != converged
