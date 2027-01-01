@@ -818,7 +818,7 @@ def test_the_gas_of_a_fluid_does_not_depend_on_the_other_states() -> None:
 # --------------------------------------------------------------------------- #
 # What is frozen stays as it was made (issue #288)
 # --------------------------------------------------------------------------- #
-ROWS = {
+ROWS: dict[str, Any] = {
     "pressure": (1e5, 5e6, 1e7, 1.5e7),
     "rs": (0.0, 30.0, 60.0, 80.0),
     "bo": (1.05, 1.12, 1.2, 1.26),
@@ -865,6 +865,10 @@ def test_tables_of_the_same_numbers_are_equal(make: Any) -> None:
     assert len({table, same}) == 1
     assert table != PVTTable(**{**ROWS, "bo": (1.05, 1.12, 1.2, 1.27)}, bubble_point=1.5e7)
     assert table != PVTTable(**ROWS, bubble_point=2.0e7)
+    with_temperature = PVTTable(**ROWS, bubble_point=1.5e7, temperature=370.0)
+    assert with_temperature == replace(table, temperature=370)
+    assert with_temperature != table
+    assert with_temperature != replace(table, temperature=370.1)
 
 
 def test_a_fluid_with_a_table_equals_its_pickle_and_its_copies() -> None:
@@ -890,7 +894,7 @@ def test_a_fluid_with_a_table_equals_its_pickle_and_its_copies() -> None:
 
 
 @st.composite
-def table_rows(draw: st.DrawFn) -> dict[str, tuple[float, ...]]:
+def table_rows(draw: st.DrawFn) -> dict[str, Any]:
     """Columns of a valid table of 2 to 8 rows, in any order."""
     n = draw(st.integers(2, 8))
     pressure = draw(st.lists(st.floats(1e5, 5e7), min_size=n, max_size=n, unique=True))
@@ -902,7 +906,7 @@ def table_rows(draw: st.DrawFn) -> dict[str, tuple[float, ...]]:
 @settings(max_examples=60, deadline=None)
 @given(rows=table_rows(), column=st.sampled_from(["pressure", "rs", "bo"]), row=st.integers(0, 7))
 def test_a_table_equals_one_of_the_same_numbers_and_no_other(
-    rows: dict[str, tuple[float, ...]], column: str, row: int
+    rows: dict[str, Any], column: str, row: int
 ) -> None:
     # At the highest pressure no row lies above the bubble point, so nothing is reported.
     bubble_point = max(rows["pressure"])

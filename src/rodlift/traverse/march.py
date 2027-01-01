@@ -90,6 +90,9 @@ TraverseStatus: TypeAlias = Literal[
 """How :func:`pressure_traverse` ended: the values of :attr:`TraverseResult.status`."""
 
 _INITIAL_GRADIENT: Final = 0.2 * units.PSI / units.FT  # 0.2 psi/ft first guess
+_TABLE_TEMPERATURES: Final = 10.0
+"""Difference of temperature along a pipe, K, above which a PVT table without one is
+reported. A typical oil is about 1 % denser 10 K below the temperature of its table."""
 _VELOCITY_OF_ANOTHER_UNIT: Final = 100.0
 """Velocity of the stock-tank liquid alone, m/s, from which a rate is reported as one in
 other units than m³/s. Liquids are pumped and produced at a few m/s, and 1 m³/d given
@@ -1348,6 +1351,23 @@ def _jumps_kept(jumps: list[tuple[float, float]], origin: float) -> tuple[Diagno
     )
 
 
+def _report_table_without_temperature(fluid: BlackOil, temperature: Sequence[float]) -> None:
+    """Say that a PVT table was used as it is at all the temperatures of a pipe."""
+    table = fluid.pvt_table
+    if table is None or table.temperature is not None or fluid.water_cut >= 1.0:
+        return
+    change = max(temperature) - min(temperature)
+    if change > _TABLE_TEMPERATURES:
+        report_reading(
+            "the PVT table of the fluid has no temperature, and its Rs, Bo and bubble point "
+            "were used as they are all along a pipe whose temperature changes by {:.3g} K, "
+            "while an oil that cools shrinks and holds more gas: give the table the "
+            "temperature of its sample, PVTTable(..., temperature=...)",
+            RodliftWarning,
+            change,
+        )
+
+
 def _stream(
     fluid: BlackOil, liquid_rate: float | None, rates: Rates | None
 ) -> tuple[BlackOil, float]:
@@ -1549,7 +1569,9 @@ def pressure_traverse(
         When the traverse stops before the end of the pipe: the pressure would fall
         below one standard atmosphere (or below a ``pressure`` that is lower), the
         correlation cannot be evaluated, or the flow is at or beyond critical (see
-        ``status`` in :class:`TraverseResult`).
+        ``status`` in :class:`TraverseResult`). Also when the temperature changes by more
+        than 10 K along the pipe and the :class:`~rodlift.pvt.PVTTable` of the fluid has
+        none: it was used as it is all along.
     ConvergenceWarning
         When a segment does not converge, when a step keeps an error estimate above the
         tolerance at the smallest step size, or when the traverse reaches its bound of
@@ -1657,6 +1679,7 @@ def pressure_traverse(
     # march are not the caller's: what they say of their units is left out.
     repeat(each for each in said if each.category is not UnitsWarning)
     nodes, solutions, status = march.nodes, march.solutions, march.status
+    _report_table_without_temperature(fluid, nodes["temperature"])
     if isinstance(profile, _GivenProfile):
         profile.report_between()
 

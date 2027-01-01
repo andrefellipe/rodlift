@@ -23,7 +23,7 @@ from rodlift.exceptions import (
 )
 from rodlift.flow import CorrelationName, FlowRegime, correlation_limits
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
-from rodlift.pvt import BlackOil, Correlations, gas
+from rodlift.pvt import BlackOil, Correlations, PVTTable, gas
 from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 from rodlift.traverse import (
     Pipe,
@@ -1114,3 +1114,59 @@ def test_a_traverse_says_once_where_it_is_outside_a_chart(
     low, high = map(float, ranges[0].removeprefix(before).split(after)[0].split(" to "))
     assert low < high
     assert len({re.sub(r"[-+.e0-9]+", "0", each) for each in said}) == len(said) <= 3
+
+
+# --------------------------------------------------------------------------- #
+# A laboratory table along a pipe whose temperature changes (issue #532)
+# --------------------------------------------------------------------------- #
+def _tabled(temperature: float | None, **changes: Any) -> BlackOil:
+    """FLUID with a table of its own Rs and Bo at the temperature of the bottom of the well."""
+    pb = float(FLUID.bubble_point(T_IN))
+    rows = FLUID.properties(np.linspace(0.1e6, pb, 60), T_IN)
+    table = PVTTable(
+        pressure=tuple(np.linspace(0.1e6, pb, 60).tolist()),
+        rs=tuple(np.asarray(rows.rs).tolist()),
+        bo=tuple(np.asarray(rows.bo).tolist()),
+        bubble_point=pb,
+        temperature=temperature,
+    )
+    return dataclasses.replace(FLUID, pvt_table=table, **changes)
+
+
+@pytest.mark.parametrize("segments", [None, 30])
+def test_a_table_without_a_temperature_is_reported_once_along_a_well(
+    segments: int | None,
+) -> None:
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        as_it_is = _traverse(fluid=_tabled(None), segments=segments, start="outlet")
+    assert [w.category for w in record] == [RodliftWarning]
+    assert [w.filename for w in record] == [__file__]
+    assert str(record[0].message) == (
+        "the PVT table of the fluid has no temperature, and its Rs, Bo and bubble point were "
+        "used as they are all along a pipe whose temperature changes by 50 K, while an oil that "
+        "cools shrinks and holds more gas: give the table the temperature of its sample, "
+        "PVTTable(..., temperature=...)"
+    )
+    # With its temperature the table is the fluid that it was made from, and nothing is said.
+    expected = _traverse(segments=segments, start="outlet").end_pressure
+    moved = _traverse(fluid=_tabled(T_IN), segments=segments, start="outlet").end_pressure
+    assert moved == pytest.approx(expected, rel=1e-4)
+    assert as_it_is.end_pressure < 0.985 * expected
+
+
+def test_when_a_table_without_a_temperature_is_not_reported() -> None:
+    """A warning is an error here: where the temperature changes by 10 K or less, and for
+    water alone, whose oil is not in the pipe."""
+    _traverse(fluid=_tabled(None), start="outlet", outlet_temperature=T_IN - 10.0)
+    with pytest.raises(RodliftWarning, match=r"changes by 10\.1 K"):
+        _traverse(fluid=_tabled(None), start="outlet", outlet_temperature=T_IN - 10.1)
+    _traverse(fluid=_tabled(None, water_cut=1.0), start="outlet")
+
+
+@pytest.mark.stored_output
+def test_an_oil_is_one_percent_denser_10_k_below_the_temperature_of_its_table() -> None:
+    """What the limit of the report is worth: a table as it is misses this."""
+    fluid = _tabled(T_IN)
+    warm, cool = (float(fluid.properties(5e6, t).oil_density) for t in (T_IN, T_IN - 10.0))
+    assert cool / warm - 1.0 == pytest.approx(0.009, abs=1e-3)

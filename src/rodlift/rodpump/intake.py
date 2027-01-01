@@ -134,7 +134,9 @@ def _chamber_fluid(
         # The temperature was checked by the properties above: not a second time here.
         fluid_bubble_point = _f(fluid._bubble_point_at(as_array(temperature)))
         table = fluid.pvt_table
-        if table is not None and fluid_bubble_point <= intake < max(table.pressure):
+        if table is not None and (
+            fluid_bubble_point <= intake < fluid._last_row(table, fluid_bubble_point)
+        ):
             # The undersaturated oil of the table: its measured volumes, as in the fluid
             # model, and the correlation beyond the last row.
             state = np.full(pressure.shape, 1.0)

@@ -454,6 +454,15 @@ def test_a_fluid_with_a_table_names_the_table_where_it_is_used() -> None:
     }
     assert answer.result["rs"] == Quantity(35.0, "gas_oil_ratio")
     assert set(answer.methods) < set(KINDS)
+    # A table with a temperature is moved from it by the correlations, and both are named.
+    moved = dataclasses.replace(
+        FLUID,
+        pvt_table=dataclasses.replace(table, temperature=TEMPERATURE + 30.0),
+        correlations=Correlations(solution_gor="lasater", oil_fvf="glaso"),
+    )
+    answer = fluid_properties(Case(fluid=moved), pressure=5.0e6, temperature=TEMPERATURE)
+    assert answer.methods["solution_gor"] == "pvt_table, lasater"
+    assert answer.methods["oil_fvf"] == "pvt_table, glaso"
 
 
 def test_a_state_that_a_correlation_cannot_take_is_a_status_and_no_result() -> None:

@@ -910,6 +910,43 @@ documentation. Notable cases:
   a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
   at such pressures c_dead is that much too large for an oil with little gas. The pump
   chamber compresses its oil the same way.
+- **A laboratory table away from its temperature**: a `PVTTable` is the oil at the
+  temperature of its sample, and until 1.1.0 it was used as it is at every one. Where it
+  has its `temperature`, T_t, the chosen correlations say how the oil at T differs from
+  it. They are asked for differences and ratios between the two temperatures and not for
+  values, so that any table is given back at T_t, to the last bit, and a table made from
+  the correlations is the correlations at every temperature. R_s is that of the table at
+  p + p_c(R, T_t) − p_c(R, T), with p_c(R, T) the bubble point of the correlation for R
+  and R the value that it has at p and T; the bubble point of the table moves by the
+  same difference at its own R, and not below atmospheric pressure. McCain (1990, pp.
+  322-323) brings a table of correlations to a measured bubble point in this way, by one
+  difference of pressure for every row. B_o is that of the table times the ratio of the
+  correlation's at T and at T_t for the same R_s. The rows above the bubble point stay
+  as far above it, and their compressibility is multiplied by the ratio of those of the
+  gas-free oil at T and at T_t (API MPMS Chapter 11.2.1). Two sets of measurements
+  support this. Sage (1931, Figs. 10 and 11) dissolved the gas of a well in its oil, of
+  60.8 °API, at 140 and at 200 °F. The table of 140 °F has 16.3 % too much gas at 200 °F
+  as it is, on average from 454 to 1,928 psig; with its temperature it is 1.0 % too much
+  with Standing's correlation, 4.8 % with Lasater's and 7.1 % with Glasø's, and 5.1 %
+  too little with Vazquez & Beggs' and 8.5 % with Kartoatmodjo & Schmidt's. The
+  correlations themselves give this oil 35 to 111 % too much gas at 140 °F. Motahhari
+  (2013, PhD thesis, University of Calgary, Tables E.4 and E.6) measured the densities
+  of a heavy oil and of a condensate without gas from 25 to 175 °C. At 5 MPa the volumes
+  of the table of 100 °C are up to 5.1 % off for the heavy oil as they are, and 12.8 %
+  for the condensate; with the temperature they are nearer at each temperature with each
+  of the four correlations, and up to 1.9 and 6.8 % off with the default one,
+  Standing's, up to 3.8 and 8.8 % with the least accurate. The compression from the
+  first pressure to 10 MPa is up to 0.38 and 3.20 % of the volume off as it is, and up
+  to 0.07 and 1.25 % with the temperature. The ratio of the chosen compressibility
+  correlation's values, each at its bubble point, was tried for the rows and not taken:
+  for oils with 5 to 20 m³/m³ of gas Vazquez & Beggs' value at 25 °C is 5 to 24 % of
+  that at 100 °C, while four oils with at most 1.9 % of gas by mass had, at 19 to 25 °C,
+  61 to 84 % of their compressibility at 100 °C (the same thesis, with Tables E.19 and
+  E.20, between 5 and 10 MPa). A table without a temperature is still used as it is.
+  `pressure_traverse` reports it where the temperature changes by more than 10 K along
+  the pipe: 10 K below its temperature it gives 4.4 % too little gas in solution at the
+  same pressure, a bubble point 3.9 % too high and a density of the oil 0.9 % too low
+  (the medians of 297 oils drawn at random, with the default correlations).
 - **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
   lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
   and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and

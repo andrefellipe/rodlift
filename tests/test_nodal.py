@@ -29,7 +29,7 @@ from rodlift.exceptions import (
 )
 from rodlift.inflow import LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, PVTTable
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -280,6 +280,21 @@ def test_an_outflow_curve_that_starts_above_the_inflow_curve_and_ends_below_it(
     assert end.status == "ok"
     assert end.rate == ipr.max_rate
     assert end.pressure == float(ipr.pressure(ipr.max_rate))
+
+
+def test_a_table_without_a_temperature_is_said_once_by_the_search() -> None:
+    """#532: the table is the oil at one temperature, and the tubing is at many of them."""
+    table = PVTTable(pressure=(0.1e6, 15e6), rs=(0.0, 80.0), bo=(1.05, 1.25), bubble_point=15e6)
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3, pvt_table=table)
+    outflow = tubing_outflow(
+        Pipe.vertical_well(depth=2000.0, diameter=0.062), fluid, wellhead_pressure=1.5e6,
+        bottomhole_temperature=353.15, surface_temperature=303.15, segments=10,
+    )  # fmt: skip
+    r = operating_point(LinearIPR(20e6, 300 / 86400 / 12e6), outflow, points=10)
+    assert r.status == "ok"
+    (said,) = [each for each in r.diagnostics if "PVT table" in each.message]
+    assert said.category is RodliftWarning
+    assert "along a pipe whose temperature changes by 50 K" in said.message
 
 
 @pytest.mark.parametrize("points", [10, 40])

@@ -329,13 +329,19 @@ def _quantities(result: Result) -> dict[str, Any]:
 
 
 def _fluid_methods(fluid: BlackOil) -> dict[str, str]:
-    """The method of each property of the oil: a correlation, or the table of the fluid."""
+    """The method of each property of the oil: a correlation, or the table of the fluid.
+
+    A table that has a temperature is moved from it with the correlations, whose names
+    follow.
+    """
     used = {
         each.name: str(getattr(fluid.correlations, each.name))
         for each in dataclasses.fields(fluid.correlations)
     }
     if fluid.pvt_table is not None:  # which is used instead of the Rs and Bo correlations
-        used["solution_gor"] = used["oil_fvf"] = "pvt_table"
+        for name in ("solution_gor", "oil_fvf"):
+            moved_by = "" if fluid.pvt_table.temperature is None else f", {used[name]}"
+            used[name] = f"pvt_table{moved_by}"
     return used
 
 
