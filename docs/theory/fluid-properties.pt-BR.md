@@ -204,9 +204,9 @@ O último fator é 1 até o ponto de bolha. Acima dele as linhas têm a compress
 $T_t$, e o expoente torna a compressibilidade delas $k$ vezes maior: um óleo mais quente
 é mais comprimido. Além da última linha segue a integral da seção acima, em $T$.
 
-Em $T_t$ o óleo é a tabela, e uma tabela feita a partir das correlações é as correlações
-em toda temperatura. Pergunta-se às correlações como um óleo muda com a temperatura, e
-não como ele é, o que elas podem responder para um óleo a que não se ajustam. O gás que
+Em $T_t$ o óleo é a tabela, e uma tabela feita a partir das correlações as reproduz em
+toda temperatura. Pergunta-se às correlações como um óleo muda com a temperatura, e não
+como ele é: isso elas podem responder mesmo para um óleo a que não se ajustam. O gás que
 um óleo de 60,8 °API retém a 140 e a 200 °F é um exemplo (Sage 1931): cada uma das cinco
 correlações de $R_s$ dá a 140 °F pelo menos 35 % a mais em média, e cada uma leva a
 tabela de 140 °F a menos de 9 % do gás a 200 °F em média, enquanto a tabela como está
