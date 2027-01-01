@@ -12,6 +12,11 @@ The paper gives the four transitions, and not the order in which they are asked.
 order is the flow chart of Brill & Mukherjee (1999), *Multiphase Flow in Wells*, Fig. 4.19
 (p. 45), whose Example 4.8 (p. 46) is the one worked example of the method.
 
+The program of the method is printed in Brill & Beggs (1991), *Two-Phase Flow in Pipes*,
+6th ed., Appendix A.1 (pp. A-18i to A-18l). It has the one limit of the holdup that the
+paper does not give: for an angle of zero or more, a holdup below the no-slip holdup is
+set to it (p. A-18i). It has no upper limit (p. A-18l).
+
 Four things are rodlift's and not the paper's, and the tests say where:
 
 - stratified flow takes the sum of the momentum balances of the two layers (Eq. 17) in a
@@ -20,7 +25,10 @@ Four things are rodlift's and not the paper's, and the tests say where:
   a shear between the layers that is not known;
 - the friction-factor ratio of annular flow is interpolated on the logarithm of the holdup
   ratio, the axis of Fig. 4 (the paper says "interpolated"), and is 1 beyond the table;
-- the holdup is at most 1 and, uphill and level, at least the no-slip holdup;
+- uphill and level the holdup is at least the no-slip holdup, as in the program, and
+  where the bracket of Eq. 10 is not negative, which is from a liquid viscosity number of
+  0.15 to 0.40, rodlift has no value: the equation gives a pipe full of liquid there, or
+  more than full, whatever the gas rate (the program computes on with it);
 - the friction factor is that of the library, which is laminar up to a Reynolds number of
   2,100 where the paper has 2,000 (Eq. 3).
 
@@ -30,6 +38,8 @@ Four things are rodlift's and not the paper's, and the tests say where:
 from __future__ import annotations
 
 import math
+import re
+import warnings
 from dataclasses import replace
 from itertools import pairwise
 
@@ -39,8 +49,12 @@ from hypothesis import strategies as st
 
 from rodlift import units as u
 from rodlift._interp import interp1
-from rodlift.exceptions import CorrelationDomainError
-from rodlift.flow import CorrelationName, FlowRegime, FlowState
+from rodlift.exceptions import (
+    CorrelationDomainError,
+    CorrelationRangeWarning,
+    RodliftWarning,
+)
+from rodlift.flow import CorrelationName, FlowRegime, FlowState, pressure_gradient
 from rodlift.flow._field import FieldGradient, FieldState, to_field
 from rodlift.flow.correlations import mukherjee_brill as mb
 from rodlift.flow.friction import moody_friction_factor
@@ -84,6 +98,11 @@ EXAMPLE = FlowState(
     roughness=0.00006 * u.FT,
     pressure=1700.0 * u.PSI,
 )
+
+# The two liquids of the tests of the paper at 60 °F (p. 549): the viscosity in cp, the
+# density in lbm/ft³ and the surface tension in dyn/cm.
+KEROSENE = (2.0, 51.0, 26.0)
+LUBE_OIL = (29.0, 53.0, 35.0)
 
 # How far from a transition, as a fraction of it, the flow pattern is asked on each side.
 BESIDE = 2.0e-4
@@ -148,19 +167,35 @@ def holdup_equation(s: FieldState, coefficients: tuple[float, ...]) -> float:
     c1, c2, c3, c4, c5, c6 = coefficients
     sin_t = math.sin(s.theta)
     group = (c1 + c2 * sin_t + c3 * sin_t**2 + c4 * s.n_l**2) * s.n_gv**c5 / s.n_lv**c6
-    return math.exp(min(group, 0.0))
+    return math.exp(group)
+
+
+def table_1(s: FieldState, pattern: FlowRegime) -> tuple[float, ...]:
+    """The set of Table 1 for the direction and the pattern of the flow."""
+    if s.theta >= 0.0:
+        return UPHILL_AND_HORIZONTAL
+    return DOWNHILL_STRATIFIED if pattern is FlowRegime.STRATIFIED else DOWNHILL_OTHER
 
 
 def holdup(s: FieldState, pattern: FlowRegime) -> float:
     """Eq. 10 with the set of Table 1 for the direction and the pattern of the flow.
 
-    The lower limit is rodlift's: uphill and level, the holdup is not below the no-slip one.
+    The lower limit is that of the program: uphill and level, the holdup is not below the
+    no-slip one.
     """
-    if s.theta >= 0.0:
-        return max(holdup_equation(s, UPHILL_AND_HORIZONTAL), s.lam)
-    if pattern is FlowRegime.STRATIFIED:
-        return holdup_equation(s, DOWNHILL_STRATIFIED)
-    return holdup_equation(s, DOWNHILL_OTHER)
+    h_l = holdup_equation(s, table_1(s, pattern))
+    return max(h_l, s.lam) if s.theta >= 0.0 else h_l
+
+
+def full_pipe(theta: float, coefficients: tuple[float, ...]) -> float:
+    """The liquid viscosity number at which the bracket of Eq. 10 is zero, at an angle in rad.
+
+    C1 + C2 sin θ + C3 sin² θ + C4 N_L² = 0. From there the equation gives a holdup of 1 or
+    more, whatever the two velocity numbers.
+    """
+    c1, c2, c3, c4, _, _ = coefficients
+    sin_t = math.sin(theta)
+    return math.sqrt(-(c1 + c2 * sin_t + c3 * sin_t**2) / c4)
 
 
 def friction_factor_ratio(holdup_ratio: float) -> float:
@@ -249,6 +284,28 @@ def state_of(n_lv: float, n_gv: float, n_l: float, angle: float) -> FlowState:
     )
 
 
+def with_n_l(state: FlowState, n_l: float) -> FlowState:
+    """The state with the liquid viscosity number of rodlift at a value."""
+    return replace(state, mu_l=state.mu_l * n_l / to_field(state).n_l)
+
+
+def liquid_of_the_paper(viscosity: float, density: float, surface_tension: float) -> FlowState:
+    """A liquid in cp, lbm/ft³ and dyn/cm, with air in the pipe of 1.5 in. of the tests."""
+    return FlowState(
+        vsl=0.3,
+        vsg=1.5,
+        rho_l=density * u.LBM_PER_FT3,
+        rho_g=4.0,
+        mu_l=viscosity * u.CP,
+        mu_g=1.8e-5,
+        sigma=surface_tension * 1.0e-3,
+        diameter=1.5 * u.INCH,
+        roughness=4.572e-5,
+        pressure=3.5e5,
+        inclination=math.radians(90.0),
+    )
+
+
 def pattern_at(
     state: FlowState, *, n_lv: float | None = None, n_gv: float | None = None
 ) -> FlowRegime:
@@ -281,10 +338,17 @@ STATES = st.builds(
 )
 
 
+def quietly(state: FlowState) -> GradientResult:
+    """The result of rodlift without its report of a viscous liquid, which has tests below."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        return mb.mukherjee_brill(state)
+
+
 def computed(state: FlowState) -> GradientResult:
     """The result of rodlift, or no example where the method has no answer."""
     try:
-        return mb.mukherjee_brill(state)
+        return quietly(state)
     except CorrelationDomainError:
         reject()
 
@@ -327,6 +391,366 @@ def test_level_flow_has_the_holdup_of_uphill_flow_and_the_patterns_of_downhill_f
     assert result.holdup != pytest.approx(holdup_equation(s, DOWNHILL_STRATIFIED), rel=0.5)
 
 
+@pytest.mark.parametrize("angle", [90.0, 45.0, 0.0])
+def test_uphill_and_level_the_holdup_is_not_below_the_no_slip_holdup(angle: float) -> None:
+    """The one limit of the program (Brill & Beggs 1991, p. A-18i), where Eq. 10 is below it."""
+    state = state_of(100.0, 1.0, 0.01, angle)
+    s = to_field(state)
+    assert holdup_equation(s, UPHILL_AND_HORIZONTAL) < 0.93 < 0.99 < s.lam
+    assert mb.mukherjee_brill(state).holdup == pytest.approx(s.lam, rel=1e-12)
+
+
+@pytest.mark.parametrize("angle", [-1.0, -45.0, -90.0])
+def test_downhill_the_holdup_of_eq_10_has_no_lower_limit(angle: float) -> None:
+    """The program asks for an angle of zero or more: a descent keeps a holdup below it."""
+    state = state_of(100.0, 1.0, 0.01, angle)
+    s = to_field(state)
+    equation = holdup_equation(s, DOWNHILL_OTHER)
+    assert equation < 0.93 < 0.99 < s.lam
+    assert mb.mukherjee_brill(state).holdup == pytest.approx(equation, rel=1e-12)
+
+
+# --------------------------------------------------------------------------- #
+# A viscous liquid: where Eq. 10 ends
+# --------------------------------------------------------------------------- #
+def test_the_liquids_of_the_paper_and_the_liquid_that_is_reported() -> None:
+    """The lube oil at 60 °F has N_L = 0.117 and the kerosene 0.0102 (p. 549).
+
+    The paper gives the properties of its liquids at that one temperature, and its tests
+    ran from 18 to 132 °F: the largest N_L of its data is not in it. rodlift reports a
+    liquid with a larger N_L than the lube oil at 60 °F, and none up to it: the lube oil
+    itself has the number of the method to the last bit.
+    """
+    lube_oil = liquid_of_the_paper(*LUBE_OIL)
+    assert to_field(lube_oil).n_l == mb._N_L_LUBE_OIL
+    assert f"{mb._N_L_LUBE_OIL:.4f}" == "0.1175"
+    assert to_field(liquid_of_the_paper(*KEROSENE)).n_l == pytest.approx(0.0102, abs=0.00005)
+    mb.mukherjee_brill(lube_oil)  # says nothing
+    mb.mukherjee_brill(replace(lube_oil, mu_l=0.999 * lube_oil.mu_l))  # nor a thinner one
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        mb.mukherjee_brill(replace(lube_oil, mu_l=1.001 * lube_oil.mu_l))
+    assert [w.category for w in record] == [CorrelationRangeWarning]
+    assert [w.filename for w in record] == [__file__]
+    assert str(record[0].message) == (
+        "Mukherjee & Brill: liquid viscosity number N_L = 0.118 is above 0.117, that of the "
+        "lube oil of the paper's tests at 60 °F. The holdup of the method rises with N_L "
+        "whatever the gas rate, and its equation has no holdup from an N_L of 0.15 to 0.40, "
+        "by the inclination and the flow pattern"
+    )
+
+
+@pytest.mark.parametrize(
+    ("coefficients", "angle", "n_l"),
+    [
+        (UPHILL_AND_HORIZONTAL, 90.0, 0.397),
+        (UPHILL_AND_HORIZONTAL, 33.0, 0.384),
+        (UPHILL_AND_HORIZONTAL, 0.0, 0.403),
+        (DOWNHILL_STRATIFIED, -0.001, 0.154),
+        (DOWNHILL_STRATIFIED, -35.0, 0.220),
+        (DOWNHILL_STRATIFIED, -90.0, 0.187),
+        (DOWNHILL_OTHER, -0.001, 0.182),
+        (DOWNHILL_OTHER, -46.0, 0.227),
+        (DOWNHILL_OTHER, -90.0, 0.221),
+    ],
+)
+def test_the_viscosity_number_at_which_eq_10_gives_a_full_pipe(
+    coefficients: tuple[float, ...], angle: float, n_l: float
+) -> None:
+    """The zero of the bracket of Eq. 10 for each set of Table 1: the numbers of the pages."""
+    assert full_pipe(math.radians(angle), coefficients) == pytest.approx(n_l, abs=0.0005)
+
+
+@pytest.mark.parametrize(
+    ("coefficients", "steepest", "lowest", "highest"),
+    [
+        (UPHILL_AND_HORIZONTAL, 90.0, (0.384, 33.0), (0.403, 0.0)),
+        (DOWNHILL_STRATIFIED, -90.0, (0.154, 0.0), (0.220, -35.0)),
+        (DOWNHILL_OTHER, -90.0, (0.182, 0.0), (0.227, -46.0)),
+    ],
+    ids=["uphill and horizontal", "downhill stratified", "downhill other"],
+)
+def test_that_viscosity_number_over_the_inclinations_of_a_set(
+    coefficients: tuple[float, ...],
+    steepest: float,
+    lowest: tuple[float, float],
+    highest: tuple[float, float],
+) -> None:
+    """Every inclination has one, between 0.15 and 0.40: the two numbers of the report.
+
+    The two sets of downhill flow are asked from 0.001° below the horizontal: a level pipe
+    has the set of uphill flow.
+    """
+    level = 0.0 if steepest > 0.0 else -0.001
+    angles = [level + (steepest - level) * step / 9000 for step in range(9001)]
+    numbers = [full_pipe(math.radians(angle), coefficients) for angle in angles]
+    for (n_l, angle), found in ((lowest, min(numbers)), (highest, max(numbers))):
+        assert found == pytest.approx(n_l, abs=0.0005)
+        assert angles[numbers.index(found)] == pytest.approx(angle, abs=0.5)
+    assert 0.15 < min(numbers) < max(numbers) < 0.405
+    assert "from an N_L of 0.15 to 0.40, by the inclination" in mb._VISCOUS
+
+
+@pytest.mark.parametrize(
+    ("angle", "n_lv", "n_gv", "pattern", "coefficients"),
+    [
+        (90.0, 10.0, 0.1, FlowRegime.BUBBLE, UPHILL_AND_HORIZONTAL),
+        (90.0, 1.0, 2.0, FlowRegime.SLUG, UPHILL_AND_HORIZONTAL),
+        (90.0, 1.0, 40.0, FlowRegime.ANNULAR, UPHILL_AND_HORIZONTAL),
+        (33.0, 1.0, 2.0, FlowRegime.SLUG, UPHILL_AND_HORIZONTAL),
+        (0.0, 0.05, 1.0, FlowRegime.STRATIFIED, UPHILL_AND_HORIZONTAL),
+        (0.0, 3.0, 0.1, FlowRegime.BUBBLE, UPHILL_AND_HORIZONTAL),
+        (0.0, 3.0, 3.0, FlowRegime.SLUG, UPHILL_AND_HORIZONTAL),
+        (0.0, 1.0, 40.0, FlowRegime.ANNULAR, UPHILL_AND_HORIZONTAL),
+        (-5.0, 0.05, 1.0, FlowRegime.STRATIFIED, DOWNHILL_STRATIFIED),
+        (-35.0, 2.0, 3.0, FlowRegime.STRATIFIED, DOWNHILL_STRATIFIED),
+        (-90.0, 0.2, 1.0, FlowRegime.STRATIFIED, DOWNHILL_STRATIFIED),
+        (-5.0, 5.0, 0.1, FlowRegime.BUBBLE, DOWNHILL_OTHER),
+        (-5.0, 5.0, 3.0, FlowRegime.SLUG, DOWNHILL_OTHER),
+        (-46.0, 1.0, 40.0, FlowRegime.ANNULAR, DOWNHILL_OTHER),
+        (-90.0, 10.0, 0.05, FlowRegime.BUBBLE, DOWNHILL_OTHER),
+        (-90.0, 1.0, 3.0, FlowRegime.SLUG, DOWNHILL_OTHER),
+    ],
+)
+def test_the_method_has_no_holdup_from_the_zero_of_the_bracket_of_eq_10(
+    angle: float, n_lv: float, n_gv: float, pattern: FlowRegime, coefficients: tuple[float, ...]
+) -> None:
+    """Just below it a pipe all but full of liquid, with the report; from it, no value.
+
+    In every flow pattern, with the set of Table 1 of the flow: a level pipe has that of
+    uphill flow in stratified flow too.
+    """
+    limit = full_pipe(math.radians(angle), coefficients)
+    state = state_of(n_lv, n_gv, 0.05, angle)
+    below = with_n_l(state, limit * (1.0 - 1.0e-6))
+    s = to_field(below)
+    assert flow_pattern(s) is pattern
+    assert table_1(s, pattern) is coefficients
+    with pytest.warns(CorrelationRangeWarning, match=r"is above 0\.117, that of the lube oil"):
+        result = mb.mukherjee_brill(below)
+    assert result.regime is pattern
+    assert result.holdup == pytest.approx(holdup(s, pattern), rel=1e-12)
+    assert 0.9999 < result.holdup < 1.0
+
+    beyond = with_n_l(state, limit * (1.0 + 1.0e-6))
+    assert flow_pattern(to_field(beyond)) is pattern
+    with pytest.raises(CorrelationDomainError) as refused:
+        mb.mukherjee_brill(beyond)
+    assert str(refused.value) == (
+        "Mukherjee-Brill holdup equation has no holdup at a liquid viscosity number N_L of "
+        f"{to_field(beyond).n_l:.3g}: from an N_L of {limit:.3g}, at this inclination and in "
+        "this flow pattern, its exponent is not negative and the pipe is full of liquid "
+        "whatever the gas rate"
+    )
+
+
+@pytest.mark.parametrize("angle", [90.0, 45.0, 0.0, -10.0, -30.0, -90.0])
+def test_across_the_zero_of_the_bracket_a_flow_has_a_holdup_below_1_or_no_value(
+    angle: float,
+) -> None:
+    """The liquid viscosities next to the zero, one floating-point number after another.
+
+    Where the bracket is 0.0 the equation gives exp(0), a holdup of exactly 1, and the
+    method has no value there either: "not negative". In this flow ``N_gv^C5 / N_Lv^C6``
+    is above 3, so that the smallest bracket below zero still leaves the holdup a few of
+    the last digits below 1, and a holdup of 1 could only come from a bracket of exactly
+    zero. Which of the flows has a viscosity with such a bracket depends on the rounding:
+    where the test was written (macOS on arm64) those at 45°, -10°, -30° and -90° have one
+    among these viscosities, and those at 90° and 0° have none.
+    """
+    coefficients = UPHILL_AND_HORIZONTAL if angle >= 0.0 else DOWNHILL_OTHER
+    limit = full_pipe(math.radians(angle), coefficients)
+    state = with_n_l(state_of(1.0, 40.0, 0.05, angle), limit)
+    s = to_field(state)
+    assert flow_pattern(s) is FlowRegime.ANNULAR
+    assert s.n_gv ** coefficients[4] / s.n_lv ** coefficients[5] > 3.0
+    viscosity = state.mu_l
+    for _ in range(64):
+        viscosity = math.nextafter(viscosity, 0.0)
+    refused: list[bool] = []
+    for _ in range(129):
+        try:
+            result = quietly(replace(state, mu_l=viscosity))
+        except CorrelationDomainError:
+            refused.append(True)
+        else:
+            assert result.holdup < 1.0
+            refused.append(False)
+        viscosity = math.nextafter(viscosity, math.inf)
+    assert refused == sorted(refused)  # a holdup below 1, then no value
+    assert refused[0] is False
+    assert refused[-1] is True
+
+
+@pytest.mark.parametrize(("n_lv", "n_gv"), [(1.0, 2.0), (1.0, 40.0), (0.3, 8.0)])
+@pytest.mark.parametrize("angle", [90.0, 33.0, 0.0])
+def test_the_holdup_rises_with_the_viscosity_number_to_a_full_pipe(
+    angle: float, n_lv: float, n_gv: float
+) -> None:
+    """Eq. 10 against N_L at one gas and one liquid rate, from the kerosene to its end.
+
+    Uphill and level one set of Table 1 serves every flow pattern, so the holdup rises
+    without a step where the pattern changes. It is that of the equation all the way: in
+    these flows it is above the no-slip holdup from the start.
+    """
+    limit = full_pipe(math.radians(angle), UPHILL_AND_HORIZONTAL)
+    shares = (0.025, 0.1, 0.2, 0.29, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99, 0.999999)
+    found = []
+    for share in shares:
+        state = with_n_l(state_of(n_lv, n_gv, 0.05, angle), share * limit)
+        result = quietly(state)
+        assert result.holdup == pytest.approx(holdup(to_field(state), result.regime), rel=1e-12)
+        found.append(result.holdup)
+    assert found == sorted(found)
+    assert len(set(found)) == len(found)
+    assert found[0] < 0.9 * found[-1]
+    assert 0.9999 < found[-1] < 1.0
+
+
+@pytest.mark.stored_output
+def test_the_viscous_oil_of_the_scope_page() -> None:
+    """*Scope*: liquid at 0.1 m/s and gas at 2 m/s up a tubing of 62 mm, against N_L.
+
+    An oil of 900 kg/m³ with 30 mN/m, for which an N_L of 0.117 is 26 mPa·s and one of
+    0.397 is 89 mPa·s, and gas of 20 kg/m³: 5 % of what flows is liquid. With 2.2, 26, 45,
+    67 and 87 mPa·s (an N_L of 0.01, 0.117, 0.20, 0.30 and 0.39) the holdup of the method
+    is 0.23, 0.26, 0.34, 0.53 and 0.95 and its gradient 2.4, 2.8, 3.6, 4.9 and 8.5 kPa/m.
+    The highest of the nine other methods for wells is that of ``beggs_brill`` at each of
+    them, 3.1 to 3.2 kPa/m.
+    """
+    others: tuple[CorrelationName, ...] = (
+        "hagedorn_brown", "hagedorn_brown_modified", "orkiszewski", "orkiszewski_modified",
+        "duns_ros", "aziz_govier_fogarasi", "chierici", "hasan_kabir", "beggs_brill",
+    )  # fmt: skip
+    tubing = FlowState(
+        vsl=0.1,
+        vsg=2.0,
+        rho_l=900.0,
+        rho_g=20.0,
+        mu_l=0.01,
+        mu_g=1.2e-5,
+        sigma=0.03,
+        diameter=0.062,
+        roughness=4.572e-5,
+        pressure=2.0e6,
+    )
+    assert tubing.vsl / (tubing.vsl + tubing.vsg) == pytest.approx(0.05, abs=0.005)
+    assert with_n_l(tubing, mb._N_L_LUBE_OIL).mu_l == pytest.approx(0.026, abs=0.0005)
+    vertical = full_pipe(math.radians(90.0), UPHILL_AND_HORIZONTAL)
+    assert with_n_l(tubing, vertical).mu_l == pytest.approx(0.089, abs=0.0005)
+    expected = {  # N_L: mPa·s and its last digit, the holdup, Pa/m
+        0.01: (2.2, 0.1, 0.233, 2390.0),
+        0.117: (26.0, 1.0, 0.265, 2803.0),
+        0.20: (45.0, 1.0, 0.337, 3574.0),
+        0.30: (67.0, 1.0, 0.535, 4917.0),
+        0.39: (87.0, 1.0, 0.948, 8463.0),
+    }
+    for n_l, (viscosity, digit, h_l, gradient) in expected.items():
+        state = with_n_l(tubing, n_l)
+        assert state.mu_l / 1.0e-3 == pytest.approx(viscosity, abs=0.5 * digit)
+        result = quietly(state)
+        assert result.holdup == pytest.approx(h_l, abs=0.0005)
+        assert result.total == pytest.approx(gradient, abs=0.5)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)  # the ends of charts
+            rest = {name: pressure_gradient(state, method=name).total for name in others}
+        assert max(rest, key=lambda name: rest[name]) == "beggs_brill"
+        assert 3140.0 < rest["beggs_brill"] < 3220.0
+
+
+def test_stratified_flow_needs_a_layer_of_gas() -> None:
+    """Eq. 10 is below 1 where it has a holdup; one that rounds to 1 has no gas velocity."""
+    s = to_field(state_of(0.5, 2.0, 0.01, -30.0))
+    with pytest.raises(CorrelationDomainError, match="no gas layer at a holdup of 1"):
+        mb._stratified(s, 1.0)
+
+
+VISCOUS_WELL = Pipe.vertical_well(1500.0, 0.062)
+IN_THE_REPORT = r"N_L = (0\.\d+) to (0\.\d+) is above 0\.117, that of the lube oil"
+
+
+def test_a_traverse_reports_a_viscous_oil_once_with_the_range_of_its_viscosity_number() -> None:
+    """An oil of 26 °API that cools to 305 K on its way up: the states of a well, one report."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        result = pressure_traverse(
+            VISCOUS_WELL,
+            BlackOil(api=26.0, gas_sg=0.75, gor=50.0, water_cut=0.0),
+            liquid_rate=40.0 / 86400.0,
+            pressure=1.0e6,
+            start="outlet",
+            inlet_temperature=340.0,
+            outlet_temperature=305.0,
+            method="mukherjee_brill",
+        )
+    assert result.status == "ok"
+    assert [w.category for w in record] == [CorrelationRangeWarning]
+    assert [w.filename for w in record] == [__file__]
+    found = re.search(IN_THE_REPORT, str(record[0].message))
+    assert found is not None
+    lowest, highest = (float(number) for number in found.groups())
+    vertical = full_pipe(math.radians(90.0), UPHILL_AND_HORIZONTAL)
+    assert mb._N_L_LUBE_OIL < lowest < highest < vertical
+
+
+def test_a_traverse_stops_where_the_oil_is_too_viscous_for_eq_10() -> None:
+    """An oil of 22 °API that cools to 300 K: the well is computed up to where N_L is 0.397."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        result = pressure_traverse(
+            VISCOUS_WELL,
+            BlackOil(api=22.0, gas_sg=0.75, gor=50.0, water_cut=0.0),
+            liquid_rate=40.0 / 86400.0,
+            pressure=12.0e6,
+            start="inlet",
+            inlet_temperature=345.0,
+            outlet_temperature=300.0,
+            method="mukherjee_brill",
+        )
+    assert result.status == "out_of_correlation_domain"
+    assert not result.complete
+    assert 0.0 < abs(float(result.distance[-1] - result.distance[0])) < 1500.0
+    assert [w.category for w in record] == [CorrelationRangeWarning, RodliftWarning]
+    assert [w.filename for w in record] == [__file__, __file__]
+    found = re.search(IN_THE_REPORT, str(record[0].message))
+    assert found is not None
+    assert found.group(2) == "0.397"
+    stopped = (
+        r"traverse stopped \d+(\.\d+)? m from its start: Mukherjee-Brill holdup equation has "
+        r"no holdup at a liquid viscosity number N_L of 0\.397: from an N_L of 0\.397, "
+    )
+    assert re.match(stopped, str(record[1].message))
+
+
+@settings(max_examples=500, deadline=None)
+@given(state=STATES)
+def test_a_liquid_is_refused_or_reported_by_its_viscosity_number_alone(state: FlowState) -> None:
+    """No value from the zero of the bracket of Eq. 10; below it, the report above 0.117.
+
+    The set of Table 1 is that of the flow pattern of the chart, which every state has.
+    The states go to an N_L of 0.95, so on both sides of every zero.
+    """
+    s = to_field(state)
+    limit = full_pipe(s.theta, table_1(s, flow_pattern(s)))
+    assume(abs(s.n_l / limit - 1.0) > 1.0e-9)
+    assume(abs(s.n_l / mb._N_L_LUBE_OIL - 1.0) > 1.0e-9)
+    refused = ""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        try:
+            mb.mukherjee_brill(state)
+        except CorrelationDomainError as error:
+            refused = str(error)
+    said = [str(w.message) for w in record]
+    if s.n_l > limit:
+        assert "holdup equation has no holdup" in refused
+        assert said == []
+    else:
+        assert "holdup equation has no holdup" not in refused
+        assert said == ([mb._VISCOUS.format(s.n_l)] if s.n_l > mb._N_L_LUBE_OIL else [])
+        assert [w.filename for w in record] == [__file__] * len(said)
+
+
 # --------------------------------------------------------------------------- #
 # Eqs. 6 to 9 and the flow chart
 # --------------------------------------------------------------------------- #
@@ -338,7 +762,7 @@ def test_the_flow_pattern_is_that_of_the_chart(state: FlowState) -> None:
 
 
 @pytest.mark.parametrize("angle", [90.0, 30.0, 0.0, -30.0, -45.0, -90.0])
-@pytest.mark.parametrize(("n_lv", "n_l"), [(0.3, 0.004), (4.0, 0.06), (30.0, 0.15)])
+@pytest.mark.parametrize(("n_lv", "n_l"), [(0.3, 0.004), (4.0, 0.06), (30.0, 0.11)])
 def test_slug_and_annular_mist_flow_meet_at_eq_7(angle: float, n_lv: float, n_l: float) -> None:
     """The same at every angle, and sooner with a more viscous liquid."""
     state = state_of(n_lv, 1.0, n_l, angle)
@@ -348,7 +772,7 @@ def test_slug_and_annular_mist_flow_meet_at_eq_7(angle: float, n_lv: float, n_l:
 
 
 @pytest.mark.parametrize("angle", [90.0, 45.0, 10.0])
-@pytest.mark.parametrize(("n_gv", "n_l"), [(0.2, 0.004), (2.0, 0.06), (8.0, 0.15)])
+@pytest.mark.parametrize(("n_gv", "n_l"), [(0.2, 0.004), (2.0, 0.06), (8.0, 0.11)])
 def test_bubble_and_slug_flow_meet_at_eq_6_uphill(angle: float, n_gv: float, n_l: float) -> None:
     state = state_of(1.0, n_gv, n_l, angle)
     limit = bubble_slug_uphill(to_field(state))
@@ -362,11 +786,11 @@ def test_bubble_and_slug_flow_meet_at_eq_6_uphill(angle: float, n_gv: float, n_l
         (-90.0, 12.0, 0.004),
         (-90.0, 30.0, 0.06),
         (-45.0, 25.0, 0.004),
-        (-45.0, 40.0, 0.15),
+        (-45.0, 40.0, 0.11),
         (-10.0, 25.0, 0.004),
         (-10.0, 40.0, 0.06),
         (0.0, 3.0, 0.004),
-        (0.0, 20.0, 0.15),
+        (0.0, 20.0, 0.11),
     ],
 )
 def test_bubble_and_slug_flow_meet_at_eq_8_downhill(angle: float, n_lv: float, n_l: float) -> None:

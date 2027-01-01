@@ -12,6 +12,8 @@ References
    11(3), 299-315.
 .. [BrillMukherjee1999] Brill, J.P. and Mukherjee, H. (1999). *Multiphase Flow in
    Wells*. SPE Monograph Vol. 17, Richardson, TX.
+.. [BrillBeggs1991] Brill, J.P. and Beggs, H.D. (1991). *Two-Phase Flow in Pipes*,
+   6th ed. University of Tulsa.
 """
 
 from __future__ import annotations
@@ -20,7 +22,8 @@ import math
 from typing import Final
 
 from rodlift._interp import interp1
-from rodlift.exceptions import CorrelationDomainError
+from rodlift._report import report_reading
+from rodlift.exceptions import CorrelationDomainError, CorrelationRangeWarning
 from rodlift.flow._field import (
     GC,
     RE_FIELD,
@@ -50,6 +53,21 @@ _LOG_HR: Final = (-3.0, -2.0, -0.699, -0.5229, -0.3979, -0.301, -0.1549, 0.0, 1.
 _F_R: Final = (1.0, 1.0, 0.98, 1.2, 1.25, 1.30, 1.25, 1.0, 1.0)
 
 _THIRTY_DEG: Final = math.radians(30.0)
+
+# The liquid viscosity number of the more viscous of the two liquids of the tests, a lube
+# oil, at 60 °F: the one temperature at which the paper gives the properties of its liquids
+# (p. 549 of [MukherjeeBrill1985a]), 29 cp, 53 lbm/ft³ and 35 dyn/cm. The group is written
+# as `FieldState.n_l` has it, so that the lube oil itself has this number to the last bit.
+_N_L_LUBE_OIL: Final = 0.15726 * 29.0 * (1.0 / (53.0 * 35.0**3)) ** 0.25
+
+# What is said of a liquid that is more viscous than that. The two numbers at its end are
+# the lowest and the highest N_L at which the bracket of Eq. 10 reaches zero.
+_VISCOUS: Final = (
+    "Mukherjee & Brill: liquid viscosity number N_L = {:.3g} is above 0.117, that of the "
+    "lube oil of the paper's tests at 60 °F. The holdup of the method rises with N_L "
+    "whatever the gas rate, and its equation has no holdup from an N_L of 0.15 to 0.40, "
+    "by the inclination and the flow pattern"
+)
 
 
 def _transition(exponent: float, s: FieldState) -> float:
@@ -109,10 +127,17 @@ def _regime(s: FieldState) -> FlowRegime:
 
 
 def _holdup(s: FieldState, regime: FlowRegime) -> float:
-    """Liquid holdup, limited to [λ_L, 1] (λ_L only for θ ≥ 0).
+    """Liquid holdup of Eq. 10, not below the no-slip holdup for θ ≥ 0.
 
-    Eq. 10 and Table 1 of [MukherjeeBrill1985a]_, from [MukherjeeBrill1983]_. The limits
-    are not in the paper.
+    Eq. 10 and Table 1 of [MukherjeeBrill1985a]_, from [MukherjeeBrill1983]_. The paper
+    gives no limits. The lower one is that of the program of the method, which
+    [BrillBeggs1991]_ print (Appendix A.1, p. A-18i); the program has no upper one.
+
+    The bracket of the equation rises with the square of ``N_L`` and is not negative from
+    an ``N_L`` of 0.15 to 0.40, by the inclination and the set of coefficients. From there
+    the equation gives a pipe full of liquid, or more than full, whatever the gas rate:
+    it has no holdup, and that is a `CorrelationDomainError`. Below it, a liquid with a
+    larger ``N_L`` than the lube oil of the paper's tests at 60 °F is warned of.
     """
     if s.theta >= 0.0:  # "uphill and horizontal flow"
         c = _C_UPHILL
@@ -122,11 +147,22 @@ def _holdup(s: FieldState, regime: FlowRegime) -> float:
         c = _C_DOWN_OTHER
     sin_t = math.sin(s.theta)
     c1, c2, c3, c4, c5, c6 = c
-    expo = (c1 + c2 * sin_t + c3 * sin_t**2 + c4 * s.n_l**2) * s.n_gv**c5 / s.n_lv**c6
-    hl = 1.0 if expo >= 0.0 else math.exp(expo)  # capped at 1 below; avoids overflow
-    if s.theta >= 0.0:
-        hl = max(hl, s.lam)
-    return min(hl, 1.0)
+    # The bracket of Eq. 10 without its N_L term is negative at every inclination, in the
+    # three sets, and C4 is positive: the bracket has one zero in N_L.
+    thin = c1 + c2 * sin_t + c3 * sin_t**2
+    bracket = thin + c4 * s.n_l**2
+    if bracket >= 0.0:
+        msg = (
+            "Mukherjee-Brill holdup equation has no holdup at a liquid viscosity number "
+            f"N_L of {s.n_l:.3g}: from an N_L of {math.sqrt(-thin / c4):.3g}, at this "
+            "inclination and in this flow pattern, its exponent is not negative and the "
+            "pipe is full of liquid whatever the gas rate"
+        )
+        raise CorrelationDomainError(msg)
+    if s.n_l > _N_L_LUBE_OIL:
+        report_reading(_VISCOUS, CorrelationRangeWarning, s.n_l)
+    hl = math.exp(bracket * s.n_gv**c5 / s.n_lv**c6)
+    return max(hl, s.lam) if s.theta >= 0.0 else hl
 
 
 def _vanishing_holdup(s: FieldState, hl: float) -> CorrelationDomainError:
@@ -160,11 +196,8 @@ def _stratified(s: FieldState, hl: float) -> FieldGradient:
     shear of its Eqs. 26 and 27 as printed, ``f ρ v²/(2 g_c)`` with the Moody factor. The
     paper chose the balance of the gas (Eq. 15) for its own calculations.
     """
-    if hl >= 1.0:
-        msg = (
-            "Mukherjee-Brill stratified-flow holdup reaches 1 (liquid viscosity number "
-            f"N_L = {s.n_l:.3g} is outside the range of the correlation)"
-        )
+    if hl >= 1.0:  # Eq. 10 is below 1 where it has a holdup: one that rounds to 1
+        msg = "Mukherjee-Brill stratified flow has no gas layer at a holdup of 1"
         raise CorrelationDomainError(msg)
     d = s.d
     delta = _wetted_angle(hl)
@@ -225,8 +258,15 @@ def mukherjee_brill(state: FlowState) -> GradientResult:
       (Eq. 10) with the coefficient sets of Table 1, from [MukherjeeBrill1983]_: one for
       uphill and horizontal flow, one for downhill stratified flow and one for the other
       downhill flow patterns. Horizontal flow (θ = 0) has the holdup of the uphill set
-      and the flow patterns of downhill flow. Holdup is limited to at most 1 and, for
-      θ ≥ 0, to at least the no-slip holdup; the paper gives no limits.
+      and the flow patterns of downhill flow. For θ ≥ 0 the holdup is at least the
+      no-slip holdup, as in the program of the method, which [BrillBeggs1991]_ print
+      (Appendix A.1); the paper gives no limits. The bracket of the equation rises with
+      the square of the liquid viscosity number ``N_L``, whatever the gas rate, and
+      where it is not negative the equation has no holdup (see *Raises*). The more
+      viscous of the two liquids of the paper's tests, a lube oil, has an ``N_L`` of
+      0.117 at 60 °F, the one temperature at which the paper gives its properties:
+      with a larger ``N_L`` the method is warned of, and it gives more and more liquid
+      than other methods as ``N_L`` grows (see *Scope*).
     * **Bubble and slug flow**: friction ``f ρ_s v_m²/(2d)`` with the Moody factor at the
       no-slip Reynolds number (Eq. 14). **Annular-mist flow**: friction
       ``f_R f ρ_n v_m²/(2d)``, with the friction ratio ``f_R`` of Table 2 against
@@ -253,12 +293,21 @@ def mukherjee_brill(state: FlowState) -> GradientResult:
     Raises
     ------
     CorrelationDomainError
-        In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
-        large ``N_L``), where the stratified geometry has no gas layer; when the holdup
-        correlation underflows to 0 (vanishing liquid rates in horizontal or downward
-        flow); and when a flow-pattern transition
-        equation, a power of ten of the dimensionless groups, exceeds the largest
-        floating-point number (for example ``N_L`` above about 80, a very viscous cold
-        oil).
+        Where the bracket of the holdup equation is not negative, in every flow
+        pattern: from an ``N_L`` of 0.397 in a vertical pipe and 0.403 in a level one
+        (0.384 at the least, at 33° from the horizontal), and in a descending pipe
+        from 0.15 to 0.22 in stratified flow and from 0.18 to 0.23 in the other flow
+        patterns. For an oil of 900 kg/m³ with 30 mN/m, 0.397 is 89 mPa·s. Also when
+        the holdup correlation underflows to 0 (vanishing liquid rates in horizontal or
+        downward flow); and when a flow-pattern transition equation, a power of ten of
+        the dimensionless groups, exceeds the largest floating-point number (``N_L``
+        above about 80).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        With a liquid viscosity number above 0.117, that of the lube oil of the paper's
+        tests at 60 °F (26 mPa·s for an oil of 900 kg/m³ with 30 mN/m), with the
+        ``N_L`` of the flow.
     """
     return to_result(_mukherjee_brill(to_field(state)))

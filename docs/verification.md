@@ -42,7 +42,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
+| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices*. The one limit of the holdup, the no-slip holdup in uphill and level flow, is that of the program of the method, printed in Brill & Beggs (1991), Appendix A.1 |
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
@@ -709,8 +709,17 @@ documentation. Notable cases:
   annular flow is "interpolated" from the eight rows of the paper's Table 2: rodlift
   interpolates on the logarithm of the holdup ratio, the axis of the paper's Fig. 4,
   and takes 1.00, the value at both ends of the table, beyond them. The holdup
-  equation has no limits in the paper: rodlift takes at most 1 and, in uphill and
-  horizontal flow, at least the no-slip holdup. The friction factor is the Moody
+  equation has no limits in the paper. In uphill and horizontal flow rodlift takes at
+  least the no-slip holdup, which is the one limit of the program of the method that
+  Brill & Beggs (1991, Appendix A.1) print. The program has no upper limit: where the
+  equation gives a pipe full of liquid, or more than full, it computes on. The
+  equation does so from a liquid viscosity number that the rates do not change, and
+  rodlift has no value there. The paper gives the properties of its two liquids at
+  60 °F, and its tests ran from 18 to 132 °F, so the largest viscosity number of its
+  data is not in it: rodlift warns above that of the lube oil at 60 °F, 0.117 ([Scope
+  and limitations](scope.md), *A viscous liquid in Mukherjee & Brill*). The paper of
+  1983 on the holdup correlations, which the paper of 1985 cites for them, was not read.
+  The friction factor is the Moody
   factor of single-phase flow in this package, which is laminar up to a Reynolds
   number of 2100 where the paper has 2000 (Eq. 3).
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers

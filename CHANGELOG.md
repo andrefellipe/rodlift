@@ -172,6 +172,26 @@ All notable changes to this project are documented here. The format follows
   it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
+- **`mukherjee_brill` has no value where its holdup equation gives a pipe full of liquid**
+  (#527). The exponent of that equation rises with the square of the liquid viscosity
+  number `N_L`, and from an `N_L` of 0.397 in a vertical pipe (0.15 to 0.40, by the
+  inclination and the flow pattern) the equation gives a pipe full of liquid, or more
+  than full, whatever the gas rate. The method returned a holdup of 1 there. It now raises
+  `CorrelationDomainError`, as it did in stratified flow alone, and a traverse stops
+  there with the status `"out_of_correlation_domain"`. For an oil of 900 kg/m³ with a
+  surface tension of 30 mN/m, 0.397 is 89 mPa·s. Below that, a liquid with a larger
+  `N_L` than the lube oil of the paper's tests at 60 °F, 0.117 (26 mPa·s for that oil),
+  now gets a `CorrelationRangeWarning` with the `N_L` of the flow: the method gives
+  more liquid than the others as `N_L` grows. With 5 % of liquid up a tubing of 62 mm,
+  that oil at 87 mPa·s has a holdup of 0.95 and 8.5 kPa/m, where the highest of the
+  nine other methods for wells has 3.2 kPa/m. No other result of the method changes.
+  In the measured wells of the study, the method now has no value in six of the 27
+  wells of Chierici et al., with oils of 8 to 13 °API, where it had none in one, and in
+  one of the 44 of Aziz et al.: take another method for such an oil. *Scope* has the
+  numbers, under *A viscous liquid in Mukherjee & Brill*. The lower limit of the
+  holdup, the no-slip holdup in uphill and level flow, is that of the program of the
+  method, which Brill & Beggs (1991) print: `rodlift methods` and the tool `methods` of
+  the server for AI assistants list that book among the sources of the method.
 
 ### Internal
 
