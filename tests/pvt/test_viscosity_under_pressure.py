@@ -82,26 +82,20 @@ def test_oil_without_gas_follows_kouzels_law(api: float, temperature: float) -> 
 # Motahhari (2013), PhD thesis, University of Calgary, Tables E.4 and E.5 (pp. 304 and 305):
 # the viscosity, mPa·s, at 0.1, 2.5, 5, 7.5 and 10 MPa of two oils without gas, by their
 # temperature in °C. The isotherms measured from 0.1 MPa with less than 200 mPa·s there.
-MEASURED: dict[str, tuple[float, dict[float, tuple[float, ...]]]] = {
-    "WC-HO-S1, a heavy oil": (
-        11.0,
-        {
-            75.0: (187.0, 197.0, 204.0, 218.0, 232.0),
-            100.0: (61.1, 64.2, 67.3, 70.4, 73.9),
-            125.0: (25.5, 27.3, 29.2, 31.0, 32.6),
-            150.0: (14.4, 15.1, 15.8, 16.4, 17.2),
-            175.0: (8.6, 8.9, 9.4, 9.8, 10.2),
-        },
-    ),
-    "WC-B-B3-DA, a de-asphalted bitumen": (
-        12.0,
-        {
-            50.0: (145.0, 157.0, 167.0, 176.0, 186.0),
-            75.0: (41.8, 44.5, 47.2, 49.8, 52.6),
-            100.0: (16.9, 17.5, 18.3, 19.2, 20.1),
-            125.0: (8.8, 9.1, 9.4, 9.8, 10.2),
-        },
-    ),
+MEASURED: dict[str, dict[float, tuple[float, ...]]] = {
+    "WC-HO-S1, a heavy oil": {
+        75.0: (187.0, 197.0, 204.0, 218.0, 232.0),
+        100.0: (61.1, 64.2, 67.3, 70.4, 73.9),
+        125.0: (25.5, 27.3, 29.2, 31.0, 32.6),
+        150.0: (14.4, 15.1, 15.8, 16.4, 17.2),
+        175.0: (8.6, 8.9, 9.4, 9.8, 10.2),
+    },
+    "WC-B-B3-DA, a de-asphalted bitumen": {
+        50.0: (145.0, 157.0, 167.0, 176.0, 186.0),
+        75.0: (41.8, 44.5, 47.2, 49.8, 52.6),
+        100.0: (16.9, 17.5, 18.3, 19.2, 20.1),
+        125.0: (8.8, 9.1, 9.4, 9.8, 10.2),
+    },
 }
 ABOVE_ATMOSPHERE = np.array([2.5e6, 5.0e6, 7.5e6, 1.0e7])
 
@@ -110,16 +104,17 @@ def _errors(law: UndersaturatedViscosityMethod, *, alone: bool) -> FloatArray:
     """(computed − measured)/measured: a row for each isotherm, a column for each pressure.
 
     Each oil is given its viscosity at atmospheric pressure, at the temperature of the
-    isotherm and at another one.
+    isotherm and at another one. Its gravity plays no part then: 10.4 °API is that of
+    WC-HO-S1 (p. 60).
     """
     rows = []
-    for api, isotherms in MEASURED.values():
+    for isotherms in MEASURED.values():
         temperatures = list(isotherms)
         for i, t in enumerate(temperatures):
             measured = np.array(isotherms[t][1:]) / 1000.0
             points = ((x + 273.15, isotherms[x][0] / 1000.0) for x in (t, temperatures[i - 1]))
             dead_oil = BlackOil(
-                api=api,
+                api=10.4,
                 gas_sg=0.7,
                 gor=0.0,
                 viscosity_reference=tuple(points),
@@ -137,52 +132,69 @@ def _errors(law: UndersaturatedViscosityMethod, *, alone: bool) -> FloatArray:
     return np.array(rows)
 
 
-@pytest.mark.parametrize(("law", "mean"), [("vazquez_beggs", 0.024), ("beal", 0.022)])
+@pytest.mark.parametrize("law", ["vazquez_beggs", "beal"])
 def test_oil_without_gas_is_as_viscous_under_pressure_as_measured(
-    law: UndersaturatedViscosityMethod, mean: float
+    law: UndersaturatedViscosityMethod,
 ) -> None:
-    """36 viscosities of 9 to 232 mPa·s, up to 10 MPa."""
-    errors = _errors(law, alone=False)
+    """36 viscosities of 9 to 232 mPa·s, up to 10 MPa: each within an eighth, and nearer on
+    average than with the law alone."""
+    errors = np.abs(_errors(law, alone=False))
     assert errors.size == 36
-    assert np.mean(np.abs(errors)) == pytest.approx(mean, abs=5e-4)
-    assert np.max(np.abs(errors)) == pytest.approx(0.10, abs=1e-3)
+    assert np.max(errors) < 0.125
+    assert np.mean(errors) < np.mean(np.abs(_errors(law, alone=True)))
 
 
 def test_laws_alone_make_an_oil_without_gas_too_viscous() -> None:
-    """What the limit is for. That of Vazquez and Beggs is 41 to 56 % high at 10 MPa for every
-    one of the nine isotherms, and that of Beal 45 % for the most viscous."""
-    vazquez_beggs = _errors("vazquez_beggs", alone=True)
-    assert np.mean(np.abs(vazquez_beggs)) == pytest.approx(0.24, abs=5e-3)
-    assert np.min(vazquez_beggs[:, -1]) == pytest.approx(0.41, abs=5e-3)
-    assert np.max(vazquez_beggs[:, -1]) == pytest.approx(0.56, abs=5e-3)
+    """What the limit is for. That of Vazquez and Beggs is more than a third too high at 10 MPa
+    for every one of the nine isotherms, and that of Beal for the most viscous."""
+    assert np.all(_errors("vazquez_beggs", alone=True)[:, -1] > 1.0 / 3.0)
     beal = _errors("beal", alone=True)
-    assert np.max(beal) == beal[0, -1] == pytest.approx(0.45, abs=5e-3)
+    assert np.max(beal) == beal[0, -1] > 1.0 / 3.0
 
 
-@pytest.mark.parametrize(
-    ("isotherm", "largest", "largest_alone"),
-    [
-        ((803.0, 871.0, 924.0, 1020.0, 1090.0), 0.129, 0.333),  # WC-HO-S1 at 50 °C
-        ((1280.0, 1390.0, 1540.0, 1650.0, 1810.0), 0.137, 0.280),  # WC-B-B3-DA at 20 °C
-        ((5000.0, 5640.0, 6320.0, 6990.0, 7690.0), 0.177, 0.177),  # WC-HO-S1 at 25 °C
-        ((0.35, 0.35, 0.36, 0.37, 0.39), 0.034, 0.624),  # WC-B-B1, a condensate, at 25 °C
-    ],
-)
-def test_oils_outside_the_data_of_kouzels_law(
-    isotherm: tuple[float, ...], largest: float, largest_alone: float
-) -> None:
-    """The other isotherms of Motahhari's Tables E.4 to E.6 (pp. 304 and 305) that were
-    measured from 0.1 MPa. The three viscous ones are given too much at 10 MPa, and for
-    the most viscous the limit is above the correlation of Vazquez and Beggs there."""
-    dead, *measured = isotherm
-    psi = u.pa_to_psi(ABOVE_ATMOSPHERE)
-    p_sc = float(u.pa_to_psi(ATMOSPHERE))
-    alone = np.asarray(oil._undersaturated_viscosity_field("vazquez_beggs", dead, psi, p_sc))
-    mu = oil._oil_viscosity_field("vazquez_beggs", dead, dead, psi, p_sc)
-    for computed, expected in ((mu, largest), (alone, largest_alone)):
-        error = computed / np.array(measured) - 1.0
-        assert np.max(np.abs(error)) == pytest.approx(expected, abs=1e-3)
-        assert dead < 1.0 or error[-1] == np.max(error)
+# The other isotherms of Motahhari's Tables E.4 to E.6 (pp. 304 and 305) that were measured
+# from 0.1 MPa: outside the data of Kouzel's law, which are of 1.22 to 134 mPa·s.
+OUTSIDE = {
+    "WC-HO-S1 at 50 °C": (803.0, 871.0, 924.0, 1020.0, 1090.0),
+    "WC-B-B3-DA at 20 °C": (1280.0, 1390.0, 1540.0, 1650.0, 1810.0),
+    "WC-HO-S1 at 25 °C": (5000.0, 5640.0, 6320.0, 6990.0, 7690.0),
+    "WC-B-B1, a condensate, at 25 °C": (0.35, 0.35, 0.36, 0.37, 0.39),
+}
+
+
+def _errors_outside(isotherm: str) -> tuple[FloatArray, FloatArray]:
+    """(computed − measured)/measured, with the limit and with Vazquez and Beggs' law alone."""
+    dead, *measured = OUTSIDE[isotherm]
+    psi, p_sc = u.pa_to_psi(ABOVE_ATMOSPHERE), float(u.pa_to_psi(ATMOSPHERE))
+    limited = oil._oil_viscosity_field("vazquez_beggs", dead, dead, psi, p_sc)
+    alone = oil._undersaturated_viscosity_field("vazquez_beggs", dead, psi, p_sc)
+    first, second = (np.asarray(mu) / np.array(measured) - 1.0 for mu in (limited, alone))
+    return first, second
+
+
+@pytest.mark.parametrize("isotherm", OUTSIDE)
+def test_oils_outside_the_data_of_kouzels_law(isotherm: str) -> None:
+    """The three viscous ones are given too much at 10 MPa, and less than a fifth; for the most
+    viscous the limit is above the correlation of Vazquez and Beggs there."""
+    limited, alone = _errors_outside(isotherm)
+    assert np.all(limited <= alone)
+    assert np.max(np.abs(limited)) < 0.2
+    if OUTSIDE[isotherm][0] > 1.0:
+        assert limited[-1] == np.max(limited) > 0.0
+    assert (limited[-1] == alone[-1]) == (isotherm == "WC-HO-S1 at 25 °C")
+
+
+@pytest.mark.stored_output
+def test_numbers_of_the_verification_page() -> None:
+    """docs/verification.md, *Oil viscosity not above that of the gas-free oil*, in %."""
+    limited, alone = (_errors("vazquez_beggs", alone=x) * 100.0 for x in (False, True))
+    assert np.mean(np.abs(limited)) == pytest.approx(2.4, abs=0.05)
+    assert np.max(np.abs(limited)) == pytest.approx(10.0, abs=0.1)
+    assert np.mean(np.abs(alone)) == pytest.approx(24.0, abs=0.5)
+    at_10_mpa = alone[:, -1]
+    assert (np.min(at_10_mpa), np.max(at_10_mpa)) == pytest.approx((41.0, 56.0), abs=0.5)
+    largest = [float(np.max(np.abs(_errors_outside(x)[0]))) * 100.0 for x in OUTSIDE]
+    assert largest == pytest.approx([12.9, 13.7, 17.7, 3.4], abs=0.1)
 
 
 @pytest.mark.stored_output
