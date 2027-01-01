@@ -6,8 +6,10 @@ import dataclasses
 import gc
 import math
 import re
+import sys
 import warnings
 import weakref
+from collections.abc import Callable
 from typing import Any, Final
 
 import numpy as np
@@ -27,7 +29,7 @@ from rodlift.exceptions import (
     SimulationWarning,
     UnitsWarning,
 )
-from rodlift.inflow import LinearIPR, VogelIPR
+from rodlift.inflow import FetkovichIPR, LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
@@ -357,6 +359,189 @@ def test_curves_that_jump_past_each_other() -> None:
         return float(ipr.pressure(800 * BPD)) + (-0.4 * small if q < 800 * BPD else 0.4 * small)
 
     assert operating_point(ipr, nearly).status == "ok"
+
+
+class Counted:
+    """An outflow curve that keeps the rates asked of it, and fails a search without an end."""
+
+    def __init__(self, curve: Callable[[float], float], *, points: int = 40) -> None:
+        self.curve = curve
+        self.most = points + BEYOND_THE_SCAN
+        self.rates: list[float] = []
+
+    def __call__(self, rate: float) -> float:
+        self.rates.append(rate)
+        assert len(self.rates) <= self.most, "the search asks for more rates than its bound"
+        return self.curve(rate)
+
+
+#: The rates beyond its scan at which a search computes the outflow curve, at most: the
+#: 20 halvings below the first scanned rate, and the steps of a bisection from two rates
+#: of which one is twice the other down to two floats next to each other.
+BEYOND_THE_SCAN: Final = 75
+EPSILON: Final = sys.float_info.epsilon
+TINY: Final = 5e-324  # the distance between two of the smallest floats
+
+
+def of_the_issue(rate: float) -> float:
+    """The outflow curve of issue #534, a straight line, Pa."""
+    return 6e6 + 2e9 * rate
+
+
+def flat(height: float) -> Callable[[float], float]:
+    """An outflow curve that needs one pressure, Pa, at every rate."""
+    return lambda rate: height
+
+
+@pytest.mark.parametrize(
+    "tolerance", [math.nextafter(EPSILON, 0.0), 2.2e-16, 1.2e-16, 1e-17, 1e-300, TINY]
+)
+def test_a_tolerance_below_the_distance_between_two_floats_is_refused(tolerance: float) -> None:
+    """Until 1.2 a search with such a tolerance did not end: its bracket cannot close."""
+    with pytest.raises(InvalidInputError) as refused:
+        operating_point(LinearIPR(20e6, 5e-11), Counted(of_the_issue), tolerance=tolerance)
+    assert str(refused.value) == (
+        "tolerance must be at least 2.220446049250313e-16 (sys.float_info.epsilon), got "
+        f"{tolerance!r}: two rates that double precision tells apart are 1.1e-16 to 2.2e-16 "
+        "of their size from each other, and the search cannot enclose a rate more closely "
+        "than that"
+    )
+
+
+@pytest.mark.parametrize("tolerance", [EPSILON, 2.3e-16, 1e-15, 1e-12])
+def test_the_smallest_tolerance_gives_the_rate_to_its_last_digits(tolerance: float) -> None:
+    # p_r - q/J = 6e6 + 2e9 q, with p_r = 20e6 Pa and 1/J = 2e10 Pa s/m³: q = 7/11000 m³/s.
+    outflow = Counted(of_the_issue)
+    found = operating_point(LinearIPR(20e6, 5e-11), outflow, tolerance=tolerance)
+    assert found.status == "ok"
+    assert found.diagnostics == ()
+    exact = 7.0 / 11000.0
+    assert abs(found.rate - exact) <= max(tolerance * exact, 2.0 * math.ulp(exact))
+    # At that rate the inflow curve falls by 1.75 % of its pressure for 1 % of the rate.
+    assert found.pressure == pytest.approx(6e6 + 2e9 * exact, rel=max(2.0 * tolerance, 1e-15))
+    if tolerance == EPSILON:  # no bracket is closer than the two of the last step
+        below, above = sorted(outflow.rates[-2:])
+        assert math.nextafter(below, math.inf) in (above, math.nextafter(above, math.inf))
+
+
+def neighbours(below: float, above: float, tolerance: float) -> Diagnostic:
+    return Diagnostic(
+        ConvergenceWarning,
+        f"operating_point: the bisection ends at {below!r} and {above!r} m³/s, two rates next "
+        "to each other among the smallest numbers that double precision holds: they are "
+        f"further apart than the tolerance ({tolerance:g} of the rate), and there is no rate "
+        "between them",
+    )
+
+
+@pytest.mark.parametrize(
+    ("max_rate", "status"),
+    [(2e-318, "ok"), (1e-318, "ok"), (1e-320, "discontinuous"), (1e-322, "discontinuous")],
+)
+@pytest.mark.parametrize("tolerance", [1e-6, EPSILON])
+def test_a_search_among_the_smallest_floats_ends_at_two_of_them(
+    max_rate: float, status: str, tolerance: float
+) -> None:
+    """Two rates next to each other are 5e-324 m³/s apart, whatever the tolerance asks.
+
+    Until 1.2 the bisection went on between them. The curves meet where Vogel's curve is at
+    6 MPa of 20 MPa, at 1 − 0.2 × 0.3 − 0.8 × 0.3² = 0.868 of its maximum rate: between
+    two floats, at which the curve is 145 Pa apart for a maximum rate of 1e-318 m³/s, 2e5
+    of those distances, and 14.5 kPa apart for 1e-320 m³/s. The status is ``"ok"`` where
+    that is within 100 times the tolerance of the reservoir pressure, 2 kPa by default.
+    """
+    ipr = VogelIPR(20e6, max_rate)
+    outflow = Counted(of_the_issue)
+    found = operating_point(ipr, outflow, tolerance=tolerance)
+    below = math.floor(0.868 * round(ipr.max_rate / TINY)) * TINY
+    above = below + TINY
+    assert math.nextafter(below, math.inf) == above
+    assert float(ipr.pressure(below)) > 6e6 > float(ipr.pressure(above))
+    assert found.diagnostics == (neighbours(below, above, tolerance),)
+    if tolerance == EPSILON:  # 2.2e-14 of the reservoir pressure: less than any of them
+        status = "discontinuous"
+    assert found.status == status
+    assert found.last_rate in (below, above)
+    if status == "ok":
+        assert found.rate == found.last_rate
+        assert found.pressure == float(ipr.pressure(found.rate))
+        assert abs(found.pressure - 6e6) <= 100.0 * tolerance * 20e6
+    else:
+        assert math.isnan(found.rate)
+        assert math.isnan(found.pressure)
+        assert float(ipr.pressure(below)) - 6e6 > 100.0 * tolerance * 20e6
+
+
+def test_a_search_up_to_the_smallest_float_ends() -> None:
+    """The only rates up to that maximum rate are zero and the maximum rate itself."""
+    ipr = VogelIPR(20e6, TINY)
+    outflow = Counted(of_the_issue)
+    found = operating_point(ipr, outflow)
+    assert set(outflow.rates) <= {0.0, TINY}
+    assert found.status == "discontinuous"  # 20 MPa at one, and no pressure at the other
+    assert found.last_rate == 0.0
+    assert found.diagnostics == (neighbours(0.0, TINY, 1e-6),)
+
+
+def test_an_outflow_curve_that_ends_between_two_of_the_smallest_floats() -> None:
+    """The status is the one of a curve that ends, at the last rate where it has a value."""
+    ipr = VogelIPR(20e6, 1e-320)
+    last = 500 * TINY
+    outflow = Counted(lambda rate: 6e6 if rate <= last else math.nan)
+    found = operating_point(ipr, outflow)
+    assert found.status == "outflow_undefined"
+    assert found.last_rate == last
+    assert math.isnan(found.rate)
+    assert found.diagnostics == (neighbours(last, last + TINY, 1e-6),)
+
+
+@pytest.mark.parametrize("tolerance", [EPSILON, 1e-9, 1e-6, 1e-3, 0.5, 1e300])
+@pytest.mark.parametrize("points", [2, 5, 40])
+def test_a_search_computes_the_outflow_at_no_more_than_75_rates_beyond_its_scan(
+    tolerance: float, points: int
+) -> None:
+    """The rates asked are most where the curves cross just above a rate of the halving."""
+    most = 0
+    for size in (1.0, 2.0**-1000, 2.0**900, 1.7e-308, 3e-310):
+        for halvings in (1, 7, 20):
+            first = size / points
+            crossing = math.nextafter(first * 0.5**halvings, math.inf)
+            # An inflow curve that is above the outflow up to the crossing, and below beyond.
+            ipr = LinearIPR(1.0, size)
+            height = float(ipr.pressure(crossing))
+            outflow = Counted(flat(height), points=points)
+            found = operating_point(ipr, outflow, points=points, tolerance=tolerance)
+            assert found.status in ("ok", "discontinuous")
+            assert found.last_rate == pytest.approx(crossing, rel=max(2.0 * tolerance, 1e-3))
+            most = max(most, len(outflow.rates) - points)
+    assert most <= BEYOND_THE_SCAN
+    if tolerance == EPSILON:
+        assert most >= 70  # the 20 halvings and 50 steps at the least
+
+
+@pytest.mark.parametrize("size", [-900, -300, 300, 900])  # a power of two
+@pytest.mark.parametrize("tolerance", [EPSILON, 1e-6])
+@pytest.mark.parametrize("kind", ["linear", "vogel", "fetkovich"])
+def test_a_search_is_the_same_at_every_size_of_its_rates(
+    kind: str, tolerance: float, size: int
+) -> None:
+    """A power of two changes no digit of a rate, so the search asks the same of the curves.
+
+    That holds between the floats with all their digits: the smallest floats are a fixed
+    distance apart, and the search there is the one of the tests above.
+    """
+
+    def search(factor: float) -> tuple[Any, ...]:
+        build = {"linear": LinearIPR, "vogel": VogelIPR, "fetkovich": FetkovichIPR}[kind]
+        rate = 1.0e-3 * factor
+        ipr = build(20e6, rate / 20e6 if kind == "linear" else rate)
+        outflow = Counted(lambda q: 6e6 + (2e9 / factor) * q)
+        found = operating_point(ipr, outflow, tolerance=tolerance)
+        asked = [each / factor for each in outflow.rates]
+        return found.status, found.rate / factor, found.pressure, found.diagnostics, asked
+
+    assert search(2.0**size) == search(1.0)
+    assert search(1.0)[0] == "ok"
 
 
 RODS = RodString(

@@ -134,6 +134,17 @@ says what was found: the outflow curve ends below the inflow curve
 is above the outflow curve at the maximum rate (`"inflow_above_outflow"`), or the
 outflow curve is above the inflow curve at every rate (`"no_flow"`).
 
+The tolerance is at least $2.2 \times 10^{-16}$, the distance from 1 to the next number
+of double precision: two rates that a computer tells apart are $1.1 \times 10^{-16}$ to
+$2.2 \times 10^{-16}$ of their size from each other, and the interval of a bisection
+cannot close below that. So the search has a bound on its work: the outflow curve is
+computed at the rates of step 1 and at no more than 75 others, the 20 of step 4 and the
+steps of one bisection. The smallest numbers of double precision are a fixed distance
+apart, $5 \times 10^{-324}$, and the tolerance of a rate below $2.5 \times 10^{-318}$ m³/s
+(by default) is less than half of that, which a computer holds as zero: there the
+bisection ends at two rates next to each other, a diagnostic of the result names them,
+and the status follows from the same rule.
+
 ### A rod-pumped well
 
 The node is the pump intake, as in Schmidt and Doty (1989). At an intake pressure $p$:
