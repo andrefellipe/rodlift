@@ -10,7 +10,8 @@ Mukherjee [BrillMukherjee1999]_, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also giv
 Brill and Beggs [BrillBeggs1991]_, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility ([Trube1957]_,
 [SpiveyValkoMcCain2007]_), which is not taken below that of the gas-free oil
-([McCain1991]_, [Burgess2018]_, [Sharma1990]_; see :meth:`BlackOil.properties`).
+([McCain1991]_, [Burgess2018]_, [Sharma1990]_), and its viscosity is not taken above that
+of the gas-free oil ([Kouzel1965]_, [Fotias2022]_; see :meth:`BlackOil.properties`).
 
 References
 ----------
@@ -35,6 +36,12 @@ References
    Carbon Dioxide for the Improved Recovery of West Sak Oil*. Final report
    DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
    https://www.osti.gov/biblio/6934663
+.. [Kouzel1965] Kouzel, B. (1965). "How pressure affects liquid viscosity." *Hydrocarbon
+   Processing*, March 1965. Original not available: equation, constants and ranges as
+   reproduced in [Fotias2022]_ (Tables 1 and 5).
+.. [Fotias2022] Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to
+   optimally select undersaturated oil viscosity correlations for reservoir flow
+   simulations." *Energies*, 15(24), 9320. https://doi.org/10.3390/en15249320
 """
 
 from __future__ import annotations
@@ -348,7 +355,9 @@ class FluidProperties(Result, Generic[ValueT_co]):
         the slope of ``bo`` at every pressure above the bubble point. NaN where the oil
         is saturated.
     dead_oil_viscosity, oil_viscosity
-        Dead-oil and in-situ oil viscosity, Pa·s.
+        Dead-oil and in-situ oil viscosity, Pa·s. Above the bubble point the second is the
+        chosen correlation's, not taken above the viscosity of the oil without its gas
+        at the same pressure (see :meth:`BlackOil.properties`).
     oil_density
         In-situ oil density, kg/m³.
     rw
@@ -974,10 +983,8 @@ class BlackOil(Input):
             )
         )
         mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
-        mu = as_array(
-            _oil._undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
-        )
-        return mu_od, mu
+        mu = _oil._oil_viscosity(mu_od, mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
+        return mu_od, as_array(mu)
 
     def _water_viscosity(self, t: FloatArray) -> FloatArray:
         """Water viscosity.
@@ -1122,10 +1129,10 @@ class BlackOil(Input):
         mu_od = cp * float(dead)
         live = _oil._live_viscosity_field(c.live_oil_viscosity, mu_od / cp, rs / units.SCF_PER_STB)
         mu_sat = cp * float(live)
-        above = _oil._undersaturated_viscosity_field(
-            c.undersaturated_oil_viscosity, mu_sat / cp, p_f, pb_f
+        mu = _oil._oil_viscosity_field(
+            c.undersaturated_oil_viscosity, mu_od / cp, mu_sat / cp, p_f, pb_f
         )
-        return mu_od, cp * float(above)
+        return mu_od, cp * float(mu)
 
     def _single_water(self, p_f: float, t_f: float, rs: float) -> tuple[float, float, float]:
         """Gas in solution (m³/m³), volume factor and viscosity (Pa·s) of the water."""
@@ -1296,6 +1303,23 @@ class BlackOil(Input):
         gas. An oil with more gas is more compressible than its gas-free oil: a
         19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
         [Sharma1990]_ measured up to 35 MPa, by 24 to 36 % of ``c_dead``.
+
+        The viscosity above the bubble point is that of the chosen correlation, but not
+        above the one that the same oil has without its gas at that pressure and
+        temperature: gas in solution makes an oil less viscous, not more. An oil without
+        gas has
+
+        ``μ_dead = μ_od exp[α (p − p_atm)]``, with ``α = 5.50318e-5 + 3.77163e-5 μ_od**0.278``
+
+        per psi, for its viscosity at atmospheric pressure, ``μ_od``, in cP: the law of
+        Kouzel [Kouzel1965]_ as Fotias et al. [Fotias2022]_ reproduce it, from data of
+        1.22 to 134 cP and 423 to 6,015 psi. The correlations were fitted to oils with
+        gas. That of Vazquez and Beggs is a power of ``p/pb``, which has no limit as the
+        gas goes to zero and ``pb`` to atmospheric pressure: alone it gives an oil
+        without gas 3.9 times its viscosity at 20 MPa. Where the correlation for the gas
+        in solution gives an oil more than its dead oil has, as it does for a very thin
+        one, the limit is the viscosity at the bubble point. An oil without gas is the
+        limit of one whose gas goes to zero.
 
         Examples
         --------

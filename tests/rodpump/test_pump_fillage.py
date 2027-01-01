@@ -1182,7 +1182,7 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
 
     full, caught = said_of(1.0)
     assert not caught
-    assert full.discharge_pressure == pytest.approx(14.94e6, abs=0.01e6)
+    assert full.discharge_pressure == pytest.approx(14.92e6, abs=0.01e6)
 
     liquid, caught = said_of(0.0014)
     assert liquid.discharge_pressure == pytest.approx(11.94e6, abs=0.01e6)

@@ -657,7 +657,7 @@ HEAVY = BlackOil(
 
 
 def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
-    """A gas-free, very viscous oil up a narrow annulus: 25 MPa after 100 m, 185 after 200.
+    """A gas-free, very viscous oil up a narrow annulus: 64 MPa after 400 m, 613 after 700.
 
     Its viscosity grows with the pressure, and the pressure with the viscosity. Near
     1 GPa the gas z-factor has no solution, and the march ended in "vsg must be
@@ -686,14 +686,14 @@ def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
     assert "outside the range of the fluid model" in message
     reached = float(r.distance[-1] - r.distance[0])
     assert r.distance[-1] == 1800.0  # the part of the pipe next to the start, the outlet
-    assert 200.0 < reached < 400.0
+    assert 700.0 < reached < 900.0
     assert np.all(np.isfinite(r.pressure))
     assert math.isnan(r.end_pressure)
     assert 3.0e8 < r.last_pressure < 1.0e9
-    # The pressure does run away: each 100 m needs several times the last.
-    at_100, at_200 = (float(np.interp(d, r.distance, r.pressure)) for d in (1700.0, 1600.0))
-    assert at_100 == pytest.approx(25e6, rel=0.1)
-    assert at_200 == pytest.approx(185e6, rel=0.1)
+    # The pressure does run away: the 300 m after the first 400 need nine times as much.
+    at_400, at_700 = (float(np.interp(d, r.distance, r.pressure)) for d in (1400.0, 1100.0))
+    assert at_400 == pytest.approx(64e6, rel=0.1)
+    assert at_700 == pytest.approx(613e6, rel=0.1)
 
 
 def test_no_free_gas_stays_none_whatever_the_gas_volume_factor() -> None:

@@ -458,7 +458,7 @@ def discharge_pressure(
     ...     pump_temperature=340.0, surface_temperature=300.0,
     ... )
     >>> round(p / 1e6, 2)  # MPa
-    8.4
+    8.39
     """
     (
         liquid_rate, wellhead_pressure, pump_temperature, surface_temperature,
