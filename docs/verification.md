@@ -42,7 +42,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples. The paper develops and tests single-phase, bubble and slug flow: mist flow is that of Duns & Ros on the paper's own map, and the method warns in it ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*) |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
+| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices*. The one limit of the holdup, the no-slip holdup in uphill and level flow, is that of the program of the method, printed in Brill & Beggs (1991), Appendix A.1 |
 | `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,178 in all. For each of them the run says what notices the change:
+3,182 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -409,15 +409,15 @@ a look at a number.
 | `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
 | `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
-| `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
+| `flow/correlations/mukherjee_brill.py` | 88 | 85 | 0 | 0 | 3 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
 | `flow/correlations/olujic.py` | 67 | 10 | 48 | 1 | 8 |
 | `flow/correlations/orkiszewski.py` | 211 | 103 | 60 | 3 | 45 |
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 564 | 1,122 | 78 | 383 |
-| **All** | 3,178 | 1,139 | 1,409 | 135 | 495 |
+| **Flow correlations** | 2,151 | 570 | 1,122 | 78 | 381 |
+| **All** | 3,182 | 1,145 | 1,409 | 135 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
@@ -429,8 +429,8 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 829 are held.
+(`orkiszewski`, 45). Of the other 1,136 constants, which are the numbers of the
+equations, 835 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
@@ -442,7 +442,9 @@ another test would have held the constant.
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
 and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that of a run
 of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
-constants are held, where 12 were. The list of the constants that are not held is
+constants are held, where 12 were. The row of `mukherjee_brill` is that of a run of
+1 January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
+constants are held, where 79 of 84 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -712,8 +714,17 @@ documentation. Notable cases:
   annular flow is "interpolated" from the eight rows of the paper's Table 2: rodlift
   interpolates on the logarithm of the holdup ratio, the axis of the paper's Fig. 4,
   and takes 1.00, the value at both ends of the table, beyond them. The holdup
-  equation has no limits in the paper: rodlift takes at most 1 and, in uphill and
-  horizontal flow, at least the no-slip holdup. The friction factor is the Moody
+  equation has no limits in the paper. In uphill and horizontal flow rodlift takes at
+  least the no-slip holdup, which is the one limit of the program of the method that
+  Brill & Beggs (1991, Appendix A.1) print. The program has no upper limit: where the
+  equation gives a pipe full of liquid, or more than full, it computes on. The
+  equation does so from a liquid viscosity number that the rates do not change, and
+  rodlift has no value there. The paper gives the properties of its two liquids at
+  60 °F, and its tests ran from 18 to 132 °F, so the largest viscosity number of its
+  data is not in it: rodlift warns above that of the lube oil at 60 °F, 0.117 ([Scope
+  and limitations](scope.md), *A viscous liquid in Mukherjee & Brill*). The paper of
+  1983 on the holdup correlations, which the paper of 1985 cites for them, was not read.
+  The friction factor is the Moody
   factor of single-phase flow in this package, which is laminar up to a Reynolds
   number of 2100 where the paper has 2000 (Eq. 3).
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers

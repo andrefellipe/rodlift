@@ -212,7 +212,9 @@ each one has been checked.
       gas. `aziz_govier_fogarasi` is off by −2.5 % on average and by 8.4 % in absolute
       value (the paper gives 8.9 % for its method in these wells),
       `hagedorn_brown_modified` by −15.4 % and 18.3 %, `hagedorn_brown` by −40.2 % and
-      41.2 %, and the seven others by 8.5 to 10.6 % in absolute value. The paper also
+      41.2 %, and six others by 8.5 to 10.4 % in absolute value; `mukherjee_brill` has
+      no value in one of the wells and is off by 10.3 % in the 43 others (*A viscous
+      liquid in Mukherjee & Brill*, below). The paper also
       prints errors of Hagedorn & Brown, in the 35 of these wells that are Espanol's:
       20.5 % in absolute value, where `hagedorn_brown_modified` is at 19.9 % and
       `hagedorn_brown` at 44.6 %. It takes them from Espanol, Holmes & Brown (1969,
@@ -247,9 +249,11 @@ each one has been checked.
       their bubble points, formation volume factors and viscosities. The tubing is given
       by its nominal size: 2⅞ in was taken as 2.441 in inside, and 3½ and 5 in at two
       inside diameters each, which move the means below by 0.8 point at most. Over the
-      27 wells, `duns_ros`, `chierici` and `mukherjee_brill` are the closest, by 6.3 to
-      6.6 % in absolute value (`mukherjee_brill` stops in one well, outside its domain),
-      `aziz_govier_fogarasi` is at 7.1 % and `hagedorn_brown_modified` at 9.2 %. In the
+      27 wells, `duns_ros` and `chierici` are the closest, by 6.3 and 6.4 % in absolute
+      value, `aziz_govier_fogarasi` is at 7.1 % and `hagedorn_brown_modified` at 9.2 %;
+      `mukherjee_brill` has no value in six of the eight wells with oils of 8 to
+      13 °API, and is at 7.4 % in the 21 others (*A viscous liquid in Mukherjee &
+      Brill*, below). In the
       15 wells with less than 150 m³/d of oil `aziz_govier_fogarasi` is the closest,
       −0.6 % on average and 3.7 % in absolute value, against −7.8 % and 9.6 % for
       `hagedorn_brown_modified`; in the 8 of them with an oil of 20 °API or more,
@@ -398,6 +402,37 @@ each one has been checked.
     `beggs_brill_palmer` before relying on it. What the paper prints, and what it leaves
     open, is in the entry of *Modelling choices* named above.
 
+- **A viscous liquid in Mukherjee & Brill.** The holdup of the method is
+  `exp[(C₁ + C₂ sin θ + C₃ sin² θ + C₄ N_L²) N_gv^C₅ / N_Lv^C₆]` (Mukherjee & Brill 1985,
+  Eq. 10), and `C₄` is positive: the bracket rises with the square of the liquid
+  viscosity number `N_L`, and where it reaches zero the equation gives a pipe full of
+  liquid, whatever the rates of the gas and of the liquid, and beyond it more than
+  full. That is at an `N_L` of 0.397 in a vertical pipe and 0.403 in a level one (0.384
+  at the least, at 33° from the horizontal), and in a descending pipe at 0.15 to 0.22
+  in stratified flow and 0.18 to 0.23 in the other flow patterns. From there the
+  equation has no holdup, and `mukherjee_brill` raises `CorrelationDomainError`. For an
+  oil of 900 kg/m³ with a surface tension of 30 mN/m, an `N_L` of 0.397 is 89 mPa·s.
+
+    The liquids of the tests of the paper were a kerosene and a lube oil, of 2 and 29 cp
+    at 60 °F, the one temperature at which the paper gives their properties: an `N_L`
+    of 0.010 and 0.117. With a larger `N_L` than 0.117 (26 mPa·s for the oil above) the
+    method emits a `CorrelationRangeWarning` with the `N_L` of the flow, and the more
+    viscous the liquid, the further its holdup is above that of the other methods. With
+    the liquid at 0.1 m/s and gas of 20 kg/m³ at 2 m/s up a tubing of 62 mm, so that
+    5 % of what flows is liquid, the oil above at 2.2, 26, 45, 67 and 87 mPa·s (an `N_L`
+    of 0.01, 0.117, 0.20, 0.30 and 0.39) has a holdup of 0.23, 0.26, 0.34, 0.53 and
+    0.95 and a gradient of 2.4, 2.8, 3.6, 4.9 and 8.5 kPa/m, where the highest of the
+    nine other methods for wells, `beggs_brill`, has 3.1 to 3.2 kPa/m.
+
+    In the measured wells of the study (*The default method for wells*, above) the
+    method has no value in six of the eight wells of Chierici et al. with oils of 8 to
+    13 °API, and in one of the 44 of Aziz et al. Up to 1.1 it took a pipe full of
+    liquid where its equation ends, and the releases 0.1.0 and 0.2.0 of the study, which
+    run rodlift 1.0.0, have it so: off by 1.1 to 5.3 % of the measured pressure drop in
+    five of those six wells, and 26 % above the measured pressure in the well of Aziz
+    et al. The nine other methods for wells have a value in every well of the two sets:
+    for a liquid that `mukherjee_brill` refuses or warns of, take one of them.
+
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a
@@ -408,8 +443,9 @@ each one has been checked.
 - **Outside a correlation's domain** the correlation raises `CorrelationDomainError`
   instead of returning a number, and a traverse stops there with status
   `"out_of_correlation_domain"`: the Guzhov friction chart, accelerated flow for Olujić,
-  Mukherjee & Brill for very viscous liquids (a liquid viscosity number above about
-  80) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
+  Mukherjee & Brill for a viscous liquid (a liquid viscosity number from 0.15 to 0.40,
+  by the inclination and the flow pattern: *A viscous liquid in Mukherjee & Brill*,
+  above) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
   velocity (Aziz, Govier & Fogarasi; Hasan & Kabir; Griffith, Lau, Hon & Pearson;
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives

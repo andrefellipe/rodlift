@@ -114,7 +114,9 @@ def test_wetted_angle_inverts_holdup(hl: float) -> None:
 
 
 def test_mukherjee_brill_stratified_full_holdup_raises() -> None:
-    with pytest.raises(ValueError, match="stratified"):
+    # 41 cp: an N_L of 0.2, and the holdup equation of stratified flow gives a full pipe
+    # from 0.193 at this inclination.
+    with pytest.raises(ValueError, match=r"no holdup at .* N_L of 0\.2: from an N_L of 0\.193"):
         mukherjee_brill(field_state(0.07, 5.8, angle_deg=-74.0, visl=41.0, sigma=27.0))
 
 

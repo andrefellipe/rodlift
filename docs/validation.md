@@ -230,11 +230,11 @@ diameters):
 
 The wells with mist flow are the seven in which `aziz_govier_fogarasi` has that flow
 pattern on its map, and warns of it since 1.2.0 (wells 9, 11, 12, 13, 19, 20 and 21);
-`mukherjee_brill` stops in one of the 15 slow wells, outside its domain. In the set of
-Aziz et al., 40 of the 44 wells that the paper does not question produce less than
-80 m³/d of oil, and the four others 175 to 294 m³/d: there `aziz_govier_fogarasi` is off
-by −0.5 % on average and by 11.2 % in absolute value, the fourth of the ten (8.3 to
-19.0 %).
+`mukherjee_brill` stops in one of the 15 slow wells, outside its domain, and since 1.2.0
+in six of them. In the set of Aziz et al., 40 of the 44 wells that the paper does not
+question produce less than 80 m³/d of oil, and the four others 175 to 294 m³/d: there
+`aziz_govier_fogarasi` is off by −0.5 % on average and by 11.2 % in absolute value, the
+fourth of the ten (8.3 to 19.0 %).
 
 What the study found for the methods for wells, and for the errors that the first paper
 prints under the name of Hagedorn & Brown, is under *The default method for wells* in

@@ -218,8 +218,10 @@ mostra, método por método, como cada um foi conferido.
       menos de 80 m³/d de óleo, de 1.190 a 3.800 m, com 30 a 500 m³/m³ de gás. O
       `aziz_govier_fogarasi` erra em −2,5 % na média e em 8,4 % em valor absoluto (o
       artigo dá 8,9 % para o seu método nesses poços), o `hagedorn_brown_modified` em
-      −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e os outros sete em
-      8,5 a 10,6 % em valor absoluto. O artigo também traz erros de Hagedorn & Brown,
+      −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e outros seis em
+      8,5 a 10,4 % em valor absoluto; o `mukherjee_brill` não tem valor em um dos poços
+      e erra em 10,3 % nos outros 43 (*Um líquido viscoso em Mukherjee & Brill*,
+      abaixo). O artigo também traz erros de Hagedorn & Brown,
       nos 35 desses poços que são de Espanol: 20,5 % em valor absoluto, onde o
       `hagedorn_brown_modified` fica em 19,9 % e o `hagedorn_brown` em 44,6 %. Ele os
       toma de Espanol, Holmes & Brown (1969, artigo SPE 2553,
@@ -255,10 +257,11 @@ mostra, método por método, como cada um foi conferido.
       sem ajuste aos seus pontos de bolha, fatores volume-formação e viscosidades. A
       coluna é dada pelo diâmetro nominal: a de 2⅞ pol. foi tomada com 2,441 pol. de
       diâmetro interno, e as de 3½ e 5 pol. com dois diâmetros internos cada, o que muda
-      as médias abaixo em no máximo 0,8 ponto. Nos 27 poços, `duns_ros`, `chierici` e
-      `mukherjee_brill` são os mais próximos, com 6,3 a 6,6 % em valor absoluto (o
-      `mukherjee_brill` para em um poço, fora do seu domínio), o `aziz_govier_fogarasi`
-      fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %. Nos 15 poços com menos de
+      as médias abaixo em no máximo 0,8 ponto. Nos 27 poços, `duns_ros` e `chierici`
+      são os mais próximos, com 6,3 e 6,4 % em valor absoluto, o `aziz_govier_fogarasi`
+      fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %; o `mukherjee_brill` não tem
+      valor em seis dos oito poços com óleos de 8 a 13 °API, e fica em 7,4 % nos outros
+      21 (*Um líquido viscoso em Mukherjee & Brill*, abaixo). Nos 15 poços com menos de
       150 m³/d de óleo, o `aziz_govier_fogarasi` é o mais próximo, −0,6 % na média e
       3,7 % em valor absoluto, contra −7,8 % e 9,6 % do `hagedorn_brown_modified`; nos
       8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %. Nos
@@ -408,6 +411,38 @@ mostra, método por método, como cada um foi conferido.
     `beggs_brill_palmer` antes de confiar nele. O que o artigo traz impresso, e o que
     ele deixa em aberto, está na entrada de *Modelling choices* citada acima.
 
+- **Um líquido viscoso em Mukherjee & Brill.** O holdup do método é
+  `exp[(C₁ + C₂ sin θ + C₃ sin² θ + C₄ N_L²) N_gv^C₅ / N_Lv^C₆]` (Mukherjee & Brill 1985,
+  Eq. 10), e `C₄` é positivo: o colchete cresce com o quadrado do número de viscosidade
+  do líquido `N_L`, e onde ele chega a zero a equação dá um tubo cheio de líquido,
+  quaisquer que sejam as vazões do gás e do líquido, e além desse ponto mais do que
+  cheio. Isso ocorre com um `N_L` de 0,397 em um tubo vertical e de 0,403 em um
+  horizontal (0,384 no mínimo, a 33° da horizontal), e em um tubo descendente com 0,15
+  a 0,22 no escoamento estratificado e 0,18 a 0,23 nos outros padrões de escoamento. A
+  partir daí a equação não tem holdup, e o `mukherjee_brill` levanta
+  `CorrelationDomainError`. Para um óleo de 900 kg/m³ com tensão superficial de
+  30 mN/m, um `N_L` de 0,397 corresponde a 89 mPa·s.
+
+    Os líquidos dos ensaios do artigo foram um querosene e um óleo lubrificante, de 2 e
+    29 cp a 60 °F, a única temperatura em que o artigo dá as propriedades deles: um
+    `N_L` de 0,010 e de 0,117. Com um `N_L` maior que 0,117 (26 mPa·s para o óleo
+    acima) o método emite um `CorrelationRangeWarning` com o `N_L` do escoamento, e
+    quanto mais viscoso o líquido, mais o seu holdup fica acima do dos outros métodos.
+    Com o líquido a 0,1 m/s e gás de 20 kg/m³ a 2 m/s subindo por uma coluna de 62 mm,
+    de modo que 5 % do que escoa é líquido, o óleo acima com 2,2, 26, 45, 67 e
+    87 mPa·s (um `N_L` de 0,01, 0,117, 0,20, 0,30 e 0,39) tem um holdup de 0,23, 0,26,
+    0,34, 0,53 e 0,95 e um gradiente de 2,4, 2,8, 3,6, 4,9 e 8,5 kPa/m, onde o mais alto
+    dos outros nove métodos para poços, o `beggs_brill`, tem de 3,1 a 3,2 kPa/m.
+
+    Nos poços medidos do estudo (*O método padrão para poços*, acima), o método não tem
+    valor em seis dos oito poços de Chierici et al. com óleos de 8 a 13 °API, e em um
+    dos 44 de Aziz et al. Até a versão 1.1 ele tomava um tubo cheio de líquido onde a
+    sua equação termina, e as versões 0.1.0 e 0.2.0 do estudo, que rodam o rodlift
+    1.0.0, o têm assim: com erro de 1,1 a 5,3 % da queda de pressão medida em cinco
+    desses seis poços, e 26 % acima da pressão medida no poço de Aziz et al. Os outros
+    nove métodos para poços têm valor em todos os poços dos dois conjuntos: para um
+    líquido que o `mukherjee_brill` recusa ou sobre o qual avisa, use um deles.
+
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado
@@ -419,8 +454,10 @@ mostra, método por método, como cada um foi conferido.
 - **Fora do domínio de uma correlação**, ela levanta `CorrelationDomainError` em vez de
   devolver um número, e o perfil de pressão é interrompido ali com o status
   `"out_of_correlation_domain"`: a carta de atrito de Guzhov, o escoamento acelerado em
-  Olujić, Mukherjee & Brill com líquidos muito viscosos (número de viscosidade do
-  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  Olujić, Mukherjee & Brill com um líquido viscoso (número de viscosidade do líquido a
+  partir de 0,15 a 0,40, conforme a inclinação e o padrão de escoamento: *Um líquido
+  viscoso em Mukherjee & Brill*, acima) ou com vazão de líquido quase nula em trecho
+  descendente, e
   os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier & Fogarasi;
   Hasan & Kabir; Griffith, Lau, Hon & Pearson; o escoamento em golfadas de Orkiszewski)
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
