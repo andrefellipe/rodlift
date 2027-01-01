@@ -22,7 +22,7 @@
     "src/rodlift/flow/correlations/poettmann_carpenter.py": 200,
     "src/rodlift/flow/correlations/yocum.py": 71,
     "src/rodlift/pvt/__init__.py": 0,
-    "src/rodlift/pvt/black_oil.py": 31,
+    "src/rodlift/pvt/black_oil.py": 33,
     "src/rodlift/pvt/gas.py": 77,
     "src/rodlift/pvt/liquid.py": 91,
     "src/rodlift/pvt/oil.py": 692,
