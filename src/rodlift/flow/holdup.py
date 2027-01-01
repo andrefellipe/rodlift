@@ -6,8 +6,9 @@ used by the horizontal pressure-loss methods (Dukler, Eaton, Lockhart & Martinel
 Oliemans) but can be combined with any other method.
 
 Chart-based correlations are evaluated from digitised curves by piecewise-linear
-interpolation with linear extrapolation beyond the tabulated range. The holdups of
-Hughmark, Eaton and Dukler say where a flow is beyond an end of their chart, with a
+interpolation with linear extrapolation beyond the tabulated range. (How Dukler's chart
+is read between its curves is said at :func:`dukler`.) The holdups of Hughmark, Eaton and
+Dukler say where a flow is beyond an end of their chart, with a
 ``CorrelationRangeWarning`` whose text is the same for every such flow (see each
 function): Hughmark's and Eaton's are held at the value of the end, Dukler's is extended.
 
@@ -52,7 +53,8 @@ References
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from bisect import bisect_right
+from collections.abc import Callable, Sequence
 from typing import Final, Literal, TypeAlias
 
 import numpy as np
@@ -63,6 +65,7 @@ from rodlift._report import report
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning
 from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
 from rodlift.flow.friction import moody_friction_factor
+from rodlift.flow.patterns import _bisect
 from rodlift.flow.state import FlowState
 
 __all__ = [
@@ -356,11 +359,10 @@ def _minami_brill(s: FieldState) -> float:
 # --------------------------------------------------------------------------- #
 # Dukler
 # --------------------------------------------------------------------------- #
-_DK_RE: Final = np.array(
-    [100.0, 500.0, 1000.0, 2500.0, 5000.0, 1.0e4, 2.5e4, 5.0e4, 1.0e5, 2.0e5, 1.0e7]
-)
+_DK_RE: Final = (100.0, 500.0, 1000.0, 2500.0, 5000.0, 1.0e4, 2.5e4, 5.0e4, 1.0e5, 2.0e5)
+"""Reynolds numbers of the curves of Dukler's chart. The curve after them is that of ∞."""
 _DK_LAM: Final = np.array([0.001, 0.002, 0.003, 0.005, 0.007, 0.01, 0.02, 0.03, 0.05, 0.1, 1.0])
-# rows: Reynolds number; columns: no-slip holdup
+# rows: Reynolds number, the last one infinite; columns: no-slip holdup
 _DK_HL: Final = np.array(
     [
         [0.35, 0.44, 0.48, 0.54, 0.55, 0.57, 0.59, 0.6, 0.62, 0.68, 1.0],
@@ -378,49 +380,66 @@ _DK_HL: Final = np.array(
 )
 _DK_LOG_LAM: Final = np.log10(_DK_LAM)
 _DK_LOG_HL: Final = np.log10(_DK_HL)
+_DK_CURVES: Final = np.arange(len(_DK_HL))
 _DK_BELOW_REYNOLDS: Final = (
     "Dukler's holdup chart has no curve below a Reynolds number of 100, and that of this flow "
     "is lower: the chart is extended in a straight line from its two lowest curves"
-)
-_DK_ABOVE_REYNOLDS: Final = (
-    "Dukler's holdup chart ends at the curve of an infinite Reynolds number, which is read "
-    "at 1e7, and that of this flow is higher: the chart is extended in a straight line "
-    "beyond that curve"
 )
 _DK_BELOW_FRACTION: Final = (
     "Dukler's holdup chart starts at a no-slip liquid fraction of 0.001, and that of this "
     "flow is lower: its curves are extended in straight lines"
 )
+_DK_LOWEST: Final = 0.001
+"""Lowest holdup of the method: that of the chart at its start, on its last curve."""
+
+
+def _dukler_chart(re: float, curves: Sequence[float]) -> float:
+    """log10 of the holdup at a Reynolds number, from that of every curve (internal).
+
+    Between two curves with a number the chart is read in the logarithm of the Reynolds
+    number. From the last of them to the curve of an infinite Reynolds number it is read in
+    the inverse, where that curve has a place: 0. Below the lowest curve it goes on along
+    the line through the lowest two, in the Reynolds number itself.
+    """
+    if re < _DK_RE[0]:
+        i = 0
+        t = (re - _DK_RE[0]) / (_DK_RE[1] - _DK_RE[0])
+    elif re < _DK_RE[-1]:
+        i = bisect_right(_DK_RE, re) - 1
+        t = math.log(re / _DK_RE[i]) / math.log(_DK_RE[i + 1] / _DK_RE[i])
+    else:
+        i = len(_DK_RE) - 1
+        t = 1.0 - _DK_RE[-1] / re
+    return max(curves[i] + t * (curves[i + 1] - curves[i]), math.log10(_DK_LOWEST))
 
 
 def _dukler_ends(re: float, lam: float) -> None:
     """Say where a flow is outside Dukler's chart, in the same words for every state."""
     if re < _DK_RE[0]:
         report(_DK_BELOW_REYNOLDS, CorrelationRangeWarning)
-    elif re > _DK_RE[-1]:
-        report(_DK_ABOVE_REYNOLDS, CorrelationRangeWarning)
     if lam < _DK_LAM[0]:
         report(_DK_BELOW_FRACTION, CorrelationRangeWarning)
 
 
 def _dukler(s: FieldState) -> float:
     lam = s.lam
-    if lam >= 1.0:  # no gas to within round-off: the chart's end point
-        return 1.0
-    log_lam = math.log10(lam)
-    mu_ns = s.mu_ns
-    hl = lam
-    for _ in range(_MAX_ITER):
+    curves = interp2(_DK_CURVES, math.log10(lam), _DK_CURVES, _DK_LOG_LAM, _DK_LOG_HL).tolist()
+
+    def reynolds(hl: float) -> float:
+        if hl >= 1.0:  # no gas to within round-off: the chart's end point
+            return math.inf
         rho_k = s.rho_l * lam**2 / hl + s.rho_g * (1.0 - lam) ** 2 / (1.0 - hl)
-        re = RE_FIELD * rho_k * s.vm * s.d / mu_ns
-        new = float(10.0 ** float(interp2(re, log_lam, _DK_RE, _DK_LOG_LAM, _DK_LOG_HL)))
-        new = min(max(new, 0.001), 1.0)
-        if abs(new - hl) <= 1.0e-12 or new >= 1.0:
-            # Said of the holdup that is returned: the Reynolds number is that of its pass.
-            _dukler_ends(re, lam)
-            return new
-        hl = new
-    report("Dukler holdup iteration did not converge", ConvergenceWarning)
+        return RE_FIELD * rho_k * s.vm * s.d / s.mu_ns
+
+    def excess(log_hl: float) -> float:
+        """What the chart gives for the Reynolds number of a holdup, less that holdup."""
+        return _dukler_chart(reynolds(10.0**log_hl), curves) - log_hl
+
+    # The holdup of the chart nowhere rises with the Reynolds number, so the solution is
+    # between those of an infinite Reynolds number and of a fluid at rest.
+    lo, hi = _dukler_chart(math.inf, curves), _dukler_chart(0.0, curves)
+    hl = float(10.0 ** _bisect(excess, lo, excess(lo), hi, 0.0))
+    _dukler_ends(reynolds(hl), lam)
     return hl
 
 
@@ -543,20 +562,25 @@ def dukler(state: FlowState) -> float:
     paper, which pairs Case II with Hughmark's holdup) [BrillBeggs1991]_, as a
     function of the no-slip holdup and the two-phase Reynolds number
     ``Re_k = d v_m ρ_k / μ_ns`` with
-    ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``; since ``Re_k`` depends on ``H_L``
-    the chart is applied by successive substitution. Limited to [0.001, 1].
+    ``ρ_k = ρ_L λ_L²/H_L + ρ_g (1-λ_L)²/(1-H_L)``. ``Re_k`` depends on ``H_L``, which is
+    therefore the solution of an equation: it is between the holdups that the chart gives
+    for an infinite Reynolds number and for a fluid at rest, and is found by halving.
+
+    The chart has ten curves for Reynolds numbers from 100 to 200,000 and one for an
+    infinite Reynolds number, which is the no-slip holdup or little more. The book does not
+    say how to read between them. Here the chart is read in the logarithm of the Reynolds
+    number between two of the ten, and in its inverse from 200,000 on, so that it meets the
+    last curve at infinity. Read so, the equation has one solution unless the gas is
+    lighter than 1.2·10⁻⁴ of the liquid, where it can have three and the one on which the
+    halving closes is returned. The holdup is never below the no-slip holdup, nor below
+    0.001.
 
     Warns
     -----
     CorrelationRangeWarning
         If ``Re_k`` of the holdup that is returned is below 100, the lowest curve of the
-        chart, or above 10⁷, where its curve of an infinite Reynolds number is read, or if
-        the no-slip holdup is below 0.001, where the chart starts: the chart is extended
-        there in straight lines. The curve of an infinite Reynolds number is the no-slip
-        holdup or little more, and the line that goes on beyond it falls below the no-slip
-        holdup.
-    ConvergenceWarning
-        If the successive substitution does not settle in 200 passes.
+        chart, or if the no-slip holdup is below 0.001, where the chart starts: the chart
+        is extended there in straight lines, below 100 in the Reynolds number itself.
     """
     return _evaluate(state, "dukler")
 
@@ -622,6 +646,6 @@ def liquid_holdup(state: FlowState, *, method: HoldupMethod = "eaton") -> float:
         ``"minami_brill"``, as a slow flow with little gas is (see :func:`hughmark`,
         :func:`eaton`, :func:`dukler` and :func:`minami_brill`).
     ConvergenceWarning
-        If the successive substitution of ``"hughmark"`` or ``"dukler"`` does not settle.
+        If the successive substitution of ``"hughmark"`` does not settle.
     """
     return _evaluate(state, resolve("holdup", method, HoldupMethod))

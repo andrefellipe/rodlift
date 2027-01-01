@@ -34,8 +34,9 @@ states = st.builds(
 )
 
 # Methods documented to return at least the no-slip holdup: Beggs & Brill limits to
-# [λ_L, 1]; Hughmark's H_L = 1 - K (1 - λ_L) with 0 < K(Z) < 1 on Z in [1, 100].
-AT_LEAST_NO_SLIP = {"beggs_brill", "hughmark"}
+# [λ_L, 1]; Hughmark's H_L = 1 - K (1 - λ_L) with 0 < K(Z) < 1 on Z in [1, 100]; the curve
+# of an infinite Reynolds number, the lowest of Dukler's chart, is nowhere below λ_L.
+AT_LEAST_NO_SLIP = {"beggs_brill", "hughmark", "dukler"}
 # Lower limits stated in the docstrings or charts.
 LOWER_LIMIT = {"dukler": 0.001, "eaton": 0.0091}
 

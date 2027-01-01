@@ -60,7 +60,6 @@ MINAMI_BRILL_BELOW: Final = "Minami & Brill holdup below the gas velocity number
 HUGHMARK_BELOW: Final = "Hughmark's curve of the flow factor K starts at Z = 1"
 HUGHMARK_ABOVE: Final = "Hughmark's curve of the flow factor K ends at Z = 100"
 DUKLER_BELOW_RE: Final = "Dukler's holdup chart has no curve below a Reynolds number of 100"
-DUKLER_ABOVE_RE: Final = "Dukler's holdup chart ends at the curve of an infinite Reynolds number"
 DUKLER_BELOW_FRACTION: Final = "Dukler's holdup chart starts at a no-slip liquid fraction of 0.001"
 THOM_BELOW: Final = "starts at a liquid 5.3 times as dense as the gas"
 THOM_ABOVE: Final = "ends at a liquid 794 times as dense as the gas"
@@ -79,7 +78,7 @@ CHI_SLOW: Final = "Chierici et al.: the Taylor bubble rises at a bubble Reynolds
 TEXTS: Final = {
     "eaton": (hu._EATON_BELOW, hu._EATON_ABOVE),
     "hughmark": (hu._HUGHMARK_BELOW, hu._HUGHMARK_ABOVE),
-    "dukler": (hu._DK_BELOW_REYNOLDS, hu._DK_ABOVE_REYNOLDS, hu._DK_BELOW_FRACTION),
+    "dukler": (hu._DK_BELOW_REYNOLDS, hu._DK_BELOW_FRACTION),
     "pearson": (pe._DENSER_GAS, pe._LIGHTER_GAS, pe._LAMINAR_SLUG),
     "yocum": (yo._BELOW_CHART,),
     "hagedorn_brown": (
@@ -215,7 +214,7 @@ def test_texts_are_those_of_the_modules() -> None:
     """The words that the tests look for are in one text of a module each."""
     looked_for = (
         EATON_BELOW, EATON_ABOVE, HUGHMARK_BELOW, HUGHMARK_ABOVE, DUKLER_BELOW_RE,
-        DUKLER_ABOVE_RE, DUKLER_BELOW_FRACTION, THOM_BELOW, THOM_ABOVE, YOCUM_BELOW,
+        DUKLER_BELOW_FRACTION, THOM_BELOW, THOM_ABOVE, YOCUM_BELOW,
         HB_VISCOSITY, HB_SECONDARY, HB_HOLDUP_BELOW, HB_HOLDUP_ABOVE, HB_NO_SLIP,
         ORK_NO_SLIP, ORK_GAS, ORK_LIQUID, ORK_SLOW, CHI_SLOW,
     )  # fmt: skip
@@ -229,7 +228,7 @@ def test_texts_are_those_of_the_modules() -> None:
     assert hu._HUGHMARK_RANGE == (1.0, 100.0)
     assert hu._hughmark_k(1.0) == pytest.approx(0.11, abs=0.005)
     assert hu._hughmark_k(100.0) == pytest.approx(0.98, abs=0.005)
-    assert (hu._DK_RE[0], hu._DK_RE[-1], hu._DK_LAM[0]) == (100.0, 1.0e7, 0.001)
+    assert (hu._DK_RE[0], hu._DK_LAM[0]) == (100.0, 0.001)
     assert 10.0 ** pe._S_LOG_RATIO[0] == pytest.approx(5.3, abs=0.05)
     assert 10.0 ** pe._S_LOG_RATIO[-1] == pytest.approx(794.0, abs=0.5)
     assert yo._FROUDE[0] == 0.02
@@ -405,33 +404,28 @@ def test_dukler_chart_is_extended_below_its_lowest_curve() -> None:
     assert sum(DUKLER_BELOW_RE in text for text in texts) == 1
 
 
-def test_dukler_chart_is_extended_beyond_its_last_curve() -> None:
-    """Above 10⁷, where the curve of an infinite Reynolds number is read.
+def test_dukler_chart_has_no_end_at_high_reynolds_numbers() -> None:
+    """Its last curve is that of an infinite Reynolds number, the no-slip holdup or little
+    more, and the holdup of a large line at high pressure comes down to it.
 
-    That curve is the no-slip holdup, and the line through it and the curve of 200,000
-    goes on below it: a holdup under the no-slip one, which the method says.
+    Until 1.1 that curve was read at 10⁷ and the chart went on below it, to holdups under
+    the no-slip one and as low as 0.001 (#298).
     """
     fraction, column = 0.1, 9
-
-    def at(velocity: float) -> FlowState:
-        return _flow(
+    curve, last = (float(hu._DK_HL[row, column]) for row in (9, 10))
+    assert (curve, last) == (0.12, 0.105)  # those of 200,000 and of infinity
+    before = curve
+    for velocity in (3.0, 10.0, 30.0, 100.0):
+        s = _flow(
             velocity * fraction, velocity * (1.0 - fraction), diameter=0.5, rho_g=150.0, mu_l=3e-4
         )
-
-    def reynolds(velocity: float) -> float:
-        s = at(velocity)
-        return _dukler_reynolds(s, _quiet(lambda: hu.dukler(s)))
-
-    velocity = _crossing(reynolds, 1.0e7, 0.1, 100.0)
-    inside, outside = at(velocity / 1.05), at(velocity * 1.5)
-    assert _said(lambda: hu.dukler(inside)) == []
-    assert hu.dukler(inside) > 0.105  # the last curve has 0.105 at this fraction
-    held = _says_once(lambda: hu.dukler(outside), DUKLER_ABOVE_RE)
-    re = _dukler_reynolds(outside, held)
-    assert re > 1.4e7
-    assert held == pytest.approx(_dukler_line(re, column, (9, 10)), rel=1e-6)
-    assert held < 0.105
-    assert held < outside.no_slip_holdup
+        assert _said(partial(hu.dukler, s)) == []
+        holdup = hu.dukler(s)
+        re = _dukler_reynolds(s, holdup)
+        assert holdup == pytest.approx(last * (curve / last) ** (2.0e5 / re), rel=1e-6)
+        assert last < holdup < before
+        before = holdup
+    assert re > 1.0e7
 
 
 def test_dukler_chart_is_extended_below_its_first_fraction() -> None:
@@ -441,6 +435,10 @@ def test_dukler_chart_is_extended_below_its_first_fraction() -> None:
     assert _said(lambda: hu.dukler(inside)) == []
     held = _says_once(lambda: hu.dukler(outside), DUKLER_BELOW_FRACTION)
     assert held == pytest.approx(hu.dukler(inside), rel=0.05)
+    # The holdup is not taken below that of the last curve at the start of the chart.
+    far = _flow(1e-4, 10.0, rho_g=150.0, diameter=0.5)
+    assert far.no_slip_holdup == pytest.approx(1e-5, rel=1e-4)
+    assert _says_once(lambda: hu.dukler(far), DUKLER_BELOW_FRACTION) == pytest.approx(0.001)
     assert _said(lambda: pressure_gradient(outside, method="dukler")) == []
 
 
@@ -767,8 +765,9 @@ SLOW_TO_SETTLE: Final = FlowState(
     pressure=math.exp(13.0),
     inclination=0.0,
 )
-"""A flow that Hypothesis found after more than 100,000 others: Dukler's substitution
-closes on its holdup by a tenth at each pass there, and is 2e-11 from it when it stops."""
+"""A flow that Hypothesis found after more than 100,000 others. Dukler's holdup was found by
+substitution until 1.1, which closed on it by a tenth at each pass there and stopped 2e-11
+from it."""
 
 BETWEEN_THE_COEFFICIENTS: Final = FlowState(
     vsl=1.0,
@@ -814,16 +813,13 @@ def test_holdup_charts_say_their_ends_and_nothing_else(s: FlowState) -> None:
         _check(texts, HUGHMARK_BELOW, None if below is None else not below)
         _check(texts, HUGHMARK_ABOVE, above)
     # Dukler: the Reynolds number of the holdup that is returned, and the no-slip fraction.
-    if _settles(lambda: hu.dukler(s)):
-        texts = _said(lambda: hu.dukler(s))
-        assert set(texts) <= set(TEXTS["dukler"])
-        holdup = _quiet(lambda: hu.dukler(s))
-        _check(texts, DUKLER_BELOW_FRACTION, s.no_slip_holdup < 0.001)
-        if 0.0011 < holdup < 0.999:  # not held at 0.001 or 1, where the last pass is another
-            reynolds = _dukler_reynolds(s, holdup)
-            below, above = _beyond(reynolds, 100.0, 1e-6), _beyond(reynolds, 1.0e7, 1e-6)
-            _check(texts, DUKLER_BELOW_RE, None if below is None else not below)
-            _check(texts, DUKLER_ABOVE_RE, above)
+    texts = _said(lambda: hu.dukler(s))
+    assert set(texts) <= set(TEXTS["dukler"])
+    _check(texts, DUKLER_BELOW_FRACTION, s.no_slip_holdup < 0.001)
+    holdup = _quiet(lambda: hu.dukler(s))
+    if holdup < 0.999:
+        below = _beyond(_dukler_reynolds(s, holdup), 100.0, 1e-6)
+        _check(texts, DUKLER_BELOW_RE, None if below is None else not below)
 
 
 @settings(max_examples=300, deadline=None)
@@ -963,7 +959,7 @@ LINES_THAT_SAY: Final[dict[CorrelationName, dict[str, int]]] = {
     "eaton": {EATON_BELOW: 0, EATON_ABOVE: 18},
     "dukler_eaton": {EATON_BELOW: 0, EATON_ABOVE: 15},
     "dukler_hughmark": {HUGHMARK_BELOW: 4, HUGHMARK_ABOVE: 0},
-    "dukler": {DUKLER_BELOW_RE: 10, DUKLER_ABOVE_RE: 0, DUKLER_BELOW_FRACTION: 0},
+    "dukler": {DUKLER_BELOW_RE: 10, DUKLER_BELOW_FRACTION: 0},
     "yocum": {YOCUM_BELOW: 26},
 }
 """Of the 200 level lines of the sample, those that say each text."""

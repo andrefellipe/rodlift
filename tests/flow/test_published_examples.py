@@ -127,7 +127,7 @@ BB_PUBLISHED = {
     "beggs_brill": (BB_VERTICAL, 0.512, 0.232, 0.015),
     "eaton": (BB_HORIZONTAL, 0.09, 0.0029, 0.04),
     "beggs_brill-horizontal": (BB_HORIZONTAL, 0.13, 0.00236, 0.04),
-    "dukler": (BB_HORIZONTAL, None, 0.00447, 0.04),
+    "dukler": (BB_HORIZONTAL, 0.02, 0.00447, 0.04),
     "guzhov": (BB_HORIZONTAL, 0.216, 0.0106, 0.04),
     "lockhart_martinelli": (BB_HORIZONTAL, None, 0.0077, 0.04),
     # The book averages the 6- and 8-in. friction curves; the method uses the 8-in. one.
@@ -145,6 +145,16 @@ def test_brill_beggs_example(
         tol = 0.025 if key == "hagedorn_brown" else 0.012  # see the CN_L note above
         assert r.holdup == pytest.approx(holdup, abs=tol)
     assert (r.friction + r.elevation) / PSI_PER_FT == pytest.approx(gradient, rel=rel)
+
+
+def test_dukler_example_is_next_to_the_last_curve_of_the_chart() -> None:
+    """Example 4.3 of Brill & Beggs (1991), p. 4-15: "From Fig. 4.4 for N_Rek ≈ ∞, H_L = 0.02",
+    at a Reynolds number of 7.4 × 10⁶. The last curve has 0.0206 at the fraction of the
+    example, and a reading that placed it at a Reynolds number of 10⁷ gave 0.0232 (#298)."""
+    found = get_correlation("dukler")(BB_HORIZONTAL).holdup
+    assert found == pytest.approx(0.02, rel=0.05)
+    assert BB_HORIZONTAL.no_slip_holdup == pytest.approx(0.0201, abs=1e-4)
+    assert found > 0.0206
 
 
 def test_horizontal_example_with_the_modifications_of_payne() -> None:

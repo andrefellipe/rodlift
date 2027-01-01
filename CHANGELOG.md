@@ -134,6 +134,23 @@ All notable changes to this project are documented here. The format follows
   return of its bottom to the standing valve in one time step, which the issue named,
   is not the cause: with the bottom kept where the plunger left it, the well goes
   between the same two cycles.
+- **The holdup of `dukler` does not step between two flows that hardly differ, and is not
+  below the no-slip holdup** (#530, #298). The holdup chart of the method has curves for
+  ten Reynolds numbers, up to 200,000, and one for an infinite one. rodlift read it in the
+  Reynolds number itself, with the last curve at 10⁷. Read so, the chart gave more than
+  one holdup for some flows of a light gas: with water and a gas of 1.2 kg/m³ at 8 m/s in
+  a pipe of 100 mm, the holdup stepped from 0.0212 to 0.0162 and the friction by 18 %
+  between two liquid rates that differ in the sixteenth digit, and a `ConvergenceWarning`
+  came beside the step. Beyond 10⁷, as in a large line at high pressure, the holdup was
+  below the no-slip one and could be 0.001. The chart is now read in the logarithm of the
+  Reynolds number between its curves, and in the inverse from 200,000 to infinity. Each
+  of its curves bears that out: read from its two neighbours it comes out 5 % off on
+  average, where it was 20 %. **The results of `dukler` change for every flow between two
+  curves.** In 6,000 random level flows the holdup is lower by 3.5 % at the median and by
+  up to 33 % in 95 of 100, and the friction higher by 0.7 % at the median and by up to
+  13 %. In the worked example of Brill & Beggs (1991), where the book reads 0.02, the
+  holdup is 0.0209 and was 0.0232. `dukler` gives no `ConvergenceWarning` any more, nor a
+  warning above a Reynolds number of 10⁷.
 - **A pump that tags, and whose travelling valve closes a second time on the way down**
   (#493). The run of a pump that tags is that of the same pump with the standing valve
   lower by the distance that the plunger passes it, and `min_valve_spacing` and the
