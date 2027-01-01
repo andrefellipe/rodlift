@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
+from typing import Any
 
 import pytest
 from hypothesis import assume, given, settings
@@ -369,7 +370,7 @@ STATES = st.builds(
 
 # The oil of issue 528 under a gas of 50 kg/m³ (7 MPa), in 62 mm tubing. The velocity of
 # Eq. 13 is 1.53 m/s of gas.
-FAST = {
+FAST: dict[str, Any] = {
     "rho_l": 800.0,
     "rho_g": 50.0,
     "mu_l": 1.0e-3,
@@ -380,7 +381,7 @@ FAST = {
     "pressure": 7.0e6,
 }
 # A light liquid under a gas of 210 kg/m³ (40 MPa).
-DENSE = {
+DENSE: dict[str, Any] = {
     "rho_l": 700.0,
     "rho_g": 210.0,
     "mu_l": 3.0e-4,
@@ -437,7 +438,10 @@ def test_hasan_kabir_bubble_flow_under_a_dense_gas_is_not_a_gas_core() -> None:
     )
     c = criteria(state)
     assert c["bubbly"] < 1.0 < c["annular"]
-    assert said_by(state) == (FlowRegime.BUBBLE, pytest.approx(0.7829, abs=0.00005), [])
+    regime, holdup, said = said_by(state)
+    assert regime is FlowRegime.BUBBLE
+    assert holdup == pytest.approx(0.7829, abs=0.00005)
+    assert said == []
 
 
 def test_hasan_kabir_annular_flow_follows_dispersed_bubbles_at_a_void_fraction_of_0_52() -> None:
@@ -452,6 +456,77 @@ def test_hasan_kabir_annular_flow_follows_dispersed_bubbles_at_a_void_fraction_o
     regime, holdup, said = said_by(above)
     assert regime is FlowRegime.ANNULAR
     assert said == [hk._THICK_FILM.format(0.25 * holdup), hk._BELOW_NO_SLIP]
+
+
+# Air and water at atmospheric pressure in a pipe of 50 mm: the velocity of Eq. 13 is
+# 14.6 m/s there.
+AIR_WATER: dict[str, Any] = {
+    "rho_l": 1000.0,
+    "rho_g": 1.2,
+    "mu_l": 1.0e-3,
+    "mu_g": 1.8e-5,
+    "sigma": 0.072,
+    "diameter": 0.05,
+    "roughness": 4.6e-5,
+    "pressure": 1.0e5,
+}
+
+
+def gas_velocity_at(criterion: str, vsl: float, degrees: float, fluid: dict[str, Any]) -> float:
+    """The gas velocity at which a criterion is on its boundary: each ratio grows with it."""
+    low, high = 1.0e-3, 1.0e3
+    for _ in range(100):
+        middle = math.sqrt(low * high)
+        state = FlowState(vsl=vsl, vsg=middle, inclination=math.radians(degrees), **fluid)
+        low, high = (middle, high) if criteria(state)[criterion] < 1.0 else (low, middle)
+    return low
+
+
+@pytest.mark.parametrize(
+    ("fluid", "degrees", "vsl", "criterion", "below", "above"),
+    [
+        (FAST, 90.0, 0.5, "bubbly", "BUBBLE", "SLUG"),
+        (FAST, 50.0, 0.5, "bubbly", "BUBBLE", "SLUG"),
+        (AIR_WATER, 90.0, 5.0, "bubbly", "BUBBLE", "DISPERSED"),
+        (FAST, 90.0, 2.0, "turbulence", "CHURN", "DISPERSED"),
+        (FAST, 90.0, 1.7, "turbulence", "ANNULAR", "DISPERSED"),
+        (AIR_WATER, 90.0, 5.0, "void", "DISPERSED", "CHURN"),
+        (FAST, 90.0, 3.0, "void", "DISPERSED", "ANNULAR"),
+        (FAST, 90.0, 0.5, "annular", "CHURN", "ANNULAR"),
+        (AIR_WATER, 90.0, 0.5, "annular", "CHURN", "ANNULAR"),
+        (FAST, 90.0, 2.0, "annular", "DISPERSED", "DISPERSED"),
+        (AIR_WATER, 90.0, 0.5, "churn", "SLUG", "CHURN"),
+        (AIR_WATER, 90.0, 0.1, "churn", "SLUG", "CHURN"),
+    ],
+)
+def test_hasan_kabir_pattern_on_both_sides_of_each_boundary_of_the_map(
+    fluid: dict[str, Any], degrees: float, vsl: float, criterion: str, below: str, above: str
+) -> None:
+    """0.1 % of the gas velocity below and above the boundary of a criterion of the paper.
+
+    That of annular flow is no boundary where the flow is one of dispersed bubbles.
+    """
+    at = gas_velocity_at(criterion, vsl, degrees, fluid)
+    inclination = math.radians(degrees)
+    patterns = [
+        said_by(FlowState(vsl=vsl, vsg=factor * at, inclination=inclination, **fluid))[0].name
+        for factor in (0.999, 1.001)
+    ]
+    assert patterns == [below, above]
+
+
+def test_hasan_kabir_slug_and_churn_flow_where_the_two_parts_of_the_curve_meet() -> None:
+    """The curve of the Appendix goes from 5.20 to 5.85 lbm/(ft s²) at 50 of the liquid."""
+    slower, faster = 0.00673 * 50.0**1.7, 17.1 * math.log10(50.0) - 23.2
+    assert slower == pytest.approx(5.20, abs=0.005)
+    assert faster == pytest.approx(5.85, abs=0.005)
+    vsl = math.sqrt(50.0 * LBM_PER_FT_S2 / AIR_WATER["rho_l"])
+    vsg = math.sqrt(5.5 * LBM_PER_FT_S2 / AIR_WATER["rho_g"])
+    patterns = [
+        said_by(FlowState(vsl=factor * vsl, vsg=vsg, **AIR_WATER))[0].name
+        for factor in (0.999, 1.001)
+    ]
+    assert patterns == ["CHURN", "SLUG"]
 
 
 @pytest.mark.parametrize(
@@ -470,7 +545,7 @@ def test_hasan_kabir_annular_flow_follows_dispersed_bubbles_at_a_void_fraction_o
     ],
 )
 def test_hasan_kabir_says_when_annular_flow_has_a_thick_film_or_too_little_liquid(
-    fluid: dict[str, float], vsl: float, vsg: float, film: float, thick: bool, below: bool
+    fluid: dict[str, Any], vsl: float, vsg: float, film: float, thick: bool, below: bool
 ) -> None:
     """A film of more than 5 % of the diameter, and a holdup below the no-slip holdup.
 
@@ -494,11 +569,70 @@ def test_hasan_kabir_says_when_annular_flow_has_a_thick_film_or_too_little_liqui
 
 
 def test_hasan_kabir_the_film_of_the_report_is_in_diameters() -> None:
+    """To a thousandth of the diameter, so that a film of 0.1 is not printed beside 0.099."""
     assert hk._FILM == 0.05
     assert hk._THICK_FILM.format(0.0941).startswith(
         "Hasan & Kabir: annular flow with a liquid film of 0.094 of the diameter, by the void "
         "fraction of the method. The paper has the film of this flow at less than 0.05 of "
     )
+    assert " a liquid film of 0.100 of the diameter, " in hk._THICK_FILM.format(0.1004)
+
+
+@pytest.mark.parametrize(
+    ("fluid", "vsg", "slowest", "fastest"),
+    [(FAST, 5.0, 0.55, 0.85), (FAST, 2.0, 0.2, 0.32), (DENSE, 4.0, 1.1, 1.7)],
+)
+def test_hasan_kabir_reports_a_film_thicker_than_5_percent_of_the_diameter(
+    fluid: dict[str, Any], vsg: float, slowest: float, fastest: float
+) -> None:
+    """Liquid velocities across a film of 0.05 of the diameter, some within 1 % of it.
+
+    The film is the holdup times 75/300, the two numbers of the film friction factor of
+    the paper (Eqs. 38 and 39), and it grows with the liquid.
+    """
+    films = []
+    for step in range(81):
+        vsl = slowest * (fastest / slowest) ** (step / 80)
+        regime, holdup, said = said_by(FlowState(vsl=vsl, vsg=vsg, **fluid))
+        assert regime is FlowRegime.ANNULAR
+        films.append(75.0 / 300.0 * holdup)
+        of_the_film = [text for text in said if "liquid film" in text]
+        assert of_the_film == ([hk._THICK_FILM.format(films[-1])] if films[-1] > 0.05 else [])
+    assert films == sorted(films)
+    assert films[0] < 0.046
+    assert films[-1] > 0.054
+    assert any(0.0495 < film < 0.05 for film in films)
+    assert any(0.05 < film < 0.0505 for film in films)
+
+
+@pytest.mark.parametrize(
+    ("fluid", "gas_velocities", "limit"),
+    [
+        (FAST, (1.54, 5.0, 15.0), 0.119),
+        (DENSE, (1.0, 4.0, 8.0), 0.247),
+        (AIR_WATER, (15.0, 30.0), 0.023),
+    ],
+)
+def test_hasan_kabir_film_is_too_thick_from_one_no_slip_holdup_of_the_two_fluids(
+    fluid: dict[str, Any], gas_velocities: tuple[float, ...], limit: float
+) -> None:
+    """A film of 0.05 is a void fraction of 0.8, and Eqs. 40 and 42 then give (1 - x)/x.
+
+    With x the mass fraction of the gas that is a ratio of the superficial velocities, the
+    same at every gas velocity.
+    """
+    parameter = (0.8 ** (-1.0 / 0.378) - 1.0) ** (1.0 / 0.8)
+    densities = fluid["rho_g"] / fluid["rho_l"]
+    viscosities = fluid["mu_l"] / fluid["mu_g"]
+    masses = (parameter / (math.sqrt(densities) * viscosities**0.1)) ** (1.0 / 0.9)
+    no_slip = masses * densities / (1.0 + masses * densities)
+    assert no_slip == pytest.approx(limit, abs=0.0005)
+    for vsg in gas_velocities:
+        for factor, reported in ((0.995, False), (1.005, True)):
+            vsl = factor * masses * densities * vsg
+            regime, _, said = said_by(FlowState(vsl=vsl, vsg=vsg, **fluid))
+            assert regime is FlowRegime.ANNULAR
+            assert any("liquid film" in text for text in said) is reported
 
 
 @pytest.mark.parametrize("degrees", [-90.0, -30.0, 0.0])
@@ -551,7 +685,7 @@ def test_hasan_kabir_holdup_is_not_below_the_no_slip_holdup_unless_it_says_so(
     ],
 )
 def test_hasan_kabir_reports_a_holdup_below_no_slip_and_not_one_equal_to_it(
-    fluid: dict[str, float], vsg: float, degrees: float, vsl: float
+    fluid: dict[str, Any], vsg: float, degrees: float, vsl: float
 ) -> None:
     """Across the crossing, one floating-point number of the liquid velocity after another.
 
@@ -622,8 +756,8 @@ def test_hasan_kabir_a_traverse_reports_the_film_once_with_its_range() -> None:
     # The range is of every state that the traverse computed, and the nodes are among them.
     thinnest, thickest = (float(number) for number in found.groups())
     films = 0.25 * result.holdup[first:]
-    assert hk._FILM < thinnest <= films.min() + 0.0005
-    assert films.max() - 0.0005 <= thickest < 0.1
+    assert hk._FILM < thinnest <= min(films) + 0.0005
+    assert max(films) - 0.0005 <= thickest < 0.1
     assert str(record[1].message) == hk._BELOW_NO_SLIP
 
 
@@ -642,8 +776,8 @@ def test_the_fast_well_of_the_scope_page() -> None:
     assert patterns[first - 1] == "DISPERSED"
     assert 3000.0 - result.distance[first] == pytest.approx(15.6, abs=0.5)
     gradient = result.friction + result.elevation_gradient + result.acceleration
-    assert gradient[first:].min() == pytest.approx(22.2e3, abs=0.05e3)
-    assert gradient[first:].max() == pytest.approx(22.9e3, abs=0.05e3)
+    assert min(gradient[first:]) == pytest.approx(22.2e3, abs=0.05e3)
+    assert max(gradient[first:]) == pytest.approx(22.9e3, abs=0.05e3)
     assert gradient[first - 1] == pytest.approx(7.6e3, abs=0.05e3)
     found = re.search(FILM_OF_THE_REPORT, str(record[0].message))
     assert found is not None
