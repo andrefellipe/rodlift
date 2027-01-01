@@ -14,7 +14,7 @@
     "src/rodlift/flow/correlations/hagedorn_brown.py": 172,
     "src/rodlift/flow/correlations/hasan_kabir.py": 58,
     "src/rodlift/flow/correlations/lockhart_martinelli.py": 32,
-    "src/rodlift/flow/correlations/mukherjee_brill.py": 84,
+    "src/rodlift/flow/correlations/mukherjee_brill.py": 88,
     "src/rodlift/flow/correlations/oliemans.py": 5,
     "src/rodlift/flow/correlations/olujic.py": 67,
     "src/rodlift/flow/correlations/orkiszewski.py": 211,
@@ -1010,8 +1010,6 @@
     "src/rodlift/flow/correlations/mukherjee_brill.py": {
       "_LOG_HR: 1.0": "10 %: none, 1 %: not tried",
       "_LOG_HR: 3.0": "10 %: none, 1 %: not tried",
-      "_holdup: 1.0": "10 %: none, 1 %: not tried",
-      "_holdup: 1.0 (2)": "10 %: none, 1 %: not tried",
       "_wetted_angle: 2.0 (2)": "10 %: none, 1 %: not tried"
     },
     "src/rodlift/flow/correlations/oliemans.py": {},

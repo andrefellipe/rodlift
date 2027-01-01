@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,178 in all. For each of them the run says what notices the change:
+3,182 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -409,15 +409,15 @@ a look at a number.
 | `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
 | `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
-| `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
+| `flow/correlations/mukherjee_brill.py` | 88 | 85 | 0 | 0 | 3 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
 | `flow/correlations/olujic.py` | 67 | 10 | 48 | 1 | 8 |
 | `flow/correlations/orkiszewski.py` | 211 | 103 | 60 | 3 | 45 |
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
-| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
+| **Flow correlations** | 2,151 | 558 | 1,133 | 78 | 382 |
+| **All** | 3,182 | 1,133 | 1,420 | 135 | 494 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
@@ -429,17 +429,20 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 817 are held.
+(`orkiszewski`, 45). Of the other 1,136 constants, which are the numbers of the
+equations, 823 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
-number of simulations of a search. One of them is the first test to fail for 232 of the
-1,127 held constants. For those the table may say too much: the run stops at the first
-test that fails, and does not say whether another test would have held the constant.
+number of simulations of a search. In the runs of December one of them was the first
+test to fail for 232 of the 1,127 constants that were held then. For those the table may
+say too much: the run stops at the first test that fails, and does not say whether
+another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The list of the constants that are not held is
+and 1.2.0, which tried every change. The row of `mukherjee_brill` is that of a run of
+1 January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
+constants are held, where 79 of 84 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
