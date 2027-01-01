@@ -222,7 +222,11 @@ $$\gamma_{gd} \le \frac{G\,\gamma_g - \gamma_{min}\,G_f}{G_d} ,$$
 so that the three conditions hold together and the mass of the gas is that of the
 produced gas at every pressure. This limit tends to $\gamma_g$ as $R_s \to R_p$: the
 density of the oil is continuous at the bubble point. Where there is no free gas, both
-gravities are $\gamma_g$.
+gravities are $\gamma_g$. As the free gas goes to none, its gravity is $\gamma_{min}$
+where the gravity of the chart is above $\gamma_g$, and $\gamma_g$ where it is not:
+the gravity of the gas of
+[a pump that fills partly](rod-pump.md#the-pump-that-fills-partly), where no gas is free
+at its intake.
 
 ## Water
 

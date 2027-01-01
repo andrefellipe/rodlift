@@ -27,7 +27,10 @@ All notable changes to this project are documented here. The format follows
 - **A pump that fills partly** (#110). `simulate` takes `fillage`: of the volume that the
   pump takes in, at the intake pressure, the part that is the fluid of the well, above 0
   and up to 1. The rest is gas at that pressure, of the gravity of the free gas of the
-  fluid there. It is compressed with the fluid before the travelling valve opens, so
+  fluid there. Where the fluid has no free gas at the intake, the gas has the gravity of
+  the first gas that is free at a lower pressure, so that a run does not jump where the
+  intake pressure passes that pressure (#523); for a fluid without gas it is the fluid's
+  `gas_sg`. It is compressed with the fluid before the travelling valve opens, so
   the load stays on the rods late into the downstroke and leaves them at once: the
   fluid pound of a pumped-off well (Takacs 2015, Sec. 6.4.2.3.1). For the sample case of
   the handbook, a pump half full of liquid under a gas of gravity 0.6, the plunger is

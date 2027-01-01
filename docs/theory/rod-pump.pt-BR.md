@@ -159,8 +159,16 @@ abertura da válvula de passeio: uma pancada de fluido (Takacs 2015, Seç. 6.4.2
 `simulate` recebe isso como o enchimento $\phi$ da bomba (`fillage`): do volume que a
 bomba admite, na pressão de sucção, a parte que é o fluido do poço. O resto é gás nessa
 pressão e na temperatura da bomba, com a densidade relativa do gás livre do fluido ali.
-Ele é comprimido e expandido com o fluido, pela mesma lei dos gases, e o volume do que
-está entre as válvulas é
+Onde o fluido não tem gás livre na sucção, o gás tem a densidade relativa do primeiro
+gás que fica livre em uma pressão menor, o limite por baixo da
+[densidade relativa do gás livre](fluid-properties.md#a-densidade-relativa-do-gas-livre-e-do-gas-dissolvido)
+do modelo de fluido: $\gamma_{min}$, a do seu gás mais leve, onde a densidade relativa
+do gás dissolvido de Katz fica acima da de todo o gás, e $\gamma_g$, a de todo o gás,
+onde não fica. O modelo de fluido informa $\gamma_g$ onde nenhum gás está livre: com
+essa densidade relativa a câmara teria um salto onde a pressão de sucção passa pela
+pressão do primeiro gás livre. Um fluido sem gás, de RGO 0 ou só água, não tem gás para
+liberar: o gás tem a sua `gas_sg`. Ele é comprimido e expandido com o fluido, pela mesma
+lei dos gases, e o volume do que está entre as válvulas é
 
 $$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
 

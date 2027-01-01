@@ -943,6 +943,21 @@ class BlackOil(Input):
         sggf = light if sggf < light else sggf
         return float(sggf), float(sggd)
 
+    def _first_free_gas_sg(self, rs: float) -> float:
+        """Gravity of the first free gas of the fluid, where its oil holds ``rs`` (m³/m³).
+
+        The limit of the free-gas gravity of :meth:`_gas_gravities` as the free gas goes
+        to none, which is one of two numbers. Where Katz's gravity of the dissolved gas
+        is above that of all the gas, the limit on γ_gd holds, and it leaves the first
+        free gas the lightest that the fluid can hold, γ_min
+        (:attr:`_lightest_gas_sg`). Where it is not, γ_gd = γ_gt, and the balance gives
+        the free gas the gravity of all the gas, γ_gt. Where no gas is free,
+        :meth:`properties` reports γ_gt in both cases: the pump chamber asks here for the
+        gas that is about to be free (:func:`rodlift.rodpump.intake._fillage_gas_sg`).
+        """
+        katz = float(_oil._katz_field(self.api, rs / units.SCF_PER_STB))
+        return self._lightest_gas_sg if katz > self.gas_sg else float(self.gas_sg)
+
     def _oil_viscosity(
         self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
     ) -> tuple[FloatArray, FloatArray]:

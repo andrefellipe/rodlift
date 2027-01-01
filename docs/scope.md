@@ -1034,7 +1034,17 @@ each one has been checked.
   For the one and for the other, a `SimulationWarning` gives the length computed so.
   The fillage is an input, as the intake pressure is, and it is that of what the
   pump takes in: not the net stroke over the gross stroke of a pump card (the `fillage`
-  that `read_pump_card` gives).
+  that `read_pump_card` gives). The gravity of the gas of the fillage is not an input:
+  it is that of the free gas of the fluid at the intake. Where none is free there, it is
+  that of the first gas that is free at a lower pressure, so that a run is the same on
+  the two sides of the pressure of the first free gas: the lightest gas of the fluid
+  model, or all the gas of the fluid where Katz's gravity of the dissolved gas is not
+  above that of all the gas (a heavy oil, a heavy gas, much gas in solution). A fluid
+  without gas, of a GOR of 0 or water alone, has gas of its `gas_sg` in the barrel, which
+  is then the gravity of the gas of the annulus. A fluid with gas, however little, has
+  the gas that it gives up first: a run with a GOR of 0 and one with a trace of gas can
+  so differ, by as much as the z-factors of the two gases do at the pressures of the
+  pump.
   Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,
   a pump whose intake is choked, and a fluid level that falls from stroke to stroke. A
   plunger that reaches the standing valve in

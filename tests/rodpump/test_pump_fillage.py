@@ -44,6 +44,7 @@ from test_pump_chamber import (
     PUMP,
     RODS,
     SOME_GAS,
+    TABLED,
     TEMPERATURE,
     run,
     said_of_a_pump_that_does_not_pump,
@@ -53,9 +54,11 @@ from test_pump_chamber import (
 )
 
 from rodlift import units
+from rodlift._report import collect
 from rodlift.exceptions import (
     ConvergenceWarning,
     CorrelationDomainError,
+    CorrelationRangeWarning,
     InvalidInputError,
     RodliftWarning,
     SimulationWarning,
@@ -63,6 +66,7 @@ from rodlift.exceptions import (
 from rodlift.flow import FlowRegime
 from rodlift.pvt import BlackOil
 from rodlift.pvt.gas import gas_fvf, z_factor
+from rodlift.pvt.oil import dissolved_gas_sg_katz
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -78,10 +82,13 @@ from rodlift.rodpump import (
     simulate,
     surface_liquid_rate,
 )
+from rodlift.rodpump import intake as pump_intake
 from rodlift.rodpump.intake import (
     WATER_COMPRESSIBILITY,
     _chamber_fluid,
     _chamber_volume,
+    _fillage_gas_sg,
+    _gas_is_free,
     _with_gas_of_the_fillage,
 )
 from rodlift.traverse import TraverseResult
@@ -115,6 +122,15 @@ def chamber(
         return _chamber_fluid(
             fluid, np.asarray(pressure, dtype=float), temperature, water_compressibility, fillage
         )
+
+
+def gas_of_the_fillage(
+    fluid: BlackOil, intake: float = INTAKE, temperature: float = TEMPERATURE
+) -> float:
+    """Gravity of the gas that fills the rest of the barrel, as the chamber takes it."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        return _fillage_gas_sg(fluid, fluid.properties(intake, temperature), intake, temperature)
 
 
 # --------------------------------------------------------------------------- #
@@ -306,11 +322,9 @@ def test_gas_of_the_fillage_is_gas_of_the_intake_that_follows_the_gas_law(
     assert liquid_fraction == pytest.approx(fillage * liquid_of_the_fluid, rel=1e-14)
     free = free_gas_fraction(fluid, INTAKE, TEMPERATURE)
     assert liquid_of_the_fluid == pytest.approx(1.0 - free, rel=1e-12)
-    # The rest is gas of the gravity of the free gas of the intake, and of the
-    # composition of the gas of the fluid, compressed by the real-gas law.
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RodliftWarning)
-        gravity = float(fluid.properties(INTAKE, TEMPERATURE).free_gas_sg)
+    # The rest is gas of the gravity of the free gas of the intake (the next test), and
+    # of the composition of the gas of the fluid, compressed by the real-gas law.
+    gravity = gas_of_the_fillage(fluid)
     z = z_factor(
         pressure, TEMPERATURE, gravity, y_n2=fluid.y_n2, y_co2=fluid.y_co2, y_h2s=fluid.y_h2s
     )
@@ -323,17 +337,341 @@ def test_gas_of_the_fillage_is_gas_of_the_intake_that_follows_the_gas_law(
 
 
 def test_gas_of_the_fillage_has_the_gravity_of_the_free_gas_of_the_intake() -> None:
-    """Of all the gas of the fluid where none is free there; lighter where some is."""
+    """Lighter than all the gas of the fluid; of a fluid without gas, its ``gas_sg``."""
+    gravity = {name: gas_of_the_fillage(fluid) for name, fluid in EVERY_FLUID.items()}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        gravity = {
+        free_gas = {
             name: float(fluid.properties(INTAKE, TEMPERATURE).free_gas_sg)
             for name, fluid in EVERY_FLUID.items()
         }
-    assert gravity["dead oil"] == gravity["water"] == gravity["undersaturated"] == 0.7
+    for name in ("some gas", "gassy", "sour"):
+        assert gravity[name] == free_gas[name]
     assert gravity["some gas"] == pytest.approx(0.643, abs=1e-3)
     assert gravity["gassy"] == pytest.approx(0.682, abs=1e-3)
     assert gravity["sour"] == pytest.approx(0.791, abs=1e-3)
+    # A dead oil and water have no gas of their own: the gravity that they were given.
+    assert gravity["dead oil"] == gravity["water"] == 0.7
+    # The oil that holds all its gas at the intake: the gas that it gives up first, the
+    # lightest, and not the 0.7 that the fluid model reports where no gas is free (#523).
+    assert gravity["undersaturated"] == 0.56
+    assert free_gas["undersaturated"] == 0.7
+
+
+# --------------------------------------------------------------------------- #
+# The gas of the fillage where no gas is free at the intake (#523)
+# --------------------------------------------------------------------------- #
+#: Fluids by the gas that they give up first as the pressure falls, with its gravity.
+#: In seven, Katz's gravity of the gas in solution is above that of all the gas where the
+#: first gas is free, and that gas is the lightest that the fluid can hold: methane, with
+#: the carbon dioxide, the hydrogen sulfide and the nitrogen of the sour fluid. In the
+#: heavy oil, in the oil with 30 % of water and in the last fluid it is below, and the
+#: first gas has the gravity of all the gas. With water, the first gas is free below the
+#: bubble point of the oil, at 0.47 of it with 99 % of water, where the oil holds less
+#: gas and Katz's gravity is larger: 0.81 at the bubble point and 0.89 at the first free
+#: gas of that fluid, whose gas has a gravity of 0.85. In the last two fluids the first
+#: gas is free where Katz's gravity is 1.1007, above the gravity of the gas of the one
+#: and below that of the other.
+FIRST_GAS: Final[dict[str, tuple[BlackOil, float]]] = {
+    "oil alone": (BlackOil(api=35.0, gas_sg=0.85, gor=60.0), 0.56),
+    "heavy oil": (BlackOil(api=12.0, gas_sg=0.7, gor=60.0), 0.7),
+    "undersaturated": (UNDERSATURATED, 0.56),
+    "some gas": (SOME_GAS, 0.56),
+    "sour": (SOUR, 0.56 * 0.92 + 0.967 * 0.01 + 1.52 * 0.05 + 1.18 * 0.02),
+    "table": (TABLED, 0.56),
+    "water holds little": (BlackOil(api=35.0, gas_sg=0.85, gor=200.0, water_cut=0.3), 0.85),
+    "water holds half": (BlackOil(api=35.0, gas_sg=0.85, gor=200.0, water_cut=0.99), 0.56),
+    "water holds a tenth": (BlackOil(api=45.0, gas_sg=1.1, gor=60.0, water_cut=0.9), 0.56),
+    "a heavier gas": (BlackOil(api=45.0, gas_sg=1.101, gor=60.0, water_cut=0.9), 1.101),
+}
+
+
+def has_free_gas(fluid: BlackOil, pressure: float, temperature: float = TEMPERATURE) -> bool:
+    """Whether a billionth of the volume of ``fluid`` is gas at ``pressure`` (Pa)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        return bool(free_gas_fraction(fluid, pressure, temperature) > 1e-9)
+
+
+def first_free_gas(fluid: BlackOil, temperature: float = TEMPERATURE) -> float:
+    """Pressure at which the first gas of ``fluid`` is free as the pressure falls, Pa.
+
+    The highest pressure at which a billionth of the volume of the fluid is gas, within a
+    part in 10¹²: by bisection from twice the bubble point down to 0.1 MPa, where the
+    fluid has free gas, with :func:`~rodlift.rodpump.free_gas_fraction`.
+    """
+    assert has_free_gas(fluid, 1.0e5, temperature)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        low, high = 1.0e5, 2.0 * float(fluid.bubble_point(temperature))
+        assert free_gas_fraction(fluid, high, temperature) == 0.0
+        while high > low * (1.0 + 1e-12):
+            middle = math.sqrt(low * high)
+            if free_gas_fraction(fluid, middle, temperature) > 1e-9:
+                low = middle
+            else:
+                high = middle
+    return low
+
+
+def across_the_first_free_gas(
+    fluid: BlackOil, first: float, fillage: float, temperature: float = TEMPERATURE
+) -> tuple[list[np.ndarray], list[float]]:
+    """The chamber and the GOR that goes up the tubing, a millionth below and above ``first``.
+
+    The volume of the chamber at 33 pressures from the intake to three times it.
+    """
+    volumes, gors = [], []
+    for part in (1.0 - 1e-6, 1.0 + 1e-6):
+        intake = first * part
+        pressure = intake * 3.0 ** (np.arange(33) / 32.0)
+        volumes.append(chamber(fluid, pressure, fillage, temperature=temperature)[0])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RodliftWarning)
+            gors.append(_with_gas_of_the_fillage(fluid, intake, temperature, fillage).gor)
+    return volumes, gors
+
+
+@pytest.mark.parametrize("name", FIRST_GAS)
+def test_gas_of_the_fillage_above_the_first_free_gas_is_that_gas(name: str) -> None:
+    """Where no gas is free at the intake: the gas that is free next below it.
+
+    The limit from below of the gravity that the fluid model gives its free gas. The
+    model reports the gravity of all the gas where none is free, which was the gravity of
+    the gas of the fillage until #523: another gas on the two sides of the pressure of
+    the first free gas, in all of these fluids but the three whose first gas has the
+    gravity of all their gas.
+    """
+    fluid, gravity = FIRST_GAS[name]
+    first = first_free_gas(fluid)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        bubble_point = float(fluid.bubble_point(TEMPERATURE))
+        below = float(fluid.properties(first * (1.0 - 1e-6), TEMPERATURE).free_gas_sg)
+        held = float(fluid.properties(first, TEMPERATURE).rs)
+    assert first <= bubble_point
+    # Katz's gravity of the gas that the oil holds there, and that of all the gas.
+    assert (float(dissolved_gas_sg_katz(fluid.api, held)) > fluid.gas_sg) == (
+        gravity < fluid.gas_sg
+    )
+    # A millionth below the first free gas: the gas of the fluid model, which is there
+    # at its limit.
+    assert below == pytest.approx(gravity, abs=1e-9)
+    assert gas_of_the_fillage(fluid, first * (1.0 - 1e-6)) == below
+    # Above it, next to it and far from it: that limit. (With water the first gas is free
+    # below the bubble point of the oil, and the second pressure is between the two.)
+    for intake in (
+        first * (1.0 + 1e-6),
+        max(first * (1.0 + 1e-6), 0.5 * (first + bubble_point)),
+        1.2 * bubble_point,
+        3.0 * bubble_point,
+    ):
+        assert gas_of_the_fillage(fluid, intake) == pytest.approx(gravity, rel=1e-15)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RodliftWarning)
+            assert float(fluid.properties(intake, TEMPERATURE).free_gas_sg) == fluid.gas_sg
+
+
+@pytest.mark.parametrize("fillage", [0.5, 0.05])
+@pytest.mark.parametrize("name", [name for name in FIRST_GAS if name != "table"])
+def test_chamber_does_not_jump_where_the_first_gas_is_free(name: str, fillage: float) -> None:
+    """Two intake pressures two millionths apart, with the first free gas between them.
+
+    Until #523 the volume of the chamber, at some pressure up to three times that of the
+    intake, was another by 0.3 to 8.6 % at a fillage of 0.5 and by 0.9 to 25 % at 0.05,
+    and the GOR that goes up the tubing by 0.4 to 25 %: in the six of these fluids whose
+    first gas is lighter than all their gas. (The oil of the table is not here: above its
+    bubble point the chamber follows the rows of the table and below it the correlation,
+    which compress that oil by 1.2 and by 2.0 % up to three times the pressure.)
+    """
+    fluid, _ = FIRST_GAS[name]
+    first = first_free_gas(fluid)
+    (below, above), (gor_below, gor_above) = across_the_first_free_gas(fluid, first, fillage)
+    np.testing.assert_allclose(above, below, rtol=1e-5)
+    assert gor_above == pytest.approx(gor_below, rel=1e-5)
+    assert gor_below > fluid.gor
+
+
+def test_chamber_of_the_tabled_oil_has_the_gas_of_the_fillage_of_both_sides() -> None:
+    """At the bubble point of a table the oil changes its law, and the gas does not.
+
+    The difference of the chamber with a fillage and without one is the gas of the
+    fillage: the same volume on the two sides of the bubble point, for each volume that
+    the fluid has at the intake.
+    """
+    first = first_free_gas(TABLED)
+    assert first == pytest.approx(6.0e6, rel=1e-6)
+    gas = []
+    for part in (1.0 - 1e-6, 1.0 + 1e-6):
+        pressure = first * part * 3.0 ** (np.arange(33) / 32.0)
+        filled = chamber(TABLED, pressure)[0]
+        gas.append((chamber(TABLED, pressure, 0.5)[0] - filled) / filled[0])
+    np.testing.assert_allclose(gas[1], gas[0], rtol=1e-5)
+    # The oil: the rows of the table above, and the correlation below.
+    above = chamber(TABLED, first * (1.0 + 1e-6) * np.array([1.0, 3.0]))[0]
+    below = chamber(TABLED, first * (1.0 - 1e-6) * np.array([1.0, 3.0]))[0]
+    assert above[1] / above[0] == pytest.approx(0.988, abs=5e-4)
+    assert below[1] / below[0] == pytest.approx(0.980, abs=5e-4)
+
+
+@pytest.mark.parametrize(("discharge", "fillage"), [(12.0e6, 0.5), (30.0e6, 0.2)])
+def test_card_does_not_jump_where_the_first_gas_is_free(discharge: float, fillage: float) -> None:
+    """The runs of #523: an oil alone, taken in a millionth below and above its bubble point.
+
+    Until then the surface card of the second run was another by 5.0 and 8.2 % of the
+    range of its loads, and the liquid rate by 0.4 and 1.5 %.
+    """
+    fluid, _ = FIRST_GAS["oil alone"]
+    first = first_free_gas(fluid)
+    below, above = (
+        run(
+            fluid=fluid, intake_pressure=first * part, discharge_pressure=discharge, fillage=fillage
+        )
+        for part in (1.0 - 1e-6, 1.0 + 1e-6)
+    )
+    assert below.status == above.status == "ok"
+    change = float(np.max(np.abs(above.surface_load - below.surface_load)))
+    assert change < 1e-4 * float(np.ptp(below.surface_load))
+    assert above.liquid_rate == pytest.approx(below.liquid_rate, rel=1e-5)
+
+
+@pytest.mark.parametrize("intake", [0.09e6, INTAKE, 30.0e6])
+def test_fluid_without_gas_has_its_gas_gravity_in_the_barrel_at_any_pressure(
+    intake: float,
+) -> None:
+    """A GOR of 0, or water alone: ``gas_sg`` is the gravity of the gas of the annulus.
+
+    An oil with a trace of gas has the gas that it would give up first, here the
+    lightest: also where none of its gas is ever free, because the oil holds more at the
+    standard pressure. A step at a GOR of 0, for a chamber that does not jump where the
+    intake pressure passes that of the first free gas.
+    """
+    assert gas_of_the_fillage(DEAD_OIL, intake) == gas_of_the_fillage(WATER, intake) == 0.7
+    trace = BlackOil(api=30.0, gas_sg=0.7, gor=0.05)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        assert free_gas_fraction(trace, 0.09e6, TEMPERATURE) == 0.0
+    assert gas_of_the_fillage(trace, intake) == 0.56
+
+
+@pytest.mark.parametrize("intake", [0.09e6, INTAKE, 30.0e6])
+def test_fluid_of_which_no_gas_is_free_at_the_standard_pressure_has_the_gas_of_its_oil(
+    intake: float,
+) -> None:
+    """Where the search for the first free gas finds none, and below where it looks.
+
+    An oil with water and a trace of gas, whose gas has the gravity of Katz's gas within
+    0.0002: an oil without gas would give up the lightest gas first, and this one, which
+    holds all its gas at every pressure, the gas of that gravity.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.8499, gor=0.3, water_cut=0.5)
+    assert float(dissolved_gas_sg_katz(30.0, 0.0)) == pytest.approx(0.85, abs=1e-12)
+    assert 0.8497 < float(dissolved_gas_sg_katz(30.0, 0.3)) < 0.8499
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        for pressure in (0.09e6, units.P_STANDARD, intake):
+            assert free_gas_fraction(fluid, pressure, TEMPERATURE) == 0.0
+            # The oil holds all the gas, and the water none of it.
+            assert float(fluid.properties(pressure, TEMPERATURE).rs) == fluid.gor
+    assert gas_of_the_fillage(fluid, intake) == 0.8499
+
+
+def test_search_for_the_first_free_gas_ends_after_its_passes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With one pass allowed where two are needed: the gas of the pressure above.
+
+    The search keeps the 64th of its interval that holds the pressure of the first free
+    gas, until the oil gives up the same first gas at the two ends of it, and for eight
+    passes at most. From 1.2 times that pressure these two fluids need two. After one,
+    the oil of the upper end holds enough gas for Katz's gravity to be below that of all
+    the gas, and the oil of the lower end does not: the answer is then that of the upper
+    end, all the gas, which is the first gas of the one fluid and not of the other.
+    """
+    fluid, gravity = FIRST_GAS["water holds a tenth"]
+    heavier, all_the_gas = FIRST_GAS["a heavier gas"]
+    intake = 1.2 * first_free_gas(fluid)
+    assert gas_of_the_fillage(fluid, intake) == gravity == 0.56
+    assert gas_of_the_fillage(heavier, intake) == all_the_gas == heavier.gas_sg
+    monkeypatch.setattr(pump_intake, "_FIRST_GAS_PASSES", 1)
+    assert gas_of_the_fillage(fluid, intake) == fluid.gas_sg == 1.1
+    assert gas_of_the_fillage(heavier, intake) == all_the_gas
+
+
+def test_search_for_the_first_free_gas_reports_nothing() -> None:
+    """What the fluid says of pressures that the pump does not see is not passed on.
+
+    At 420 K the dead-oil viscosity is outside the temperatures of its data, and the
+    fluid says so each time that it is asked: once for the chamber of a pump that fills,
+    and once for that of a pump that fills partly, whose gas a search finds.
+    """
+    temperature = 420.0
+    fluid, gravity = FIRST_GAS["water holds a tenth"]
+    intake = 1.2 * first_free_gas(fluid, temperature)
+    pressure = intake * np.array([1.0, 2.0])
+    with collect() as filled:
+        _chamber_fluid(fluid, pressure, temperature, WATER_COMPRESSIBILITY)
+    with collect() as partly:
+        _chamber_fluid(fluid, pressure, temperature, WATER_COMPRESSIBILITY, 0.5)
+    assert [said.category for said in filled] == [CorrelationRangeWarning]
+    assert list(partly) == list(filled)
+    # The search was made: the oil of the intake alone would give up all its gas first.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        held = float(fluid.properties(intake, temperature).rs)
+    assert fluid._first_free_gas_sg(held) == fluid.gas_sg
+    assert gas_of_the_fillage(fluid, intake, temperature) == gravity
+
+
+def test_what_rounding_leaves_of_the_gas_is_not_free_gas_for_the_chamber() -> None:
+    """At 200 intake pressures next above that of the first free gas of one fluid.
+
+    The water of this fluid holds what its oil has given up, and the two sums of the gas
+    in solution differ from the produced gas by a bit or two: at some of these pressures
+    a part in 10¹⁸ of the gas is left over. For the fluid model that is not free gas, and
+    it is not for the gas of the fillage either: the first gas at every one of these
+    pressures, and a chamber that changes from one to the next as the pressure does.
+    (With the gravity that the fluid model reports at the pressures where something is
+    left over, the compression to three times the intake pressure would differ by 1.3 %
+    between two pressures that are 5 millionths apart.)
+    """
+    fluid, gravity = FIRST_GAS["some gas"]
+    intakes = first_free_gas(fluid) * np.linspace(1.000001, 1.001, 200)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        props = fluid.properties(intakes, TEMPERATURE)
+    fw = fluid.water_cut
+    left = (fluid.gor - np.asarray(props.rs)) * (1.0 - fw) - np.asarray(props.rw) * fw
+    assert 0 < np.count_nonzero(left > 0.0) < intakes.size
+    assert float(np.max(np.abs(left))) < 1e-15 * fluid.gor
+    assert not np.any(_gas_is_free(fluid, np.asarray(props.rs), np.asarray(props.rw)))
+    compression = []
+    for intake in intakes.tolist():
+        assert gas_of_the_fillage(fluid, intake) == gravity
+        volume = chamber(fluid, intake * np.array([1.0, 3.0]), 0.5)[0]
+        compression.append(float(volume[1] / volume[0]))
+    assert float(np.max(np.abs(np.diff(compression)))) < 1e-7
+
+
+@pytest.mark.parametrize(
+    "name", ["oil alone", "undersaturated", "some gas", "sour", "water holds half"]
+)
+def test_chamber_tells_free_gas_as_the_fluid_model_does(name: str) -> None:
+    """On 2,001 pressures within a thousandth of that of the first free gas.
+
+    With free gas, the fluid model gives the gas in solution in these fluids a gravity
+    above that of all the gas; without, it reports the gravity of all the gas for both.
+    """
+    fluid, _ = FIRST_GAS[name]
+    first = first_free_gas(fluid)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        props = fluid.properties(first * np.linspace(0.999, 1.001, 2001), TEMPERATURE)
+    free = _gas_is_free(fluid, np.asarray(props.rs), np.asarray(props.rw))
+    np.testing.assert_array_equal(free, np.asarray(props.dissolved_gas_sg) > fluid.gas_sg)
+    np.testing.assert_array_equal(free, np.asarray(props.free_gas_sg) < fluid.gas_sg)
+    # Up to the pressure of the first free gas, and at none above it.
+    assert np.flatnonzero(free).tolist() == list(range(1001))
 
 
 @pytest.mark.parametrize("name", EVERY_FLUID)
@@ -677,9 +1015,26 @@ UP_THE_TUBING: Final[dict[str, Any]] = {
 def test_gas_of_the_fillage_goes_up_the_tubing_with_the_fluid(name: str, fillage: float) -> None:
     """The discharge pressure is that of the fluid with that gas added to its GOR."""
     fluid = EVERY_FLUID[name]
+    # The volume factor of the gas of the fillage at the intake: that of the free gas of
+    # the fluid, and of the first gas of the oil that holds all its gas there.
+    b_g = float(
+        gas_fvf(
+            INTAKE,
+            TEMPERATURE,
+            z_factor(
+                INTAKE,
+                TEMPERATURE,
+                gas_of_the_fillage(fluid),
+                y_n2=fluid.y_n2,
+                y_co2=fluid.y_co2,
+                y_h2s=fluid.y_h2s,
+            ),
+        )
+    )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        b_g = float(fluid.properties(INTAKE, TEMPERATURE).bg)
+        if name != "undersaturated":
+            assert b_g == pytest.approx(float(fluid.properties(INTAKE, TEMPERATURE).bg), rel=1e-14)
         # Volume at the intake of the fluid of a unit volume of stock-tank liquid.
         at_intake = 1.0 / surface_liquid_rate(fluid, INTAKE, TEMPERATURE, 1.0)
         # The gas that fills the rest of the barrel, as a standard volume: per stock-tank
@@ -1231,6 +1586,46 @@ def test_gas_of_the_fillage_in_the_tubing_needs_the_intake_pressure() -> None:
 # --------------------------------------------------------------------------- #
 # Any pump, fluid and fillage
 # --------------------------------------------------------------------------- #
+@settings(max_examples=100, deadline=None)
+@given(
+    api=st.floats(15.0, 45.0),
+    gas_sg=st.floats(0.6, 1.2),
+    gor=st.floats(1.0, 300.0),
+    water_cut=st.one_of(st.just(0.0), st.floats(0.0, 0.99)),
+    temperature=st.floats(300.0, 400.0),
+    fillage=st.floats(0.01, 0.99),
+)
+def test_chamber_of_any_fluid_does_not_jump_where_its_first_gas_is_free(
+    api: float, gas_sg: float, gor: float, water_cut: float, temperature: float, fillage: float
+) -> None:
+    """The chamber and the gas that goes up the tubing, for any fluid and fillage (#523).
+
+    Two millionths of the pressure apart they differ by what the pressure does, less than
+    a part in 10,000, where they differed by 0.3 to 25 % in the fluids above with another
+    gas of the fillage on the two sides. A fluid whose gas has the gravity of Katz's gas
+    within 0.001 where its first gas is free is left out: the gravity of its free gas
+    goes from the lightest to that of all the gas within less than the step of this test.
+    """
+    fluid = BlackOil(api=api, gas_sg=gas_sg, gor=gor, water_cut=water_cut)
+    assume(has_free_gas(fluid, 1.0e5, temperature))
+    first = first_free_gas(fluid, temperature)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        held = float(fluid.properties(first, temperature).rs)
+    assume(abs(float(dissolved_gas_sg_katz(api, held)) - gas_sg) > 1e-3)
+    (below, above), (gor_below, gor_above) = across_the_first_free_gas(
+        fluid, first, fillage, temperature
+    )
+    assert np.all(np.isfinite(below))
+    np.testing.assert_allclose(above, below, rtol=1e-4)
+    assert gor_above == pytest.approx(gor_below, rel=1e-4)
+    # Above the first free gas the gas of the fillage is one gas at every pressure.
+    gravity = gas_of_the_fillage(fluid, first * (1.0 + 1e-6), temperature)
+    assert gravity in (fluid._lightest_gas_sg, gas_sg)
+    for part in (1.5, 4.0):
+        assert gas_of_the_fillage(fluid, first * part, temperature) == gravity
+
+
 @settings(max_examples=40, deadline=None)
 @given(
     gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
