@@ -52,6 +52,10 @@ do hash nem da semente. Eles dizem qual estado da referência produziu o arquivo
 casos foram sorteados, não escolhidos. Os arquivos não são editados à mão: um mantenedor
 os regenera, e `tests/test_reference_provenance.py` confere que cada um tem esses campos.
 
+As próprias comparações são testadas. `tests/test_reference_comparisons.py` entrega a cada
+uma os resultados do rodlift com um único erro, um resultado que termina antes do fim ou
+um número fora por duas vezes a tolerância, e a comparação tem de falhar.
+
 ## Exemplos resolvidos publicados
 
 Exemplos resolvidos dos livros e artigos que reproduzem os métodos fazem parte da suíte

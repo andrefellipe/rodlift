@@ -175,6 +175,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **The comparisons with the reference data notice a result that ends early** (#535). The
+  library is not changed. The comparison of the pressure traverses compared the nodes
+  that a traverse had with as many of the reference, and so it passed a traverse that had
+  stopped after its first node: with every traverse cut to its first node, 197 of the 198
+  cases passed. A traverse that the reference took to the end of the pipe now has to say
+  `ok` and to have every node, and one that the reference stopped has to have the nodes
+  of the reference at least. A new file of tests, `tests/test_reference_comparisons.py`,
+  gives each of the five comparisons (fluid properties, flow correlations, flow patterns,
+  traverses, rod pump) the results of rodlift with one thing wrong: a result that ends
+  early, or a number that is off by twice the tolerance of its comparison. The comparison
+  has to fail for each, and to pass with the same number off by half the tolerance. The
+  file also says that every number which the reference has of a fluid property is
+  compared in some test.
+
 - **A run of tests that ends badly is no longer taken for a test that noticed a change**
   (#504). The library is not changed. `tests/mutation.py` runs sessions of pytest side by
   side, which shared a folder for temporary files. When two cleaned it up at the same

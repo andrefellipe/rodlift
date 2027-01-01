@@ -52,6 +52,10 @@ nor the seed. They say which state of the reference produced a file, and that it
 were drawn and not chosen. The files are not edited by hand: a maintainer regenerates
 them, and `tests/test_reference_provenance.py` checks that each has these fields.
 
+The comparisons are tested themselves. `tests/test_reference_comparisons.py` gives each of
+them the results of rodlift with one thing wrong, a result that ends early or a number
+that is off by twice its tolerance, and the comparison has to fail.
+
 ## Published worked examples
 
 Worked examples from the books and papers that reproduce the methods are part of the
