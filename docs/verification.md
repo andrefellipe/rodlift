@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,178 in all. For each of them the run says what notices the change:
+3,182 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -407,7 +407,7 @@ a look at a number.
 | `flow/correlations/eaton.py` | 84 | 26 | 56 | 1 | 1 |
 | `flow/correlations/guzhov.py` | 88 | 13 | 70 | 0 | 5 |
 | `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
-| `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
+| `flow/correlations/hasan_kabir.py` | 62 | 51 | 11 | 0 | 0 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
 | `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
@@ -416,12 +416,12 @@ a look at a number.
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
-| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
+| **Flow correlations** | 2,151 | 575 | 1,121 | 71 | 384 |
+| **All** | 3,182 | 1,150 | 1,408 | 128 | 496 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
-constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+constants, 44 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
 coefficients, and there the tests look least: fewer than one in six is held (310), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
@@ -429,17 +429,20 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 817 are held.
+(`orkiszewski`, 45). Of the other 1,136 constants, which are the numbers of the
+equations, 840 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
-number of simulations of a search. One of them is the first test to fail for 232 of the
-1,127 held constants. For those the table may say too much: the run stops at the first
-test that fails, and does not say whether another test would have held the constant.
+number of simulations of a search. In the runs of December one of them was the first
+test to fail for 232 of the 1,127 constants that were held then. For those the table may
+say too much: the run stops at the first test that fails, and does not say whether
+another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The list of the constants that are not held is
+and 1.2.0, which tried every change. The row of `hasan_kabir` is that of a run of
+1 January 2027, made when its flow-pattern map got tests of its own: 51 of its 62
+constants are held, where 28 of 58 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
