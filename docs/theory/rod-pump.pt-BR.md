@@ -464,7 +464,23 @@ Os livros deixam as linhas de carga e a abertura da válvula ao olho: as linhas 
 1. **As linhas de carga.** A linha superior é a mediana das cargas no último décimo da
    subida do pistão, e a linha inferior a mediana no último décimo da descida. Uma carga
    conta só do seu lado do meio das cargas da carta, e pela distância que o pistão
-   percorre no seu ponto.
+   percorre no seu ponto. Esse meio é o meio da faixa de todas as cargas, a não ser que
+   algumas cargas muito além de uma linha, como uma amostra de uma célula de carga ou o
+   golpe de um pistão que bate, o ponham onde ele não separa as cargas das duas linhas.
+   A função procura isso onde os dois décimos são planos e afastados, com as medianas
+   diferindo em mais de oito vezes as suas duas dispersões somadas (a dispersão de um
+   décimo é a distância mediana das suas cargas à mediana delas), e o meio da faixa
+   está a menos de um oitavo dessa diferença de uma das duas medianas, ou além dela. Ali
+   ela lê as linhas também com o meio da faixa sem as suas duas pontas: sem as cargas
+   mais altas da carta que contam, pelas mesmas distâncias, por menos da metade do
+   décimo da subida, e sem as mais baixas que contam por menos da metade do décimo da
+   descida. Onde uma linha é então outra, essas linhas são a leitura, e a função relata
+   isso: as cargas que ficaram de fora podem ser, afinal, uma linha, a de uma válvula
+   que abre no último vigésimo de um curso, e a carga de fluido é então pequena demais.
+   Onde os dois décimos não são planos e afastados, uma linha ocupa pouco do seu
+   décimo, como a de uma válvula de passeio que abre no último décimo da descida, e a
+   faixa de todas as cargas é o que a separa das cargas anteriores: ali uma só carga
+   muito além de uma linha ainda pode decidir a leitura.
 2. **A abertura da válvula.** A posição, na descida, em que a carga chega pela primeira
    vez à linha inferior, a menos de 2 % da carga de fluido (um argumento). A pressão na
    camisa ali é $p_d$ menos essa parte de $F_f/A_p$, e a lei dos gases é escrita com ela

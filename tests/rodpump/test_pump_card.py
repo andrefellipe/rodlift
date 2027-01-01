@@ -38,7 +38,7 @@ from typing import Any, Final
 
 import numpy as np
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 from test_pump_chamber import (
     ANCHORED,
@@ -78,7 +78,7 @@ from rodlift.rodpump import (
     read_pump_card,
     simulate,
 )
-from rodlift.rodpump.card import _from_the_bottom, _gas_and_liquid
+from rodlift.rodpump.card import _from_the_bottom, _gas_and_liquid, _load_lines
 
 IN, PSI, LBF = units.INCH, units.PSI, units.LBF
 P_ATM: Final = units.P_STANDARD
@@ -2048,6 +2048,800 @@ def test_gas_outside_the_range_of_its_deviation_factor_is_reported_once() -> Non
         )
     assert [w.filename for w in record] == [__file__]
     assert 0.0 < reading.liquid_stroke < reading.net_stroke
+
+
+# --------------------------------------------------------------------------- #
+# Loads far beyond a load line
+# --------------------------------------------------------------------------- #
+LEFT_OUT: Final = "which leaves out, at each end, the loads that are held over less than half"
+"""Words of the report of load lines that were read without the ends of the range of the loads."""
+DRAWN: Final[dict[str, Any]] = {"plunger_diameter": 1.75 * IN, "discharge_pressure": 11.0e6}
+
+
+def drawn_card(points: int = 400) -> tuple[np.ndarray, np.ndarray, float]:
+    """The card of issue #522, a full pump drawn by hand, and its fluid load.
+
+    The plunger moves as a cosine over 2 m. The load is on the upper line on the way up
+    and on the lower one on the way down, and changes over 3 % of the stroke at each end.
+    The plunger is one of 1.75 in under 11 MPa, and the pump takes in at 6 MPa.
+    """
+    fluid_load = math.pi * (1.75 * IN) ** 2 / 4.0 * (11.0e6 - 6.0e6)
+    angle = 2.0 * math.pi * np.arange(points) / points
+    position = 1.0 - np.cos(angle)
+    on_the_way_up = np.clip(position / 0.06, 0.0, 1.0)
+    on_the_way_down = np.clip((position - 1.94) / 0.06, 0.0, 1.0)
+    return (
+        position,
+        fluid_load * np.where(angle < math.pi, on_the_way_up, on_the_way_down),
+        fluid_load,
+    )
+
+
+def stepped_card(gross: int, *, down: int = 1) -> tuple[np.ndarray, np.ndarray]:
+    """A full pump whose plunger goes up a step at a time, and down ``down`` steps at a time.
+
+    A step is a sixteenth of a metre, and the loads are 6 kN on the way up and none on the
+    way down: the ways of the points and the sums of the rule of the load lines are whole
+    numbers of steps and of newtons, so that a limit of the rule is met to the last bit.
+    The card begins at the bottom of its stroke of ``gross`` steps, with the load off.
+    """
+    fall = np.arange(float(gross - down), 0.0, -down)
+    position = np.concatenate([np.arange(0.0, gross + 1.0), fall]) / 16.0
+    return position, np.concatenate([[0.0], np.full(gross, 6e3), np.zeros(fall.size)])
+
+
+def with_loads(load: np.ndarray, loads: dict[int, float]) -> np.ndarray:
+    changed = load.copy()
+    for index, value in loads.items():
+        changed[index] = value
+    return changed
+
+
+def way_of(position: np.ndarray) -> np.ndarray:
+    """The distance that the plunger travels at each point of a card, which is closed: half
+    of the way from the point before and half of the way to the next one."""
+    step = np.abs(np.diff(position, append=position[:1]))
+    return 0.5 * (step + np.roll(step, 1))
+
+
+def tenths_of(position: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The points of the last tenth of the rise, and those of the last tenth of the fall, of
+    a card that begins at the bottom of its stroke. The bottom is a point of the fall."""
+    top = int(np.argmax(position))
+    index = np.arange(position.size)
+    height = (position - position[0]) / (position[top] - position[0])
+    return (index <= top) & (height > 1.0 - 0.10), ((index >= top) | (index == 0)) & (height < 0.10)
+
+
+def median_by(values: np.ndarray, weights: np.ndarray) -> float:
+    """The value at which half of the weight is reached, from the smallest value up."""
+    order = np.argsort(values, kind="stable")
+    reached = np.cumsum(weights[order])
+    return float(values[order][int(np.searchsorted(reached, 0.5 * reached[-1]))])
+
+
+def whole_range_lines(position: Any, load: Any) -> tuple[float | None, float | None]:
+    """The load lines of a card in anchored tubing by the middle of the range of all its
+    loads: of each tenth, the median of the loads on their side of that middle, by their
+    ways. None for a line that has no load there."""
+    x, f = _from_the_bottom(np.asarray(position, dtype=float), np.asarray(load, dtype=float))
+    rising, falling = tenths_of(x)
+    way = way_of(x)
+    middle = 0.5 * (float(np.min(f)) + float(np.max(f)))
+    rise, fall = rising & (f > middle), falling & (f < middle)
+    return (
+        median_by(f[rise], way[rise]) if rise.any() else None,
+        median_by(f[fall], way[fall]) if fall.any() else None,
+    )
+
+
+def left_out(position: Any, load: Any, **kw: Any) -> PumpCardReading:
+    """A reading that says one thing: that its load lines were read without the ends of the
+    range of the loads."""
+    with pytest.warns(SimulationWarning, match=LEFT_OUT) as record:
+        reading = read_pump_card(position, load, **kw)
+    assert [w.filename for w in record] == [__file__]
+    return reading
+
+
+def test_load_far_beyond_a_load_line_is_not_read_as_the_line() -> None:
+    """One sample more than a fluid load beyond a line, within its last tenth (issue #522).
+
+    The card of a full pump that takes in at 6 MPa, of 400 points. One load 0.9 of the
+    fluid load above the upper line, three samples before the top of the stroke, leaves
+    the middle of the loads below the line, and nothing changes. One that is 1.05 of it
+    above puts that middle above the line. By the middle of all the loads that one load
+    is then the line: a fluid load of 15,906 N for 7,759 N, and an intake pressure of
+    0.75 MPa. The reading is that of the card as it was, to the last bit, and says which
+    range of the loads it was read with. So it is with three such loads, and with loads
+    below the lower line before the bottom of the stroke, which by the middle of all the
+    loads are the lower line, and the valve one that opens where they are.
+    """
+    position, load, fluid_load = drawn_card()
+    top = int(np.argmax(position))
+    plain = quiet(position, load, **DRAWN)
+    assert plain.fluid_load == pytest.approx(fluid_load, rel=1e-12)
+    assert round(plain.fluid_load) == 7759
+    assert plain.intake_pressure == pytest.approx(6.0e6, rel=1e-12)
+    assert plain.condition == "full_pump"
+    assert plain.fillage == pytest.approx(0.971, abs=5e-4)
+    assert same(quiet(position, with_loads(load, {top - 3: 1.90 * fluid_load}), **DRAWN), plain)
+
+    one = with_loads(load, {top - 3: 2.05 * fluid_load})
+    upper, lower = whole_range_lines(position, one)
+    assert upper is not None
+    assert (round(upper), lower) == (15906, 0.0)
+    assert 11.0e6 - upper / (fluid_load / 5.0e6) == pytest.approx(0.75e6, rel=1e-9)
+    with pytest.warns(SimulationWarning, match=LEFT_OUT) as record:
+        reading = read_pump_card(position, one, **DRAWN)
+    assert [w.filename for w in record] == [__file__]
+    assert same(reading, plain)
+    assert str(record[0].message) == (
+        "the loads of the card go from 0 to 1.591e+04 N, while those of the last tenth of the "
+        "plunger's rise are about 7759 N and those of the last tenth of its fall about 0 N: "
+        "the middle of that range, 7953 N, does not tell the ones from the others, and the "
+        "load lines were read with the middle of the range of 0 to 7759 N, which leaves out, "
+        "at each end, the loads that are held over less than half of the way of a tenth. A "
+        "load that is not as the others, as one of a load cell or the blow of a plunger that "
+        "tags, is not a load line. If the loads that were left out are a load line after all, "
+        "that of a valve that opens within the last twentieth of a stroke, the fluid load of "
+        "this reading is too small"
+    )
+    three = with_loads(load, dict.fromkeys(range(top - 5, top - 2), 2.1 * fluid_load))
+    assert same(left_out(position, three, **DRAWN), plain)
+
+    # Below the lower line, before the bottom of the stroke: the card begins at the bottom.
+    for low in ({397: -1.1 * fluid_load}, dict.fromkeys((395, 396, 397), -1.1 * fluid_load)):
+        below = with_loads(load, low)
+        lines = whole_range_lines(position, below)
+        assert lines == pytest.approx((fluid_load, -1.1 * fluid_load), rel=1e-12)
+        assert same(left_out(position, below, **DRAWN), plain)
+
+
+def test_load_far_beyond_a_load_line_in_the_middle_of_a_stroke_is_left_out() -> None:
+    """A load that is not as the others where no line is read, and one on a card of few points.
+
+    On the card of 400 points, one load 1.1 of the fluid load above the upper line in the
+    middle of the rise: by the middle of all the loads no load of the last tenth of the
+    rise is an upper one, and the card had no upper line. It is read as the card without
+    that load. On the same card of 40 points, that one sample is held over more of the
+    plunger's way than half of a tenth, 0.63 of one: it is a load of the card as any
+    other, and the card has no upper line. One sample three before the top, where the
+    plunger is slow, is held over 0.29 of a tenth, and is left out.
+    """
+    position, load, fluid_load = drawn_card()
+    top = int(np.argmax(position))
+    plain = quiet(position, load, **DRAWN)
+    spiked = with_loads(load, {top // 2: 2.1 * fluid_load})
+    assert whole_range_lines(position, spiked) == (None, 0.0)
+    assert same(left_out(position, spiked, **DRAWN), plain)
+
+    position, load, fluid_load = drawn_card(40)
+    top = int(np.argmax(position))
+    plain = quiet(position, load, **DRAWN)
+    way = way_of(position)
+    tenth = float(np.sum(way[tenths_of(position)[0]]))
+    assert way[top // 2] / tenth == pytest.approx(0.63, abs=0.005)
+    assert way[top - 3] / tenth == pytest.approx(0.29, abs=0.005)
+    said = "the upper load line cannot be read: over the last tenth of the plunger's rise no"
+    with pytest.raises(InvalidInputError, match=said) as refusal:
+        read_pump_card(position, with_loads(load, {top // 2: 2.1 * fluid_load}), **DRAWN)
+    assert "without the loads at its ends" not in str(refusal.value)
+    assert same(left_out(position, with_loads(load, {top - 3: 2.1 * fluid_load}), **DRAWN), plain)
+
+
+def test_loads_are_a_load_line_from_half_of_the_way_of_a_tenth() -> None:
+    """What is left out of the range of the loads: less than half of the way of a tenth.
+
+    Cards on whole steps, with loads of 13 kN on the way up and of −7 kN on the way down,
+    which put the middle of all the loads beyond a line of 6 kN or of none. On a stroke
+    of 38 steps a tenth is four points of one step each. One such load is left out,
+    within the tenth or in the middle of the stroke. Two of them hold half of the way of
+    the tenth, and are loads as the others: within the tenth they are the line, and in
+    the middle of the stroke the card has no line. On a stroke of 42 steps a tenth is
+    five points: two loads are left out, and three are not. The way is that of the tenth
+    of the line: on a card that goes down two steps at a time the tenth of the rise is
+    held over 4.5 steps and that of the fall over 3.5, and 2 steps are less than half of
+    the one and more than half of the other.
+    """
+    position, load = stepped_card(38)
+    rising, falling = (np.flatnonzero(tenth).tolist() for tenth in tenths_of(position))
+    assert (rising, falling) == ([35, 36, 37, 38], [0, 73, 74, 75])
+    assert (16.0 * way_of(position)[rising + falling]).tolist() == [1.0] * 8
+    plain = quiet(position, load, **PLAIN)
+    assert (plain.upstroke_load, plain.downstroke_load, plain.condition) == (6e3, 0.0, "full_pump")
+    for one in ({35: 13e3}, {19: 13e3}, {75: -7e3}, {57: -7e3}):
+        assert same(left_out(position, with_loads(load, one), **PLAIN), plain)
+    assert quiet(position, with_loads(load, {35: 13e3, 36: 13e3}), **PLAIN).upstroke_load == 13e3
+    refused(
+        position, with_loads(load, {19: 13e3, 20: 13e3}), "above the middle of its range, 6500 N$"
+    )
+    refused(
+        position, with_loads(load, {57: -7e3, 58: -7e3}), "below the middle of its range, -500 N$"
+    )
+    # Two loads at the bottom are the lower line, and the valve is one that opens there.
+    with pytest.warns(SimulationWarning, match="within the last tenth of the fall") as record:
+        reading = read_pump_card(position, with_loads(load, {74: -7e3, 75: -7e3}), **PLAIN)
+    assert len(record) == 1
+    assert reading.downstroke_load == -7e3
+
+    position, load = stepped_card(42)
+    rising, falling = (np.flatnonzero(tenth).tolist() for tenth in tenths_of(position))
+    assert (rising, falling) == ([38, 39, 40, 41, 42], [0, 80, 81, 82, 83])
+    assert (16.0 * way_of(position)[rising + falling]).tolist() == [1.0] * 10
+    plain = quiet(position, load, **PLAIN)
+    for two in (
+        {38: 13e3, 39: 13e3},
+        {20: 13e3, 21: 13e3},
+        {82: -7e3, 83: -7e3},
+        {60: -7e3, 61: -7e3},
+    ):
+        assert same(left_out(position, with_loads(load, two), **PLAIN), plain)
+    three = with_loads(load, {38: 13e3, 39: 13e3, 40: 13e3})
+    assert quiet(position, three, **PLAIN).upstroke_load == 13e3
+    refused(position, with_loads(load, {20: 13e3, 21: 13e3, 22: 13e3}), "range, 6500 N$")
+    refused(position, with_loads(load, {60: -7e3, 61: -7e3, 62: -7e3}), "range, -500 N$")
+
+    position, load = stepped_card(40, down=2)
+    rising, falling = (np.flatnonzero(tenth).tolist() for tenth in tenths_of(position))
+    assert (rising, falling) == ([37, 38, 39, 40], [0, 59])
+    assert (16.0 * way_of(position)[rising]).tolist() == [1.0, 1.0, 1.0, 1.5]
+    assert (16.0 * way_of(position)[falling]).tolist() == [1.5, 2.0]
+    plain = quiet(position, load, **PLAIN)
+    assert same(left_out(position, with_loads(load, {37: 13e3, 38: 13e3}), **PLAIN), plain)
+    assert same(left_out(position, with_loads(load, {20: 13e3, 21: 13e3}), **PLAIN), plain)
+    assert 16.0 * way_of(position)[50] == 2.0
+    refused(position, with_loads(load, {50: -7e3}), "below the middle of its range, -500 N$")
+    assert left_out(position, with_loads(load, {0: -7e3}), **PLAIN).downstroke_load == 0.0
+
+
+def test_tenths_are_flat_and_apart_beyond_eight_times_their_spreads() -> None:
+    """Where the range of the loads is taken without its ends: the limit on the two tenths.
+
+    The card on whole steps, with one load of 13 kN in the middle of the rise, which puts
+    the middle of all the loads above the line of 6 kN. The four loads of a tenth are made
+    one of the line, one a number of newtons to one side of it and two as many to the
+    other: their median is the line, and their median distance from it that number. With
+    750 N in the two tenths together, an eighth of the 6 kN between the two medians, the
+    tenths are not flat and apart: the middle of all the loads is the one, and the upper
+    line is read on the loads above it, or the card has none. With 749 N the load of 13 kN
+    is left out.
+    """
+    position, load = stepped_card(38)
+
+    def uneven(up: float, down: float) -> np.ndarray:
+        rise = {35: 6e3 - up, 36: 6e3, 37: 6e3 + up, 38: 6e3 + up}
+        return with_loads(load, {**rise, 73: down, 74: down, 75: -down})
+
+    def spiked(up: float, down: float) -> np.ndarray:
+        card = uneven(up, down)
+        plain = quiet(position, card, **PLAIN)
+        assert (plain.upstroke_load, plain.downstroke_load) == (6e3, 0.0)
+        return with_loads(card, {19: 13e3})
+
+    def is_left_out(up: float, down: float) -> bool:
+        return same(
+            left_out(position, spiked(up, down), **PLAIN),
+            quiet(position, uneven(up, down), **PLAIN),
+        )
+
+    # The spread of the tenth of the rise alone: the middle of all the loads is 6,500 N.
+    assert quiet(position, spiked(750.0, 0.0), **PLAIN).upstroke_load == 6750.0
+    assert is_left_out(749.0, 0.0)
+    # That of the tenth of the fall alone: the lowest load is -750 N, and the middle 6,125 N.
+    refused(position, spiked(0.0, 750.0), "above the middle of its range, 6125 N$")
+    assert is_left_out(0.0, 749.0)
+    # The two together, 500 and 250 N: the middle of all the loads is 6,375 N.
+    assert quiet(position, spiked(500.0, 250.0), **PLAIN).upstroke_load == 6500.0
+    assert is_left_out(500.0, 249.0)
+    assert is_left_out(499.0, 250.0)
+
+    # A spread is by the ways of the points, as a median is. On the card that goes down two
+    # steps at a time the top is held over a step and a half: half of the way of the tenth
+    # of the rise is reached at the third of its four distances from the line, 750 N, and
+    # half of its points at the second, which is none.
+    position, load = stepped_card(40, down=2)
+    rising = np.flatnonzero(tenths_of(position)[0]).tolist()
+    assert (rising, (16.0 * way_of(position)[rising]).tolist()) == (
+        [37, 38, 39, 40],
+        [1, 1, 1, 1.5],
+    )
+    wider = with_loads(load, {37: 5250.0, 40: 6750.0})
+    assert quiet(position, wider, **PLAIN).upstroke_load == 6e3
+    assert quiet(position, with_loads(wider, {20: 13e3}), **PLAIN).upstroke_load == 6750.0
+    nearer = with_loads(load, {37: 5251.0, 40: 6749.0})
+    plain = quiet(position, nearer, **PLAIN)
+    assert same(left_out(position, with_loads(nearer, {20: 13e3}), **PLAIN), plain)
+
+
+def test_load_at_the_middle_of_the_loads_counts_for_neither_line() -> None:
+    """A load that is the middle of the range of the loads is on neither side of it.
+
+    The card on whole steps, with loads of 6 kN and of none: two loads of 3 kN in the
+    last tenth of the rise, of four, are not loads of the upper line, and three in the
+    last tenth of the fall are not loads of the lower one.
+    """
+    position, load = stepped_card(38)
+    assert _load_lines(position, with_loads(load, {35: 3e3, 36: 3e3}), 38) == (6e3, 0.0)
+    assert _load_lines(position, with_loads(load, {73: 3e3, 74: 3e3, 75: 3e3}), 38) == (6e3, 0.0)
+
+
+def test_middle_of_all_the_loads_is_kept_an_eighth_of_the_way_from_both_tenths() -> None:
+    """Where the range of the loads is taken without its ends: the limit on its middle.
+
+    The card on whole steps, whose tenths have their medians at 6 kN and at none: an
+    eighth of the way from the one to the other is 750 N. One load of 10,500 N in the
+    middle of the rise puts the middle of all the loads at 5,250 N, an eighth of the way
+    below the upper median, and that load is left out. One of 10,498 N puts it at 5,249
+    N, which is farther from both medians than an eighth of the way: it is the middle that
+    the lines are read with, and nothing is said. The loads of the tenth of the rise are
+    such that the line is 6,000 N with the one middle and 6,006 N with the other. So it
+    is below: a load of −4,500 N puts the middle of all the loads at 750 N, and one of
+    −4,498 N at 751 N, for a lower line of none or of −6 N.
+    """
+    position, load = stepped_card(38)
+    above = with_loads(load, {35: 4e3, 36: 6e3, 37: 6006.0, 38: 6006.0})
+    plain = quiet(position, above, **PLAIN)
+    assert plain.upstroke_load == 6e3
+    assert same(left_out(position, with_loads(above, {19: 10500.0}), **PLAIN), plain)
+    assert quiet(position, with_loads(above, {19: 10498.0}), **PLAIN).upstroke_load == 6006.0
+
+    below = with_loads(load, {73: 2e3, 74: 2e3, 75: -6.0})
+    plain = quiet(position, below, **PLAIN)
+    assert plain.downstroke_load == 0.0
+    assert left_out(position, with_loads(below, {57: -4500.0}), **PLAIN).downstroke_load == 0.0
+    assert quiet(position, with_loads(below, {57: -4498.0}), **PLAIN).downstroke_load == -6.0
+
+
+BEYOND: Final = [
+    ("three before the top", (-3,), 1.0),
+    ("one before the top", (-1,), 1.0),
+    ("three loads before the top", (-4, -3, -2), 1.0),
+    ("three before the bottom", (-3,), -1.0),
+    ("one before the bottom", (-1,), -1.0),
+    ("three loads before the bottom", (-4, -3, -2), -1.0),
+]
+"""Loads beyond a load line next to the end of its stroke: the points, counted from the top
+of the stroke or from its bottom, and the side of the line."""
+
+
+@pytest.mark.parametrize(("name", "anchored", "intake", "fillage"), RUNS, ids=RUN_IDS)
+def test_loads_far_beyond_a_load_line_of_the_card_of_a_run_are_left_out(
+    name: str, anchored: bool, intake: float, fillage: float
+) -> None:
+    """The cards of the forty runs, whose loads ring about their lines, with loads far beyond one.
+
+    One load and three, next to the top of the stroke above the upper line and next to
+    its bottom below the lower one, and one load above the upper line in the middle of
+    the rise. With the tubing anchored, loads 1.1, 3 and 30 fluid loads beyond the line:
+    the reading is that of the card as it comes, to the last bit, and says what it left
+    out. Tubing that is not anchored stretches under the load of each point, by 0.34 to
+    0.49 of a tenth of the stroke for one fluid load on these runs, and a load far
+    beyond a line moves its point in the barrel by as much for each fluid load. With 1.1
+    and 1.5 fluid loads at an end of the stroke the reading is that of the card as it
+    comes. With 3 the point has left the tenth of its line and is held over more than a
+    tenth of the stroke: it is a load as the others, and the card has no line.
+    """
+    result = simulated(name, anchored, intake, fillage)
+    position, load = np.asarray(result.pump_position), np.asarray(result.pump_load)
+    plain = read_run(name, anchored, intake, result)
+    kw: dict[str, Any] = {
+        "plunger_diameter": PUMP.plunger_diameter,
+        "discharge_pressure": DISCHARGE,
+        "rod_diameter": RODS.sections[-1].diameter,
+        "tubing": ANCHORED if anchored else FREE,
+        "pump_depth": RODS.length,
+        "gas_sg": gas_of(name, intake),
+        "pump_temperature": TEMPERATURE,
+        "min_valve_spacing": result.min_valve_spacing,
+    }
+    top, bottom = int(np.argmax(position)), int(np.argmin(position))
+
+    def beyond(places: tuple[int, ...], size: float) -> np.ndarray:
+        card = load.copy()
+        card[[place % load.size for place in places]] += size * plain.fluid_load
+        return card
+
+    for _, steps, side in BEYOND:
+        end = top if side > 0.0 else bottom
+        places = tuple(end + step for step in steps)
+        for size in (1.1, 3.0, 30.0) if anchored else (1.1, 1.5):
+            assert same(left_out(position, beyond(places, side * size), **kw), plain)
+        if not anchored:
+            said = "load line cannot be read: over the last tenth"
+            refused(position, beyond(places, side * 3.0), said, **kw)
+    if anchored:
+        middle = (bottom + ((top - bottom) % load.size) // 2) % load.size
+        for size in (1.1, 3.0, 30.0):
+            assert same(left_out(position, beyond((middle,), size), **kw), plain)
+
+
+def test_load_far_beyond_a_load_line_decides_where_a_tenth_is_not_flat() -> None:
+    """What the rule leaves as it was: a card whose valve opens in the last tenth of the fall.
+
+    A run that takes in at 0.11 MPa with a fillage of 0.2. Its travelling valve opens
+    0.04 of the stroke above the bottom, and the last tenth of the fall holds the end of
+    the compression: the two tenths are 1.5 times their spreads apart, where the rule
+    asks for 8. The lower line is held over little of its tenth, and the middle of all
+    the loads is what tells it from the loads of the compression: the reading has the
+    fluid load of the run. With one load 1.1 fluid loads above the upper line, three
+    points before the top, that middle is above the line. The load is then the upper
+    line and the loads of the compression the lower one, as by the middle of all the
+    loads: a fluid load 1.6 times that of the run, which leaves no intake pressure, and
+    the function says that and no more.
+    """
+    result = simulated("water", True, 0.11e6, 0.2)
+    assert result.status == "ok"
+    position, load = np.asarray(result.pump_position), np.asarray(result.pump_load)
+    kw: dict[str, Any] = {
+        "plunger_diameter": PUMP.plunger_diameter,
+        "discharge_pressure": DISCHARGE,
+    }
+    with pytest.warns(SimulationWarning, match="within the last tenth of the fall") as record:
+        plain = read_pump_card(position, load, **kw)
+    assert len(record) == 1
+    assert plain.fillage == pytest.approx(0.040, abs=0.0005)
+    assert plain.fluid_load == pytest.approx((DISCHARGE - 0.11e6) * PUMP.area, rel=1e-9)
+
+    x, f = _from_the_bottom(position, load)
+    way = way_of(x)
+    rising, falling = tenths_of(x)
+    above, below = median_by(f[rising], way[rising]), median_by(f[falling], way[falling])
+    spread = median_by(np.abs(f[rising] - above), way[rising])
+    spread += median_by(np.abs(f[falling] - below), way[falling])
+    assert (above - below) / spread == pytest.approx(1.46, abs=0.005)
+
+    top = int(np.argmax(position))
+    spiked = with_loads(load, {top - 3: load[top - 3] + 1.1 * plain.fluid_load})
+    with pytest.warns(SimulationWarning) as record:
+        reading = read_pump_card(position, spiked, **kw)
+    said = [str(warning.message) for warning in record]
+    assert len(said) == 2
+    assert "it leaves an intake pressure of -6.443e+06 Pa" in said[0]
+    assert "within the last tenth of the fall" in said[1]
+    assert (reading.upstroke_load, reading.downstroke_load) == whole_range_lines(position, spiked)
+    assert reading.upstroke_load == spiked[top - 3]
+    assert reading.downstroke_load == below
+    assert reading.fluid_load / plain.fluid_load == pytest.approx(1.60, abs=0.005)
+
+
+def test_loads_that_were_left_out_may_be_a_load_line_after_all() -> None:
+    """A load that comes off in two steps, the second within the last twentieth of the fall.
+
+    The card on whole steps, with a stroke of 60: a tenth is six points of one step each.
+    Its load of 6 kN comes off to 3 kN at the top of the stroke, and to none over the
+    last step before the bottom. By the middle of all the loads, which is the 3 kN, the
+    lower line is the load of none, that of a valve that opens 0.017 of the stroke above
+    the bottom. Those two points are a third of the way of the tenth, and nothing tells
+    them from the blow of a plunger that tags: the reading takes the 3 kN for the line,
+    a fluid load of half, and says that it is too small if they are a line. The nearer
+    the first step is to the upper line, the smaller that fluid load. A first step below
+    the middle of all the loads is the line by that middle too, and nothing is said. So
+    it is with a load that comes on in two steps, the second over the last two points of
+    the rise. Three points are half of the way of the tenth, and a line.
+    """
+    position, load = stepped_card(60)
+    rising, falling = (np.flatnonzero(tenth).tolist() for tenth in tenths_of(position))
+    assert (rising, falling) == ([55, 56, 57, 58, 59, 60], [0, 115, 116, 117, 118, 119])
+    assert (16.0 * way_of(position)[rising + falling]).tolist() == [1.0] * 12
+    said = (
+        "If the loads that were left out are a load line after all, that of a valve that "
+        "opens within the last twentieth of a stroke, the fluid load of this reading is too "
+        "small$"
+    )
+
+    def off_in_two(first: float, steps: int = 1) -> np.ndarray:
+        """Off to ``first`` at the top, and to none ``steps`` steps before the bottom."""
+        card = load.copy()
+        card[61 : 120 - steps] = first
+        return card
+
+    assert whole_range_lines(position, off_in_two(3e3)) == (6e3, 0.0)
+    with pytest.warns(SimulationWarning, match=said) as record:
+        reading = read_pump_card(position, off_in_two(3e3), **PLAIN)
+    assert len(record) == 1
+    assert "read with the middle of the range of 3000 to 6000 N" in str(record[0].message)
+    assert (reading.upstroke_load, reading.downstroke_load) == (6e3, 3e3)
+    assert (reading.fluid_load, reading.condition) == (3e3, "full_pump")
+    assert left_out(position, off_in_two(5.7e3), **PLAIN).downstroke_load == 5.7e3
+    assert whole_range_lines(position, off_in_two(2.9e3)) == (6e3, 2.9e3)
+    assert quiet(position, off_in_two(2.9e3), **PLAIN).downstroke_load == 2.9e3
+    # Off over the last two steps, three points of the six: the lower line, and the valve
+    # one that opens where it is read.
+    with pytest.warns(SimulationWarning, match="within the last tenth of the fall") as record:
+        reading = read_pump_card(position, off_in_two(3e3, steps=2), **PLAIN)
+    assert len(record) == 1
+    assert (reading.upstroke_load, reading.downstroke_load) == (6e3, 0.0)
+
+    on_in_two = load.copy()
+    on_in_two[1:59] = 3e3
+    assert whole_range_lines(position, on_in_two) == (6e3, 0.0)
+    with pytest.warns(SimulationWarning, match=said) as record:
+        reading = read_pump_card(position, on_in_two, **PLAIN)
+    assert len(record) == 1
+    assert "read with the middle of the range of 0 to 3000 N" in str(record[0].message)
+    assert (reading.upstroke_load, reading.downstroke_load) == (3e3, 0.0)
+    on_in_two[58] = 6e3
+    plain = quiet(position, on_in_two, **PLAIN)
+    assert (plain.upstroke_load, plain.downstroke_load) == (6e3, 0.0)
+
+
+LATE: Final = [
+    ("water", 0.11e6, 0.06),
+    ("water", 0.11e6, 0.02),
+    ("water", 1.0e6, 0.02),
+    ("some gas", 0.8e6, 0.02),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "intake", "fillage"), LATE, ids=[f"{n}, {i / 1e6:g} MPa, {f:g}" for n, i, f in LATE]
+)
+def test_card_of_a_valve_that_opens_next_to_the_last_twentieth_is_read_with_all_its_loads(
+    name: str, intake: float, fillage: float
+) -> None:
+    """Runs that take in next to nothing, as simulated and as a diagnosis computes them.
+
+    The travelling valve of each opens 0.014 to 0.057 of the stroke above its bottom, so
+    that the lower line is held over about half of its tenth, or less: the loads that a
+    reading without the ends of the range of the loads leaves out. The load before the
+    opening is that of a compression, and not flat: the two tenths of such a card are
+    not flat and apart, or the middle of all its loads is not near a median. On the card
+    that the diagnosis computes without damping from the last of these runs, the tenths
+    are 10 times their spreads apart, and that middle is 0.39 of the way from the lower
+    median to the upper one. Each card is read with all its loads, and says one thing,
+    which is not that loads were left out.
+    """
+    result = simulated(name, True, intake, fillage)
+    cards = [(result.pump_position, result.pump_load)]
+    for method in ("finite_difference", "fourier"):
+        for factor in (0.0, 0.05):
+            card = diagnosis(result, method, damping_factor=factor)
+            cards.append((card.pump_position, card.pump_load))
+    numbers = []
+    for position, load in cards:
+        with pytest.warns(SimulationWarning) as record:
+            reading = read_pump_card(
+                position, load, plunger_diameter=PUMP.plunger_diameter, discharge_pressure=DISCHARGE
+            )
+        assert len(record) == 1
+        assert LEFT_OUT not in str(record[0].message)
+        assert 0.014 < reading.fillage < 0.057
+        assert (reading.upstroke_load, reading.downstroke_load) == whole_range_lines(position, load)
+
+        x, f = _from_the_bottom(np.asarray(position, dtype=float), np.asarray(load, dtype=float))
+        way = way_of(x)
+        rising, falling = tenths_of(x)
+        above, below = median_by(f[rising], way[rising]), median_by(f[falling], way[falling])
+        spread = median_by(np.abs(f[rising] - above), way[rising])
+        spread += median_by(np.abs(f[falling] - below), way[falling])
+        middle = 0.5 * (float(np.min(f)) + float(np.max(f)))
+        numbers.append(((above - below) / spread, (middle - below) / (above - below)))
+    if name == "some gas":
+        assert numbers[1] == pytest.approx((10.1, 0.39), abs=0.05)
+
+
+def test_card_without_a_load_line_is_refused_with_the_range_that_was_read() -> None:
+    """The load is off before the top of the stroke, and one load is far below the others.
+
+    The card on whole steps, with 10 kN on the way up until 1 kN is left, eight steps
+    below the top. It has no upper line, whatever the middle. With one load of −12 kN on
+    the way down, the middle of all the loads is −1 kN: the loads of 1 kN would be the
+    upper line, and no load the lower one. That load is left out, and the refusal names
+    the range that it was left out of.
+    """
+    position, load = stepped_card(38)
+    off = with_loads(
+        load, {**dict.fromkeys(range(1, 31), 10e3), **dict.fromkeys(range(31, 39), 1e3)}
+    )
+    refused(position, off, "the upper load line cannot be read: .* its range, 5000 N$")
+    low = with_loads(off, {57: -12e3})
+    assert whole_range_lines(position, low) == (1e3, None)
+    refused(
+        position,
+        low,
+        "the upper load line cannot be read: over the last tenth of the plunger's rise no "
+        "value of pump_load is above the middle of its range, 5000 N: the range of 0 to "
+        "1e\\+04 N, without the loads at its ends that are held over less than half of the "
+        "way of a tenth$",
+    )
+
+
+NOT_PUMPING: Final = [
+    ("water", True, 1.0e6, 0.08),
+    ("water", False, 0.3e6, 0.04),
+    ("some gas", True, 0.8e6, 0.15),
+]
+
+
+@pytest.mark.parametrize(("name", "anchored", "intake", "fillage"), NOT_PUMPING)
+def test_card_of_a_run_that_does_not_pump_is_read_with_all_its_loads(
+    name: str, anchored: bool, intake: float, fillage: float
+) -> None:
+    """Runs of 60 points a cycle whose valves do not open: one curve, up and down.
+
+    The last tenth of the fall of such a card is the end of a compression, and not a
+    line: its lowest loads are held over little of the plunger's way, and are not loads
+    that are not as the others. The tenths of these cards are not flat and apart, and the
+    cards are read with all their loads, as the card without an area that each of them
+    is. They are 6.0 to 6.1 times their spreads apart, and the middle of all their loads
+    is 0.15 to 0.16 of the way from the lower median to the upper one: a factor of 6 in
+    the place of 8, with a sixth of the way, is where the rule begins to read such cards
+    without the ends of their ranges.
+    """
+    result = simulated(name, anchored, intake, fillage, points=60)
+    assert result.status == "not_pumping"
+    position, load = np.asarray(result.pump_position), np.asarray(result.pump_load)
+    kw: dict[str, Any] = {
+        "plunger_diameter": PUMP.plunger_diameter,
+        "discharge_pressure": DISCHARGE,
+    }
+    in_barrel = position
+    if not anchored:
+        kw.update(tubing=FREE, pump_depth=RODS.length)
+        in_barrel = position - load * RODS.length / (FREE.elastic_modulus * FREE.steel_area)
+    with pytest.warns(SimulationWarning, match="the pump card has next to no area") as record:
+        reading = read_pump_card(position, load, **kw)
+    assert len(record) == 1
+    assert (reading.upstroke_load, reading.downstroke_load) == whole_range_lines(in_barrel, load)
+
+    x, f = _from_the_bottom(in_barrel, load)
+    way = way_of(x)
+    rising, falling = tenths_of(x)
+    above, below = median_by(f[rising], way[rising]), median_by(f[falling], way[falling])
+    spread = median_by(np.abs(f[rising] - above), way[rising])
+    spread += median_by(np.abs(f[falling] - below), way[falling])
+    assert (above - below) / spread == pytest.approx(6.05, abs=0.15)
+    middle = 0.5 * (float(np.min(f)) + float(np.max(f)))
+    assert (middle - below) / (above - below) == pytest.approx(0.156, abs=0.01)
+
+
+def gas_card(
+    *, points: int, phase: float, dead: float, exponent: float, opening: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """A card of a pump with gas, drawn from the gas law: a stroke of 2 m, loads of 0 to 10 kN.
+
+    At the bottom of the stroke the pump has a space of ``dead`` strokes between its
+    valves. On the way down its gas is compressed from the intake pressure, the pressure
+    as the volume to the power ``-exponent``, until the travelling valve opens at
+    ``opening`` times the intake pressure, if it does. On the way up the gas of that
+    space expands again from the pressure that it had at the bottom. The plunger moves as
+    a cosine, and the card begins ``phase`` of a step of time after the bottom.
+    """
+    time = (np.arange(points) + phase) / points
+    height = 0.5 * (1.0 - np.cos(2.0 * math.pi * time))
+    at_the_bottom = min(((1.0 + dead) / dead) ** exponent, opening)
+    down = np.minimum(((1.0 + dead) / (height + dead)) ** exponent, opening)
+    up = np.maximum(at_the_bottom * (dead / (height + dead)) ** exponent, 1.0)
+    load = -np.where(np.sin(2.0 * math.pi * time) > 0.0, up, down)
+    return 2.0 * height, 10e3 * (load - np.min(load)) / np.ptp(load)
+
+
+GAS_CARDS: Final = st.fixed_dictionaries(
+    {
+        "points": st.integers(40, 400),
+        "phase": st.floats(0.0, 1.0, exclude_max=True),
+        "dead": st.floats(0.005, 2.0),
+        "exponent": st.floats(1.0, 1.4),
+        "opening": st.one_of(st.floats(1.5, 100.0), st.just(math.inf)),
+    }
+)
+
+
+@settings(max_examples=300, deadline=None)
+@given(card=GAS_CARDS)
+@example(
+    card={
+        "points": 75,
+        "phase": 0.5,
+        "dead": 0.0858708837323868,
+        "exponent": 1.0,
+        "opening": math.inf,
+    }
+)
+def test_card_of_a_pump_with_gas_is_read_with_all_its_loads(card: dict[str, Any]) -> None:
+    """No card that the gas law draws is read without the ends of the range of its loads.
+
+    Whether its travelling valve opens or not, late or early: the loads of the end of a
+    compression are held over little of the plunger's way, as a load that is not as the
+    others is, and they are the lower line of such a card, or the nearest thing to one
+    that it has. The card of the example has tenths 6.1 times their spreads apart, and
+    the middle of all its loads 0.16 of the way from a median: with a factor of 6 it
+    would be read without them.
+    """
+    position, load = gas_card(**card)
+    refusal = ""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        try:
+            read_pump_card(position, load, **PLAIN)
+        except InvalidInputError as error:
+            refusal = str(error)
+    assert "without the loads at its ends" not in refusal
+    assert not [w for w in record if LEFT_OUT in str(w.message)]
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    card=CARDS,
+    places=st.lists(st.integers(0, 399), max_size=12, unique=True),
+    data=st.data(),
+)
+def test_loads_over_less_than_half_of_a_tenth_do_not_move_a_load_line(
+    card: dict[str, Any], places: list[int], data: st.DataObject
+) -> None:
+    """What the rule of the load lines holds, whatever the loads that are not as the others.
+
+    A card whose loads are all between those of its two tenths, the two apart by more than
+    eight times their two ranges together. The loads of some of its points are changed, to
+    anything: points that hold, together, less than half of the way of either tenth (0.49
+    of it here, which is clear of the rounding of the sums). Each line is then a load
+    between the lowest and the highest of its tenth that were not changed.
+    """
+    x, f = _from_the_bottom(*pumping_card(**card))
+    way = way_of(x)
+    rising, falling = tenths_of(x)
+    most = 0.49 * min(float(np.sum(way[rising])), float(np.sum(way[falling])))
+    changed = np.zeros(x.size, dtype=bool)
+    for place in places:
+        one = place % x.size
+        if not changed[one] and float(np.sum(way[changed])) + way[one] < most:
+            changed[one] = True
+    kept = ~changed
+    loads = np.clip(f, np.min(f[falling & kept]), np.max(f[rising & kept]))
+    rise, fall = loads[rising & kept], loads[falling & kept]
+    assume(np.min(rise) - np.max(fall) > 8.0 * (np.ptp(rise) + np.ptp(fall)))
+    count = int(np.sum(changed))
+    loads[changed] = data.draw(st.lists(st.floats(-1.0e6, 1.0e6), min_size=count, max_size=count))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        upper, lower = _load_lines(x, loads, int(np.argmax(x)))
+    assert np.min(rise) <= upper <= np.max(rise)
+    assert np.min(fall) <= lower <= np.max(fall)
+
+
+@st.composite
+def cards_with_other_loads(draw: st.DrawFn) -> tuple[list[float], list[float]]:
+    """A card of :func:`pumping_card` with up to six of its loads changed, to anything."""
+    card: dict[str, Any] = draw(CARDS)
+    position, load = pumping_card(**card)
+    for place in draw(st.lists(st.integers(0, 399), max_size=6, unique=True)):
+        load[place % load.size] = draw(st.floats(-2.0e5, 2.0e5))
+    return position.tolist(), load.tolist()
+
+
+@settings(max_examples=300, deadline=None)
+@given(numbers=st.one_of(ANY_CARD, cards_with_other_loads()))
+def test_load_lines_are_those_of_all_the_loads_unless_the_reading_says_otherwise(
+    numbers: tuple[list[float], list[float]],
+) -> None:
+    """The range of the loads is taken without its ends only where that is said.
+
+    Of any card that is read, the load lines are those that the middle of the range of
+    all its loads gives, which this test works out by itself, unless the reading reports
+    that it left out the ends of that range; and then they are others. A card that is
+    refused for a load line has none by the middle of all its loads either, unless the
+    refusal names the range that it was read with.
+    """
+    position, load = (np.array(values, dtype=float) for values in numbers)
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        try:
+            reading = read_pump_card(position, load, **PLAIN)
+        except InvalidInputError as error:
+            reading, refusal = None, str(error)
+    if reading is None:
+        if "load line cannot be read" in refusal and "without the loads at its ends" not in refusal:
+            upper, lower = whole_range_lines(position, load)
+            missing = "upper" if upper is None else "lower"
+            assert upper is None or lower is None
+            assert refusal.startswith(f"the {missing} load line cannot be read")
+        return
+    lines = (reading.upstroke_load, reading.downstroke_load)
+    if any(LEFT_OUT in str(warning.message) for warning in record):
+        assert lines != whole_range_lines(position, load)
+    else:
+        assert lines == whole_range_lines(position, load)
 
 
 # --------------------------------------------------------------------------- #

@@ -453,7 +453,24 @@ The books leave the load lines and the opening of the valve to the eye: the line
 1. **The load lines.** The upper line is the median of the loads over the last tenth of
    the plunger's rise, and the lower line the median over the last tenth of its fall. A
    load counts only on its side of the middle of the loads of the card, and by the
-   distance that the plunger travels at its point.
+   distance that the plunger travels at its point. That middle is the middle of the
+   range of all the loads, unless a few loads far beyond a line, as one sample of a load
+   cell or the blow of a plunger that tags, put it where it does not tell the loads of
+   the two lines from each other. The function looks for that where the two tenths are
+   flat and apart, their medians differing by more than eight times their two spreads
+   together (the spread of a tenth is the median distance of its loads from their
+   median), and the middle of the range is within an eighth of that difference of one
+   of the two medians, or beyond it. There it reads the lines also with the middle of
+   the range without its two ends: without the highest loads of the card that count,
+   by the same distances, for less than half of the tenth of the rise, and without the
+   lowest that count for less than half of the tenth of the fall. Where a line is then
+   another, those lines are the reading, and the function reports it: the loads that
+   were left out may be a line after all, that of a valve that opens within the last
+   twentieth of a stroke, and the fluid load is then too small. Where the two
+   tenths are not flat and apart, a line is held over little of its tenth, as that of a
+   travelling valve that opens within the last tenth of the fall, and the range of all
+   the loads is what tells it from the loads before it: there one load far beyond a
+   line can still decide the reading.
 2. **The opening of the valve.** The position on the way down at which the load has first
    come down to the lower line, within 2 % of the fluid load (an argument). The pressure
    in the barrel there is $p_d$ less that part of $F_f/A_p$, and the gas law is written

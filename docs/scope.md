@@ -887,6 +887,47 @@ each one has been checked.
       or leaks badly, a standing valve that leaks or leaks badly, a worn-out pump, the
       delayed closing of the travelling valve, or a hole in the barrel or a plunger that
       pulls out of it. Such a card is read as one of the three conditions all the same.
+    - *Loads far beyond a load line.* One sample of a load cell that is not as the
+      others, or the blow of a plunger that tags, can lie more than a fluid load beyond
+      a load line. Where the loads of the last tenth of the rise and those of the last
+      tenth of the fall are flat and apart, as on the card of a pump whose valves open
+      before the last tenth of a stroke, such loads neither make a line nor move one.
+      The function reads the lines without the highest loads of the card that count
+      for less than half of the last tenth of the rise, and without the lowest that
+      count for less than half of the last tenth of the fall, by the distance that the
+      plunger travels at their points, and reports it with a `SimulationWarning` that
+      gives the range of the loads and the range that was read. On the cards of the
+      twenty runs of a test with anchored tubing (water, and oil with gas; fillages of
+      1 to 0.3), one load or three, 1.1 to 30 fluid loads beyond a line next to the
+      end of its stroke, or one in the middle of the rise, left the reading as it was,
+      to the last digit. Four things remain. Loads that count for half of a tenth or
+      more are loads as the others: the function does not tell a plunger that rests on
+      its tag that long, or one sample in the middle of the stroke of a card of few
+      points (0.63 of the tenth of the rise on a card of 40 points), from a load line,
+      and reads it as one or refuses the card. Tubing that is not anchored stretches
+      under the load of each point, so that a load far beyond a line also moves its
+      point in the barrel: on the twenty runs of the test with such tubing, which
+      stretches by 0.34 to 0.49 of a tenth of the stroke under one fluid load, the
+      reading was as it was with loads 1.1 and 1.5 fluid loads beyond a line, and the
+      card was refused, as one without a load line, with 3. And where the two tenths
+      are not flat and apart, a line is held over little of its tenth, and the range
+      of all the loads is what tells it from the loads before it: there one load far
+      beyond a line can still be read as the line. Such is the card of a travelling
+      valve that opens within the last tenth of the fall, which is reported as it
+      comes: on that of a run whose valve opens 0.04 of the stroke above the bottom,
+      one load 1.1 fluid loads above the upper line gave a fluid load 1.6 times that
+      of the run, and the warning of a fluid load that leaves no intake pressure with
+      it. Last, the loads that were left out may be a load line after all. On a card
+      drawn with a load of 6 kN that comes off to 3 kN at the top of the stroke, and to
+      none 0.017 of the stroke above its bottom, over a third of the last tenth of the
+      fall, the function took the 3 kN for the lower line, a fluid load of half, where
+      the middle of the range of all the loads gives the whole, and with 5.7 kN in the
+      place of the 3 kN a fluid load of 0.3 kN: it cannot tell those last loads from
+      the blow of a plunger that tags, and its warning says that the fluid load is too
+      small if they are a line. The cards of four runs of a test whose valve opens
+      0.014 to 0.057 of the stroke above its bottom, as `simulate` gives them and as
+      `diagnose` computes them, were not read so: the load before the opening is that
+      of a compression, and not flat.
     - *What is reported, and what is refused.* A card without area gets a
       `SimulationWarning`: that of a pump whose valves do not open, and that of a pump
       that delivers next to nothing, such as a run of a test that delivered 10 litres a
@@ -1179,7 +1220,8 @@ each one has been checked.
   attention emit `SimulationWarning`, and so do the diagnosis of a surface card that
   is not one whole cycle or not in the order of time, and the reading of a pump card
   that needs attention (`read_pump_card`: a card without area, a fluid load that leaves
-  no intake pressure, a valve that opens where the lower load line is read, a load that
+  no intake pressure, a valve that opens where the lower load line is read, loads far
+  beyond a load line that were left out of the reading of the lines, a load that
   comes back after the point read as the opening of the valve, a card that the gas law
   cannot give, a gas whose z-factor is not found, a stroke that comes out longer in the
   barrel than the travel of the plunger). The functions of one correlation

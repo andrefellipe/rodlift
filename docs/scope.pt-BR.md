@@ -911,6 +911,48 @@ mostra, método por método, como cada um foi conferido.
       de pé que vaza, pouco ou muito, a bomba gasta, o fechamento atrasado da válvula
       de passeio, nem o furo na camisa ou o pistão que sai dela. Uma carta dessas é
       lida, mesmo assim, como uma das três condições.
+    - *Cargas muito além de uma linha de carga.* Uma amostra de uma célula de carga que
+      não é como as outras, ou o golpe de um pistão que bate, pode ficar mais de uma
+      carga de fluido além de uma linha de carga. Onde as cargas do último décimo da
+      subida e as do último décimo da descida são planas e afastadas, como na carta de
+      uma bomba cujas válvulas abrem antes do último décimo de um curso, essas cargas
+      não fazem uma linha nem movem uma. A função lê as linhas sem as cargas mais altas
+      da carta que contam por menos da metade do último décimo da subida, e sem as mais
+      baixas que contam por menos da metade do último décimo da descida, pela distância
+      que o pistão percorre nos seus pontos, e relata isso com um `SimulationWarning`
+      que dá a faixa das cargas e a faixa que foi lida. Nas cartas das vinte simulações
+      de um teste com a coluna de produção ancorada (água, e óleo com gás; enchimentos
+      de 1 a 0,3), uma carga ou três, de 1,1 a 30 cargas de fluido além de uma linha
+      junto ao fim do seu curso, ou uma no meio da subida, deixaram a leitura como
+      era, até o último dígito. Quatro coisas permanecem. Cargas que contam por metade de
+      um décimo ou mais são cargas como as outras: a função não distingue de uma linha
+      de carga um pistão que fica apoiado na batida por tanto tempo, nem uma amostra no
+      meio do curso de uma carta de poucos pontos (0,63 do décimo da subida em uma
+      carta de 40 pontos), e a lê como uma linha ou recusa a carta. Uma coluna de
+      produção que não é ancorada alonga-se sob a carga de cada ponto, de modo que uma
+      carga muito além de uma linha também move o seu ponto na camisa: nas vinte
+      simulações do teste com uma coluna assim, que se alonga de 0,34 a 0,49 de um
+      décimo do curso sob uma carga de fluido, a leitura ficou como era com cargas de
+      1,1 e 1,5 cargas de fluido além de uma linha, e a carta foi recusada, como uma
+      sem linha de carga, com 3. E onde os dois décimos não são planos e afastados, uma
+      linha ocupa pouco do seu décimo, e a faixa de todas as cargas é o que a separa
+      das cargas anteriores: ali uma só carga muito além de uma linha ainda pode ser
+      lida como a linha. Assim é a carta de uma válvula de passeio que abre no último
+      décimo da descida, que é relatada como vem: na de uma simulação cuja válvula abre
+      0,04 do curso acima do fundo, uma carga de 1,1 cargas de fluido acima da linha
+      superior deu uma carga de fluido 1,6 vezes a da simulação, e com ela o aviso de
+      uma carga de fluido que não deixa pressão de sucção. Por fim, as cargas que
+      ficaram de fora podem ser, afinal, uma linha de carga. Em uma carta desenhada com
+      uma carga de 6 kN que cai para 3 kN no topo do curso, e para nenhuma a 0,017 do
+      curso acima do fundo, em um terço do último décimo da descida, a função tomou os
+      3 kN pela linha inferior, metade da carga de fluido, onde o meio da faixa de
+      todas as cargas dá a carga inteira, e com 5,7 kN no lugar dos 3 kN uma carga de
+      fluido de 0,3 kN: ela não distingue essas últimas cargas do golpe de um pistão
+      que bate, e o seu aviso diz que a carga de fluido é pequena demais se elas são
+      uma linha. As cartas de quatro simulações de um teste cuja válvula abre de 0,014
+      a 0,057 do curso acima do fundo, como `simulate` as dá e como `diagnose` as
+      calcula, não foram lidas assim: a carga antes da abertura é a de uma compressão,
+      e não é plana.
     - *O que é relatado e o que é recusado.* Uma carta sem área recebe um
       `SimulationWarning`: a de uma bomba cujas válvulas não abrem, e a de uma bomba que
       quase nada produz, como uma simulação de um teste que produziu 10 litros por dia
@@ -1226,7 +1268,8 @@ mostra, método por método, como cada um foi conferido.
   superfície que não é um ciclo inteiro ou não está na ordem do tempo, e a leitura de
   uma carta de fundo que pede atenção (`read_pump_card`: uma carta sem área, uma carga
   de fluido que não deixa pressão de sucção, uma válvula que abre onde a linha de carga
-  inferior é lida, uma carga que volta depois do ponto lido como a abertura da válvula,
+  inferior é lida, cargas muito além de uma linha de carga que ficaram fora da leitura
+  das linhas, uma carga que volta depois do ponto lido como a abertura da válvula,
   uma carta que a lei dos gases não dá, um gás cujo fator de compressibilidade não é
   encontrado, um curso que sai maior na camisa do que o percurso do pistão). As funções
   de uma correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma
