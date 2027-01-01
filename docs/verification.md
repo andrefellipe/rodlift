@@ -176,7 +176,7 @@ apart from them ([below](#a-package-under-the-gpl)), and so is one that is not o
 | z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.022 (neftpy: above 1.05, below which it holds the temperature at 1.05) and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
 | Gas density at a given z-factor | `gas_density` | neftpy: `unf_rho_gas_z_kgm3` | 10⁻⁹, at the same molar mass (below) |
 | Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | neftpy: `unf_mu_gas_Lee_z_cP` | 10⁻⁸, at the same molar mass |
-| Bubble point of Glasø, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
+| Bubble point of Glasø, with standard pressure where it is less, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
 | Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | petropt: `standing_bubble_point` | 10⁻¹⁰ |
 | Solution gas-oil ratio of Standing | `solution_gor` | petropt: `standing_bubble_point`, which gives back the pressure, and `standing_rs` | 10⁻¹⁰, and 1.5 × 10⁻⁴: a rounded exponent (below) |
 | Oil formation volume factor of Standing and of Glasø | `saturated_oil_fvf` | neftpy: `unf_bo_saturated_Standing_m3m3`, `unf_bo_saturated_Glaso_m3m3` | 10⁻¹² |
