@@ -156,6 +156,9 @@ def test_gas_separation_efficiency_is_a_fraction(efficiency: float) -> None:
         ("pressure", (0.0, 5e6, 1e7), "PVTTable.pressure must be positive"),
         ("bubble_point", math.nan, "PVTTable.bubble_point must be finite"),
         ("bubble_point", -1.0, "PVTTable.bubble_point must be positive"),
+        ("temperature", math.nan, "PVTTable.temperature must be finite"),
+        ("temperature", 0.0, "PVTTable.temperature must be positive"),
+        ("temperature", "370 K", "PVTTable.temperature must be one number"),
     ],
 )
 def test_pvt_table_checks_its_values(column: str, values: Any, message: str) -> None:

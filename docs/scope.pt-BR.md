@@ -30,6 +30,20 @@ mostra, método por método, como cada um foi conferido.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um `RodliftWarning` quando
   o fluido é criado.
+- **Uma tabela de laboratório é o óleo em uma temperatura**, a da sua amostra, e um poço
+  tem muitas: um óleo que esfria encolhe e retém mais gás. Com a temperatura da amostra,
+  `PVTTable(..., temperature=...)`, as correlações escolhidas de Rs e Bo dizem o que
+  muda entre ela e outra: o óleo retém o que a tabela retém na pressão em que a
+  correlação tem o mesmo Rs na temperatura da tabela, o ponto de bolha e as linhas acima
+  dele se deslocam junto, e Bo muda como o da correlação. Isso vale o que a correlação
+  vale para o óleo em questão: para um óleo leve levado de 140 °F a 200 °F, o gás em
+  solução fica errado em 1 a 9 % em média, conforme a correlação, e a tabela como está
+  tem 16 % a mais ([Modelling choices](verification.md#modelling-choices)). Uma tabela
+  sem temperatura é usada como está em todas elas, como até a versão 1.1.
+  `pressure_traverse` sinaliza isso com um `RodliftWarning` quando a temperatura muda
+  mais de 10 K ao longo do tubo; 10 K abaixo da sua amostra, um óleo é cerca de 1 % mais
+  denso do que a tabela diz. `BlackOil` não sinaliza, pois recebe um estado de cada vez.
+  Uma tabela tem uma temperatura: o rodlift não interpola entre as tabelas de várias.
 - **Óleo com pouco ou nenhum gás.** As correlações de compressibilidade do óleo foram
   ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo

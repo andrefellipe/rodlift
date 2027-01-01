@@ -145,7 +145,9 @@ $R_p$, e $B_o$ é o valor da correlação nesse $R_s$. As escolhas são as de
 | Viscosidade acima do ponto de bolha | Vazquez e Beggs, Beal |
 
 Dados de laboratório substituem as correlações de $R_s$ e $B_o$ quando uma
-[`PVTTable`](../api/black_oil.md) é informada: os dois são então interpolados na tabela.
+[`PVTTable`](../api/black_oil.md) é informada: os dois são então interpolados na tabela,
+na temperatura da sua amostra como em outras
+([abaixo](#uma-tabela-de-laboratorio-em-outra-temperatura)).
 
 ### Óleo subsaturado
 
@@ -175,6 +177,45 @@ $$c_o = (1 - w)\,c_{dead} + w\,\max(c,\,c_{dead}), \qquad
   w = \frac{p_b - p_{atm}}{p_{low} - p_{atm}} \ \text{ mantido entre 0 e 1.}$$
 
 A integral é exata ao atravessar a pressão na qual $c$ cai até $c_{dead}$.
+
+### Uma tabela de laboratório em outra temperatura
+
+Uma tabela é o óleo em uma temperatura, a da sua amostra, e o óleo de um poço passa por
+muitas: ao esfriar, ele encolhe e dissolve mais gás. Quando a tabela tem a sua
+temperatura $T_t$ (`PVTTable(..., temperature=...)`), as correlações escolhidas dizem o
+que muda entre $T_t$ e a temperatura $T$ do estado, e a tabela diz o resto. No que
+segue, o índice $t$ marca um valor da tabela e $c$ um de uma correlação.
+
+O gás em solução é o da tabela na pressão $p'$ em que a correlação tem o mesmo $R_s$ em
+$T_t$, e o ponto de bolha se desloca do mesmo modo:
+
+$$R_s(p, T) = R_{s,t}(p') , \quad R_{s,c}(p', T_t) = R_{s,c}(p, T) ; \qquad
+  R_{s,c}(p_b, T) = R_{s,c}(p_{b,t}, T_t) .$$
+
+As linhas acima do ponto de bolha continuam à mesma distância dele,
+$p' = p_{b,t} + p - p_b$. O fator volume é o da tabela vezes a razão entre os da
+correlação nas duas temperaturas, para o mesmo gás em solução:
+
+$$B_o(p, T) = B_{o,t}(p')\,\frac{B_{o,c}(R_s, T)}{B_{o,c}(R_s, T_t)}
+  \left(\frac{B_{o,t}(p')}{B_{ob,t}}\right)^{k - 1} , \qquad
+  k = \frac{c_{dead}(T)}{c_{dead}(T_t)} .$$
+
+O último fator é 1 até o ponto de bolha. Acima dele as linhas têm a compressão medida em
+$T_t$, e o expoente torna a compressibilidade delas $k$ vezes maior: um óleo mais quente
+é mais comprimido. Além da última linha segue a integral da seção acima, em $T$.
+
+Em $T_t$ o óleo é a tabela, e uma tabela feita a partir das correlações as reproduz em
+toda temperatura. Pergunta-se às correlações como um óleo muda com a temperatura, e não
+como ele é: isso elas podem responder mesmo para um óleo a que não se ajustam. O gás que
+um óleo de 60,8 °API retém a 140 e a 200 °F é um exemplo (Sage 1931): cada uma das cinco
+correlações de $R_s$ dá a 140 °F pelo menos 35 % a mais em média, e cada uma leva a
+tabela de 140 °F a menos de 9 % do gás a 200 °F em média, enquanto a tabela como está
+tem 16 % a mais.
+
+Uma tabela sem temperatura é usada como está em todas elas. Em um poço isso torna o óleo
+leve demais e pobre demais em gás onde ele está mais frio que a sua amostra;
+[`pressure_traverse`](../api/traverse.md) sinaliza isso quando a temperatura muda mais
+de 10 K ao longo do tubo.
 
 ### Viscosidade
 
@@ -348,6 +389,8 @@ free = total - dissolved
   March 1965 (como reproduzido em Fotias et al. 2022).
 - Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural gases."
   *J. Pet. Technol.*, 18(8), 997-1000.
+- Sage, B.H. (1931). "The determination of the solubility of natural gases in crude
+  oils." Master's thesis, California Institute of Technology.
 - Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field Hydrocarbon
   Systems*. SPE, Dallas.
 - Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon reservoir fluids."

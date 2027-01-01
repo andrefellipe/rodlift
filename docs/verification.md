@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,191 in all. For each of them the run says what notices the change:
+3,192 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -391,12 +391,12 @@ a look at a number.
 
 | Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
 |---|---:|---:|---:|---:|---:|
-| `pvt/black_oil.py` | 33 | 25 | 0 | 0 | 8 |
+| `pvt/black_oil.py` | 34 | 26 | 0 | 0 | 8 |
 | `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
 | `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
 | `pvt/oil.py` | 695 | 367 | 177 | 54 | 97 |
 | `pvt/water.py` | 139 | 69 | 66 | 0 | 4 |
-| **Fluid properties** | 1,035 | 583 | 283 | 57 | 112 |
+| **Fluid properties** | 1,036 | 584 | 283 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
@@ -417,7 +417,7 @@ a look at a number.
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
 | **Flow correlations** | 2,156 | 606 | 1,098 | 71 | 381 |
-| **All** | 3,191 | 1,189 | 1,381 | 128 | 493 |
+| **All** | 3,192 | 1,190 | 1,381 | 128 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
@@ -429,8 +429,8 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,145 constants, which are the numbers of the
-equations, 868 are held.
+(`orkiszewski`, 45). Of the other 1,146 constants, which are the numbers of the
+equations, 869 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
@@ -450,12 +450,12 @@ constants are held, where 28 of 58 were. The row of `guzhov` is that of a run of
 January 2027, made when its stratified flow got tests of its own: 26 of its 89 constants
 are held, where 13 of 88 were. The row of `pvt/oil.py` is that of a run of 1 January
 2027, made when the viscosity of an oil without gas got a law of its own: 367 of its 695
-constants are held, where 361 of 692 were. The row of `pvt/black_oil.py` is that of a
-run of 1 January 2027, made when water alone got the gas of a partly filled pump: 25 of
-its 33 constants are held, where 23 of 31 were. The row of `pvt/water.py` is that of a run of 1
-January 2027, made when the check of the specific gravity moved out of it: 69 of its 139
-constants are held, where 69 of 140 were. The list of the constants that are not
-held is
+constants are held, where 361 of 692 were. The row of `pvt/water.py` is that of a run of
+1 January 2027, made when the check of the specific gravity moved out of it: 69 of its
+139 constants are held, where 69 of 140 were. The row of `pvt/black_oil.py` is that of a
+run of 1 January 2027, made when a table got the temperature of its sample and water
+alone got the gas of a partly filled pump: 26 of its 34 constants are held, where 23 of
+31 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -978,6 +978,43 @@ documentation. Notable cases:
   50 m³/m³ of gas or more up to 50 MPa (60,000 random oils of 12 to 45 °API). It is not
   a correlation for an oil with a little gas, for which the default one can still give
   as much as the gas-free oil has.
+- **A laboratory table away from its temperature**: a `PVTTable` is the oil at the
+  temperature of its sample, and until 1.1.0 it was used as it is at every one. Where it
+  has its `temperature`, T_t, the chosen correlations say how the oil at T differs from
+  it. They are asked for differences and ratios between the two temperatures and not for
+  values, so that any table is given back at T_t, to the last bit, and a table made from
+  the correlations is the correlations at every temperature. R_s is that of the table at
+  p + p_c(R, T_t) − p_c(R, T), with p_c(R, T) the bubble point of the correlation for R
+  and R the value that it has at p and T; the bubble point of the table moves by the
+  same difference at its own R, and not below atmospheric pressure. McCain (1990, pp.
+  322-323) brings a table of correlations to a measured bubble point in this way, by one
+  difference of pressure for every row. B_o is that of the table times the ratio of the
+  correlation's at T and at T_t for the same R_s. The rows above the bubble point stay
+  as far above it, and their compressibility is multiplied by the ratio of those of the
+  gas-free oil at T and at T_t (API MPMS Chapter 11.2.1). Two sets of measurements
+  support this. Sage (1931, Figs. 10 and 11) dissolved the gas of a well in its oil, of
+  60.8 °API, at 140 and at 200 °F. The table of 140 °F has 16.3 % too much gas at 200 °F
+  as it is, on average from 454 to 1,928 psig; with its temperature it is 1.0 % too much
+  with Standing's correlation, 4.8 % with Lasater's and 7.1 % with Glasø's, and 5.1 %
+  too little with Vazquez & Beggs' and 8.5 % with Kartoatmodjo & Schmidt's. The
+  correlations themselves give this oil 35 to 111 % too much gas at 140 °F. Motahhari
+  (2013, PhD thesis, University of Calgary, Tables E.4 and E.6) measured the densities
+  of a heavy oil and of a condensate without gas from 25 to 175 °C. At 5 MPa the volumes
+  of the table of 100 °C are up to 5.1 % off for the heavy oil as they are, and 12.8 %
+  for the condensate; with the temperature they are nearer at each temperature with each
+  of the four correlations, and up to 1.9 and 6.8 % off with the default one,
+  Standing's, up to 3.8 and 8.8 % with the least accurate. The compression from the
+  first pressure to 10 MPa is up to 0.38 and 3.20 % of the volume off as it is, and up
+  to 0.07 and 1.25 % with the temperature. The ratio of the chosen compressibility
+  correlation's values, each at its bubble point, was tried for the rows and not taken:
+  for oils with 5 to 20 m³/m³ of gas Vazquez & Beggs' value at 25 °C is 5 to 24 % of
+  that at 100 °C, while four oils with at most 1.9 % of gas by mass had, at 19 to 25 °C,
+  61 to 84 % of their compressibility at 100 °C (the same thesis, with Tables E.19 and
+  E.20, between 5 and 10 MPa). A table without a temperature is still used as it is.
+  `pressure_traverse` reports it where the temperature changes by more than 10 K along
+  the pipe: 10 K below its temperature it gives 4.4 % too little gas in solution at the
+  same pressure, a bubble point 3.9 % too high and a density of the oil 0.9 % too low
+  (the medians of 297 oils drawn at random, with the default correlations).
 - **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
   lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
   and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and

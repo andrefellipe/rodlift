@@ -143,7 +143,9 @@ and $R_p$, and $B_o$ is the correlation's value at that $R_s$. The choices are t
 | Viscosity above the bubble point | Vazquez and Beggs, Beal |
 
 Laboratory data replace the correlations of $R_s$ and $B_o$ when a
-[`PVTTable`](../api/black_oil.md) is given: both are then interpolated in the table.
+[`PVTTable`](../api/black_oil.md) is given: both are then interpolated in the table, at
+the temperature of its sample as at others
+([below](#a-laboratory-table-at-another-temperature)).
 
 ### Undersaturated oil
 
@@ -174,6 +176,46 @@ $$c_o = (1 - w)\,c_{dead} + w\,\max(c,\,c_{dead}), \qquad
   w = \frac{p_b - p_{atm}}{p_{low} - p_{atm}} \ \text{ kept between 0 and 1.}$$
 
 The integral is exact across the pressure at which $c$ falls to $c_{dead}$.
+
+### A laboratory table at another temperature
+
+A table is the oil at one temperature, that of its sample, and the oil of a well goes
+through many: as it cools it shrinks and takes up gas. Where the table has its
+temperature $T_t$ (`PVTTable(..., temperature=...)`), the chosen correlations say what
+changes between $T_t$ and the temperature $T$ of the state, and the table says the rest.
+In what follows the index $t$ marks a value of the table and $c$ one of a correlation.
+
+The gas in solution is that of the table at the pressure $p'$ where the correlation has
+the same $R_s$ at $T_t$, and the bubble point moves in the same way:
+
+$$R_s(p, T) = R_{s,t}(p') , \quad R_{s,c}(p', T_t) = R_{s,c}(p, T) ; \qquad
+  R_{s,c}(p_b, T) = R_{s,c}(p_{b,t}, T_t) .$$
+
+The rows above the bubble point stay as far above it, $p' = p_{b,t} + p - p_b$. The
+volume factor is that of the table times the ratio of the correlation's at the two
+temperatures, for the same gas in solution:
+
+$$B_o(p, T) = B_{o,t}(p')\,\frac{B_{o,c}(R_s, T)}{B_{o,c}(R_s, T_t)}
+  \left(\frac{B_{o,t}(p')}{B_{ob,t}}\right)^{k - 1} , \qquad
+  k = \frac{c_{dead}(T)}{c_{dead}(T_t)} .$$
+
+The last factor is 1 up to the bubble point. Above it the rows hold the compression that
+was measured at $T_t$, and the exponent makes their compressibility $k$ times as large:
+a warmer oil is compressed more. Beyond the last row the integral of the section above
+goes on, at $T$.
+
+At $T_t$ the oil is the table, and a table that was made from the correlations is the
+correlations at every temperature. The correlations are asked how an oil changes with
+the temperature and not what it is, which they can answer for an oil that they do not
+fit. The gas that one oil of 60.8 °API holds at 140 and at 200 °F is an example (Sage
+1931): each of the five correlations of $R_s$ gives it at 140 °F at least 35 % too much
+on average, and each takes the table of 140 °F to within 9 % of the gas at 200 °F on
+average, where the table as it is has 16 % too much.
+
+A table without a temperature is used as it is at every one. In a well this makes the
+oil too light and too poor in gas where it is colder than its sample;
+[`pressure_traverse`](../api/traverse.md) reports it where the temperature changes by
+more than 10 K along the pipe.
 
 ### Viscosity
 
@@ -344,6 +386,8 @@ free = total - dissolved
   March 1965 (as reproduced in Fotias et al. 2022).
 - Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural gases."
   *J. Pet. Technol.*, 18(8), 997-1000.
+- Sage, B.H. (1931). "The determination of the solubility of natural gases in crude
+  oils." Master's thesis, California Institute of Technology.
 - Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field Hydrocarbon
   Systems*. SPE, Dallas.
 - Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon reservoir fluids."

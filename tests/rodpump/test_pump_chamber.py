@@ -21,7 +21,7 @@ import math
 import re
 import sys
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 import numpy as np
@@ -415,6 +415,24 @@ def test_chamber_and_fluid_model_compress_the_oil_of_a_table_alike(
     bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
     np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
     assert volume[0] == bo[0]
+
+
+@pytest.mark.parametrize("sample", [300.0, 390.0])
+def test_chamber_follows_a_table_to_the_temperature_of_the_pump(sample: float) -> None:
+    """#532: the bubble point and the rows above it are moved from the temperature of the
+    sample to that of the pump, and the last one is where the correlation begins."""
+    assert TABLED.pvt_table is not None
+    table = replace(TABLED.pvt_table, temperature=sample)
+    fluid = replace(TABLED, pvt_table=table)
+    bubble_point = float(fluid.bubble_point(TEMPERATURE))
+    assert (bubble_point > table.bubble_point + 0.5e6) == (sample < TEMPERATURE)
+    last = max(table.pressure) + bubble_point - table.bubble_point
+    # From the bubble point, from just before the last row, and from beyond it.
+    for intake in (bubble_point, last - 0.2e6, last + 1.0e6):
+        pressure = np.linspace(intake, intake + 8.0e6, 65)
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+        bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
+        np.testing.assert_allclose(volume, bo, rtol=1e-13)
 
 
 def test_oil_taken_in_below_the_bubble_point_of_a_table_keeps_the_correlation() -> None:

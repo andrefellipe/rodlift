@@ -28,6 +28,21 @@ each one has been checked.
   between zero and the producing GOR; a table whose Rs at the bubble point differs from
   the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
   is created.
+- **A laboratory table is the oil at one temperature**, that of its sample, and a well
+  has many: an oil that cools shrinks and holds more gas. With the temperature of the
+  sample, `PVTTable(..., temperature=...)`, the chosen correlations of Rs and Bo say
+  what changes between it and another one: the oil holds what the table holds at the
+  pressure where the correlation has the same Rs at the temperature of the table, the
+  bubble point and the rows above it move with it, and Bo changes as that of the
+  correlation does. This is worth what the correlation is worth for the oil at hand: for
+  one light oil of 140 °F taken to 200 °F the gas in solution is 1 to 9 % off on
+  average, by the correlation, where the table as it is has 16 % too much ([Modelling
+  choices](verification.md#modelling-choices)). A table without a temperature is used as
+  it is at every one, as until version 1.1. `pressure_traverse` reports it with a
+  `RodliftWarning` where the temperature changes by more than 10 K along the pipe; 10 K
+  below its sample an oil is about 1 % denser than the table says. `BlackOil` does not
+  report it, since it is given one state at a time. One table has one temperature:
+  rodlift does not interpolate between the tables of several.
 - **Oil with little or no gas.** The oil-compressibility correlations were fitted to
   oils with gas, above a lowest pressure. An oil whose bubble point is near atmospheric
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS

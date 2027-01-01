@@ -82,6 +82,21 @@ All notable changes to this project are documented here. The format follows
   the limit of a fluid pound and the gas between the valves assume, and the cards of Table
   6.1 of Takacs (2015) that have no class. It is a function of Python: the command-line
   program and the server for AI assistants do not have it.
+- **A laboratory table with the temperature of its sample** (#532). `PVTTable` takes
+  `temperature`. Away from it the correlations of the fluid say how the oil differs from
+  the table: `solution_gor` moves Rs, the bubble point and the rows above it along the
+  pressure, and `oil_fvf` changes Bo with the temperature. At the temperature of the
+  sample the fluid is the table, to the last bit, and a table made from the correlations
+  is the correlations at every temperature. A table without a temperature is used as it
+  is at every one, as before and with the same numbers, and `pressure_traverse` now
+  reports it with a `RodliftWarning` where the temperature changes by more than 10 K
+  along the pipe: an oil that cools shrinks and holds more gas. In a well of 2,200 m
+  with 370 K at the bottom and 295 K at the wellhead, whose oil has a table made at
+  370 K from the correlations, the bottomhole pressure is 7.40 MPa with the temperature,
+  as with the correlations themselves, and 7.27 MPa without it. The field is in the case
+  file and in the tools for AI assistants too, and the `methods` of an answer then name
+  the correlation beside the table, as in `"pvt_table, standing"`. *Scope* has what this
+  is worth against measurements.
 
 ### Changed
 
