@@ -1229,10 +1229,13 @@ mostra, método por método, como cada um foi conferido.
   inferior é lida, uma carga que volta depois do ponto lido como a abertura da válvula,
   uma carta que a lei dos gases não dá, um gás cujo fator de compressibilidade não é
   encontrado, um curso que sai maior na camisa do que o percurso do pistão). As funções
-  de uma correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma
-  pressão fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e
-  uma pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva
-  é recusada. NaN, um valor que não se conhece, é aceito e dá NaN. Quando o modelo de
+  de uma correlação em `rodlift.pvt` verificam o que recebem. Uma pressão fora de 5 kPa a
+  1 GPa ou uma temperatura fora de 200 a 700 K é relatada, como pelo modelo de fluido.
+  Uma pressão, uma temperatura, uma densidade do óleo ou do gás, um fator de
+  compressibilidade ou uma viscosidade que não seja positiva é recusada, e também uma
+  razão de solubilidade negativa, um valor infinito, arrays cujas dimensões não combinam
+  e um `separator` que não é um `Separator`. NaN, um valor que não se conhece, é aceito e
+  dá NaN. Quando o modelo de
   fluido, um perfil de pressão ou um cálculo de bombeio as avalia, o estado é verificado
   uma vez, pelo cálculo.
 - No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão

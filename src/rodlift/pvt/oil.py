@@ -106,10 +106,9 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     number_field,
-    require_gravity,
+    require_arguments,
+    require_instance,
     require_number,
-    require_pressure,
-    require_temperature,
 )
 from rodlift.exceptions import (
     ConvergenceWarning,
@@ -426,9 +425,11 @@ def solution_gor(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, if
-        ``method`` is unknown, or, with ``method="kartoatmodjo_schmidt"``, if the
-        ``separator`` is at 0 °F (255.37 K) or below.
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive and
+        finite, if their shapes do not go together, if ``method`` is unknown or
+        ``separator`` is not a :class:`Separator`, or, with
+        ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at 0 °F (255.37 K) or
+        below.
     CorrelationDomainError
         With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
         gravity that it corrects to a separator at 100 psig is not positive: at a
@@ -452,10 +453,8 @@ def solution_gor(
     >>> [round(v, 2) for v in rs.tolist()]
     [21.72, 46.36]
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    require_gravity("gas_sg", gas_sg)
+    require_instance("separator", separator, Separator)
+    require_arguments(pressure=pressure, temperature=temperature, api=api, gas_sg=gas_sg)
     return _solution_gor(pressure, temperature, api, gas_sg, method=method, separator=separator)
 
 
@@ -565,7 +564,9 @@ def bubble_point_pressure(
     """Bubble-point pressure for a given solution GOR, Pa (absolute).
 
     Each method is the exact inverse of the corresponding :func:`solution_gor`
-    correlation.
+    correlation down to standard pressure, 14.696 psia, where an oil without gas has its
+    bubble point. Where the equation gives less the result is that pressure: Standing's
+    turns negative for an oil with a few scf/STB of gas.
 
     Parameters
     ----------
@@ -585,14 +586,16 @@ def bubble_point_pressure(
     Returns
     -------
     float or ndarray
-        Bubble-point pressure, Pa (absolute).
+        Bubble-point pressure, Pa (absolute); standard pressure where ``rs`` is zero.
 
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive, if ``method`` is
-        unknown, or, with ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at
-        0 °F (255.37 K) or below.
+        If ``rs`` is negative, if ``temperature``, ``api`` or ``gas_sg`` is not positive,
+        if one of them is infinite, if their shapes do not go together, if ``method`` is
+        unknown or ``separator`` is not a :class:`Separator`, or, with
+        ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at 0 °F (255.37 K) or
+        below.
     CorrelationDomainError
         With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
         gravity that it corrects to a separator at 100 psig is not positive: at a
@@ -613,10 +616,13 @@ def bubble_point_pressure(
     >>> round(pb / 1e6, 3)
     16.855
     """
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    require_gravity("gas_sg", gas_sg)
-    return _bubble_point_pressure(rs, temperature, api, gas_sg, method=method, separator=separator)
+    require_instance("separator", separator, Separator)
+    require_arguments(rs=rs, temperature=temperature, api=api, gas_sg=gas_sg)
+    with np.errstate(divide="ignore"):  # Glasø's has the logarithm of Rs, which may be zero
+        pb = _bubble_point_pressure(
+            rs, temperature, api, gas_sg, method=method, separator=separator
+        )
+    return to_output(np.maximum(as_array(pb), units.P_STANDARD))
 
 
 def _bubble_point_pressure(
@@ -735,9 +741,11 @@ def saturated_oil_fvf(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``gas_sg`` is not positive, if ``method`` is
-        unknown, or, with ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at
-        0 °F (255.37 K) or below.
+        If ``rs`` is negative, if ``temperature``, ``api`` or ``gas_sg`` is not positive,
+        if one of them is infinite, if their shapes do not go together, if ``method`` is
+        unknown or ``separator`` is not a :class:`Separator`, or, with
+        ``method="kartoatmodjo_schmidt"``, if the ``separator`` is at 0 °F (255.37 K) or
+        below.
     CorrelationDomainError
         With ``method="vazquez_beggs"`` or ``"kartoatmodjo_schmidt"``, if the gas
         gravity that it corrects to a separator at 100 psig is not positive: at a
@@ -757,9 +765,8 @@ def saturated_oil_fvf(
     >>> round(oil.saturated_oil_fvf(rs, units.degf_to_k(180.0), 30.0, 0.75), 3)
     1.289
     """
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    require_gravity("gas_sg", gas_sg)
+    require_instance("separator", separator, Separator)
+    require_arguments(rs=rs, temperature=temperature, api=api, gas_sg=gas_sg)
     return _saturated_oil_fvf(rs, temperature, api, gas_sg, method=method, separator=separator)
 
 
@@ -1274,8 +1281,10 @@ def oil_compressibility(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, or if
-        ``method`` is unknown.
+        If ``pressure``, ``temperature``, ``api`` or ``gas_sg`` is not positive, if
+        ``rs`` is negative, if one of them is infinite, if their shapes do not go
+        together, if ``method`` is unknown, or if ``separator`` is not a
+        :class:`Separator`.
     CorrelationDomainError
         With ``method="vazquez_beggs"``, if the gas gravity that it corrects to a
         separator at 100 psig is not positive, as at a ``separator`` far below
@@ -1303,10 +1312,8 @@ def oil_compressibility(
     compressibilities: Trube's own values are 12 % above to 10 % below them, and those
     of this function 19 % above to 9 % below.
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    require_gravity("gas_sg", gas_sg)
+    require_instance("separator", separator, Separator)
+    require_arguments(pressure=pressure, temperature=temperature, api=api, gas_sg=gas_sg, rs=rs)
     return _oil_compressibility(
         pressure, temperature, api, gas_sg, rs, method=method, separator=separator
     )
@@ -1401,7 +1408,8 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     Raises
     ------
     InvalidInputError
-        If ``temperature`` or ``api`` is not positive.
+        If ``temperature`` or ``api`` is not positive and finite, or if their shapes do
+        not go together.
 
     Warns
     -----
@@ -1416,8 +1424,7 @@ def dead_oil_compressibility(temperature: ArrayLike, api: ArrayLike) -> FloatOrA
     >>> print(f"{float(units.per_pa_to_per_psi(c)) * 1e6:.2f}")  # 10⁻⁶ per psi
     7.80
     """
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
+    require_arguments(temperature=temperature, api=api)
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     return units.per_psi_to_per_pa(
         to_output(_dead_oil_compressibility_field(t, as_array(api, "api")))
@@ -1452,9 +1459,10 @@ def dissolved_gas_sg_katz(api: ArrayLike, rs: ArrayLike) -> FloatOrArray:
     Raises
     ------
     InvalidInputError
-        If ``api`` is not positive.
+        If ``api`` is not positive, if ``rs`` is negative, if one of them is infinite, or
+        if their shapes do not go together.
     """
-    require_gravity("api", api)
+    require_arguments(api=api, rs=rs)
     return _dissolved_gas_sg_katz(api, rs)
 
 
@@ -1994,8 +2002,8 @@ def dead_oil_viscosity(
     Raises
     ------
     InvalidInputError
-        If ``temperature``, ``api`` or ``pour_point`` is not positive, or if ``method`` is
-        unknown.
+        If ``temperature``, ``api`` or ``pour_point`` is not positive and finite, if their
+        shapes do not go together, or if ``method`` is unknown.
         If required inputs are missing, or the temperature is not above the pour point.
         For ``"astm_d341"``, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
         or if the hotter of the two points is not the less viscous.
@@ -2016,10 +2024,10 @@ def dead_oil_viscosity(
     >>> round(oil.dead_oil_viscosity(t, 30.0, method="glaso") * 1e3, 3)
     3.13
     """
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    if pour_point is not None:
-        require_temperature("pour_point", pour_point)
+    if pour_point is None:
+        require_arguments(temperature=temperature, api=api)
+    else:
+        require_arguments(temperature=temperature, api=api, pour_point=pour_point)
     return _dead_oil_viscosity(
         temperature,
         api,
@@ -2177,10 +2185,31 @@ def live_oil_viscosity(
         Gas-saturated oil viscosity, Pa·s (the dead-oil viscosity where ``rs`` is zero;
         NaN where ``rs`` is NaN).
 
+    Raises
+    ------
+    InvalidInputError
+        If ``dead_viscosity`` is not positive, if ``rs`` is negative, if one of them is
+        infinite, if their shapes do not go together, or if ``method`` is unknown.
+
     Warns
     -----
     CorrelationRangeWarning
         Chew & Connally with Rs above 1600 scf/STB.
+    """
+    require_arguments(dead_viscosity=dead_viscosity, rs=rs)
+    return _live_oil_viscosity(dead_viscosity, rs, method=method)
+
+
+def _live_oil_viscosity(
+    dead_viscosity: ArrayLike,
+    rs: ArrayLike,
+    *,
+    method: LiveOilViscosityMethod = "beggs_robinson",
+) -> FloatOrArray:
+    """:func:`live_oil_viscosity` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
     """
     method = resolve("live-oil viscosity", method, LiveOilViscosityMethod)
     mu_od = as_array(units.pa_s_to_cp(as_array(dead_viscosity, "dead_viscosity")))
@@ -2263,7 +2292,8 @@ def undersaturated_oil_viscosity(
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``bubble_point`` is not positive, or if ``method`` is unknown.
+        If ``saturated_viscosity``, ``pressure`` or ``bubble_point`` is not positive and
+        finite, if their shapes do not go together, or if ``method`` is unknown.
 
     Warns
     -----
@@ -2271,8 +2301,9 @@ def undersaturated_oil_viscosity(
         If ``pressure`` or ``bubble_point`` is outside 5 kPa to 1 GPa, as one in psi or
         bar would be.
     """
-    require_pressure("pressure", pressure)
-    require_pressure("bubble_point", bubble_point)
+    require_arguments(
+        saturated_viscosity=saturated_viscosity, pressure=pressure, bubble_point=bubble_point
+    )
     return _undersaturated_oil_viscosity(saturated_viscosity, pressure, bubble_point, method=method)
 
 

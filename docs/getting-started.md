@@ -437,8 +437,9 @@ rodlift warns instead of failing silently. All warnings derive from
   pressure outside 5 kPa to 1 GPa, a temperature outside 200 to 700 K, in a traverse a
   liquid rate that would flow at 100 m/s or more or, in a surface card, loads that do
   not carry the rods or a stroke that takes more than the acceleration of gravity. The
-  functions of one correlation check it as the fluid model does, and refuse a pressure,
-  a temperature or a gravity that is not positive with `InvalidInputError`.
+  functions of one correlation check it as the fluid model does, and refuse a number
+  that is not possible, such as a negative pressure or a viscosity of zero, with
+  `InvalidInputError`.
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
   `diagnose` issues it for a surface card that is not one whole cycle or not in the

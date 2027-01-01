@@ -173,6 +173,19 @@ All notable changes to this project are documented here. The format follows
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
 
+- **The functions of one correlation refuse every argument that is not possible**
+  (#533). Those of `rodlift.pvt` checked the pressure, the temperature and the gravities,
+  and nothing else. A negative solution GOR, a z-factor or a viscosity of zero or less
+  and an infinite value gave a number without a meaning, NaN or a warning of NumPy;
+  something else in the place of a `Separator` and arrays whose shapes do not go together
+  gave an error of Python or of NumPy, or passed. Each is now an `InvalidInputError` that
+  names the argument and comes before any warning on the units. So are shapes that do not
+  go together in `BlackOil.properties`, and an infinite gravity in
+  `rodlift.units.sg_to_api`. NaN, a value that is not known, is taken as before.
+  `rodlift.pvt.oil.bubble_point_pressure` does not return less than standard pressure,
+  0.1013 MPa, as the fluid model does not: for an oil of 30 °API without gas at 350 K it
+  returned -0.18 MPa. No other result changes.
+
 ### Internal
 
 - **A run of tests that ends badly is no longer taken for a test that noticed a change**

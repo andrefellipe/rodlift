@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import math
 import operator
-from collections.abc import Iterable
-from typing import Final, TypeVar
+import sys
+from collections.abc import Callable, Iterable, Mapping
+from functools import partial
+from types import MappingProxyType
+from typing import Final, NamedTuple, TypeVar
 
 import numpy as np
 
@@ -21,6 +24,7 @@ _P_MAX = 1.0e9  # Pa
 _T_MIN = 200.0  # K; lower values are almost certainly °C or °F
 _T_MAX = 700.0  # K
 _SMALLEST_POSITIVE = math.ulp(0.0)
+_LARGEST_FLOAT = sys.float_info.max
 SMALLEST_SCALE: Final = 1e-30
 LARGEST_SCALE: Final = 1e30
 """What a number of a pipe or of a rod pump may be, in SI units.
@@ -258,6 +262,8 @@ def require_fraction(name: str, value: ArrayLike) -> None:
 
 def _first_outside(name: str, value: ArrayLike, low: float, high: float) -> float | None:
     """The first finite element of ``value`` outside ``[low, high]``, or None."""
+    if _within(name, value, low, high):
+        return None
     v = np.atleast_1d(as_array(value, name)).ravel()
     outside = np.flatnonzero(np.isfinite(v) & ((v < low) | (v > high)))
     return float(v[outside[0]]) if outside.size else None
@@ -299,45 +305,106 @@ def _within(name: str, value: ArrayLike, low: float, high: float) -> bool:
     return v.size == 0 or bool(low <= np.min(v) and np.max(v) <= high)
 
 
-def _require_positive(name: str, value: ArrayLike, unit: str) -> None:
-    """Refuse a value that is zero or negative; NaN, a missing value, passes."""
-    if type(value) is float:
-        if not value <= 0.0:
-            return
-        first = value
-    else:
-        values = np.atleast_1d(as_array(value, name))
-        if not np.any(values <= 0.0):
-            return
-        first = float(values[values <= 0.0][0])
-    msg = f"{name} must be positive{unit}, got {first!r}"
+def require_positive(name: str, value: ArrayLike, unit: str = "", *, zero: bool = False) -> None:
+    """Refuse a value that is not positive and finite; with ``zero``, zero is taken too.
+
+    NaN, a value that is not known, passes. The message names the first value refused, and
+    the ``unit`` that the argument has.
+    """
+    if _within(name, value, _SMALLEST_POSITIVE, _LARGEST_FLOAT):
+        return
+    values = np.atleast_1d(as_array(value, name))
+    refused = (values < 0.0 if zero else values <= 0.0) | (values == math.inf)
+    if not np.any(refused):
+        return
+    first = float(values[refused][0])
+    rule = "finite" if first > 0.0 else f"{'non-negative' if zero else 'positive'}{unit}"
+    msg = f"{name} must be {rule}, got {first!r}"
     raise InvalidInputError(msg)
 
 
-def require_pressure(name: str, value: ArrayLike) -> None:
-    """Refuse a pressure that is not positive, and warn if it looks like psi or bar.
+def require_brine(name: str, value: ArrayLike) -> None:
+    """Refuse a water specific gravity below 1, or infinite; NaN, a missing value, passes."""
+    values = np.atleast_1d(as_array(value, name))
+    below = values < 1.0
+    if np.any(below):
+        msg = (
+            f"{name} must be 1 or more, got {float(values[below][0])!r}: it is the "
+            "specific gravity of the water relative to pure water at 60 °F, and its "
+            "dissolved solids are found from how much heavier than pure water it is. For "
+            "a liquid lighter than water, give an oil of that gravity (api)"
+        )
+        raise InvalidInputError(msg)
+    require_positive(name, value)
 
-    At the entry of a public function of one correlation, which a user may call with a
-    pressure of any unit. The functions of the package that evaluate a fluid many times
-    check its state once and call the kernels, which do not. A pressure within the range
-    of :func:`check_pressure` is positive, and is not looked at again.
+
+class Argument(NamedTuple):
+    """What one argument of the functions of one correlation may be."""
+
+    refuse: Callable[[str, ArrayLike], None]
+    """Raises InvalidInputError for a value that is not possible, naming the argument."""
+    look: Callable[[str, ArrayLike], None] | None = None
+    """Reports a value that looks like one in other units."""
+
+
+_PRESSURE: Final = Argument(partial(require_positive, unit=" (Pa, absolute)"), check_pressure)
+_TEMPERATURE: Final = Argument(partial(require_positive, unit=" (K)"), check_temperature)
+_VISCOSITY: Final = Argument(partial(require_positive, unit=" (Pa·s)"))
+_MOLE_FRACTION: Final = Argument(partial(require_positive, zero=True))
+ARGUMENTS: Final[Mapping[str, Argument]] = MappingProxyType(
+    {
+        "pressure": _PRESSURE,
+        "bubble_point": _PRESSURE,
+        "temperature": _TEMPERATURE,
+        "pour_point": _TEMPERATURE,
+        "api": Argument(require_positive),
+        "gas_sg": Argument(require_positive),
+        "rs": Argument(partial(require_positive, unit=" (m³/m³)", zero=True)),
+        "z": Argument(require_positive),
+        "dead_viscosity": _VISCOSITY,
+        "saturated_viscosity": _VISCOSITY,
+        "oil_viscosity": _VISCOSITY,
+        "water_viscosity": _VISCOSITY,
+        "water_fraction": Argument(require_fraction),
+        "water_sg": Argument(require_brine),
+        "y_n2": _MOLE_FRACTION,
+        "y_co2": _MOLE_FRACTION,
+        "y_h2s": _MOLE_FRACTION,
+    }
+)
+"""The arguments of the functions of one correlation in :mod:`rodlift.pvt`, by their name.
+
+An argument has one declaration, whatever functions take it, and :func:`require_arguments`
+is the one check that reads it. ``tests/pvt/test_state_checks.py`` goes through the public
+functions and finds an argument that is not declared, or that a function does not check.
+"""
+
+
+def require_arguments(**given: ArrayLike) -> None:
+    """Check the arguments of a function of one correlation, by their :data:`ARGUMENTS`.
+
+    At the entry of a public function, which a user may call with any number in any unit.
+    The functions of the package that evaluate a fluid many times check its state once
+    and call the kernels, which do not.
+
+    What is not possible is refused before anything is said of the units: it is an error,
+    and whoever turns warnings into errors is to see this one (issue #356).
     """
-    if _within(name, value, _P_MIN, _P_MAX):
-        return
-    _require_positive(name, value, " (Pa, absolute)")
-    check_pressure(name, value)
+    for name, value in given.items():
+        ARGUMENTS[name].refuse(name, value)
+    require_shapes(**given)
+    for name, value in given.items():
+        look = ARGUMENTS[name].look
+        if look is not None:
+            look(name, value)
 
 
-def require_temperature(name: str, value: ArrayLike) -> None:
-    """Refuse a temperature that is not positive, and warn if it looks like °C or °F."""
-    if _within(name, value, _T_MIN, _T_MAX):
-        return
-    _require_positive(name, value, " (K)")
-    check_temperature(name, value)
-
-
-def require_gravity(name: str, value: ArrayLike) -> None:
-    """Refuse a gravity (°API or specific) that is not positive."""
-    if _within(name, value, _SMALLEST_POSITIVE, math.inf):
-        return
-    _require_positive(name, value, "")
+def require_shapes(**given: ArrayLike) -> None:
+    """Refuse arrays whose shapes do not go together (NumPy cannot broadcast them)."""
+    shapes = {name: np.shape(value) for name, value in given.items() if type(value) is not float}
+    try:
+        np.broadcast_shapes(*shapes.values())
+    except ValueError:
+        shown = ", ".join(f"{name} {shape}" for name, shape in shapes.items() if shape)
+        msg = f"the shapes of the arguments do not go together: {shown}"
+        raise InvalidInputError(msg) from None

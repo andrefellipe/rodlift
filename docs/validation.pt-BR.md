@@ -132,7 +132,8 @@ tabela, as razões e os métodos que não são comparados, com o porquê.
 
 Testes baseados em propriedades (Hypothesis) verificam, entre outras coisas, que
 
-- a pressão de bolha é a inversa exata da razão de solubilidade em todas as correlações;
+- a pressão de bolha é a inversa exata da razão de solubilidade em todas as correlações,
+  até a pressão padrão, a menor pressão de bolha;
 - a razão de solubilidade cresce com a pressão, e o fator volume-formação do óleo
   saturado nunca fica abaixo de 1;
 - acima do ponto de bolha, o fator volume-formação do óleo cai exatamente à

@@ -1,4 +1,4 @@
-"""The functions of one correlation check the state they are given (issue #272).
+"""The functions of one correlation check what they are given (issues #272 and #533).
 
 Getting started and the scope page say that rodlift reports an input that looks like the
 wrong units with a :class:`~rodlift.exceptions.UnitsWarning` and refuses a non-physical one
@@ -11,13 +11,21 @@ water fraction, with one outside 0 to 1 (issue #337). The functions are
 found from the ``__all__`` of the four modules: a new one fails
 :func:`test_every_function_of_one_correlation_is_called_here` until ``VALUES`` holds its
 arguments.
+
+The other arguments passed unchecked until issue #533: a solution GOR, a z-factor, a
+viscosity, a separator, and shapes that do not go together. An argument has one
+declaration now, ``rodlift._validate.ARGUMENTS``, and the tests go through every argument
+of every function, so that a new function cannot leave one out. What each may be is
+written here again (``MAY_BE_ZERO`` and ``UNIT``), and not read from the declarations.
 """
 
 from __future__ import annotations
 
 import contextlib
 import inspect
+import itertools
 import math
+import typing
 import warnings
 from collections.abc import Callable
 from typing import Any
@@ -28,6 +36,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from rodlift import units
+from rodlift._validate import ARGUMENTS
 from rodlift.exceptions import InvalidInputError, RodliftError, UnitsWarning
 from rodlift.pvt import BlackOil, Correlations, PVTTable, gas, liquid, oil, water
 
@@ -50,6 +59,10 @@ VALUES: dict[str, float] = {
     "water_viscosity": 5e-4,
     "ppr": 2.0,
     "tpr": 1.5,
+    "pour_point": 270.0,
+    "y_n2": 0.01,
+    "y_co2": 0.02,
+    "y_h2s": 0.03,
 }
 
 # The arguments of the state, and a value of each in the units that are easy to give by
@@ -58,6 +71,27 @@ PRESSURES = ("pressure", "bubble_point")
 TEMPERATURES = ("temperature",)
 GRAVITIES = ("api", "gas_sg")
 OTHER_UNITS = dict.fromkeys(PRESSURES, 1160.0) | dict.fromkeys(TEMPERATURES, 80.0)
+
+# What the arguments may be: a number that is positive and finite, but for these, and the
+# unit that the message of a refusal has.
+MAY_BE_ZERO = ("rs", "y_n2", "y_co2", "y_h2s")
+UNIT = {
+    "pressure": " (Pa, absolute)",
+    "bubble_point": " (Pa, absolute)",
+    "temperature": " (K)",
+    "pour_point": " (K)",
+    "rs": " (m³/m³)",
+    "dead_viscosity": " (Pa·s)",
+    "saturated_viscosity": " (Pa·s)",
+    "oil_viscosity": " (Pa·s)",
+    "water_viscosity": " (Pa·s)",
+}
+# Those with a rule of their own: see the tests of the water fraction below, and
+# ``test_a_water_is_not_lighter_than_pure_water`` for the gravity of the water.
+OWN_RULE = ("water_fraction", "water_sg")
+# What is not declared: options, and the reduced state, which its one function checks.
+NOT_DECLARED = ("method", "separator", "reference", "kinematic", "tolerance", "max_iterations")
+REDUCED = ("ppr", "tpr")
 
 
 def _functions() -> dict[str, Callable[..., Any]]:
@@ -80,8 +114,15 @@ def _needed(function: Callable[..., Any]) -> list[str]:
     ]
 
 
+def _numbers(name: str) -> list[str]:
+    """The arguments of a function that are numbers or arrays, in their order."""
+    return [a for a in inspect.signature(FUNCTIONS[name]).parameters if a not in NOT_DECLARED]
+
+
 def _call(name: str, **passed: Any) -> Any:
     function = FUNCTIONS[name]
+    if "pour_point" in passed:  # which one method uses
+        passed = {"method": "egbogah_ng_pour_point"} | passed
     return function(**({argument: VALUES[argument] for argument in _needed(function)} | passed))
 
 
@@ -96,6 +137,12 @@ def _cases(arguments: tuple[str, ...]) -> list[tuple[str, str]]:
 
 STATE = _cases(PRESSURES + TEMPERATURES + GRAVITIES)
 UNITS = _cases(PRESSURES + TEMPERATURES)
+CHECKED = [
+    (name, argument)
+    for name in FUNCTIONS
+    for argument in _numbers(name)
+    if argument not in OWN_RULE + REDUCED
+]
 
 
 def _kernels() -> dict[str, Callable[..., Any]]:
@@ -134,15 +181,24 @@ def test_every_function_of_one_correlation_is_called_here() -> None:
         "liquid.gas_oil_surface_tension",
         "liquid.gas_water_surface_tension",
         "liquid.liquid_surface_tension",
+        "liquid.liquid_viscosity",
         "oil.bubble_point_pressure",
         "oil.dead_oil_viscosity",
         "oil.dissolved_gas_sg_katz",
+        "oil.live_oil_viscosity",
         "oil.oil_compressibility",
         "oil.saturated_oil_fvf",
         "oil.solution_gor",
         "oil.undersaturated_oil_viscosity",
         "water.water_fvf",
     ]
+
+
+def test_every_argument_that_is_a_number_has_one_declaration() -> None:
+    """And none is declared that no function takes."""
+    taken = {argument for name in FUNCTIONS for argument in _numbers(name)}
+    assert taken == set(ARGUMENTS) | set(REDUCED)
+    assert set(MAY_BE_ZERO + OWN_RULE) | set(UNIT) <= set(ARGUMENTS)
 
 
 @pytest.mark.parametrize("name", sorted(FUNCTIONS))
@@ -170,16 +226,62 @@ def test_a_state_in_other_units_is_reported_first(name: str, argument: str, shap
     assert first.filename == __file__
 
 
-@pytest.mark.parametrize("value", [0.0, -1.0, -math.inf])
-@pytest.mark.parametrize(("name", "argument"), STATE)
-def test_a_state_that_is_not_positive_is_refused(name: str, argument: str, value: float) -> None:
+@pytest.mark.parametrize("value", [0.0, -1e-9, -1.0, -math.inf, math.inf])
+@pytest.mark.parametrize(("name", "argument"), CHECKED)
+def test_a_value_that_is_not_possible_is_refused(name: str, argument: str, value: float) -> None:
+    """Before anything is said of the units: the rest of the state is in psi and °C (#356)."""
+    others = {a: OTHER_UNITS[a] for a in _numbers(name) if a in OTHER_UNITS and a != argument}
     for passed in (value, np.array([VALUES[argument], value])):
-        with pytest.raises(InvalidInputError, match=rf"^{argument} must be positive"):
-            _call(name, **{argument: passed})
+        if value == 0.0 and argument in MAY_BE_ZERO:
+            result = _call(name, **{argument: passed})
+            values = result if isinstance(result, tuple) else (result,)
+            assert all(np.all(np.isfinite(number)) for number in values)
+            continue
+        with pytest.raises(InvalidInputError) as raised:
+            _call(name, **others, **{argument: passed})
+        rule = "non-negative" if argument in MAY_BE_ZERO else "positive"
+        rule = "finite" if value > 0.0 else f"{rule}{UNIT.get(argument, '')}"
+        assert str(raised.value) == f"{argument} must be {rule}, got {value!r}"
 
 
-@pytest.mark.parametrize(("name", "argument"), STATE)
-def test_a_missing_state_is_taken(name: str, argument: str) -> None:
+@pytest.mark.parametrize("value", [0.0, -1.0, math.inf])
+@pytest.mark.parametrize("argument", REDUCED)
+def test_a_reduced_state_that_is_not_possible_is_refused(argument: str, value: float) -> None:
+    with pytest.raises(
+        InvalidInputError, match=r"^pseudo-reduced pressure and temperature must be"
+    ):
+        _call("gas.z_factor_dranchuk_abou_kassem", **{argument: value})
+
+
+@pytest.mark.parametrize("name", [name for name in FUNCTIONS if len(_numbers(name)) > 1])
+def test_shapes_that_do_not_go_together_are_refused(name: str) -> None:
+    """Each two arguments of a function, by their names, before anything is said of the units."""
+    for first, second in itertools.combinations(_numbers(name), 2):
+        passed = {first: np.full(2, VALUES[first]), second: np.full((4, 3), VALUES[second])}
+        others = {a: OTHER_UNITS[a] for a in _numbers(name) if a in OTHER_UNITS and a not in passed}
+        with pytest.raises(InvalidInputError) as raised:
+            _call(name, **others, **passed)
+        assert str(raised.value) == (
+            f"the shapes of the arguments do not go together: {first} (2,), {second} (4, 3)"
+        )
+        together = passed | {first: np.full(3, VALUES[first])}
+        result = _call(name, **together)
+        assert np.shape(result[0] if isinstance(result, tuple) else result) == (4, 3)
+
+
+@pytest.mark.parametrize("value", [None, "oops", 790e3, {"pressure": 790e3}])
+def test_a_separator_is_a_separator(value: Any) -> None:
+    """Also for a method that has no use for one, and before a word on the units."""
+    names = [n for n in FUNCTIONS if "separator" in inspect.signature(FUNCTIONS[n]).parameters]
+    assert len(names) == 4
+    for name in names:
+        others = {a: OTHER_UNITS[a] for a in _numbers(name) if a in OTHER_UNITS}
+        with pytest.raises(InvalidInputError, match=r"^separator must be a Separator, got "):
+            _call(name, **others, separator=value)
+
+
+@pytest.mark.parametrize(("name", "argument"), CHECKED)
+def test_a_missing_value_is_taken(name: str, argument: str) -> None:
     """NaN is a value that is not known, which the functions carry to their result."""
     result = _call(name, **{argument: np.array([VALUES[argument], math.nan])})
     values = result if isinstance(result, tuple) else (result,)
@@ -223,25 +325,23 @@ def test_the_surface_tension_at_the_ends_of_the_water_fraction(shape: str) -> No
 
 @given(
     position=st.integers(0, 9),
-    value=st.one_of(st.floats(max_value=0.0), st.just(-math.inf)),
-    name=st.sampled_from(sorted({name for name, _ in STATE})),
+    value=st.one_of(
+        st.floats(max_value=0.0, exclude_max=True), st.just(-math.inf), st.just(math.inf)
+    ),
+    case=st.sampled_from(CHECKED),
 )
-def test_the_first_value_that_is_not_positive_is_named(
-    position: int, value: float, name: str
+def test_the_first_value_that_is_refused_is_named(
+    position: int, value: float, case: tuple[str, str]
 ) -> None:
-    """Wherever it is in the array, and whatever the valid values around it."""
-    argument = next(a for n, a in STATE if n == name)
+    """Wherever it is in the array, and whatever the values around it."""
+    name, argument = case
     passed = np.full(10, VALUES[argument])
-    passed[position:] = value
+    passed[position:] = -7.0
+    passed[position] = value
     with pytest.raises(InvalidInputError) as raised:
         _call(name, **{argument: passed})
-    assert str(raised.value) == (
-        f"{argument} must be positive"
-        + {"pressure": " (Pa, absolute)", "bubble_point": " (Pa, absolute)"}.get(
-            argument, " (K)" if argument == "temperature" else ""
-        )
-        + f", got {value!r}"
-    )
+    assert str(raised.value).startswith(f"{argument} must be ")
+    assert str(raised.value).endswith(f", got {value!r}")
 
 
 @given(
@@ -266,6 +366,8 @@ def test_the_checks_change_no_value(
                 with pytest.raises(RodliftError):
                     function(**arguments)
                 continue
+            if name == "oil.bubble_point_pressure":
+                expected = np.maximum(expected, units.P_STANDARD)
             np.testing.assert_array_equal(function(**arguments), expected)
 
 
@@ -312,6 +414,57 @@ def test_the_examples_of_the_issue() -> None:
         gas.gas_fvf(0.0, 360.0, 0.9)
     with pytest.raises(InvalidInputError, match=r"^water_sg must be 1 or more"):
         water.water_viscosity(350.0, water_sg=0.5)
+
+
+@pytest.mark.parametrize("method", typing.get_args(oil.BubblePointMethod))
+def test_the_bubble_point_is_not_below_the_atmosphere(method: oil.BubblePointMethod) -> None:
+    """An oil without gas has its bubble point there, as in the fluid model (#533).
+
+    Standing's equation is -0.18 MPa without gas, and Glasø's has its logarithm.
+    """
+    rs = np.array([0.0, 1e-6, 0.01, 0.1, 0.5, 1.0, 5.0, 50.0])
+    pb = oil.bubble_point_pressure(rs, 350.0, 30.0, 0.7, method=method)
+    correlations = Correlations(solution_gor=method)
+    fluids = [BlackOil(api=30.0, gas_sg=0.7, gor=r, correlations=correlations) for r in rs]
+    np.testing.assert_allclose(pb, [fluid.bubble_point(350.0) for fluid in fluids], rtol=1e-14)
+    assert np.all(np.diff(pb) >= 0.0)
+    assert pb[0] == units.P_STANDARD
+    assert oil.bubble_point_pressure(0.0, 350.0, 30.0, 0.7, method=method) == units.P_STANDARD
+    # Where the equation gives more, the function is the inverse of the solution GOR.
+    above = pb > units.P_STANDARD
+    assert above[-2:].all()
+    back = oil.solution_gor(pb[above], 350.0, 30.0, 0.7, method=method)
+    np.testing.assert_allclose(back, rs[above], rtol=1e-9)
+
+
+def test_the_examples_of_issue_533() -> None:
+    """Its twelve calls gave negative numbers, NaN, infinity and errors of Python."""
+    for method in ("standing", "glaso"):
+        assert oil.bubble_point_pressure(0.0, 350.0, 30.0, 0.7, method=method) == units.P_STANDARD
+    assert oil.bubble_point_pressure(0.1, 350.0, 30.0, 0.7) == units.P_STANDARD
+    with pytest.raises(InvalidInputError, match=r"^rs must be non-negative \(m³/m³\), got -10.0$"):
+        oil.bubble_point_pressure(-10.0, 350.0, 30.0, 0.7)
+    with pytest.raises(InvalidInputError, match=r"^saturated_viscosity must be positive \(Pa·s\)"):
+        oil.undersaturated_oil_viscosity(-1e-3, 2e7, 1e7)
+    with pytest.raises(InvalidInputError, match=r"^dead_viscosity must be positive \(Pa·s\)"):
+        oil.live_oil_viscosity(-1e-3, 50.0)
+    with pytest.raises(InvalidInputError, match=r"^z must be positive, got 0.0$"):
+        gas.gas_density(1e7, 350.0, 0.7, 0.0)
+    with pytest.raises(InvalidInputError, match=r"^z must be positive, got -0.9$"):
+        gas.gas_fvf(1e7, 350.0, -0.9)
+    with pytest.raises(InvalidInputError, match=r"^oil_viscosity must be positive \(Pa·s\)"):
+        liquid.liquid_viscosity(-1.0, 1e-3, 0.5)
+    no_separator: dict[str, Any] = {"None": None, "'oops'": "oops"}
+    for shown, separator in no_separator.items():
+        with pytest.raises(
+            InvalidInputError, match=rf"^separator must be a Separator, got {shown}$"
+        ):
+            oil.solution_gor(1e7, 350.0, 30.0, 0.7, method="vazquez_beggs", separator=separator)
+    with pytest.raises(InvalidInputError) as raised:
+        BlackOil(api=30.0, gas_sg=0.7, gor=90.0).properties([1e7, 2e7], [350.0, 360.0, 370.0])
+    assert str(raised.value) == (
+        "the shapes of the arguments do not go together: pressure (2,), temperature (3,)"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -370,6 +523,8 @@ def test_the_bubble_point_of_a_fluid_refuses_a_temperature_that_is_not_positive(
         with pytest.raises(InvalidInputError) as raised:
             FLUIDS[name].bubble_point(passed)
         assert str(raised.value) == f"temperature must be positive (K), got {value!r}"
+    with pytest.raises(InvalidInputError, match=r"^temperature must be finite, got inf$"):
+        FLUIDS[name].bubble_point(math.inf)
 
 
 @pytest.mark.parametrize("value", [80.0, 199.0, 701.0, 3000.0])
@@ -572,10 +727,11 @@ def test_the_bubble_point_of_a_fluid_takes_a_temperature_as_its_correlation_does
         np.testing.assert_array_equal(result, _bubble_point_of_the_kernel(name, passed))
 
 
-@pytest.mark.parametrize("sg", [0.0, -1.0, -math.inf])
-def test_a_specific_gravity_that_is_not_positive_has_no_api_gravity(sg: float) -> None:
+@pytest.mark.parametrize("sg", [0.0, -1.0, -math.inf, math.inf])
+def test_a_specific_gravity_that_is_not_possible_has_no_api_gravity(sg: float) -> None:
+    rule = "finite" if sg > 0.0 else "positive"
     for passed in (sg, [0.876, sg]):
-        with pytest.raises(InvalidInputError, match=r"^sg must be positive"):
+        with pytest.raises(InvalidInputError, match=rf"^sg must be {rule}, got {sg!r}$"):
             units.sg_to_api(passed)
 
 
