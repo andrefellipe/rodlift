@@ -710,34 +710,34 @@ each one has been checked.
   has 21.3 MPa.
 
     The flows that stay annular can still have much liquid. The friction factor of the
-    film in the paper, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 and 39), makes the
-    film a quarter of the holdup: where the holdup is above 0.2 the film is thicker
-    than the 5 % of the paper, and the method emits a `CorrelationRangeWarning` with
-    the thickness. The gradient is then far from that of the other methods, on either
-    side. With the oil above at 2 m/s and the gas at 5 m/s, a film of 0.080 of the
-    diameter, it is 15.8 kPa/m, 87 % of it friction, where the nine other methods for
-    wells have 3.0 to 6.2 kPa/m. With the oil at 1 m/s and the gas at 1.54 m/s, a film
-    of 0.094, it is 2.4 kPa/m where they have 3.7 to 4.9 kPa/m: the weight is that of
-    the core, without the film. In this second flow the holdup, 0.377, is also below
-    the no-slip holdup, 0.394, with which the liquid would rise faster than the gas: in
-    a rising pipe the method emits a second `CorrelationRangeWarning` there. In the
-    well above, the last 16 m below the wellhead are annular, with a film of 0.084 to
-    0.086 of the diameter and a gradient of 22 to 23 kPa/m, three times the 7.6 kPa/m
-    of the dispersed bubbles just below them.
+    film in the paper, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 and 39), makes the film
+    a quarter of the holdup: where the holdup is above 0.2 the film is thicker than the
+    5 % of the paper, and the method emits a `CorrelationRangeWarning` with the
+    thickness. For two given fluids that is one no-slip holdup, whatever the gas
+    velocity: 0.12 with the oil and the gas above. The gradient is then far from that of
+    the other methods, on either side. With the oil above at 2 m/s and the gas at 5 m/s,
+    a film of 0.080 of the diameter, it is 15.8 kPa/m, 87 % of it friction, where the
+    nine other methods for wells have 3.0 to 6.2 kPa/m. With the oil at 1 m/s and the
+    gas at 1.54 m/s, a film of 0.094, it is 2.4 kPa/m where they have 3.7 to 4.9 kPa/m:
+    the weight is that of the core, without the film. In this second flow the holdup,
+    0.377, is also below the no-slip holdup, 0.394, with which the liquid would rise
+    faster than the gas: in a rising pipe the method emits a second
+    `CorrelationRangeWarning` there. In the well above, the last 16 m below the wellhead
+    are annular, with a film of 0.084 to 0.086 of the diameter and a gradient of 22 to
+    23 kPa/m, three times the 7.6 kPa/m of the dispersed bubbles just below them.
 
-    In the measured wells of the study (*The default method for wells*, above) the
-    order of the criteria moves the pressure of `hasan_kabir` in three of the 44 wells
-    of Aziz et al. and in nine of the 27 of Chierici et al., all nine among the 12 with
-    150 m³/d of oil or more: closer to the measured pressure in nine of the twelve
-    wells, further from it in three. Over the 27 it is off by 7.4 % in absolute value,
-    where it was off by 11.1 %; in the 12 fast ones it is 6.1 % high on average, where
+    In the measured wells of the study (*The default method for wells*, above) the order
+    of the criteria moves the pressure of `hasan_kabir` in three of the 44 wells of Aziz
+    et al. and in nine of the 27 of Chierici et al. Of the wells that move, nine come
+    closer to the measured pressure and three go further from it. Over the 27 the method
+    is off by 7.4 % in absolute value, where it was off by 11.1 %; in the 12 of them
+    with 150 m³/d of oil or more, where the nine are, it is 6.1 % high on average, where
     it was 13.9 % high, and 49 % high at the most, in the well of 1,092 m³/d, where it
-    was 76 % high. Over the 44 it is off by 8.6 % in absolute value, where it was off
-    by 9.1 %. The releases 0.1.0 and 0.2.0 of the study, which run rodlift 1.0.0, have
-    the numbers of before.
-    With the new order the method gives the first warning in five of the 27 wells, the
-    one of 1,092 m³/d among them, and in one of the 44, and the second in three of the
-    27.
+    was 76 % high. Over the 44 it is off by 8.6 % in absolute value, where it was off by
+    9.1 %. The releases 0.1.0 and 0.2.0 of the study, which run rodlift 1.0.0, have the
+    numbers of before. With the new order the method gives the first warning in five of
+    the 27 wells, the one of 1,092 m³/d among them, and in one of the 44, and the second
+    in three of the 27.
 
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor

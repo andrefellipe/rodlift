@@ -43,7 +43,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
 | `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
-| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
+| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum. The Appendix gives the criteria of the flow patterns without an order: the two of bubbly flow are asked before that of annular flow (*Modelling choices*, below) |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | ✅ | Case II friction as above; the general holdup of Minami & Brill (1987), checked against the paper (`minami_brill`, below) |
@@ -487,7 +487,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Mukherjee & Brill on the pages of the paper: the transitions (Eqs. 6–9), the holdup equation and the 18 coefficients of Table 1 (Eq. 10), bubble and slug flow (Eq. 14), annular flow (Table 2 and the six steps below it), stratified flow (Eqs. 17–27), the elevation and the acceleration (Eq. 1). The paper writes Colebrook's equation with 1.74 and 18.7 (Eq. 4): the friction factor of rodlift within 0.2 % | Mukherjee & Brill (1985) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
-| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
+| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2); the film of annular flow, a quarter of the holdup by the film friction factor (Eqs. 38 and 39), against the thickness that the text gives for it (p. 269) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), Appendix A: Eqs. A-4, A-7, A-9 and A-12 (`tests/rodpump/test_rod_fluid_damping.py`) |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
@@ -804,7 +804,22 @@ documentation. Notable cases:
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
   and the warning of a method outside its inclinations is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
-  Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
+  Appendix at all pressures; the paper suggests Porteous' method below 10 atm. The text
+  of the paper ends the curve at `ρ_L v_sL² = 3,300 lbm/(ft·s²)` (Eq. 9), beyond which
+  "the existing flow pattern is either dispersed bubbly or annular" (p. 265); the
+  Appendix gives it without that end, and rodlift follows the Appendix, so that a
+  faster liquid that is neither bubbly nor annular by their criteria is slug or churn
+  flow.
+- **Hasan & Kabir: the order of the flow-pattern criteria.** The Appendix of the paper
+  gives one criterion for each pattern and no order among them, and so does the
+  deviated-well paper (its Eqs. 4 to 7). That of annular flow is a gas velocity alone
+  (Eq. 13), which a dense gas reaches in a flow that is bubbly by the criteria of bubbly
+  flow. rodlift asks the two criteria of bubbly flow first, then that of annular flow,
+  then the curve between slug and churn flow. The paper has the transition to annular
+  flow "from churn or slug flow" and writes Eq. 13 for a void fraction that "approaches
+  unity" (p. 266), where its bubbly flow has one below 0.25, or below 0.52 with
+  dispersed bubbles. Up to 1.1 the criterion of annular flow was asked first
+  ([Scope and limitations](scope.md), *Annular flow of Hasan & Kabir*).
 - **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b
   are extrapolated along the last tabulated segment, as Brill & Beggs (1991) allow "with
   caution", held constant above 2500 scf/STB, and a warning is issued.

@@ -172,6 +172,26 @@ All notable changes to this project are documented here. The format follows
   it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
+- **`hasan_kabir` asks whether a flow is bubbly before it takes it for annular flow**
+  (#528). The method has annular flow where the gas is faster than a velocity that the
+  fluids alone give (Hasan & Kabir 1988, Eq. 13), 1.5 m/s under a gas of 50 kg/m³, and
+  that criterion was asked first. So, at the pressure of a well, a flow that is mostly
+  liquid was computed as a gas core, with the friction of the core and without the
+  weight of the film. The Appendix of the paper lists its criteria without an order; the
+  two of bubbly flow are now asked first. A well of 3,000 m of 62 mm tubing with
+  600 m³/d of a 38 °API oil, 250 m³/m³ of gas and 8 MPa at the wellhead has 30.1 MPa at
+  the bottom, where it had 37.0 MPa and eight of the nine other methods for wells have
+  26.9 to 29.7 MPa. Of 200,000 random flows, 2,587 that were annular are now bubbly, and
+  the 197,413 others have the result that they had, to the last digit. Annular flow that
+  is left with much liquid now says so: a `CorrelationRangeWarning` gives the thickness
+  of the film where it is more than 0.05 of the diameter (a holdup above 0.2), the paper
+  having the film of this flow at less than that. The gradient is then far from that of
+  the other methods, on either side: 15.8 kPa/m in one flow where nine others have 3.0
+  to 6.2 kPa/m, and 2.4 kPa/m in another where they have 3.7 to 4.9 kPa/m. A second
+  warning says, in a rising pipe, that the holdup of annular flow is below the no-slip
+  holdup. In the measured wells of the study the method is 6.1 % high on average in the
+  12 wells of Chierici et al. with 150 m³/d of oil or more, where it was 13.9 % high.
+  *Scope* has the numbers, under *Annular flow of Hasan & Kabir*.
 
 ### Internal
 

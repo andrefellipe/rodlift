@@ -732,30 +732,30 @@ mostra, método por método, como cada um foi conferido.
     Os escoamentos que continuam anulares ainda podem ter muito líquido. O fator de
     atrito do filme no artigo, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 e 39), faz do
     filme um quarto do holdup: onde o holdup passa de 0,2 o filme é mais espesso que os
-    5 % do artigo, e o método emite um `CorrelationRangeWarning` com a espessura. O
-    gradiente fica então longe do dos outros métodos, para um lado ou para o outro. Com
-    o óleo acima a 2 m/s e o gás a 5 m/s, um filme de 0,080 do diâmetro, ele é de
-    15,8 kPa/m, 87 % dele de atrito, onde os nove outros métodos para poços têm 3,0 a
-    6,2 kPa/m. Com o óleo a 1 m/s e o gás a 1,54 m/s, um filme de 0,094, ele é de
-    2,4 kPa/m onde eles têm 3,7 a 4,9 kPa/m: o peso é o do núcleo, sem o filme. Nesse
-    segundo escoamento o holdup, 0,377, também fica abaixo do holdup sem
-    escorregamento, 0,394, com o qual o líquido subiria mais rápido que o gás: em um
-    tubo ascendente o método emite ali um segundo `CorrelationRangeWarning`. No poço
-    acima, os últimos 16 m abaixo da cabeça do poço são anulares, com um filme de 0,084
-    a 0,086 do diâmetro e um gradiente de 22 a 23 kPa/m, três vezes os 7,6 kPa/m das
-    bolhas dispersas logo abaixo deles.
+    5 % do artigo, e o método emite um `CorrelationRangeWarning` com a espessura. Para
+    dois fluidos dados isso é um só holdup sem escorregamento, qualquer que seja a
+    velocidade do gás: 0,12 com o óleo e o gás acima. O gradiente fica então longe do
+    dos outros métodos, para um lado ou para o outro. Com o óleo acima a 2 m/s e o gás a
+    5 m/s, um filme de 0,080 do diâmetro, ele é de 15,8 kPa/m, 87 % dele de atrito, onde
+    os nove outros métodos para poços têm 3,0 a 6,2 kPa/m. Com o óleo a 1 m/s e o gás a
+    1,54 m/s, um filme de 0,094, ele é de 2,4 kPa/m onde eles têm 3,7 a 4,9 kPa/m: o
+    peso é o do núcleo, sem o filme. Nesse segundo escoamento o holdup, 0,377, também
+    fica abaixo do holdup sem escorregamento, 0,394, com o qual o líquido subiria mais
+    rápido que o gás: em um tubo ascendente o método emite ali um segundo
+    `CorrelationRangeWarning`. No poço acima, os últimos 16 m abaixo da cabeça do poço
+    são anulares, com um filme de 0,084 a 0,086 do diâmetro e um gradiente de 22 a
+    23 kPa/m, três vezes os 7,6 kPa/m das bolhas dispersas logo abaixo deles.
 
     Nos poços medidos do estudo (*O método padrão para poços*, acima) a ordem dos
     critérios muda a pressão do `hasan_kabir` em três dos 44 poços de Aziz et al. e em
-    nove dos 27 de Chierici et al., todos os nove entre os 12 com 150 m³/d de óleo ou
-    mais: mais perto da pressão medida em nove dos doze poços, mais longe dela em
-    três. Nos 27 ele erra 7,4 % em valor absoluto, onde errava 11,1 %; nos 12 rápidos
-    fica 6,1 % acima na média, onde ficava 13,9 % acima, e no máximo 49 % acima, no
-    poço de 1.092 m³/d, onde ficava 76 % acima. Nos 44 ele erra 8,6 % em valor
-    absoluto, onde errava 9,1 %. As versões 0.1.0 e 0.2.0 do estudo, que rodam o
-    rodlift 1.0.0, têm os números de antes. Com a nova ordem o método dá o primeiro
-    aviso em cinco dos 27 poços, o de 1.092 m³/d entre eles, e em um dos 44, e o segundo
-    em três dos 27.
+    nove dos 27 de Chierici et al. Dos poços que mudam, nove ficam mais perto da pressão
+    medida e três mais longe dela. Nos 27 o método erra 7,4 % em valor absoluto, onde
+    errava 11,1 %; nos 12 deles com 150 m³/d de óleo ou mais, onde estão os nove, ele
+    fica 6,1 % acima na média, onde ficava 13,9 % acima, e no máximo 49 % acima, no poço
+    de 1.092 m³/d, onde ficava 76 % acima. Nos 44 ele erra 8,6 % em valor absoluto, onde
+    errava 9,1 %. As versões 0.1.0 e 0.2.0 do estudo, que rodam o rodlift 1.0.0, têm os
+    números de antes. Com a nova ordem o método dá o primeiro aviso em cinco dos 27
+    poços, o de 1.092 m³/d entre eles, e em um dos 44, e o segundo em três dos 27.
 
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
