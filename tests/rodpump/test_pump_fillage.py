@@ -30,7 +30,7 @@ from typing import Any, Final
 
 import numpy as np
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 from test_pump_chamber import (
     ANCHORED,
@@ -64,6 +64,8 @@ from rodlift.pvt.gas import gas_fvf, z_factor
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
+    RodSection,
+    RodString,
     SurfaceMotion,
     Tubing,
     default_points_per_cycle,
@@ -764,6 +766,32 @@ AS_GAS: Final = (
 )
 
 
+def kept_traverses(monkeypatch: pytest.MonkeyPatch) -> list[TraverseResult]:
+    """Make the simulator keep every traverse of a tubing that it computes."""
+    traverses: list[TraverseResult] = []
+    real = simulator.pressure_traverse
+
+    def kept(*args: Any, **kwargs: Any) -> TraverseResult:
+        traverses.append(real(*args, **kwargs))
+        return traverses[-1]
+
+    monkeypatch.setattr(simulator, "pressure_traverse", kept)
+    return traverses
+
+
+def said_of_a_tubing_taken_as_gas(traverse: TraverseResult, pressure: float) -> str:
+    """What is said of a tubing of 1,500 m of which ``traverse`` took a part as gas, with
+    ``pressure`` at the pump, Pa."""
+    gas = np.array([regime is FlowRegime.GAS for regime in traverse.regime])
+    length = float(np.sum(np.diff(traverse.distance)[gas]))
+    return (
+        f"the tubing above the pump was computed as gas over {length:.4g} m of its 1500 m: "
+        + AS_GAS.format(
+            velocity=f"{float(np.max(traverse.vsg[gas])):.2g}", pressure=f"{pressure:.4g}"
+        )
+    )
+
+
 def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -776,14 +804,7 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
     intake pressure. The run said nothing of it (the review of the pull request of
     issue #110). Between the two, at 0.00134, the upper 618 m are taken so.
     """
-    traverses: list[TraverseResult] = []
-    real = simulator.pressure_traverse
-
-    def kept(*args: Any, **kwargs: Any) -> TraverseResult:
-        traverses.append(real(*args, **kwargs))
-        return traverses[-1]
-
-    monkeypatch.setattr(simulator, "pressure_traverse", kept)
+    traverses = kept_traverses(monkeypatch)
 
     def said_of(fillage: float) -> tuple[RodPumpResult, list[warnings.WarningMessage]]:
         with warnings.catch_warnings(record=True) as caught:
@@ -813,11 +834,7 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
     assert partly.discharge_pressure == traverse.end_pressure
     assert partly.discharge_pressure == pytest.approx(7.02e6, rel=5e-3)
     assert [str(w.message) for w in caught] == [
-        f"the tubing above the pump was computed as gas over {length:.4g} m of its 1500 m: "
-        + AS_GAS.format(
-            velocity=f"{float(np.max(traverse.vsg[gas])):.2g}",
-            pressure=f"{partly.discharge_pressure:.4g}",
-        )
+        said_of_a_tubing_taken_as_gas(traverse, partly.discharge_pressure)
     ]
     # The gas is fastest where the flow is taken so, at the top of the tubing: the
     # velocity of the message is the highest of the whole tubing, too.
@@ -835,11 +852,11 @@ def test_tubing_above_a_pump_that_fills_very_little_is_taken_as_gas_and_says_so(
 
 
 def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> None:
-    """The warning is of the function that computes the pressure, for the gas of a fillage.
+    """The warning is of the function that computes the pressure, at any fillage.
 
-    A pump that fills, with a fluid whose own gas leaves as little liquid in what flows,
-    is computed by the same rule, as it was before there was a fillage, and nothing is
-    said of it.
+    The gas of a small fillage brings a tubing to that rule. So does the gas of the fluid
+    itself, above a pump that fills: it was computed so with nothing said of it (issue
+    #510).
     """
     at = {key: value for key, value in UP_THE_TUBING.items() if key != "liquid_rate"}
     apparent = PUMP.area * MOTION.stroke_length * MOTION.strokes_per_minute / 60.0
@@ -859,24 +876,29 @@ def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> 
         )
     ]
     # A gas with a trace of oil, and a pump that fills: the same column of gas, which is
-    # below the intake pressure of these tests, and no warning. The same fluid at a
-    # fillage is told of it.
+    # below the intake pressure of these tests, and the same warning. So it is with that
+    # fluid at a fillage.
     wet_gas = BlackOil(api=30.0, gas_sg=0.7, gor=50_000.0, water_cut=0.0)
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
+    column_of_gas = (
+        SimulationWarning,
+        "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
+        + AS_GAS.format(velocity="0.23", pressure="1.125e+06"),
+        __file__,
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
         pressure = discharge_pressure(RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, **at)
+    assert pressure == pytest.approx(1.1248e6, rel=1e-4)
     assert at["wellhead_pressure"] < pressure < INTAKE
+    assert [(w.category, str(w.message), w.filename) for w in caught] == [column_of_gas]
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         partly = discharge_pressure(
             RODS, ANCHORED, wet_gas, liquid_rate=0.01 / 86_400, intake_pressure=INTAKE,
             fillage=0.999, **at,
         )  # fmt: skip
-    assert at["wellhead_pressure"] < partly < INTAKE
-    assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
-    assert str(caught[0].message).startswith(
-        "the tubing above the pump was computed as gas over 1500 m of its 1500 m: "
-    )
+    assert partly == pytest.approx(pressure, rel=1e-5)
+    assert [(w.category, str(w.message), w.filename) for w in caught] == [column_of_gas]
     # The tubing of the fluids of these tests holds liquid, and nothing is said of it.
     with warnings.catch_warnings():
         warnings.simplefilter("error")
@@ -885,6 +907,168 @@ def test_discharge_pressure_says_where_its_traverse_took_the_tubing_as_gas() -> 
             discharge_pressure(
                 RODS, ANCHORED, fluid, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
             )
+
+
+@pytest.mark.parametrize(
+    ("gor", "megapascals", "per_day", "as_gas"),
+    [
+        (2000.0, 8.122, 0.261, 0.0),
+        (2800.0, 8.104, 0.185, 0.0),
+        (3000.0, 4.473, 0.229, 560.0),
+        (3500.0, 0.351, 0.236, 1500.0),
+        (5000.0, 0.347, 0.166, 1500.0),
+    ],
+)
+def test_tubing_above_a_pump_that_fills_is_taken_as_gas_where_its_fluid_is_nearly_all_gas(
+    monkeypatch: pytest.MonkeyPatch, gor: float, megapascals: float, per_day: float, as_gas: float
+) -> None:
+    """The runs of issue #510: 1,500 m, 2 MPa at the intake and 0.3 MPa at the wellhead.
+
+    The pump fills, and takes in all the gas of its fluid. Between 2,800 and 3,000 m³/m³
+    the tubing comes to the rule of the traverse for gas with traces of liquid, first at
+    the wellhead, and the pressure above the plunger falls by 3.6 MPa; from 3,500 on the
+    whole tubing is computed so, and the well would flow. Each run ends as ``ok``. In
+    1.1.0 the first three said nothing, and the last two only that the well would flow.
+    The pressures and the rates are those of the issue, which the warning does not change.
+    """
+    rods = RodString(
+        (RodSection(length=1500.0, diameter=0.875 * IN),), polished_rod_diameter=1.25 * IN
+    )
+    pump = Pump(plunger_diameter=1.75 * IN, dead_space=0.3)
+    oil = BlackOil(api=35.0, gas_sg=0.7, gor=gor, water_cut=0.0)
+    traverses = kept_traverses(monkeypatch)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = simulate(
+            rods, ANCHORED, pump, MOTION, oil, intake_pressure=2.0e6, wellhead_pressure=0.3e6,
+            pump_temperature=330.0, surface_temperature=300.0, damping_viscosity=0.001,
+        )  # fmt: skip
+    assert result.status == "ok"
+    assert result.discharge_pressure == pytest.approx(megapascals * 1e6, rel=2e-3)
+    assert result.liquid_rate * 86_400 == pytest.approx(per_day, rel=5e-3)
+    assert all(w.category is SimulationWarning and w.filename == __file__ for w in caught)
+    traverse = traverses[-1]
+    assert result.discharge_pressure == traverse.end_pressure
+    gas = np.array([regime is FlowRegime.GAS for regime in traverse.regime])
+    assert float(np.sum(np.diff(traverse.distance)[gas])) == pytest.approx(as_gas, abs=5.0)
+    if not as_gas:
+        assert not caught
+        return
+    # The result runs from the pump up: the gas is the upper part of the tubing.
+    assert gas[-1]
+    assert np.all(np.diff(gas.astype(int)) >= 0)
+    said = [said_of_a_tubing_taken_as_gas(traverse, result.discharge_pressure)]
+    assert "(here 1.3 m/s at most)" in said[0]
+    if gas.all():
+        said.append(
+            "pump intake pressure (2e+06 Pa) is not below the discharge pressure "
+            f"({result.discharge_pressure:.4g} Pa): the well would flow without the pump"
+        )
+    assert [str(w.message) for w in caught] == said
+
+
+@pytest.mark.parametrize(
+    ("wellhead", "water_cut", "for_each_atmosphere"),
+    [
+        (0.15e6, 0.0, 973.0),
+        (0.3e6, 0.0, 978.0),
+        (1.0e6, 0.0, 1004.0),
+        (3.0e6, 0.0, 1092.0),
+        (0.15e6, 0.5, 971.0),
+        (0.3e6, 0.5, 975.0),
+        (1.0e6, 0.5, 998.0),
+        (3.0e6, 0.5, 1071.0),
+    ],
+)
+def test_pump_that_fills_comes_to_that_rule_at_a_thousand_volumes_of_gas_for_each_atmosphere(
+    wellhead: float, water_cut: float, for_each_atmosphere: float
+) -> None:
+    """Where the rule is first met: at the wellhead, by the gas-liquid ratio of the fluid.
+
+    No more than 0.1 % of liquid is a thousand volumes of gas to one of liquid, and at
+    the wellhead, where the gas has expanded most, it has about its standard volume
+    divided by the pressure in atmospheres. So the tubing above a pump that fills is
+    first taken as gas at a gas-liquid ratio of about a thousand times the wellhead
+    pressure in atmospheres: 971 to 1,092 times in these wells, found by bisection,
+    which is 2,900 m³/m³ under 0.3 MPa and 9,900 m³/m³ under 1 MPa for the oil without
+    water.
+    """
+    at: dict[str, Any] = {
+        "wellhead_pressure": wellhead,
+        "pump_temperature": 330.0,
+        "surface_temperature": 300.0,
+    }
+    atmospheres = wellhead / units.P_STANDARD
+
+    def told(gas_liquid_ratio: float) -> bool:
+        oil = BlackOil(
+            api=35.0, gas_sg=0.7, gor=gas_liquid_ratio / (1.0 - water_cut), water_cut=water_cut
+        )
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            discharge_pressure(RODS, ANCHORED, oil, liquid_rate=0.002 / 86_400, **at)
+        return any("computed as gas" in str(w.message) for w in caught)
+
+    assert not told(0.995 * for_each_atmosphere * atmospheres)
+    assert told(1.005 * for_each_atmosphere * atmospheres)
+    assert 950.0 < for_each_atmosphere < 1100.0
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    gor=st.one_of(st.floats(0.0, 500.0), st.floats(500.0, 60_000.0)),
+    water_cut=st.floats(0.0, 0.95),
+    per_day=st.floats(0.005, 30.0),
+    wellhead=st.floats(0.15e6, 3.0e6),
+    fillage=st.one_of(st.just(1.0), st.floats(5e-4, 1.0)),
+)
+@example(gor=50_000.0, water_cut=0.0, per_day=0.01, wellhead=1.0e6, fillage=1.0)
+@example(gor=10_100.0, water_cut=0.0, per_day=0.01, wellhead=1.0e6, fillage=1.0)
+@example(gor=0.0, water_cut=0.4, per_day=0.03, wellhead=1.0e6, fillage=0.00134)
+@example(gor=0.0, water_cut=0.4, per_day=20.0, wellhead=1.0e6, fillage=1.0)
+def test_discharge_pressure_says_of_any_tubing_which_part_of_it_was_taken_as_gas(
+    gor: float, water_cut: float, per_day: float, wellhead: float, fillage: float
+) -> None:
+    """Whatever brings the gas, that of a fillage or that of the fluid of a pump that fills.
+
+    The warning is there if, and only if, some part of the tubing was computed as gas,
+    which is where no more than 0.1 % of the volume that flows is liquid. It gives the
+    length of that part, the largest velocity of the gas in it and the pressure that the
+    function returns.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    pressure, refused = math.nan, ""
+    with pytest.MonkeyPatch.context() as patch:
+        traverses = kept_traverses(patch)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                pressure = discharge_pressure(
+                    RODS, ANCHORED, fluid, liquid_rate=per_day / 86_400,
+                    wellhead_pressure=wellhead, pump_temperature=TEMPERATURE,
+                    surface_temperature=300.0, intake_pressure=INTAKE, fillage=fillage,
+                )  # fmt: skip
+            except InvalidInputError as error:
+                refused = str(error)
+    (traverse,) = traverses
+    if refused:
+        # Too much gas for this wellhead pressure: the traverse stops, at a flow that is
+        # critical there, and there is no pressure to say anything of.
+        assert not traverse.complete
+        assert refused.startswith("the tubing traverse from the wellhead stopped before the pump")
+        assert SimulationWarning not in [w.category for w in caught]
+        return
+    assert pressure == traverse.end_pressure
+    gas = np.array([regime is FlowRegime.GAS for regime in traverse.regime])
+    liquid = traverse.vsl / (traverse.vsl + traverse.vsg)
+    assert np.all(liquid[gas] <= 0.001)
+    assert np.all(liquid[~gas] > 0.001)
+    said = [str(w.message) for w in caught if w.category is SimulationWarning]
+    assert all(w.filename == __file__ for w in caught if w.category is SimulationWarning)
+    if gas.any():
+        assert said == [said_of_a_tubing_taken_as_gas(traverse, pressure)]
+    else:
+        assert said == []
 
 
 # --------------------------------------------------------------------------- #

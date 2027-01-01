@@ -1015,10 +1015,13 @@ mostra, método por método, como cada um foi conferido.
   ([Escoamento multifásico e perfis de pressão](#escoamento-multifasico-e-perfis-de-pressao)),
   sem verificar se o gás carrega o líquido, e a pressão de descarga cai em direção à de
   uma coluna de gás: em um poço de 1.500 m com 1,5 MPa na sucção e 1 MPa na cabeça do
-  poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Um
-  `SimulationWarning` dá o comprimento calculado assim. (Uma bomba que enche, com um
-  fluido que tem ele mesmo tanto gás, é calculada pela mesma regra, e não recebe esse
-  aviso.) O
+  poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Uma bomba que
+  enche é calculada pela mesma regra onde o seu fluido tem ele mesmo tanto gás, uma
+  razão gás-líquido de cerca de mil vezes a pressão na cabeça do poço em atmosferas: em
+  um poço de 1.500 m com 2 MPa na sucção e 0,3 MPa na cabeça do poço, cuja bomba admite
+  todo o gás do seu fluido, a pressão de descarga é de 8,1 MPa com uma razão gás-óleo
+  de 2.800 m³/m³, de 4,5 MPa com 3.000 e de 0,35 MPa com 3.500. Para uma e para a
+  outra, um `SimulationWarning` dá o comprimento calculado assim. O
   enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
   não o curso útil sobre o curso total de uma carta de fundo
   (o `fillage` que `read_pump_card` dá). Não são modelados: um nível

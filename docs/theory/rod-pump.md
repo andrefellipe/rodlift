@@ -207,6 +207,16 @@ not checked ([Scope](../scope.md#multiphase-flow-and-traverses), *Gas with trace
 liquid*): `simulate` and `discharge_pressure` give the length computed so in a
 `SimulationWarning`.
 
+A pump that fills comes to the same rule where its fluid has that much gas of its own. A
+thousand volumes of gas to one of liquid at the wellhead is a gas-liquid ratio of about a
+thousand times the wellhead pressure in atmospheres: 2,900 m³/m³ for an oil without
+water under 0.3 MPa, and 9,900 m³/m³ under 1 MPa. In a well of 1,500 m with 2 MPa at the
+intake and 0.3 MPa at the wellhead, whose pump takes in all the gas of its fluid, the
+discharge pressure is 8.1 MPa at a gas-oil ratio of 2,800 m³/m³, 4.5 MPa at 3,000, with
+the upper 560 m computed as gas, and 0.35 MPa at 3,500, with all of the tubing, where
+the gas moves at 1.3 m/s. The warning is the same, and so is what it says of the
+pressure.
+
 ### The fluid load in time
 
 The fluid load enters the equation of motion of the plunger implicitly, as a weighted
@@ -535,8 +545,9 @@ reading does not tell: above all, what the intake pressure of a diagnosed card i
 - **A pump that fills partly holds its gas mixed with its fluid**, in the amount that
   `fillage` gives. There is no level of the liquid in the barrel and no impact of the
   plunger on it, no pump whose intake is choked, and no fillage that changes from one
-  stroke to the next. Above a pump that fills very little, the tubing is computed as gas
-  that carries its liquid, whether a gas that slow would carry it or not.
+  stroke to the next. Above a pump that fills very little, and above one that fills
+  with a fluid that is nearly all gas, the tubing is computed as gas that carries its
+  liquid, whether a gas that slow would carry it or not.
 
 [Scope and limitations](../scope.md) says what each of these means in practice.
 
