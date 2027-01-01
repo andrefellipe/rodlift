@@ -205,8 +205,9 @@ the gas still in the barrel when the travelling valve opens makes it larger.
 
 The gas of the fillage leaves the pump with the fluid. Where `simulate` computes the
 discharge pressure, the tubing has that gas too, added to the gas of the fluid for every
-volume of its oil. Water alone is the exception: the fluid model has no gas without oil,
-and the traverse of the tubing is the same at any fillage.
+volume of its oil. Water alone has no oil to count the gas by. The fluid of the tubing
+is then given a trace of oil, a hundred-thousandth of its liquid, which carries the gas
+and changes nothing else.
 
 A very small fillage leaves next to no liquid in what flows up the tubing, and there the
 traverse has a rule of its own: a flow with 0.1 % of liquid or less by volume is

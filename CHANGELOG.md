@@ -37,9 +37,10 @@ All notable changes to this project are documented here. The format follows
   within 0.3 in of where its Eq. 6.44 has it in a stroke of 144 in, for intake pressures
   of 10 to 400 psi. The result has the `fillage` and the `liquid_fraction` of what the
   pump takes in. The gas goes up the tubing with the fluid, in the discharge pressure
-  that `simulate` computes and in `discharge_pressure`, which takes `fillage` too; water
-  alone carries none, the fluid model having no gas without oil. With a fillage of 1,
-  the default, no number of a run changes.
+  that `simulate` computes and in `discharge_pressure`, which takes `fillage` too. With
+  water alone it does as well (#524), as in a gas well that is being dewatered, although
+  the fluid model counts gas by the volume of oil. With a fillage of 1, the default, no
+  number of a run changes.
 - **A pump that fills very little says where its tubing is computed as gas** (#110).
   Where no more than 0.1 % of the volume that flows in the tubing above the pump is
   liquid, its traverse takes the flow as gas that carries its liquid, at any velocity
@@ -84,6 +85,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **A water with a trace of oil says nothing of the oil** (#524). From a water cut of
+  0.99999 `BlackOil` leaves out the warnings on the ranges of the oil's correlations, as
+  it did at a water cut of 1. No number changes.
 - **The pump of a pumped-off well is simulated as it fills** (#110). Where the pump
   could lift more than the reservoir supplies at the lowest intake pressure allowed,
   `rod_pump_operating_point` returned the simulation of the pump that fills, which

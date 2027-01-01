@@ -395,8 +395,8 @@ def discharge_pressure(
         :func:`~rodlift.rodpump.simulate`). The rest is gas at the intake pressure, which
         goes up the tubing with the fluid: it is added to the gas of the fluid, with
         which the oil is in equilibrium at every pressure of the tubing. ``liquid_rate``
-        is the liquid that the pump delivers with that fillage. Water alone carries no
-        gas in the fluid model, and its traverse is the same at any fillage.
+        is the liquid that the pump delivers with that fillage. Water alone takes the
+        gas up as well.
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to

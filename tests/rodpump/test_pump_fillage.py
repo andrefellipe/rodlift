@@ -67,6 +67,7 @@ from rodlift.flow import FlowRegime
 from rodlift.pvt import BlackOil
 from rodlift.pvt.gas import gas_fvf, z_factor
 from rodlift.pvt.oil import dissolved_gas_sg_katz
+from rodlift.pvt.water import water_fvf, water_gas_solubility
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -1055,27 +1056,110 @@ def test_gas_of_the_fillage_goes_up_the_tubing_with_the_fluid(name: str, fillage
     assert with_fillage < of_the_fluid
 
 
-def test_water_alone_carries_no_gas_up_the_tubing() -> None:
-    """The fluid model has no gas without oil: the traverse of water is the same at any
-    fillage, and the gas of the fillage is in the chamber alone."""
+#: Water cuts on the two sides of the one from which a fluid is water alone, and above.
+ABOUT_WATER_ALONE: Final = (1.0 - 1.1e-5, 1.0 - 1e-5, 1.0 - 1e-6, 1.0 - 1e-9, 1.0)
+
+
+@pytest.mark.parametrize("fillage", [0.95, 0.5, 0.05, 0.002])
+def test_the_gas_of_the_fillage_goes_up_the_tubing_with_water_alone(fillage: float) -> None:
+    """#524: the discharge pressure went from 15.74 to 16.64 MPa at a water cut of
+    0.99999, from which the gas of the fillage was left out. A dead oil and water alone
+    have gas of the same gravity in the barrel."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        of_the_fluid = discharge_pressure(RODS, ANCHORED, WATER, **UP_THE_TUBING)
-        with_fillage = discharge_pressure(
+        given = {"intake_pressure": INTAKE, "fillage": fillage, **UP_THE_TUBING}
+        pressures = [
+            discharge_pressure(RODS, ANCHORED, dataclasses.replace(WATER, water_cut=fw), **given)
+            for fw in ABOUT_WATER_ALONE
+        ]
+        full = discharge_pressure(RODS, ANCHORED, WATER, **UP_THE_TUBING)
+    assert pressures == pytest.approx([pressures[0]] * len(pressures), rel=1e-5)
+    assert pressures[-1] < full
+
+
+@given(
+    water=st.builds(
+        BlackOil,
+        api=st.floats(8.0, 60.0),
+        gas_sg=st.floats(0.6, 1.2),
+        gor=st.just(0.0),
+        water_cut=st.sampled_from([1.0 - 1e-5, 1.0 - 1e-8, 1.0]),
+        water_sg=st.floats(1.0, 1.15),
+    ),
+    intake=st.floats(2e5, 2e7),
+    temperature=st.floats(290.0, 420.0),
+    fillage=st.floats(1e-6, 0.999),
+)
+@settings(max_examples=60, deadline=None)
+@example(water=WATER, intake=INTAKE, temperature=TEMPERATURE, fillage=0.5)
+def test_water_alone_takes_up_the_gas_that_the_pump_took_in(
+    water: BlackOil, intake: float, temperature: float, fillage: float
+) -> None:
+    """Per volume of water at the intake ``(1 - fillage)/fillage`` volumes of gas, by the
+    volume factors of the water and of a gas of ``gas_sg``, and not by those of a fluid."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        up = _with_gas_of_the_fillage(water, intake, temperature, fillage)
+        bw = water_fvf(intake, temperature)
+        bg = gas_fvf(intake, temperature, z_factor(intake, temperature, water.gas_sg))
+    gas = up.gor * (1.0 - up.water_cut)
+    assert gas == pytest.approx((1.0 - fillage) / fillage * bw / bg, rel=2e-5)
+    # What carries it is a trace, and everything else is the fluid that was given.
+    assert 1.0 - up.water_cut == pytest.approx(1e-5, rel=1e-9)
+    assert dataclasses.replace(up, gor=0.0, water_cut=water.water_cut) == water
+
+
+def test_the_flow_of_water_with_the_gas_of_the_fillage_is_that_of_water_and_gas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In the middle of every segment of the tubing: the water by its volume factor, and the
+    gas that the water does not dissolve by its own, at the gravity that the fluid model
+    gives the free gas (0.687 at the pump: the heavier part of the 0.7 is in the water)."""
+    kept: list[TraverseResult] = []
+    march = simulator.pressure_traverse
+
+    def traverse(*args: Any, **options: Any) -> TraverseResult:
+        kept.append(march(*args, **options))
+        return kept[-1]
+
+    monkeypatch.setattr(simulator, "pressure_traverse", traverse)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        discharge_pressure(
             RODS, ANCHORED, WATER, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
         )
-        nearly = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0 - 1e-6)
-        the_same = discharge_pressure(
-            RODS, ANCHORED, nearly, intake_pressure=INTAKE, fillage=0.5, **UP_THE_TUBING
-        )
-        of_nearly = discharge_pressure(RODS, ANCHORED, nearly, **UP_THE_TUBING)
-    assert with_fillage == of_the_fluid
-    assert the_same == of_nearly
-    # In the chamber the gas is there all the same.
+    (result,) = kept
+    p, t = (0.5 * (x[1:] + x[:-1]) for x in (result.pressure, result.temperature))
+    bw = water_fvf(p, t)
+    gas = water_fvf(INTAKE, TEMPERATURE) / gas_fvf(
+        INTAKE, TEMPERATURE, z_factor(INTAKE, TEMPERATURE, WATER.gas_sg)
+    )
+    free = gas - water_gas_solubility(p, t, WATER.water_sg)
+    assert np.all(free > 0.0)
+    up = _with_gas_of_the_fillage(WATER, INTAKE, TEMPERATURE, 0.5)
+    gas_sg = up.properties(p, t).free_gas_sg
+    expected = free * gas_fvf(p, t, z_factor(p, t, gas_sg)) / bw
+    np.testing.assert_allclose(result.vsg / result.vsl, expected, rtol=2e-4)
+
+
+def test_in_the_chamber_the_gas_of_the_fillage_is_there_with_water_alone() -> None:
     full, _ = chamber(WATER, [INTAKE, DISCHARGE])
     partly, liquid = chamber(WATER, [INTAKE, DISCHARGE], 0.5)
     assert liquid == 0.5
     assert partly[1] / partly[0] < 0.6 < 0.99 < full[1] / full[0]
+
+
+def test_water_alone_with_the_gas_of_a_fillage_says_nothing_of_an_oil() -> None:
+    """The oil that carries the gas is not one that the caller gave: at 8 °API the
+    correlation of its viscosity is out of its range."""
+    heavy = dataclasses.replace(WATER, api=8.0)
+    given = {"intake_pressure": INTAKE, "fillage": 0.5, **UP_THE_TUBING}
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        discharge_pressure(RODS, ANCHORED, heavy, **given)
+    assert said == []
+    with pytest.warns(CorrelationRangeWarning, match="not valid below 10 °API"):
+        discharge_pressure(RODS, ANCHORED, dataclasses.replace(heavy, water_cut=0.9999), **given)
 
 
 @pytest.mark.parametrize("name", ["dead oil", "gassy"])
@@ -1101,17 +1185,22 @@ def test_discharge_pressure_of_a_run_is_that_of_its_fillage(name: str) -> None:
 
 
 def test_water_alone_is_a_water_cut_within_a_hundred_thousandth_of_one() -> None:
-    """From a water cut of ``1 − 1e-5`` a fluid is water alone, which carries no gas: no
-    gas of a fillage up the tubing, none to separate and none free at the intake. Next
-    below it the fluid carries all three (with the limit at ``1 − 1e-3`` no test failed:
-    the review of the pull request of issue #110). The GOR is per volume of oil, of which
-    such a fluid has a hundred-thousandth: at a million, 43 % of it is free gas at the
-    intake."""
+    """From a water cut of ``1 − 1e-5`` a fluid is water alone: no gas to separate and
+    none free at the intake. Next below it the fluid has both (with the limit at
+    ``1 − 1e-3`` no test failed: the review of the pull request of issue #110). The GOR is
+    per volume of oil, of which such a fluid has a hundred-thousandth: at a million, 43 %
+    of it is free gas at the intake. Up the tubing that gas and the gas of a fillage go on
+    both sides of the limit."""
     limit = 1.0 - 1e-5
     alone = BlackOil(api=30.0, gas_sg=0.7, gor=1.0e6, water_cut=limit)
     carries = dataclasses.replace(alone, water_cut=math.nextafter(limit, 0.0))
-    assert _with_gas_of_the_fillage(alone, INTAKE, TEMPERATURE, 0.5) is alone
-    assert _with_gas_of_the_fillage(carries, INTAKE, TEMPERATURE, 0.5).gor > 3.0 * carries.gor
+    below = _with_gas_of_the_fillage(carries, INTAKE, TEMPERATURE, 0.5)
+    assert below.gor > 3.0 * carries.gor
+    for water_cut in (limit, 1.0 - 1e-7):
+        own = BlackOil(api=30.0, gas_sg=0.7, gor=10.0 / (1.0 - water_cut), water_cut=water_cut)
+        up = _with_gas_of_the_fillage(own, INTAKE, TEMPERATURE, 0.5)
+        assert up.water_cut == limit
+        assert up.gor == pytest.approx(below.gor, rel=1e-4)
     assert pump_fluid(alone, INTAKE, TEMPERATURE, gas_separation_efficiency=0.5) is alone
     admitted = pump_fluid(carries, INTAKE, TEMPERATURE, gas_separation_efficiency=0.5)
     assert admitted.gor == pytest.approx(0.509 * carries.gor, rel=1e-2)

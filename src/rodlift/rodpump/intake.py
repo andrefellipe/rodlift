@@ -16,7 +16,7 @@ from rodlift._validate import require_fraction, require_number
 from rodlift.exceptions import CorrelationDomainError, InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
-from rodlift.pvt.black_oil import _NO_FREE_GAS
+from rodlift.pvt.black_oil import _NO_FREE_GAS, _WATER_ALONE
 
 __all__ = [
     "WATER_COMPRESSIBILITY",
@@ -268,28 +268,23 @@ def _fillage_gas_sg(
     return first
 
 
-_WATER_ALONE: Final = 1.0 - 1e-5
-"""The water cut from which a fluid is water alone: it carries no gas (:func:`pump_fluid`)."""
-
-
 def _with_gas_of_the_fillage(
     fluid: BlackOil, pressure: float, temperature: float, fillage: float
 ) -> BlackOil:
     """The fluid that a pump that fills partly sends up the tubing.
 
-    ``fluid`` is the fluid admitted to the pump, and ``pressure`` and ``temperature``
-    the conditions at its intake. The gas that fills the rest of the barrel (see
-    :func:`_chamber_volume`) leaves through the travelling valve with the fluid, and is
-    added to its producing GOR, per volume of stock-tank oil: up the tubing it is the
-    gas of the fluid, in equilibrium with its oil. Water alone carries no gas in the
-    fluid model: it is returned as it is, as is any fluid at a fillage of 1. A fluid
-    model without a gas volume at the intake raises
-    :class:`~rodlift.exceptions.CorrelationDomainError`: the fluid would otherwise be
-    refused for a GOR that is not a number, which the caller did not give.
+    ``fluid`` is the fluid admitted to the pump, ``pressure`` and ``temperature`` are the
+    conditions at its intake, and ``fillage`` is below 1. The gas that fills the rest of
+    the barrel (see :func:`_chamber_volume`) leaves through the travelling valve with the
+    fluid, and is added to its producing GOR, per volume of stock-tank oil: up the tubing
+    it is the gas of the fluid, in equilibrium with its oil and its water. Water alone
+    has no oil to count the gas by. It is given a trace, a hundred-thousandth of the
+    liquid, which carries the gas and changes nothing else: the fluid model has nothing
+    to say of the oil of such a fluid. A fluid model without a gas volume at the intake
+    raises :class:`~rodlift.exceptions.CorrelationDomainError`: the fluid would otherwise
+    be refused for a GOR that is not a number, which the caller did not give.
     """
     fw = fluid.water_cut
-    if fillage >= 1.0 or fw >= _WATER_ALONE:
-        return fluid
     props = fluid.properties(pressure, temperature)
     liquid = _f(props.bo) * (1.0 - fw) + _f(props.bw) * fw
     at_intake = liquid * (1.0 + _free_gas_per_liquid(props, fluid, 0.0))
@@ -309,11 +304,15 @@ def _with_gas_of_the_fillage(
             "stock-tank liquid. The warnings of the fluid model say where it failed"
         )
         raise CorrelationDomainError(msg)
+    if fluid._is_water_alone:
+        gor, fw = (fluid.gor * (1.0 - fw) + gas) / (1.0 - _WATER_ALONE), _WATER_ALONE
+    else:
+        gor = fluid.gor + gas / (1.0 - fw)
     with collect():
         # What the fluid says when its GOR is no longer that of its PVT table is not
         # passed on, as in pump_fluid: the table keeps its solution gas, and the rest of
         # the gas is free.
-        return dataclasses.replace(fluid, gor=fluid.gor + gas / (1.0 - fw))
+        return dataclasses.replace(fluid, gor=gor, water_cut=fw)
 
 
 def pump_fluid(
@@ -348,7 +347,8 @@ def pump_fluid(
     BlackOil
         ``fluid`` with its producing GOR (standard m³/m³ of stock-tank oil) lowered by
         the vented gas; ``fluid`` itself when no gas is vented (zero efficiency, no
-        free gas at the intake, a dead oil or water alone).
+        free gas at the intake, a dead oil, or water alone, which is a water cut of
+        0.99999 or more).
 
     Raises
     ------
@@ -373,7 +373,7 @@ def pump_fluid(
         msg = "gas_separation_efficiency must be in [0, 1]"
         raise InvalidInputError(msg)
     fw = fluid.water_cut
-    if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fw >= _WATER_ALONE:
+    if gas_separation_efficiency == 0.0 or fluid.gor <= 0.0 or fluid._is_water_alone:
         return fluid
     props = fluid.properties(pressure, temperature)
     free = max((fluid.gor - _f(props.rs)) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
@@ -406,7 +406,8 @@ def free_gas_fraction(
     -------
     float
         Free-gas volume over the total (gas + oil + water) volume at intake conditions,
-        after separation, as a fraction 0-1 (0 for water alone).
+        after separation, as a fraction 0-1 (0 for water alone, a water cut of 0.99999
+        or more).
 
     Raises
     ------
@@ -427,7 +428,7 @@ def free_gas_fraction(
         pressure, temperature, gas_separation_efficiency
     )
     require_fraction("gas_separation_efficiency", gas_separation_efficiency)
-    if fluid.water_cut >= _WATER_ALONE:
+    if fluid._is_water_alone:
         return 0.0
     props = fluid.properties(pressure, temperature)
     return _free_gas_fraction(props, fluid, gas_separation_efficiency)

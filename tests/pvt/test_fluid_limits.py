@@ -7,6 +7,7 @@ of its viscosity correlation, and the gas-oil surface tension at high pressure.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import re
 import warnings
@@ -497,6 +498,22 @@ def test_water_alone_is_a_fluid() -> None:
     exact = wet.properties(np.array([1e5, 1e6, 2e7]), 320.0)
     for name in ("rw", "bw", "water_density", "water_viscosity"):
         np.testing.assert_array_equal(getattr(almost, name), getattr(exact, name), err_msg=name)
+
+
+@pytest.mark.parametrize("pressure", [3.0e6, np.array([3.0e6, 5.0e6])])
+def test_a_trace_of_oil_says_nothing_of_its_ranges(pressure: Any) -> None:
+    """From a water cut of 0.99999 (#524), for one state and for several: an oil of 8 °API
+    is out of the range of its viscosity. The properties of the oil are there all the same."""
+    limit = 1.0 - 1e-5
+    below = BlackOil(api=8.0, gas_sg=0.7, gor=5.0, water_cut=math.nextafter(limit, 0.0))
+    with pytest.warns(CorrelationRangeWarning, match="not valid below 10 °API"):
+        said = below.properties(pressure, 340.0)
+    for water_cut in (limit, 1.0):
+        trace = dataclasses.replace(below, water_cut=water_cut)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            silent = trace.properties(pressure, 340.0)
+        np.testing.assert_array_equal(silent.oil_viscosity, said.oil_viscosity)
 
 
 # --------------------------------------------------------------------------- #

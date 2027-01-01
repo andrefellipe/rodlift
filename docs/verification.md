@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,190 in all. For each of them the run says what notices the change:
+3,192 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -391,12 +391,12 @@ a look at a number.
 
 | Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
 |---|---:|---:|---:|---:|---:|
-| `pvt/black_oil.py` | 31 | 23 | 0 | 0 | 8 |
+| `pvt/black_oil.py` | 33 | 25 | 0 | 0 | 8 |
 | `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
 | `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
 | `pvt/oil.py` | 695 | 367 | 177 | 54 | 97 |
 | `pvt/water.py` | 140 | 69 | 67 | 0 | 4 |
-| **Fluid properties** | 1,034 | 581 | 284 | 57 | 112 |
+| **Fluid properties** | 1,036 | 583 | 284 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
@@ -417,7 +417,7 @@ a look at a number.
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
 | **Flow correlations** | 2,156 | 606 | 1,098 | 71 | 381 |
-| **All** | 3,190 | 1,187 | 1,382 | 128 | 493 |
+| **All** | 3,192 | 1,189 | 1,382 | 128 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
@@ -429,8 +429,8 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,144 constants, which are the numbers of the
-equations, 867 are held.
+(`orkiszewski`, 45). Of the other 1,146 constants, which are the numbers of the
+equations, 869 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
@@ -442,16 +442,18 @@ another test would have held the constant.
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
 and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that of a run
 of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
-constants are held, where 12 were. The row of `mukherjee_brill` is that of a run of
-1 January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
-constants are held, where 79 of 84 were. The row of `hasan_kabir` is that of a run of
-1 January 2027, made when its flow-pattern map got tests of its own: 51 of its 62
-constants are held, where 28 of 58 were. The row of `guzhov` is that of a run of 1 January
-2027, made when its stratified flow got tests of its own: 26 of its 89 constants are
-held, where 13 of 88 were. The row of `pvt/oil.py` is that of a run of 1
-January 2027, made when the viscosity of an oil without gas got a law of its own: 367 of
-its 695 constants are held, where 361 of 692 were. The list of the constants that are
-not held is
+constants are held, where 12 were. The row of `mukherjee_brill` is that of a run of 1
+January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
+constants are held, where 79 of 84 were. The row of `hasan_kabir` is that of a run of 1
+January 2027, made when its flow-pattern map got tests of its own: 51 of its 62
+constants are held, where 28 of 58 were. The row of `guzhov` is that of a run of 1
+January 2027, made when its stratified flow got tests of its own: 26 of its 89 constants
+are held, where 13 of 88 were. The row of `pvt/oil.py` is that of a run of 1 January
+2027, made when the viscosity of an oil without gas got a law of its own: 367 of its 695
+constants are held, where 361 of 692 were. The row of `pvt/black_oil.py` is that of a
+run of 1 January 2027, made when water alone got the gas of a partly filled pump: 25 of
+its 33 constants are held, where 23 of 31 were. The list of the constants that are not
+held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
