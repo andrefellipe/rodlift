@@ -174,6 +174,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **`guzhov` warns in a line of wet gas, where its friction can be a hundredth of that of
+  the gas alone** (#529). The friction of its stratified flow has the liquid fraction as
+  a factor, and vanishes with the liquid. In a level line of 150 mm at 2 MPa with the gas
+  at 3 m/s and 0.11 to 0.27 % of liquid it is 0.7 to 1.8 % of that of the gas alone, and
+  a traverse of 10 km had a pressure drop of 0.6 kPa where others give 60 to 92 kPa, with
+  the status `"ok"` and nothing said. The method now says so, with a
+  `CorrelationRangeWarning` that gives the liquid fraction and that ratio. Brill & Beggs
+  (1991, p. 4-35) write that it "should not be used for gas pipelines". No number of the
+  method changes. *Scope and limitations* has an entry on it, and counts the steps of
+  every method at its flow-pattern boundaries on one line more, that of a gas at 3 m/s.
 - **The operating point of a rod pump takes the slippage method `"laminar"`** (#508).
   With the clearance and the length of a plunger, `rod_pump_operating_point` ended in an
   `InvalidInputError` at its first simulation for that method, and so did

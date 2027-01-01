@@ -498,16 +498,16 @@ mostra, método por método, como cada um foi conferido.
 - **Degraus nas fronteiras entre padrões de escoamento.** Um método que distingue
   padrões de escoamento é um conjunto de equações em cada padrão, e os conjuntos não
   foram feitos para coincidir: em uma fronteira o gradiente muda de uma vez. A suíte de
-  testes percorre cada método ao longo de seis linhas de velocidade constante (o líquido
-  a 0,03, 0,3 e 3 m/s com o gás de 10⁻⁵ a 50 m/s, e o gás a 0,1, 1 e 10 m/s com o
+  testes percorre cada método ao longo de sete linhas de velocidade constante (o líquido
+  a 0,03, 0,3 e 3 m/s com o gás de 10⁻⁵ a 50 m/s, e o gás a 0,1, 1, 3 e 10 m/s com o
   líquido de 10⁻⁵ a 10 m/s) com um óleo de 850 kg/m³ e 2 mPa·s em um poço vertical de
   62 mm a 5 MPa, em uma linha horizontal de 150 mm e em uma linha de 100 mm que desce a
   30°, as duas a 2 MPa, cada método nos tubos da sua faixa de inclinações. Os 13 métodos
-  com mais de um padrão cruzam uma fronteira 179 vezes. Em 72 delas o gradiente total
-  muda menos de 1 % do maior dos seus dois valores, em 50 mais de 10 %, e em 17 mais da
+  com mais de um padrão cruzam uma fronteira 204 vezes. Em 85 delas o gradiente total
+  muda menos de 1 % do maior dos seus dois valores, em 54 mais de 10 %, e em 18 mais da
   metade (na descida, onde o atrito e o peso têm sinais opostos, como fração da soma dos
   seus módulos). O maior degrau de cada método:
-    - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `guzhov`, no `orkiszewski` e no
+    - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `orkiszewski` e no
       `orkiszewski_modified`, e 19 % no `chierici`;
     - 28 % no `beggs_brill_palmer` e 38 % no `beggs_brill`, os dois no poço, e 39 % no
       `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s
@@ -518,28 +518,31 @@ mostra, método por método, como cada um foi conferido.
       é o do núcleo de gás com as suas gotas e deixa o filme de fora (*Escoamento anular
       de Hasan & Kabir*, abaixo);
     - no `mukherjee_brill`, 21 % no poço, 69 % na linha horizontal e todo o gradiente na
-      descida (*Escoamento estratificado de Mukherjee & Brill*, acima).
+      descida (*Escoamento estratificado de Mukherjee & Brill*, acima);
+    - no `guzhov`, 99,5 % do atrito, de estratificado para golfadas em uma linha de gás
+      com 0,27 % de líquido (*O `guzhov` em uma linha de gás úmido*, abaixo), e até 16 %
+      com mais líquido.
 
     Dentro de um mesmo padrão, e nos métodos com um só, o gradiente tem degraus
-    próprios: 44 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 27
+    próprios: 50 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 31
     deles um número de Reynolds passa por um limite. O fator de atrito da mistura, de
     uma camada ou de uma fase passa de laminar a turbulento em 2.000, 2.100 ou 2.300, o
     que dá de 35 a 42 % do atrito de um escoamento lento na linha horizontal em dez
     métodos, ou uma fase do `lockhart_martinelli` muda de classe em 1.000, com até 36 %.
-    Os outros 17 ficam onde dois trechos de uma carta ou de uma equação se encontram:
+    Os outros 19 ficam onde dois trechos de uma carta ou de uma equação se encontram:
     todo o atrito onde a carta de Eaton começa (*A carta de atrito de Eaton com pouco
     gás*, abaixo), metade dele no `yocum` com um número de Froude ao quadrado de 4, 8 %
     no `orkiszewski` com uma velocidade da mistura de 10 ft/s, e de 1 a 4 % no
     escoamento anular do `aziz_govier_fogarasi` e do `hasan_kabir` e no
-    `dukler_hughmark`. O `orkiszewski_modified` não tem degrau em 10 ft/s; tem um de
-    49 % onde a sua massa específica de golfadas encontra a massa específica sem
+    `dukler_hughmark`. O `orkiszewski_modified` não tem degrau em 10 ft/s; tem degraus de
+    2 a 49 % onde a sua massa específica de golfadas encontra a massa específica sem
     escorregamento e o seu atrito passa a ser o da mistura sem escorregamento (Brill &
     Mukherjee 1999, Eqs. 4.83 e 4.84).
 
     Um perfil de pressão que cruza um deles tem um gradiente diferente de cada lado, e
     uma pequena mudança de uma vazão pode deslocar o cruzamento ao longo do tubo. A
-    posição e o tamanho de cada degrau, e dos 220 pontos em que o escoamento monofásico
-    assume nessas linhas (116 deles com mais de 10 %; veja os itens seguintes), estão em
+    posição e o tamanho de cada degrau, e dos 251 pontos em que o escoamento monofásico
+    assume nessas linhas (141 deles com mais de 10 %; veja os itens seguintes), estão em
     [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
     que um teste compara com o código, de modo que uma mudança de um método que desloque
     um deles é vista.
@@ -665,6 +668,20 @@ mostra, método por método, como cada um foi conferido.
       o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
       se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
       não foi feito para poços de gás.
+- **O `guzhov` em uma linha de gás úmido.** O atrito do seu escoamento estratificado tem
+  a fração de líquido sem escorregamento como fator (Brill & Beggs 1991, Eqs. 4.14 e
+  4.15): some junto com o líquido, onde deveria restar o do gás sozinho. Um gás com
+  menos de 0,42 % de líquido pode estar nesse escoamento, com um número de Froude de 4
+  ou mais, e então o método avisa, com um `CorrelationRangeWarning` que dá a fração de
+  líquido e o atrito como múltiplo do atrito do gás sozinho. Em uma linha horizontal de
+  150 mm a 2 MPa com o gás a 3 m/s, de 0,11 a 0,27 % de líquido dão um atrito de 0,05 a
+  0,13 Pa/m, onde o gás sozinho tem 7,4 Pa/m e a mediana de onze outros métodos vai de
+  13 a 14 Pa/m. Com 0,3 % de líquido o escoamento é em golfadas, com 29 Pa/m e sem
+  aviso. Em 10 km dessa linha, 6 m³/d de um condensado com 12.000 m³/m³ de gás causam
+  uma queda de pressão de 0,6 kPa, e 12 m³/d uma de 690 kPa, onde
+  `beggs_brill_palmer`, `oliemans` e `lockhart_martinelli` dão de 60 a 92 kPa e de 218 a
+  360 kPa. De uma comparação com os fatores de atrito de 296 escoamentos medidos, Brill
+  & Beggs (1991, pp. 4-33 a 4-35) concluem que o método não deve ser usado em gasodutos.
 - **Vazões que tendem a zero.** Nenhum método é um modelo de um tubo em repouso, onde
   gás e líquido se separam, e um escoamento com as duas velocidades nulas é recusado. Um
   poço que produz pouco chega perto disso. Quando as duas vazões tendem a zero em uma

@@ -19,7 +19,8 @@ import math
 from typing import Final
 
 from rodlift._interp import interp1, interp2
-from rodlift.exceptions import CorrelationDomainError
+from rodlift._report import report_reading
+from rodlift.exceptions import CorrelationDomainError, CorrelationRangeWarning
 from rodlift.flow._field import GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import two_phase
 from rodlift.flow.friction import moody_friction_factor
@@ -50,6 +51,14 @@ _FR4: Final = (1.000, 1.028, 1.057, 1.100, 1.171, 1.271, 1.400, 1.608, 1.971, 2.
 
 _LAMBDA_G_MAX_LOW_FROUDE: Final = 0.817
 """Largest no-slip gas fraction covered by the chart when Fr < 4."""
+
+_WET_GAS: Final = (
+    "Guzhov: stratified flow of a gas with a no-slip liquid fraction of {:.2g}, where the "
+    "friction of the method is {:.2g} times that of the gas flowing alone. Its friction "
+    "equation has the liquid fraction as a factor, and Brill & Beggs (1991) write that the "
+    "method should not be used for gas pipelines"
+)
+"""What the method says of its stratified flow with little liquid."""
 
 
 def _guzhov(s: FieldState) -> FieldGradient:
@@ -84,6 +93,12 @@ def _guzhov(s: FieldState) -> FieldGradient:
         rho_n = s.rho_ns
         k = lam * (hg + lam_g * s.rho_g * (lam_g - hg) / rho_n) / hg
         friction = f_tp * rho_n * s.vm**2 * k / (2.0 * GC * s.d)
+        if lam_g > _LAMBDA_G_MAX_LOW_FROUDE:
+            # The chart has given a value, so Fr is 4 or more, which makes this a flow with
+            # less than 0.42 % of liquid. The other stratified flows have 18 % or more.
+            re_g = RE_FIELD * s.rho_g * s.vsg * s.d / s.mu_g
+            alone = moody_friction_factor(re_g, s.ed) * s.rho_g * s.vsg**2 / (2.0 * GC * s.d)
+            report_reading(_WET_GAS, CorrelationRangeWarning, lam, friction / alone)
     else:
         momentum = s.vsl**2 * s.rho_l * hl + s.vsg**2 * s.rho_g * hg
         friction = f_tp * momentum / (2.0 * GC * s.d)
@@ -104,6 +119,17 @@ def guzhov(state: FlowState) -> GradientResult:
       chart multiplier ``F_R(Fr, λ_G)``; the friction gradient then depends on the
       flow pattern.
     * Elevation from the slip density; acceleration neglected.
+
+    The friction of stratified flow has the liquid fraction ``λ_L`` as a factor
+    ([BrillBeggs1991]_, Eqs. 4.14 and 4.15): it vanishes with the liquid, where that of the
+    gas alone should be left.
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        In stratified flow with ``λ_G > 0.817``, which is a gas with less than 0.42 % of
+        liquid. [BrillBeggs1991]_ (p. 4-35) write, of a comparison with measured friction,
+        that the method "should not be used for gas pipelines".
 
     Raises
     ------

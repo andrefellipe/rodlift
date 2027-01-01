@@ -89,7 +89,7 @@ quais foram desenvolvidos:
 | Escoamento ascendente, inclinado e vertical (0° a 90°) | `pearson` |
 | Qualquer inclinação (−90° a 90°) | `beggs_brill`, `beggs_brill_palmer`, `mukherjee_brill` |
 | Dutos (0° a 45°) | `dukler`, `dukler_eaton`, `dukler_hughmark`, `dukler_minami`, `eaton`, `lockhart_martinelli`, `olujic`, `yocum`, `oliemans` |
-| Dutos a até 9° da horizontal | `guzhov` |
+| Dutos a até 9° da horizontal, não de gás úmido | `guzhov` |
 
 Um perfil de pressão que usa um método em uma inclinação fora da sua faixa diz isso uma
 só vez, com um `CorrelationRangeWarning`. As faixas são as de
