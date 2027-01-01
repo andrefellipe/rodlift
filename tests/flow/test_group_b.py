@@ -11,9 +11,11 @@ import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
+from rodlift import units
 from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow import FlowRegime, FlowState, GradientResult, get_correlation
 from rodlift.flow._field import G_FT, RE_FIELD, FieldState, to_field
+from rodlift.flow.correlations import aziz_govier_fogarasi as agf
 from rodlift.flow.correlations import orkiszewski as ork
 from rodlift.flow.friction import moody_friction_factor
 
@@ -102,7 +104,9 @@ def test_intermediate_gas_rate_is_slug_flow(name: str) -> None:
 @pytest.mark.parametrize("name", NAMES)
 def test_high_gas_rate_is_mist_flow_without_slip(name: str) -> None:
     s = _state(0.02, 40.0)
-    r = _run(name, s)
+    r, said = _said(name, s)
+    # Aziz et al. leave mist flow to Duns & Ros, and the method says so (tested below).
+    assert said == (_mist_says(s) if name == AZIZ else [])
     assert r.regime == FlowRegime.ANNULAR
     assert r.holdup == pytest.approx(s.no_slip_holdup, rel=1e-12)
     assert r.acceleration > 0.0
@@ -125,9 +129,13 @@ def _bisect_regime_change(name: str, lo: float, hi: float, vsl: float) -> float:
 def test_gradient_continuous_across_transition_boundaries(name: str) -> None:
     """Slug -> transition and transition -> mist boundaries do not jump."""
     # Along this line Orkiszewski's slug density is below the no-slip density, and it says
-    # so (tested below); here only the continuity is looked at.
+    # so, as Aziz et al. say that a flow is mist flow (both tested below); here only the
+    # continuity is looked at.
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", "Orkiszewski: the slug density", CorrelationRangeWarning)
+        warnings.filterwarnings(
+            "ignore", "Aziz, Govier & Fogarasi: annular-mist flow", CorrelationRangeWarning
+        )
         _continuous_across_transition_boundaries(name)
 
 
@@ -232,10 +240,195 @@ def test_orkiszewski_continuous_phase_changes_slug_gradient() -> None:
 
 
 def test_aziz_high_liquid_rate_has_no_transition_region() -> None:
-    """For N_y >= 4 slug flow goes directly to mist at N_x = 26.5."""
-    regimes = {_run("aziz_govier_fogarasi", _state(3.0, vsg)).regime for vsg in range(1, 60)}
+    """For N_y >= 4 slug flow goes directly to mist at N_x = 26.5, and mist says so."""
+    states = [_state(3.0, vsg) for vsg in range(1, 60)]
+    found = [_said("aziz_govier_fogarasi", state) for state in states]
+    regimes = {result.regime for result, _ in found}
     assert FlowRegime.TRANSITION not in regimes
     assert {FlowRegime.SLUG, FlowRegime.ANNULAR} <= regimes
+    for state, (result, said) in zip(states, found, strict=True):
+        assert said == (_mist_says(state) if result.regime is FlowRegime.ANNULAR else [])
+
+
+# --------------------------------------------------------------------------- #
+# Aziz, Govier & Fogarasi: mist flow (issue #526)
+# --------------------------------------------------------------------------- #
+AZIZ = "aziz_govier_fogarasi"
+FAST_LIQUID = FlowState(
+    vsl=3.0, vsg=1.9, rho_l=800.0, rho_g=50.0, mu_l=1e-3, mu_g=1.5e-5, sigma=0.02,
+    diameter=0.062, roughness=4.6e-5, pressure=7e6,
+)  # fmt: skip
+"""The flow of issue #526: an oil at 3 m/s in 62 mm tubing, just past the end of slug flow."""
+MAP_EDGE = 0.001
+"""How far to each side of a boundary of the map of Aziz et al. a flow is put.
+
+A number of the groups of the map that is 1 % off moves a point by 0.25 % (those under
+the fourth root) or by 0.33 % (the density of air, under the cube root), and a boundary
+that is 1 % off moves by 1 %: each more than this, so that one of the two flows of a test
+changes sides.
+"""
+
+
+def _aziz_map(state: FlowState) -> tuple[float, float]:
+    """N_x and N_y of the map of Aziz et al. (1972, p. 39), with the numbers of Example 4.5.
+
+    Brill & Mukherjee (1999, p. 40): the velocities in ft/s, the densities in lbm/ft³ and
+    the surface tension in dyn/cm, scaled to air (0.0764 lbm/ft³) and to water (62.4
+    lbm/ft³ and 72 dyn/cm).
+    """
+    s = to_field(state)
+    y = (72.0 * s.rho_l / (62.4 * s.sigma)) ** 0.25
+    return s.vsg * (s.rho_g / 0.0764) ** (1.0 / 3.0) * y, s.vsl * y
+
+
+def _on_the_map_of_aziz(nx: float, ny: float) -> FlowState:
+    """The fluids and the pipe of ``FAST_LIQUID`` at a point of the map.
+
+    N_x is proportional to the velocity of the gas and N_y to that of the liquid.
+    """
+    at_nx, at_ny = _aziz_map(FAST_LIQUID)
+    return dataclasses.replace(
+        FAST_LIQUID, vsl=FAST_LIQUID.vsl * ny / at_ny, vsg=FAST_LIQUID.vsg * nx / at_nx
+    )
+
+
+def _mist_says(state: FlowState) -> list[str]:
+    """What the method says of a mist flow: its text, with the no-slip liquid fraction."""
+    return [agf._MIST.format(state.vsl / (state.vsl + state.vsg))]
+
+
+def test_the_map_of_aziz_at_the_flow_of_example_4_5() -> None:
+    """Brill & Mukherjee (1999, p. 40) print N_x = 26.25 and N_y = 6.35 for their well."""
+    example = FlowState(
+        vsl=3.97 * units.FT, vsg=3.86 * units.FT, rho_l=47.61 * units.LBM_PER_FT3,
+        rho_g=5.88 * units.LBM_PER_FT3, mu_l=0.97 * units.CP, mu_g=0.016 * units.CP,
+        sigma=8.41e-3, diameter=0.5 * units.FT, roughness=0.00006 * units.FT,
+        pressure=1700.0 * units.PSI,
+    )  # fmt: skip
+    nx, ny = _aziz_map(example)
+    assert nx == pytest.approx(26.25, abs=0.005)
+    assert ny == pytest.approx(6.35, abs=0.005)
+    assert _said(AZIZ, example) == (_run(AZIZ, example), [])  # slug flow, 1 % from mist
+
+
+def test_aziz_mist_with_a_fast_liquid_is_warned_at_the_line_of_the_caller() -> None:
+    """The flow of issue #526, at N_x = 28 and N_y = 13: mist flow, said once.
+
+    Three parts in five of the volume that flows are liquid (3 m/s of 4.9), and the
+    text says so.
+    """
+    nx, ny = _aziz_map(FAST_LIQUID)
+    assert (round(nx), round(ny)) == (28, 13)
+    with pytest.warns(CorrelationRangeWarning) as record:
+        mist = _run(AZIZ, FAST_LIQUID)
+    assert [str(w.message) for w in record] == _mist_says(FAST_LIQUID)
+    assert str(record[0].message).startswith(
+        "Aziz, Govier & Fogarasi: annular-mist flow, with a no-slip liquid fraction of 0.61. "
+    )
+    assert [w.filename for w in record] == [__file__]
+    assert mist.regime is FlowRegime.ANNULAR
+
+
+def test_aziz_mist_with_a_fast_liquid_has_less_friction_than_its_liquid() -> None:
+    """What the warning is for: past N_x = 26.5 the friction is that of the gas alone.
+
+    The liquid flowing alone at 3 m/s has 1,187 Pa/m of friction. With the gas at 1.7 m/s
+    the flow is slug flow, with 2,004 Pa/m; with the gas at 1.9 m/s it is mist flow, with
+    130 Pa/m, and the gradient is 37 % lower.
+    """
+    alone = _run(AZIZ, dataclasses.replace(FAST_LIQUID, vsg=0.0))
+    slug = _run(AZIZ, dataclasses.replace(FAST_LIQUID, vsg=1.7))  # it says nothing
+    mist, said = _said(AZIZ, FAST_LIQUID)
+    assert said == _mist_says(FAST_LIQUID)
+    assert (alone.regime, slug.regime, mist.regime) == (
+        FlowRegime.LIQUID, FlowRegime.SLUG, FlowRegime.ANNULAR,
+    )  # fmt: skip
+    assert slug.friction > 1.5 * alone.friction
+    assert mist.friction < 0.15 * alone.friction
+    assert mist.total < 0.65 * slug.total
+
+
+@pytest.mark.stored_output
+def test_the_numbers_of_the_fast_liquid_in_the_documentation() -> None:
+    """*Scope and limitations* gives the frictions of the flow of the issue, and the step.
+
+    It also says where mist flow begins for this liquid on two maps: at 1.8 m/s of gas on
+    that of Aziz et al., and at 123 m/s on that of Duns & Ros.
+    """
+    alone = _run(AZIZ, dataclasses.replace(FAST_LIQUID, vsg=0.0))
+    slug = _run(AZIZ, dataclasses.replace(FAST_LIQUID, vsg=1.7))
+    mist, _ = _said(AZIZ, FAST_LIQUID)
+    assert alone.friction == pytest.approx(1187.0, abs=0.5)  # Pa/m
+    assert slug.friction == pytest.approx(2004.0, abs=0.5)
+    assert mist.friction == pytest.approx(130.0, abs=0.5)
+    assert 1.0 - mist.total / slug.total == pytest.approx(0.37, abs=0.005)
+    ends = ((AZIZ, 1.79), (AZIZ, 1.81), ("duns_ros", 123.0), ("duns_ros", 123.5))  # m/s of gas
+    patterns = [
+        _said(name, dataclasses.replace(FAST_LIQUID, vsg=vsg))[0].regime for name, vsg in ends
+    ]
+    assert patterns == [
+        FlowRegime.SLUG, FlowRegime.ANNULAR, FlowRegime.TRANSITION, FlowRegime.ANNULAR
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("ny", [4.0 * (1.0 + MAP_EDGE), 6.35, 13.0, 40.0])
+def test_aziz_mist_with_a_fast_liquid_begins_at_n_x_of_26_5(ny: float) -> None:
+    """With N_y above 4, slug flow to N_x = 26.5 and the mist flow that is warned from it."""
+    slug, mist = (_on_the_map_of_aziz(26.5 * (1.0 + side * MAP_EDGE), ny) for side in (-1.0, 1.0))
+    below, above = _said(AZIZ, slug), _said(AZIZ, mist)
+    assert (below[0].regime, below[1]) == (FlowRegime.SLUG, [])
+    assert (above[0].regime, above[1]) == (FlowRegime.ANNULAR, _mist_says(mist))
+
+
+def test_aziz_has_no_transition_from_n_y_of_4() -> None:
+    """At N_x = 27.3: the transition just below N_y = 4, and mist flow just above it.
+
+    N_y = 4 is a liquid at 4 ft/s (1.22 m/s) for water, whose surface tension and density
+    scale the map, and at 0.936 m/s for the oil of ``FAST_LIQUID``, which is 244 m³/d in
+    its tubing of 62 mm. N_x = 27.3 is between the 26.5 of the fast side and the N_3 of
+    the slow one, 28.2 there: the flow leaves the transition, which says nothing, for
+    mist flow, which is said.
+    """
+    assert _aziz_map(dataclasses.replace(FAST_LIQUID, vsl=0.936))[1] == pytest.approx(
+        4.0, abs=0.002
+    )
+    assert 0.936 * math.pi / 4.0 * 0.062**2 * 86_400.0 == pytest.approx(244.0, abs=0.5)
+    water = dataclasses.replace(FAST_LIQUID, vsl=4.0 * units.FT, rho_l=62.4 * units.LBM_PER_FT3)
+    assert _aziz_map(dataclasses.replace(water, sigma=0.072))[1] == pytest.approx(4.0, rel=1e-6)
+    slow, fast = (_on_the_map_of_aziz(27.3, 4.0 * (1.0 + side * MAP_EDGE)) for side in (-1.0, 1.0))
+    below, above = _said(AZIZ, slow), _said(AZIZ, fast)
+    assert (below[0].regime, below[1]) == (FlowRegime.TRANSITION, [])
+    assert (above[0].regime, above[1]) == (FlowRegime.ANNULAR, _mist_says(fast))
+
+
+@pytest.mark.parametrize("nx", [30.0, 90.0, 300.0])
+def test_aziz_mist_is_said_on_both_sides_of_n_y_of_4(nx: float) -> None:
+    """Above N_3 (28.2 at N_y = 4) the flow is mist flow whatever the liquid rate, and said."""
+    for side in (-1.0, 1.0):
+        state = _on_the_map_of_aziz(nx, 4.0 * (1.0 + side * MAP_EDGE))
+        result, said = _said(AZIZ, state)
+        assert (result.regime, said) == (FlowRegime.ANNULAR, _mist_says(state))
+
+
+@pytest.mark.parametrize("ny", [0.1, 2.0, 4.0 * (1.0 - MAP_EDGE)])
+def test_aziz_below_n_y_of_4_slug_flow_a_transition_and_mist_flow(ny: float) -> None:
+    """Slug flow to N_2 = 8.6 + 3.8 N_y, a transition to N_3 = 70 (100 N_y)^-0.152, then mist.
+
+    The boundaries are those of the authors' program (``XLSF`` and ``XLFM`` in the
+    listing of the paper, p. 47); at N_y = 2 they are 16.2 and 31.3. Between them the
+    gradient goes from that of slug flow to that of mist flow and nothing is said; mist
+    flow is said from N_3.
+    """
+    n2, n3 = 8.6 + 3.8 * ny, 70.0 * (100.0 * ny) ** -0.152
+    edges = [n2 * (1.0 - MAP_EDGE), n2 * (1.0 + MAP_EDGE), n3 * (1.0 - MAP_EDGE)]
+    found = [_said(AZIZ, _on_the_map_of_aziz(nx, ny)) for nx in edges]
+    assert [result.regime for result, _ in found] == [
+        FlowRegime.SLUG, FlowRegime.TRANSITION, FlowRegime.TRANSITION,
+    ]  # fmt: skip
+    assert [said for _, said in found] == [[], [], []]
+    mist = _on_the_map_of_aziz(n3 * (1.0 + MAP_EDGE), ny)
+    result, said = _said(AZIZ, mist)
+    assert (result.regime, said) == (FlowRegime.ANNULAR, _mist_says(mist))
 
 
 # --------------------------------------------------------------------------- #
@@ -544,6 +737,47 @@ def _vertical_flows(draw: st.DrawFn) -> FlowState:
         roughness=4.6e-5, pressure=draw(_log_uniform(3e5, 2e7)),
         vso=vsl * (1.0 - water_cut), vsw=vsl * water_cut,
     )  # fmt: skip
+
+
+@st.composite
+def _flows_on_the_map_of_aziz(draw: st.DrawFn) -> FlowState:
+    """A liquid and a gas in tubing, at a point of the map of Aziz et al.
+
+    The point is drawn evenly in the logarithms of N_x and N_y, so that a flow with a
+    fast liquid is as likely as one with a slow one.
+    """
+    like = FlowState(
+        vsl=1.0, vsg=1.0, rho_l=draw(st.floats(650.0, 1100.0)),
+        rho_g=draw(_log_uniform(1.0, 250.0)), mu_l=draw(_log_uniform(2e-4, 1.0)), mu_g=1.5e-5,
+        sigma=draw(_log_uniform(1e-3, 0.07)), diameter=draw(_log_uniform(0.03, 0.2)),
+        roughness=4.6e-5, pressure=draw(_log_uniform(2e5, 5e7)),
+    )  # fmt: skip
+    at_nx, at_ny = _aziz_map(like)
+    nx, ny = draw(_log_uniform(0.1, 400.0)), draw(_log_uniform(0.05, 60.0))
+    return dataclasses.replace(like, vsl=ny / at_ny, vsg=nx / at_nx)
+
+
+@settings(max_examples=300, deadline=None)
+@given(state=_flows_on_the_map_of_aziz())
+@example(state=FAST_LIQUID)
+@example(state=dataclasses.replace(FAST_LIQUID, vsg=1.7))
+def test_aziz_has_the_friction_of_its_liquid_where_the_paper_develops_it(state: FlowState) -> None:
+    """Less friction than the liquid alone comes only outside bubble and slug flow.
+
+    In the two patterns that the paper develops, the friction is at least that of the
+    liquid flowing alone in the pipe. Mist flow is said, with the share of the liquid,
+    and nothing else is. Where the liquid is fast (N_y above 4) the rest of the map is
+    mist flow: on that side a friction below that of the liquid never comes unsaid.
+    """
+    _, ny = _aziz_map(state)
+    assume(abs(ny / 4.0 - 1.0) > 1e-9)  # not where the rounding of N_y decides the side
+    result, said = _said(AZIZ, state)
+    assert said == (_mist_says(state) if result.regime is FlowRegime.ANNULAR else [])
+    if result.regime in (FlowRegime.BUBBLE, FlowRegime.SLUG):
+        alone = _run(AZIZ, dataclasses.replace(state, vsg=0.0))
+        assert result.friction >= alone.friction * (1.0 - 1e-9)
+    elif ny > 4.0:
+        assert result.regime is FlowRegime.ANNULAR
 
 
 @settings(max_examples=300, deadline=None)

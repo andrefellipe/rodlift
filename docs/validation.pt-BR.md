@@ -209,6 +209,35 @@ estudo não é ajustado aos óleos que o artigo mediu. Esses números são os da
 do estudo, arquivada no Zenodo como
 [10.5281/zenodo.25386603](https://doi.org/10.5281/zenodo.25386603).
 
-O que ele encontrou para os métodos para poços, e para os erros que o primeiro artigo
-traz com o nome de Hagedorn & Brown, está em *O método padrão para poços*, em
-[Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao).
+Os 27 poços de Chierici et al. que produzem pela coluna têm de 7 a 1.092 m³/d de óleo,
+e os dez métodos para poços não ficam na mesma ordem nos lentos e nos demais. O erro da
+queda de pressão calculada, na média e em valor absoluto, em %, a partir dos resultados
+de cada poço naquela versão (`results/chierici.csv`, com os menores diâmetros
+internos):
+
+| Método | 15 poços com menos de 150 m³/d de óleo | 12 poços com 150 m³/d ou mais | os 7 dos 12 com escoamento em névoa | os 5 dos 12 sem ele |
+|---|---|---|---|---|
+| `aziz_govier_fogarasi` | −0,6 / 3,7 | −8,7 / 11,2 | −16,3 / 16,3 | +2,0 / 4,1 |
+| `chierici` | −1,1 / 4,0 | +7,4 / 9,3 | +11,4 / 13,1 | +1,8 / 4,1 |
+| `hasan_kabir` | −1,4 / 4,1 | +13,9 / 19,8 | +22,7 / 31,0 | +1,5 / 4,1 |
+| `duns_ros` | −2,5 / 4,3 | +6,5 / 8,9 | +10,0 / 13,1 | +1,6 / 3,0 |
+| `mukherjee_brill` | −4,4 / 5,4 | +2,3 / 7,9 | +4,9 / 10,9 | −1,3 / 3,8 |
+| `beggs_brill` | −3,9 / 5,5 | +5,1 / 10,1 | +9,5 / 14,4 | −0,9 / 4,0 |
+| `orkiszewski_modified` | −5,2 / 7,0 | +0,8 / 9,0 | +3,1 / 11,8 | −2,4 / 5,1 |
+| `orkiszewski` | −5,4 / 7,3 | −5,6 / 12,6 | −1,9 / 13,9 | −10,9 / 10,9 |
+| `hagedorn_brown_modified` | −7,8 / 9,6 | +0,9 / 8,6 | +3,2 / 11,3 | −2,3 / 4,9 |
+| `hagedorn_brown` | −26,9 / 26,9 | −7,7 / 14,8 | −2,8 / 14,9 | −14,6 / 14,6 |
+
+Os poços com escoamento em névoa são os sete em que o `aziz_govier_fogarasi` tem esse
+padrão de escoamento no seu mapa, e avisa disso desde a 1.2.0 (poços 9, 11, 12, 13, 19,
+20 e 21); o `mukherjee_brill` para em um dos 15 poços lentos, fora do seu domínio. No
+conjunto de Aziz et al., 40 dos 44 poços que o artigo não põe em dúvida produzem menos
+de 80 m³/d de óleo, e os outros quatro de 175 a 294 m³/d: neles o
+`aziz_govier_fogarasi` erra em −0,5 % na média e em 11,2 % em valor absoluto, o quarto
+dos dez (8,3 a 19,0 %).
+
+O que o estudo encontrou para os métodos para poços, e para os erros que o primeiro
+artigo traz com o nome de Hagedorn & Brown, está em *O método padrão para poços*, em
+[Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao), e o que a
+tabela acima diz do padrão, em *O escoamento em névoa de Aziz, Govier & Fogarasi*, na
+mesma página.

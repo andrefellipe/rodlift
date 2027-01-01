@@ -205,7 +205,12 @@ def tubing_outflow(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
-        measured slow wells (*Scope and limitations*).
+        measured slow wells. Its paper tests it in bubble and slug flow: where its map
+        has mist flow, as in a fast well or in one with much gas at a low pressure, its
+        pressure drop was too low in most of the measured wells that have it, and it
+        reports a :class:`~rodlift.exceptions.CorrelationRangeWarning`, which
+        :func:`operating_point` keeps in its ``diagnostics`` (*Scope and limitations*,
+        *Mist flow of Aziz, Govier & Fogarasi*).
     segments
         Number of segments of each traverse, as in
         :func:`~rodlift.traverse.pressure_traverse`: at least the number of sections of

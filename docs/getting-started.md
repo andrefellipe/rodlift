@@ -165,7 +165,10 @@ is named: of ten methods, it was the closest to the measured pressures of the sl
 of two published sets. `pressure_traverse`, which also serves pipelines, takes
 `beggs_brill`. [Scope and limitations](scope.md) gives the comparison under *The default
 method for wells*, and its advice: where measured pressures exist, compare the methods
-with them.
+with them. In a faster well, and in one with much gas at a low pressure, the default may
+have mist flow on its map, which its paper does not test: there its pressure was low in
+most of the measured wells, and it warns (*Mist flow of Aziz, Govier & Fogarasi*, on the
+same page).
 
 ## 4. Years later
 

@@ -205,6 +205,34 @@ is not fitted to the oils that the paper measured. These numbers are those of th
 release 0.1.0 of the study, archived on Zenodo as
 [10.5281/zenodo.25386603](https://doi.org/10.5281/zenodo.25386603).
 
-What it found for the methods for wells, and for the errors that the first paper prints
-under the name of Hagedorn & Brown, is under *The default method for wells* in
-[Scope and limitations](scope.md#multiphase-flow-and-traverses).
+The 27 wells of Chierici et al. that flow up tubing produce 7 to 1,092 m³/d of oil, and
+the ten methods for wells do not rank the same in the slow ones and in the others. The
+error of the computed pressure drop, on average and in absolute value, in %, from the
+results of each well in that release (`results/chierici.csv`, with the smaller inside
+diameters):
+
+| Method | 15 wells with less than 150 m³/d of oil | 12 wells with 150 m³/d or more | the 7 of the 12 with mist flow | the 5 of the 12 without |
+|---|---|---|---|---|
+| `aziz_govier_fogarasi` | −0.6 / 3.7 | −8.7 / 11.2 | −16.3 / 16.3 | +2.0 / 4.1 |
+| `chierici` | −1.1 / 4.0 | +7.4 / 9.3 | +11.4 / 13.1 | +1.8 / 4.1 |
+| `hasan_kabir` | −1.4 / 4.1 | +13.9 / 19.8 | +22.7 / 31.0 | +1.5 / 4.1 |
+| `duns_ros` | −2.5 / 4.3 | +6.5 / 8.9 | +10.0 / 13.1 | +1.6 / 3.0 |
+| `mukherjee_brill` | −4.4 / 5.4 | +2.3 / 7.9 | +4.9 / 10.9 | −1.3 / 3.8 |
+| `beggs_brill` | −3.9 / 5.5 | +5.1 / 10.1 | +9.5 / 14.4 | −0.9 / 4.0 |
+| `orkiszewski_modified` | −5.2 / 7.0 | +0.8 / 9.0 | +3.1 / 11.8 | −2.4 / 5.1 |
+| `orkiszewski` | −5.4 / 7.3 | −5.6 / 12.6 | −1.9 / 13.9 | −10.9 / 10.9 |
+| `hagedorn_brown_modified` | −7.8 / 9.6 | +0.9 / 8.6 | +3.2 / 11.3 | −2.3 / 4.9 |
+| `hagedorn_brown` | −26.9 / 26.9 | −7.7 / 14.8 | −2.8 / 14.9 | −14.6 / 14.6 |
+
+The wells with mist flow are the seven in which `aziz_govier_fogarasi` has that flow
+pattern on its map, and warns of it since 1.2.0 (wells 9, 11, 12, 13, 19, 20 and 21);
+`mukherjee_brill` stops in one of the 15 slow wells, outside its domain. In the set of
+Aziz et al., 40 of the 44 wells that the paper does not question produce less than
+80 m³/d of oil, and the four others 175 to 294 m³/d: there `aziz_govier_fogarasi` is off
+by −0.5 % on average and by 11.2 % in absolute value, the fourth of the ten (8.3 to
+19.0 %).
+
+What the study found for the methods for wells, and for the errors that the first paper
+prints under the name of Hagedorn & Brown, is under *The default method for wells* in
+[Scope and limitations](scope.md#multiphase-flow-and-traverses), and what the table
+above says of the default, under *Mist flow of Aziz, Govier & Fogarasi* there.

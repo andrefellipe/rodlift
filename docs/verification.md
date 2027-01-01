@@ -39,7 +39,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples |
 | `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
 | `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
-| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
+| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples. The paper develops and tests single-phase, bubble and slug flow: mist flow is that of Duns & Ros on the paper's own map, and the method warns in it ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*) |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
 | `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
@@ -935,6 +935,23 @@ documentation. Notable cases:
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
   reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
   that the authors' program uses.
+- **Aziz, Govier & Fogarasi surface tension**: the two groups of the flow-pattern map,
+  the rise velocities of bubble and slug flow and the film of mist flow take the surface
+  tension of the liquid and its gas at the flowing conditions, as the paper defines σ
+  (p. 39) and as Example 4.5 of Brill & Mukherjee (1999) computes. The program printed
+  with the paper does not: it reads one surface tension for each well, and the
+  subroutines of the density and of the friction (`DENS1`, `FRIC1`) set `SIGMA = 0.162`
+  before they use it, in lbm/s², which is 73.5 mN/m, the surface tension of water. As a
+  subroutine is given the variable itself and not a copy of it, the subroutine of the
+  map (`REGM1`) has the value of the data at the first point of a well at most. Both
+  groups of the map have σ to the power −¼: an oil and its gas at 2 mN/m are 2.5 times
+  further along both axes than with the surface tension of water, and mist flow comes
+  with less than half the gas. rodlift has mist flow in wells 27, 45 and 47 of the
+  paper's Table 1, which has none. In a computation made for this page, with 73.5 mN/m
+  in the whole method, wells 45 and 47 were in slug flow over their whole depth, as the
+  table has them. Well 27 kept mist flow at its top, and had free gas down to its
+  bottom, where the table has single-phase flow over 60 % of the depth: the reason was
+  not found ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*).
 - **Diagnostic damping**: Everitt & Jennings' closed-form damping coefficient (their
   Eq. 10, also in Takacs 2015) divides by √2·π where an energy balance of a string in
   simple harmonic motion gives π²/2, so it is about 11 % high; `estimate_damping` uses the

@@ -166,7 +166,10 @@ quando nenhum método é indicado: de dez métodos, foi o mais próximo das pres
 nos poços lentos de dois conjuntos publicados. `pressure_traverse`, que também serve a
 dutos, usa `beggs_brill`. [Escopo e limitações](scope.md) traz a comparação em *O método
 padrão para poços*, e o seu conselho: onde houver pressões medidas, compare os métodos
-com elas.
+com elas. Em um poço mais rápido, e em um com muito gás a baixa pressão, o padrão pode ter
+escoamento em névoa no seu mapa, que o seu artigo não testa: aí a sua pressão ficou baixa
+na maioria dos poços medidos, e ele avisa (*O escoamento em névoa de Aziz, Govier &
+Fogarasi*, na mesma página).
 
 ## 4. Anos depois
 

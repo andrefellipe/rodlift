@@ -394,7 +394,10 @@ def discharge_pressure(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
-        measured slow wells (*Scope and limitations*).
+        measured slow wells. Its paper tests it in bubble and slug flow: where its map
+        has mist flow, as in a fast well or in one with much gas at a low pressure, its
+        pressure drop was too low in most of the measured wells that have it, and it
+        warns (*Scope and limitations*, *Mist flow of Aziz, Govier & Fogarasi*).
     roughness
         Absolute roughness of the tubing wall, m (default: commercial steel, 0.0457 mm,
         :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).

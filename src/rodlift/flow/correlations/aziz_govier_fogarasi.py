@@ -24,6 +24,8 @@ import math
 from typing import Final
 
 from rodlift import units
+from rodlift._report import report_reading
+from rodlift.exceptions import CorrelationRangeWarning
 from rodlift.flow._field import G_FT, GC, RE_FIELD, FieldGradient, FieldState, to_field, to_result
 from rodlift.flow.correlations._common import duns_ros_mist, require_lighter_gas, two_phase
 from rodlift.flow.correlations.orkiszewski import _interpolate_transition
@@ -39,6 +41,13 @@ _RHO_WATER: Final = 62.4  # lbm/ft³ (map scaling)
 _SIGMA_WATER: Final = 72.0  # dyn/cm (map scaling)
 _NY_LIMIT: Final = 4.0
 _NX_LIMIT: Final = 26.5
+# What is said in mist flow, with the share of the liquid in the volume that flows:
+_MIST: Final = (
+    "Aziz, Govier & Fogarasi: annular-mist flow, with a no-slip liquid fraction of {:.2g}. "
+    "The paper develops and tests the method in bubble and slug flow; mist flow is computed "
+    "as Duns & Ros compute theirs, with no slip and the friction of the gas alone, whatever "
+    "the share of the liquid"
+)
 
 
 def _map(s: FieldState) -> tuple[float, float, float, float, float]:
@@ -88,20 +97,33 @@ def _slug(s: FieldState) -> FieldGradient:
     return FieldGradient(friction, elevation, 0.0, hl, FlowRegime.SLUG)
 
 
+def _mist(s: FieldState) -> FieldGradient:
+    """Mist flow as Duns & Ros compute it, and a report of it.
+
+    The paper has no equations of its own for this flow and no test well in it (its p. 38
+    and Table 1), and its map can have it where much of the flow is liquid, as from
+    ``N_x = 26.5`` at any liquid rate where ``N_y >= 4``: the reading says how much of the
+    flow is liquid, and a traverse gives its range.
+    """
+    report_reading(_MIST, CorrelationRangeWarning, s.lam)
+    return duns_ros_mist(s)
+
+
 def _aziz(s: FieldState) -> FieldGradient:
     require_lighter_gas(s, "Aziz, Govier & Fogarasi")
     nx, ny, n1, n2, n3 = _map(s)
     if nx <= n1:
         return _bubble(s)
     if ny >= _NY_LIMIT:
-        return _slug(s) if nx < _NX_LIMIT else duns_ros_mist(s)
+        return _slug(s) if nx < _NX_LIMIT else _mist(s)
     if nx < n2:
         return _slug(s)
     if nx < n3:
-        # As in the authors' program: the kinetic term only in mist flow.
+        # As in the authors' program: the kinetic term only in mist flow. Nothing is
+        # reported here: the gradient goes from that of slug flow to that of mist flow.
         g = _interpolate_transition(_slug(s), duns_ros_mist(s), (n3 - nx) / (n3 - n2))
         return dataclasses.replace(g, acceleration=0.0, critical_flow=False)
-    return duns_ros_mist(s)
+    return _mist(s)
 
 
 @two_phase
@@ -122,12 +144,28 @@ def aziz_govier_fogarasi(state: FlowState) -> GradientResult:
       [BrillMukherjee1999]_. The paper also gives, and the authors' program uses, a
       slug-unit form (Eqs. 17-22 and 24a: gas fraction in the slug ``E_G^1.8``, slug
       length 10 d), which rodlift does not implement.
-    * **Mist** (``N_x >= N_3``): Duns & Ros [DunsRos1963]_.
+    * **Mist** (``N_x >= N_3``, and ``N_x >= 26.5`` where ``N_y >= 4``): Duns & Ros
+      [DunsRos1963]_, with no slip between the phases and the friction of the gas alone
+      on a wall that the liquid film roughens.
     * **Transition**: linear interpolation in N_x between slug and mist, with the actual
       gas rate and density, as in the authors' program listing.
 
     Friction factors from the Moody chart at ``N_Re = ρ_L v_m d/μ_L``. The acceleration
     term is included only in mist flow (as in the authors' program).
+
+    Warns
+    -----
+    CorrelationRangeWarning
+        In mist flow, with the no-slip liquid fraction of the flow. The paper develops
+        the method for "the single phase, the bubble and the slug flow patterns" and
+        leaves the others to another paper (p. 38), and the table of its test wells
+        gives the share of the depth in those three (Table 1). Its map can have mist
+        flow where much of the volume that flows is liquid: where ``N_y >= 4`` it has it
+        from ``N_x = 26.5`` whatever the liquid rate, with no transition from slug
+        flow, and the gradient steps down there, to a friction that can be below that
+        of the liquid alone. The pressure drop was too low in most of the measured wells
+        that have mist flow (*Scope and limitations*, *Mist flow of Aziz, Govier &
+        Fogarasi*).
 
     Raises
     ------
