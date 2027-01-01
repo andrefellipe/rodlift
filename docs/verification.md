@@ -440,22 +440,25 @@ say too much: the run stops at the first test that fails, and does not say wheth
 another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that of a run
-of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
-constants are held, where 12 were. The row of `mukherjee_brill` is that of a run of 1
-January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
-constants are held, where 79 of 84 were. The row of `hasan_kabir` is that of a run of 1
-January 2027, made when its flow-pattern map got tests of its own: 51 of its 62
-constants are held, where 28 of 58 were. The row of `guzhov` is that of a run of 1
-January 2027, made when its stratified flow got tests of its own: 26 of its 89 constants
-are held, where 13 of 88 were. The row of `pvt/oil.py` is that of a run of 1 January
-2027, made when the viscosity of an oil without gas got a law of its own: 367 of its 695
-constants are held, where 361 of 692 were. The row of `pvt/water.py` is that of a run of
-1 January 2027, made when the check of the specific gravity moved out of it: 69 of its
-139 constants are held, where 69 of 140 were. The row of `pvt/black_oil.py` is that of a
-run of 1 January 2027, made when a table got the temperature of its sample and water
-alone got the gas of a partly filled pump: 26 of its 34 constants are held, where 23 of
-31 were. The list of the constants that are not held is
+and 1.2.0, which tried every change. Seven rows are those of later runs, of
+1 January 2027, made with the changes that moved them:
+
+- `aziz_govier_fogarasi`, whose flow-pattern map got tests of its own: 24 of its 42
+  constants are held, where 12 were;
+- `mukherjee_brill`, which got its limit for a viscous liquid: 85 of its 88 constants
+  are held, where 79 of 84 were;
+- `hasan_kabir`, whose flow-pattern map got tests of its own: 51 of its 62 constants are
+  held, where 28 of 58 were;
+- `guzhov`, whose stratified flow got tests of its own: 26 of its 89 constants are held,
+  where 13 of 88 were;
+- `pvt/oil.py`, which got a law for the viscosity of an oil without gas: 367 of its 695
+  constants are held, where 361 of 692 were;
+- `pvt/black_oil.py`, where a table got the temperature of its sample, and water alone
+  the gas of a partly filled pump: 26 of its 34 constants are held, where 23 of 31 were;
+- `pvt/water.py`, from which the check of the specific gravity moved: 69 of its 139
+  constants are held, where 69 of 140 were.
+
+The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
