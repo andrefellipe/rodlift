@@ -59,7 +59,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from rodlift import units
-from rodlift._deprecate import keyword_only_fields
+from rodlift._deprecate import keyword_only_fields, renamed_attribute
 from rodlift._echo import short
 from rodlift._kinds import of_kind
 from rodlift._report import once, report
@@ -146,17 +146,27 @@ class DiagnosticResult(Result):
         read_only(self)
 
     @property
-    def pump_stroke(self) -> float:
+    def plunger_travel(self) -> float:
         """Travel of the plunger in the cycle, relative to the ground, m.
 
-        The range of ``pump_position``. :func:`diagnose` is not given the tubing, so this
-        is not the stroke relative to the pump barrel that ``RodPumpResult.pump_stroke``
-        is. With anchored tubing the two agree. With unanchored tubing the barrel moves
-        with the tubing, and they differ: in a well of 1,300 m with unanchored 2⅞-in.
-        tubing at 8 strokes/min, the plunger travels 2.04 m and its stroke in the barrel
-        is 1.95 m.
+        The range of ``pump_position``, which :func:`~rodlift.rodpump.read_pump_card`
+        gives under the same name. :func:`diagnose` is not given the tubing, so this is
+        not the stroke relative to the pump barrel that ``RodPumpResult.pump_stroke``
+        is, the ``gross_stroke`` of that reading. With anchored tubing the two agree.
+        With unanchored tubing the barrel moves with the tubing, and they differ: in a
+        well of 1,300 m with unanchored 2⅞-in. tubing at 8 strokes/min, the plunger
+        travels 2.04 m and its stroke in the barrel is 1.95 m.
+
+        Up to rodlift 1.1 its name was ``pump_stroke``, that of the stroke in the barrel
+        in a simulation result. That name still gives the travel, with a
+        ``DeprecationWarning``, until rodlift 2.0.
         """
         return float(np.ptp(self.pump_position))
+
+
+# One name for one quantity (#511): ``pump_stroke`` is the stroke in the barrel, which a
+# diagnosis does not have.
+renamed_attribute(DiagnosticResult, "pump_stroke", "plunger_travel", since="1.2.0", removal="2.0")
 
 
 def _ddt(v: FloatArray, dt: float) -> FloatArray:

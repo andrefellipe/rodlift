@@ -612,7 +612,12 @@ them with `tests/cli.json`, and a deliberate change writes the snapshot again wi
 `UPDATE_CLI_SNAPSHOT=1 uv run pytest tests/test_cli.py`. The words of `--help` and of a
 table are not held: they are for a person, and `argparse` writes the help in another way
 in another version of Python. A new command gets one example in its `--help`, which the
-tests run, and the reference page of the documentation lists it by itself.
+tests run, and the reference page of the documentation lists it by itself. A key of a
+result that is given another name is written under both names, with one number, until
+the next major version: an entry of `FORMER_KEYS` in `rodlift._calculations`, which the
+table of the command leaves out and the schema of the tool describes as deprecated. No
+warning reaches a program that reads the JSON, so the changelog says it, under
+*Deprecated*.
 
 The tools of the server for AI assistants are public as well: their names, their
 arguments, the keys of an answer and the statuses. What a model reads of them may change
@@ -660,8 +665,8 @@ them, and points the warning at the user's line:
 | a function, a class or a constant is renamed, moved or removed | `deprecated_names` |
 | a value of an argument is renamed | `warn_deprecated` |
 
-What 0.6.0 deprecates is removed in 2.0 (`since="0.6.0", removal="2.0"`); the forms
-deprecated before it are removed in 1.0.
+What 0.6.0 or a later 1.x release deprecates is removed in 2.0
+(`since="1.2.0", removal="2.0"`); the forms deprecated before 0.6.0 were removed in 1.0.
 - Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration

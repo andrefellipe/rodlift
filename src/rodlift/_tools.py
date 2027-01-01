@@ -58,6 +58,7 @@ from typing import Any, Final
 
 from rodlift import units
 from rodlift._calculations import (
+    FORMER_KEYS,
     Answer,
     Units,
     fluid_properties,
@@ -88,6 +89,7 @@ from rodlift._data import (
     unit_name,
     whole,
 )
+from rodlift._deprecate import message
 from rodlift._kinds import kind_of
 from rodlift._report import collect, distinct
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, _part_schema, _read_parts
@@ -713,6 +715,24 @@ def _one(kind: str | None, description: str) -> dict[str, Any]:
 def _column(kind: str | None, description: str) -> dict[str, Any]:
     """The schema of the numbers of a column of ``kind``, with what they are."""
     return _said(description, _of_a_kind(kind, several=True))
+
+
+def _formerly(command: str, key: str, kind: str | None) -> dict[str, Any]:
+    """The schema of a number of the result of ``command`` under its former name, ``key``.
+
+    What it is described as is the text of a deprecation of the library, which names
+    the key to read in its place and the release that removes this one.
+    """
+    former = FORMER_KEYS[command][key]
+    return _one(
+        kind,
+        message(
+            key,
+            f"read {former.now}, which has the same number",
+            since=former.since,
+            removal=former.removal,
+        ),
+    )
 
 
 def _ordered(*kinds: str) -> tuple[str, ...]:
@@ -1540,11 +1560,13 @@ def _diagnosis_result() -> dict[str, Any]:
     )
     return _closed(
         {
-            "pump_stroke": _one(
+            "plunger_travel": _one(
                 "length",
                 "The travel of the plunger in the cycle, relative to the ground: the "
-                "stretch of the tubing is not taken from it.",
+                "stretch of the tubing is not taken from it, as it is from pump_stroke in "
+                "the answer of rod_pump_simulate, the stroke in the barrel.",
             ),
+            "pump_stroke": _formerly("diagnose", "pump_stroke", "length"),
             "peak_pump_load": _one("force", "The largest load on the bottom rod in the cycle."),
             "minimum_pump_load": _one("force", "The smallest load on the bottom rod in the cycle."),
             "damping_coefficient": _one(
@@ -2460,7 +2482,10 @@ TOOLS: Final[Mapping[str, Tool]] = MappingProxyType(
                     f"{_CARD_POINTS[0]} to {MOST_CARD_POINTS:,} points. discharge_pressure "
                     "is the pressure in "
                     "the tubing at the pump, as rod_pump_simulate gives it. In the answer, "
-                    "pump_stroke is the travel of the plunger; peak_pump_load and "
+                    "plunger_travel is the travel of the plunger relative to the ground, "
+                    "which with tubing that is not anchored is longer than the stroke in "
+                    "the barrel by the stretch of the tubing (pump_stroke is the former "
+                    "name of the same number); peak_pump_load and "
                     "minimum_pump_load are the largest and the smallest load on the bottom "
                     "rod, whose difference is the fluid load on the plunger; and "
                     "polished_rod_power and pump_power are the mean powers of the two "

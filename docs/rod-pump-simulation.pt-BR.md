@@ -213,7 +213,7 @@ deslocamento.
         strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
         wellhead_pressure=1.0e6,
     )
-    pump_card.pump_stroke / IN              # percurso do pistão, in
+    pump_card.plunger_travel / IN           # percurso do pistão, in
     pump_card.pump_load                     # carga na haste de fundo ao longo do ciclo, N
     ```
 

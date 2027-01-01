@@ -940,7 +940,8 @@ def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
     when the tools of flow came, of which 71,031 are the schemas of the arguments, and
     235,709 when those of the rod pump came, of which 165,958. The fillage of a pump that
     fills partly, which two tools take and three give, brought it from 236,016 to 238,686
-    (#110). It grows on purpose, with this number.
+    (#110), and the travel of the plunger of a diagnosis under its own name, beside the
+    key that it had before, to 239,168 (#511). It grows on purpose, with this number.
 
     A client that gives its model the names, and a tool when it is looked up, had 700
     tokens of it at the start of a conversation, and one that gives every tool had 84,000
@@ -956,7 +957,7 @@ def test_the_list_of_the_tools_is_no_longer_than_it_was() -> None:
         for name, entry in reference().items()
     }
     total = sum(sum(each.values()) for each in sizes.values())
-    assert total <= 239_000, sizes
+    assert total <= 239_500, sizes
     largest = max(sizes, key=lambda name: sizes[name]["input_schema"])
     assert largest == "rod_pump_operating_point"
     written = {

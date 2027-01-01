@@ -211,7 +211,7 @@ asks who calls.
 | `rod_pump_operating_point` | The rate that a rod pump produces from a well and its pump intake pressure, where the delivery of the pump meets the inflow of the reservoir, with the loads and the strokes of the cycle there; the surface card and the pump card on request |
 | `rod_pump_simulate` | One pumping cycle of a rod pump at a known intake pressure: the polished-rod loads, the stroke of the plunger and the rate that the pump delivers; the two cards on request |
 | `rod_pump_design_checks` | Whether the rods, the gear reducer and the structure of the pumping unit carry a simulated cycle: the rod stresses on the modified Goodman diagram, the gearbox torque, and the unit against the ratings of its API designation; the torque over the cycle on request |
-| `rod_pump_diagnose` | The pump card that a measured surface card gives, with the stroke of the plunger and the loads on the bottom rod |
+| `rod_pump_diagnose` | The pump card that a measured surface card gives, with the travel of the plunger and the loads on the bottom rod |
 | `pumping_unit_kinematics` | The stroke that the dimensions of a pumping unit give; the position, the velocity and the torque factor over one turn of the crank on request |
 | `methods` | The published methods that rodlift chooses by a name, such as the correlation for a viscosity or the inflow relationship of a well, with their sources |
 

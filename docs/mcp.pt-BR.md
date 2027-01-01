@@ -218,7 +218,7 @@ pergunta quem chama.
 | `rod_pump_operating_point` | A vazão que um bombeio mecânico produz de um poço e a sua pressão de sucção, onde a vazão entregue pela bomba encontra o influxo do reservatório, com as cargas e os cursos do ciclo nesse ponto; a carta de superfície e a carta de fundo quando pedidas |
 | `rod_pump_simulate` | Um ciclo de um bombeio mecânico com uma pressão de sucção conhecida: as cargas na haste polida, o curso do pistão e a vazão que a bomba entrega; as duas cartas quando pedidas |
 | `rod_pump_design_checks` | Se as hastes, o redutor e a estrutura da unidade de bombeio suportam um ciclo simulado: as tensões das hastes no diagrama de Goodman modificado, o torque no redutor, e a unidade diante das capacidades nominais da sua designação API; o torque ao longo do ciclo quando pedido |
-| `rod_pump_diagnose` | A carta de fundo que uma carta de superfície medida dá, com o curso do pistão e as cargas na base da coluna de hastes |
+| `rod_pump_diagnose` | A carta de fundo que uma carta de superfície medida dá, com o percurso do pistão e as cargas na base da coluna de hastes |
 | `pumping_unit_kinematics` | O curso que as dimensões de uma unidade de bombeio dão; a posição, a velocidade e o fator de torque ao longo de uma volta da manivela quando pedidos |
 | `methods` | Os métodos publicados que o rodlift escolhe por um nome, como a correlação para uma viscosidade ou a relação de influxo de um poço, com as suas fontes |
 

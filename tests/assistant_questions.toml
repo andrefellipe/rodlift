@@ -393,7 +393,7 @@ tools = ["rod_pump_diagnose"]
 right = "The plunger travels 2.12 m."
 wrong = ["The plunger travels 2.24 m, the stroke of the polished rod."]
 numbers = [
-    { what = "the travel of the plunger", path = "pump_stroke", kind = "length", value = 2.117, unit = "m", within = 0.015 },
+    { what = "the travel of the plunger", path = "plunger_travel", kind = "length", value = 2.117, unit = "m", within = 0.015 },
 ]
 [question.call]
 tool = "rod_pump_diagnose"

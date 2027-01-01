@@ -1622,7 +1622,10 @@ lista no seu `__all__`. Um nome que não está lá é privado, mesmo sem o subli
 inicial, e pode mudar em qualquer versão. O programa de linha de comando é público como
 os nomes são: os seus comandos, os argumentos deles, as chaves do JSON que eles escrevem
 e os códigos de saída, que a [referência do programa](api/cli.md) lista. Um comando ou um
-argumento é renomeado ou removido como uma função ou um argumento é. O
+argumento é renomeado ou removido como uma função ou um argumento é. Uma chave do JSON
+que recebe outro nome é escrita sob os dois nomes, com um só número, até a versão
+principal que remove o antigo: nenhum aviso chega ao programa que a lê, e o histórico de
+mudanças o diz em *Deprecated*. O
 [servidor para assistentes de IA](mcp.md) é público do mesmo modo: os nomes das suas
 ferramentas, os argumentos delas, as chaves de uma resposta e os status, que a
 [referência das ferramentas](api/mcp.md) lista. As palavras que um modelo lê de uma
@@ -1636,9 +1639,9 @@ pelo menos uma versão e emite um `DeprecationWarning` que indica o substituto, 
 é listada em *Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi
 descontinuado e em que versão será removido, e aponta para a linha do seu código que usa o
 nome. O que foi descontinuado até a 0.5.0 foi removido na 1.0, e
-[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0
-descontinuou continua funcionando em todas as versões 1.x e é removido na 2.0. O Python só
-mostra um `DeprecationWarning` para código executado como script;
+[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0 e a
+1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na 2.0. O
+Python só mostra um `DeprecationWarning` para código executado como script;
 `python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
 todos. Os resultados podem mudar em qualquer versão quando um erro é corrigido ou uma
 equação é retificada; essas mudanças são listadas em *Fixed*.

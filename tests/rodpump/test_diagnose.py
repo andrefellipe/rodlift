@@ -113,7 +113,7 @@ def test_round_trip_with_the_predictive_model(
         )
         error = d.pump_load - r.pump_load
         assert np.sqrt(np.mean(error**2)) < rms_tol * fluid_load
-        assert d.pump_stroke == pytest.approx(np.ptp(r.pump_position), rel=0.005)
+        assert d.plunger_travel == pytest.approx(np.ptp(r.pump_position), rel=0.005)
         assert d.max_load[0] == pytest.approx(r.peak_polished_rod_load)
         cards[method] = d.pump_load
     assert np.max(np.abs(cards["fourier"] - cards["finite_difference"])) < 0.002 * fluid_load
@@ -121,10 +121,12 @@ def test_round_trip_with_the_predictive_model(
 
 @pytest.mark.slow
 @pytest.mark.parametrize("anchored", [True, False])
-def test_the_pump_stroke_of_a_diagnosis_is_the_travel_of_the_plunger(anchored: bool) -> None:
+def test_a_diagnosis_gives_the_travel_of_the_plunger_and_not_its_stroke(anchored: bool) -> None:
     """Relative to the ground: with unanchored tubing, more than the stroke in the barrel.
 
-    The well of the docstring of ``DiagnosticResult.pump_stroke`` (#309).
+    The well of the docstring of ``DiagnosticResult.plunger_travel`` (#309). The stroke
+    in the barrel is ``pump_stroke`` of a simulation, and the travel had that name too
+    up to 1.1 (#511): ``tests/test_deprecations.py`` has what the old name still does.
     """
     rods = RodString(
         (
@@ -160,8 +162,8 @@ def test_the_pump_stroke_of_a_diagnosis_is_the_travel_of_the_plunger(anchored: b
         discharge_pressure=simulated.discharge_pressure,
     )
     travel = float(np.ptp(simulated.pump_position))
-    assert diagnosed.pump_stroke == float(np.ptp(diagnosed.pump_position))
-    assert diagnosed.pump_stroke == pytest.approx(travel, abs=0.001)
+    assert diagnosed.plunger_travel == float(np.ptp(diagnosed.pump_position))
+    assert diagnosed.plunger_travel == pytest.approx(travel, abs=0.001)
     if anchored:
         assert simulated.pump_stroke == pytest.approx(travel, abs=1e-9)
     else:
@@ -267,7 +269,7 @@ def test_static_string_hangs_on_the_pump_pressure() -> None:
             wellhead_pressure=pwh,
         )
     assert d.pump_load == pytest.approx(np.full(64, -(pd - P_ATM) * secs[-1].area), abs=1e-6)
-    assert d.pump_stroke == pytest.approx(0.0, abs=1e-12)
+    assert d.plunger_travel == pytest.approx(0.0, abs=1e-12)
     # At the surface the load of the top rod, which the wellhead pressure on the shoulder
     # of the polished rod makes larger than the polished-rod load.
     assert d.min_load[0] == d.max_load[0] == pytest.approx(top_rod, rel=1e-12)
@@ -363,7 +365,7 @@ def test_everitt_jennings_case_1() -> None:
         discharge_pressure=pd,
         damping_coefficient=1.0,
     )
-    assert d.pump_stroke / IN == pytest.approx(48.5, abs=1.5)
+    assert d.plunger_travel / IN == pytest.approx(48.5, abs=1.5)
     buoyancy = (pd - P_ATM) * rods.sections[-1].area
     plateau = float(np.median(np.sort(d.pump_load)[-100:])) + buoyancy
     assert plateau / LBF == pytest.approx(4280, rel=0.05)
@@ -699,7 +701,7 @@ def test_noise_in_the_position_is_kept_out_of_the_pump_card(
     assert _pump_load_error(r, clean.pump_load) < 3e-4
     assert _pump_load_error(r, noisy.pump_load) < 3e-3
     assert _pump_load_error(r, as_given.pump_load) > amplified
-    assert noisy.pump_stroke == pytest.approx(clean.pump_stroke, rel=1e-3)
+    assert noisy.plunger_travel == pytest.approx(clean.plunger_travel, rel=1e-3)
     assert noisy.pump_power == pytest.approx(clean.pump_power, rel=2e-3)
     assert as_given.pump_power < 0.99 * clean.pump_power  # the noise looks like damping
 
