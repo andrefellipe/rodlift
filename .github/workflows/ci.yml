@@ -40,8 +40,15 @@ jobs:
 
   # A limit stops a job that hangs, and not one that met a slow runner: the same job has
   # taken almost twice as long on one runner as on another. In every workflow, a job that
-  # runs the whole suite has 45 minutes, and 90 where it runs it on Windows or more than
-  # once (tests/test_ci_configuration.py).
+  # runs the whole suite has 45 minutes, and 90 where it runs it on Windows, more than
+  # once or in one process (tests/test_ci_configuration.py).
+  #
+  # Such a job runs the suite in as many processes as its runner has processors
+  # (`-n logical`, of pytest-xdist), the tests of a file in one of them and in their order
+  # (`--dist loadfile`): a fixture of a module is made once, as in one process. Which
+  # files share a process changes from run to run, so one job of weekly.yml runs the
+  # suite in one process: there a test that depends on what a test of another file left
+  # behind fails every time, or never.
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
@@ -51,6 +58,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]  # macOS: test-macos below
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        # The one job that measures the coverage, fails below the 97 % of pyproject.toml
+        # and sends what it measured to Codecov. The others run the same tests without
+        # the measurement.
+        include:
+          - os: ubuntu-latest
+            python: "3.12"
+            coverage: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -72,10 +86,13 @@ jobs:
       # the regular expressions of a JSON Schema come from, and skips itself where
       # Node.js is not installed. The runners have it: here a missing one is a failure.
       - run: node --version
-      - run: uv run pytest --cov --cov-report=xml
+      - run: uv run pytest -n logical --dist loadfile
+        if: ${{ !matrix.coverage }}
+      - run: uv run pytest -n logical --dist loadfile --cov --cov-report=xml
+        if: ${{ matrix.coverage }}
       # Uploads (and must succeed) once the CODECOV_TOKEN secret exists; skipped before.
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5  # v7.1.1
-        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12' && env.CODECOV_TOKEN != ''
+        if: ${{ matrix.coverage && env.CODECOV_TOKEN != '' }}
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
         with:
@@ -101,27 +118,27 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           UV_PROJECT_ENVIRONMENT: .venv-3.11
-        run: uv run --locked --python 3.11 --no-default-groups --group test pytest
+        run: uv run --locked --python 3.11 --no-default-groups --group test pytest -n logical --dist loadfile
       - name: Python 3.12
         if: ${{ !cancelled() }}
         env:
           UV_PROJECT_ENVIRONMENT: .venv-3.12
-        run: uv run --locked --python 3.12 --no-default-groups --group test pytest
+        run: uv run --locked --python 3.12 --no-default-groups --group test pytest -n logical --dist loadfile
       - name: Python 3.13
         if: ${{ !cancelled() }}
         env:
           UV_PROJECT_ENVIRONMENT: .venv-3.13
-        run: uv run --locked --python 3.13 --no-default-groups --group test pytest
+        run: uv run --locked --python 3.13 --no-default-groups --group test pytest -n logical --dist loadfile
       - name: Python 3.14
         if: ${{ !cancelled() }}
         env:
           UV_PROJECT_ENVIRONMENT: .venv-3.14
-        run: uv run --locked --python 3.14 --no-default-groups --group test pytest
+        run: uv run --locked --python 3.14 --no-default-groups --group test pytest -n logical --dist loadfile
       - name: Python 3.15
         if: ${{ !cancelled() }}
         env:
           UV_PROJECT_ENVIRONMENT: .venv-3.15
-        run: uv run --locked --python 3.15 --no-default-groups --group test pytest
+        run: uv run --locked --python 3.15 --no-default-groups --group test pytest -n logical --dist loadfile
 
   lowest-deps:
     runs-on: ubuntu-latest
@@ -135,7 +152,8 @@ jobs:
           version: "latest-known"
           python-version: "3.11"
       - run: uv sync --no-default-groups --group test --resolution lowest-direct  # re-resolves on purpose
-      - run: uv run --no-sync pytest  # --no-sync: keep the lowest versions installed above
+      # --no-sync: keep the lowest versions installed above
+      - run: uv run --no-sync pytest -n logical --dist loadfile
 
   # rodlift compared with other open-source packages that have some of the same published
   # methods (tests/crosscheck). One job, with the versions of the lock file: the numbers
@@ -208,7 +226,7 @@ jobs:
           test ! -e packages  # the files of rodlift-mcp are in its own sdist (pyproject.toml)
           mv src "$RUNNER_TEMP/src-of-the-sdist"
           "$RUNNER_TEMP/venv/bin/python" -c "import rodlift; print(rodlift.__version__, rodlift.__file__)"
-          "$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift
+          "$RUNNER_TEMP/venv/bin/pytest" -n logical --dist loadfile tests --pyargs rodlift
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist

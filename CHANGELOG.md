@@ -249,6 +249,21 @@ All notable changes to this project are documented here. The format follows
   new item in the middle of a line counts in neither. It now warns of one that begins in
   bold.
 
+- **The CI runs the tests in several processes, and measures the coverage in one job**
+  (#536). The library is not changed. The jobs that run the whole suite were at their
+  limits again. That of macOS, which runs it with five versions of Python in turn, took
+  70 to 89 of its 90 minutes, and was cancelled at the limit in four runs of 31 December
+  and 1 January. Every such job now runs the suite in as many processes as its runner
+  has processors, with pytest-xdist, which the dependency group `test` names. The tests
+  of a file stay in one process, in their order. The coverage is measured in the job
+  that sends it to Codecov, of Linux with Python 3.12, and no longer in the nine other
+  jobs of `test`. What it measures in several processes is what it measured in one, to
+  the line and the branch. One job of the weekly workflow runs the suite in one process,
+  as every job did: a test that depends on what a test of another file left behind fails
+  there every week, or never. No system and no version of Python left the matrix.
+  `uv run pytest` is one process as before, and takes the options of the jobs,
+  `-n logical --dist loadfile`, when the whole suite is wanted sooner.
+
 ## [1.1.0] - 2026-12-24
 
 rodlift from a file, from a terminal and from an AI assistant. A well can be written as

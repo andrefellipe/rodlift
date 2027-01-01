@@ -44,7 +44,10 @@ def test_the_checks_are_those_of_the_ci() -> None:
     """A job that installs less than every development tool passes ``--no-sync``.
 
     Without it ``uv run`` installs the rest before it runs. The option changes what is
-    installed and not what is run, so the command is the one of the guide.
+    installed and not what is run, so the command is the one of the guide. What a job
+    writes after the command of the tests shares them out among processes, and in one job
+    measures the coverage: the tests are the same ones, and
+    ``tests/test_ci_configuration.py`` holds those options.
     """
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     ci = ci.replace("- run: uv run --no-sync ", "- run: uv run ")
