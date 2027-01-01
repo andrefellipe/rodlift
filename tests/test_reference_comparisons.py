@@ -677,6 +677,16 @@ def _property_tests() -> list[Any]:
     return found
 
 
+def _content(case: dict[str, Any]) -> str:
+    """What a case of the reference is known by: no two of them are the same.
+
+    The object would not do. ``tests/mutation.py`` empties the caches before each test, and a
+    case that was read when a file of tests was imported is then another object when it is
+    read again.
+    """
+    return json.dumps(case, sort_keys=True)
+
+
 class _Read(np.ndarray[Any, np.dtype[np.float64]]):
     """The numbers of an output of the reference, which know the case that each is of.
 
@@ -685,7 +695,7 @@ class _Read(np.ndarray[Any, np.dtype[np.float64]]):
     """
 
     output: str | None = None
-    cases: Any = None  # the ``id`` of the case of each number
+    cases: Any = None  # the case of each number, by its content
 
     def __array_finalize__(self, parent: Any) -> None:
         self.output = getattr(parent, "output", None)
@@ -711,7 +721,7 @@ class Column(NamedTuple):
     rtol: float
     atol: float
     output: str | None  # the output of the reference that ``expected`` is, if it is one
-    cases: tuple[int, ...]  # and the ``id`` of the case of each of its numbers
+    cases: tuple[str, ...]  # and the case of each of its numbers, by its content
 
 
 def _columns(test: Callable[..., None], parameters: tuple[Any, ...]) -> list[Column]:
@@ -725,13 +735,13 @@ def _columns(test: Callable[..., None], parameters: tuple[Any, ...]) -> list[Col
             return column
         output = column.view(_Read)
         output.output = name
-        output.cases = np.array([id(case) for case in cases])
+        output.cases = np.array([_content(case) for case in cases], dtype=object)
         return output
 
     def kept(actual: Any, expected: Any, rtol: float, atol: float, label: str = "") -> None:
         numbers = np.array(actual, dtype=float), np.array(expected, dtype=float)
         output = getattr(expected, "output", None)
-        cases = () if output is None else tuple(int(case) for case in expected.cases)
+        cases = () if output is None else tuple(expected.cases)
         assert output is None or len(cases) == len(numbers[1])
         columns.append(Column(label, *numbers, rtol, atol, output, cases))
         assert_close(actual, expected, rtol, atol, label)
@@ -781,7 +791,7 @@ def test_the_comparison_of_a_fluid_property_notices_a_wrong_column(
 def test_every_number_of_the_fluid_properties_is_compared_in_some_test() -> None:
     # What a test of the fluid properties compares is what it gives to ``assert_close``:
     # an output of the reference that it leaves out, or the end of one, is missed here.
-    compared: set[tuple[int, str]] = set()
+    compared: set[tuple[str, str]] = set()
     others: Counter[str] = Counter()
     numbers_of_others: Counter[str] = Counter()
     for parameter in _property_tests():
@@ -793,11 +803,14 @@ def test_every_number_of_the_fluid_properties_is_compared_in_some_test() -> None
             else:
                 compared.update((case, column.output) for case in column.cases)
     left: dict[tuple[str, str], list[int]] = {}
+    known: list[str] = []
     for path in sorted((REFERENCE_DIR / "pvt").glob("*.json")):
         for index, case in enumerate(load_reference("pvt", path.stem)["cases"]):
+            known.append(_content(case))
             for output in case["outputs"]:
-                if (id(case), output) not in compared:
+                if (known[-1], output) not in compared:
                     left.setdefault((path.stem, output), []).append(index)
+    assert len(set(known)) == len(known)
     # Two kinds of numbers of the reference have nothing to be compared with. The gas of
     # an oil without gas has no properties, and the compressibility of the oil is that of
     # an oil above its bubble point.
