@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import math
+import re
+import sys
 import warnings
 from typing import Any
 from unittest import mock
 
 import numpy as np
 import pytest
-from hypothesis import example, given, settings
+from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 
 import rodlift.nodal
 from rodlift import units
 from rodlift.exceptions import ConvergenceWarning, InvalidInputError, SimulationWarning
-from rodlift.inflow import LinearIPR
+from rodlift.inflow import FetkovichIPR, LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point
 from rodlift.pvt import BlackOil
 from rodlift.rodpump import (
@@ -151,6 +153,102 @@ def test_ok_means_the_curves_meet(
         assert result.rate == 0.0
         low = 1e-6 * q_max  # outflow above inflow even at a millionth of the maximum rate
         assert outflow(low) > float(ipr.pressure(low))
+
+
+EPSILON = sys.float_info.epsilon
+TINY = 5e-324  # the distance between two of the smallest floats
+BETWEEN = re.compile(r": the bisection ends at (\S+) and (\S+) m³/s, two rates next to each ")
+
+
+@settings(max_examples=300, deadline=None)
+@given(
+    kind=st.sampled_from(("linear", "vogel", "fetkovich")),
+    reservoir=st.floats(1.0e5, 1.0e8),  # Pa
+    size=st.one_of(st.integers(-1074, 900), st.integers(-1074, -1010), st.just(-10)),
+    digits=st.floats(1.0, 2.0, exclude_max=True),  # the maximum rate is digits × 2^size m³/s
+    start=st.floats(0.0, 1.0),  # outflow pressure at zero rate / reservoir pressure
+    rise=st.floats(0.0, 10.0),  # its rise up to the maximum rate / reservoir pressure
+    points=st.integers(2, 60),
+    tolerance=st.one_of(
+        st.sampled_from((EPSILON, 1e-15, 1e-6, 1.0, 1e300)),
+        st.floats(-15.65, 0.0).map(lambda x: 10.0**x),
+    ),
+)
+@example("vogel", 20e6, -1054, 1.0, 0.3, 0.0, 40, 1e-6)  # ends at two floats 28 Pa apart
+@example("vogel", 20e6, -1061, 1.0, 0.3, 0.0, 40, 1e-6)  # and 3.6 kPa apart: not "ok"
+@example("fetkovich", 20e6, -1074, 1.0, 0.3, 0.0, 40, EPSILON)  # zero and the smallest float
+@example("linear", 1.0, -1040, 1.5, 0.0, 0.0, 2, 0.5)
+@example("linear", 1058660.5, -1030, 1.0, 0.0, 0.0, 2, EPSILON)  # above a zero outflow
+@example("linear", 20e6, -11, 1.0, 0.3, 0.1, 40, EPSILON)
+def test_a_search_of_smooth_curves_ends_within_its_bound_and_says_what_it_found(
+    kind: str,
+    reservoir: float,
+    size: int,
+    digits: float,
+    start: float,
+    rise: float,
+    points: int,
+    tolerance: float,
+) -> None:
+    """At any size of the rates and with any tolerance that is taken (#534).
+
+    The search computes the outflow at no more than 75 rates beyond its scan. It is
+    ``"ok"`` only where the curves agree as the tolerance asks, and it ends at two rates
+    next to each other only where they are further apart than the tolerance, which it
+    says.
+    """
+    largest = math.ldexp(digits, size)
+    assume(largest > 0.0)
+    ipr: LinearIPR | VogelIPR | FetkovichIPR
+    if kind == "linear":
+        assume(largest / reservoir > 0.0)
+        ipr = LinearIPR(reservoir, largest / reservoir)
+    elif kind == "vogel":
+        ipr = VogelIPR(reservoir, largest)
+    else:
+        ipr = FetkovichIPR(reservoir, largest)
+    rates: list[float] = []
+
+    def curve(rate: float) -> float:
+        return (start + rise * (rate / ipr.max_rate)) * reservoir
+
+    def outflow(rate: float) -> float:
+        rates.append(rate)
+        assert len(rates) <= points + 75, "the search asks for more rates than its bound"
+        return curve(rate)
+
+    def gap(rate: float) -> float:
+        return float(ipr.pressure(rate)) - curve(rate)
+
+    found = operating_point(ipr, outflow, points=points, tolerance=tolerance)
+    agreement = 100.0 * tolerance * reservoir
+    assert found.status in ("ok", "no_flow", "discontinuous", "inflow_above_outflow")
+    assert 0.0 <= found.last_rate <= ipr.max_rate
+    assert all(0.0 <= rate <= ipr.max_rate for rate in rates)
+    said = [note for note in found.diagnostics if note.category is ConvergenceWarning]
+    assert list(found.diagnostics) == said
+    assert len(said) <= 1
+    if found.status == "ok":
+        assert found.rate == found.last_rate
+        assert abs(gap(found.rate)) <= agreement
+    if found.status == "inflow_above_outflow":  # an outflow of next to nothing at that rate
+        assert found.last_rate == ipr.max_rate
+        assert gap(ipr.max_rate) > agreement
+        assert not said
+    if not said:
+        return
+    # Two floats next to each other, a distance apart that the tolerance of the rate,
+    # which rounds to zero, is below: only the smallest floats are that.
+    named = BETWEEN.search(said[0].message)
+    assert named is not None
+    below, above = (float(each) for each in named.groups())
+    assert math.nextafter(below, math.inf) == above
+    assert above - below == TINY
+    assert tolerance * above == 0.0
+    assert gap(below) >= 0.0 > gap(above)
+    assert found.status in ("ok", "discontinuous")
+    assert found.last_rate in (below, above)
+    assert (found.status == "ok") == (max(gap(below), -gap(above)) <= agreement)
 
 
 IN = units.INCH

@@ -239,6 +239,24 @@ All notable changes to this project are documented here. The format follows
   it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
+- **`operating_point` returns whatever its `tolerance`, and with rates among the smallest
+  numbers** (#534). Two numbers that double precision tells apart are 1.1 × 10⁻¹⁶ to
+  2.2 × 10⁻¹⁶ of their size from each other, and the interval of a bisection cannot close
+  to less. With a `tolerance` below that the search did not return. Between the two
+  numbers it returned for some rates and not for others, and below them only where it
+  had nothing to bisect. A `tolerance` below 2.2 × 10⁻¹⁶ (`sys.float_info.epsilon`) is
+  now refused with an `InvalidInputError`. Nor did the search return where the curves
+  cross among the smallest numbers, which are a fixed distance apart: at a rate below
+  about 2.5 × 10⁻³¹⁸ m³/s with the default tolerance, and 2.5 × 10⁻³²⁴ m³/s divided by
+  the tolerance with another. The bisection now ends there at two rates next to each
+  other: a `ConvergenceWarning` among the `diagnostics` of the result names them, and
+  the status is `"ok"` where the curves agree at both as the tolerance asks, and
+  `"discontinuous"` where they do not. Whatever the tolerance, the outflow curve is
+  computed at the rates of the scan and at no more than 75 others. No search that
+  returned with a tolerance from 2.2 × 10⁻¹⁶ up has another result: 30,000 searches of
+  curves in closed form, with the rates at which each computes its outflow curve, and
+  300 with the tubing curves of the 25 correlations, are the same to the last digit.
+  Neither the command line nor the server takes a tolerance: this is the Python API.
 
 ### Documentation
 
