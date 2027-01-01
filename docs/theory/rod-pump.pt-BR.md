@@ -133,10 +133,19 @@ de um dos seus intervalos, é de 0,002 % para o fluido mediano e de 0,022 % para
 **O que isso dá.** Com gás livre, parte do curso descendente comprime o fluido antes que
 a válvula de passeio abra, e parte do curso ascendente expande o que ficou entre as
 válvulas antes que a válvula de pé abra: a bomba só admite fluido ao longo do seu curso
-*efetivo*. Se o fluido pode ser comprimido e expandido ao longo de todo o curso sem
-alcançar nenhuma das duas pressões, nenhuma válvula abre: a bomba está bloqueada por gás
-(`"not_pumping"`). A vazão de líquido do resultado é o líquido do fluido que entra pela
-válvula de pé em um ciclo, dividido pelo período, e o curso efetivo é esse fluido
+*efetivo*. Com as válvulas a uma distância $s_{\min}$ no ponto em que mais se aproximam
+(`min_valve_spacing`), o fluido que fica entre elas ocupa $s_{\min}\,v(p_i)/v(p_d)$ à
+pressão de sucção. A válvula de pé abre onde o pistão percorreu
+$s_{\min}\,[v(p_i)/v(p_d) - 1]$ na camisa, e o que ele percorre além disso, em um ciclo
+em que sobe uma só vez, é o curso efetivo. Se o fluido pode ser comprimido e expandido ao
+longo de todo o curso sem alcançar nenhuma das duas pressões, nenhuma válvula abre
+(`"not_pumping"`): o pistão percorre menos do que isso. Onde ele tem quase todo o curso
+da haste polida e o fluido, com o seu gás livre, leva mais, a bomba está bloqueada por
+gás. Onde as hastes e a coluna de produção se alongam, sob a carga de fluido, tanto
+quanto a haste polida percorre, o pistão fica com pouco do curso, e a bomba também não
+bombeia um líquido. O aviso de uma simulação assim dá os dois percursos, e não nomeia
+nenhuma das duas causas. A vazão de líquido do resultado é o líquido do fluido que entra
+pela válvula de pé em um ciclo, dividido pelo período, e o curso efetivo é esse fluido
 como um comprimento da câmara na pressão de sucção. Em alguns poços rápidos o
 pistão sobe, volta um pouco e sobe de novo dentro de um curso da haste polida, e a
 bomba admite fluido a cada subida: o curso efetivo pode então passar o curso do

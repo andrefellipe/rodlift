@@ -46,8 +46,10 @@ from test_pump_chamber import (
     SOME_GAS,
     TEMPERATURE,
     run,
+    said_of_a_pump_that_does_not_pump,
     simulator,
     traced,
+    travel_needed,
 )
 
 from rodlift import units
@@ -549,25 +551,36 @@ def test_pump_that_fills_too_little_is_gas_locked_and_says_so() -> None:
     free = free_gas_fraction(GASSY, INTAKE, TEMPERATURE)
     assert result.liquid_fraction == pytest.approx(0.2 * (1.0 - free), rel=1e-12)
     said = [str(note.message) for note in caught if "does not pump" in str(note.message)]
+    # The gas that the warning names is all the gas of what the pump takes in, and the
+    # travel that the fluid takes is that of the fluid with that gas: 2.49 m, where the
+    # plunger travels 2.23 m and the fluid of the same pump, full, would take 1.00 m.
+    needed = travel_needed(result, GASSY, PUMP, fillage=0.2)
     assert said == [
-        "the pump does not pump: no fluid went through its valves in the last cycle; the "
-        f"fluid in the chamber ({100.0 * (1.0 - result.liquid_fraction):.3g} % gas by volume "
-        f"at the intake, at a fillage of 0.2) {LOCKED_AT_A_FILLAGE}"
+        said_of_a_pump_that_does_not_pump(
+            result,
+            needed,
+            f"{100.0 * (1.0 - result.liquid_fraction):.3g} % gas by volume at the intake, "
+            "at a fillage of 0.2",
+        )
     ]
+    assert 100.0 * (1.0 - result.liquid_fraction) == pytest.approx(95.3, abs=0.05)
+    assert result.pump_stroke == pytest.approx(2.226, abs=5e-3)
+    assert needed == pytest.approx(2.493, abs=5e-3)
+    assert travel_needed(result, GASSY, PUMP) == pytest.approx(0.996, abs=5e-3)
     # A liquid without gas of its own is locked by the gas of the fillage alone.
     wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
     with pytest.warns(SimulationWarning, match="90 % gas by volume at the intake, at a fillage"):
         assert run_with_warnings(fluid=DEAD_OIL, pump=wide, fillage=0.1).status == "not_pumping"
-    # And it pumps when it fills: the cure that the warning names with a condition.
+    # And the two pumps pump when they fill.
     assert run(fluid=GASSY).status == run(fluid=DEAD_OIL, pump=wide).status == "ok"
 
 
-def test_pump_that_fills_and_is_gas_locked_says_what_it_said_before_the_fillage() -> None:
+def test_pump_that_fills_and_is_gas_locked_names_the_free_gas_of_its_fluid() -> None:
     """Three metres between the valves, and a gassy oil: this pump is gas locked when it
-    fills, by the free gas of its own fluid. Its warning is the one of release 1.1.0: the
-    gas is the free gas of the fluid, which a separator vents, and no fillage is named
-    (the second review of the pull request of issue #110: no test had this text, which
-    the text of a pump that fills partly is written next to)."""
+    fills, by the free gas of its own fluid. The gas that its warning names is the free
+    gas of the fluid, and no fillage (the second review of the pull request of issue
+    #110: no test had this text, which the text of a pump that fills partly is written
+    next to). The warning is one, and it is given from the place of the call."""
     wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -575,33 +588,28 @@ def test_pump_that_fills_and_is_gas_locked_says_what_it_said_before_the_fillage(
     assert result.status == "not_pumping"
     assert result.fillage == 1.0
     assert free_gas_fraction(GASSY, INTAKE, TEMPERATURE) == pytest.approx(0.766, abs=5e-4)
+    needed = travel_needed(result, GASSY, wide)
     assert [(w.category, str(w.message), w.filename) for w in caught] == [
         (
             SimulationWarning,
-            "the pump does not pump: no fluid went through its valves in the last cycle; the "
-            "fluid in the chamber (76.6 % free gas by volume at the intake) is compressed and "
-            "expanded without reaching the discharge and the intake pressures (gas lock); a "
-            "smaller dead space, a longer stroke, a higher intake pressure or a gas separator "
-            "would let the pump work",
+            said_of_a_pump_that_does_not_pump(
+                result, needed, "76.6 % free gas by volume at the intake"
+            ),
             __file__,
         )
     ]
-
-
-#: What the warning says of a pump that fills partly and does not pump, after its gas.
-LOCKED_AT_A_FILLAGE: Final = (
-    "is compressed and expanded without reaching the discharge and the intake pressures "
-    "(gas lock); a smaller dead space, a longer stroke or a higher intake pressure would "
-    "let the pump work, and a pump that fills more would if the pump that fills does pump, "
-    "which this run does not say"
-)
+    # The plunger has nine tenths of the stroke of the polished rod, and its fluid takes
+    # two and a half times that stroke.
+    assert result.pump_stroke == pytest.approx(2.289, abs=5e-3)
+    assert needed == pytest.approx(6.29, abs=0.02)
 
 
 def test_pump_that_does_not_pump_when_it_fills_is_not_promised_to_pump_when_it_fills_more() -> None:
     """A stroke of 0.25 m and a tubing that is free to stretch: the plunger hardly moves
     in its barrel, and the pump does not pump when it fills. At a fillage of 0.9 the
     warning said that a pump that fills more would work (the review of the pull request
-    of issue #110): it would not, and the run at a fillage does not tell the two apart.
+    of issue #110): it would not. The warning promises nothing now (#509): at either
+    fillage it says that the plunger travels millimetres of the 0.25 m.
     """
     short = SurfaceMotion(stroke_length=0.25, strokes_per_minute=8.0)
     at = {"fluid": WATER, "motion": short, "tubing": FREE}
@@ -612,24 +620,28 @@ def test_pump_that_does_not_pump_when_it_fills_is_not_promised_to_pump_when_it_f
         warnings.simplefilter("always")
         partly = run_with_warnings(fillage=0.9, **at)
     assert full.status == partly.status == "not_pumping"
+    needed = travel_needed(full, WATER, PUMP)
     assert [(w.category, str(w.message), w.filename) for w in when_it_fills] == [
         (
             SimulationWarning,
-            "the pump does not pump: no fluid went through its valves in the last cycle; "
-            "the travel of the plunger in the barrel is taken up by the stretch of the "
-            "tubing and the compressibility of the liquid",
+            said_of_a_pump_that_does_not_pump(full, needed, "no free gas"),
             __file__,
         )
     ]
+    more = travel_needed(partly, WATER, PUMP, fillage=0.9)
     assert [(w.category, str(w.message), w.filename) for w in at_a_fillage] == [
         (
             SimulationWarning,
-            "the pump does not pump: no fluid went through its valves in the last cycle; "
-            "the fluid in the chamber (10 % gas by volume at the intake, at a fillage of "
-            f"0.9) {LOCKED_AT_A_FILLAGE}",
+            said_of_a_pump_that_does_not_pump(
+                partly, more, "10 % gas by volume at the intake, at a fillage of 0.9"
+            ),
             __file__,
         )
     ]
+    # Full, the plunger travels 1.4 mm and the water takes 2.3 mm; with a tenth of gas it
+    # travels 8.7 mm, and the fluid takes 51 mm.
+    assert (full.pump_stroke, needed) == pytest.approx((1.392e-3, 2.323e-3), rel=0.01)
+    assert (partly.pump_stroke, more) == pytest.approx((8.68e-3, 50.7e-3), rel=0.01)
 
 
 def run_with_warnings(**kw: Any) -> RodPumpResult:

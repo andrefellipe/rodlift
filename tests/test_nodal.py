@@ -1634,7 +1634,7 @@ def test_rod_pump_pumped_off_whose_reservoir_supplies_next_to_nothing(
         "of them is the fillage of the well. The simulation returned is that one, and the "
         "fillage of the point has no value (NaN)"
     )
-    assert of_the_simulation.startswith("the pump does not pump: no fluid went through its ")
+    assert of_the_simulation.startswith("the pump does not pump: no fluid came in through its ")
     # With twice the tolerance in the supply, the pump has a fillage: the one at which it
     # starts to pump, between the two.
     more = LinearIPR(1.002 * 0.3e6, 20 / 86_400 / 1.0e6)

@@ -1040,6 +1040,32 @@ documentation. Notable cases:
   tagging runs of one to six cycles and in none of 1,179 that ended by themselves. It did
   not happen with no gas (1,647 tagging runs), nor in a pump of that well that does not
   tag (32,896 runs).
+- **A pump that does not pump**: the status `"not_pumping"` is that of a last cycle in
+  which no fluid comes in through the standing valve, or none leaves through the
+  travelling valve. A gas-locked pump ends there, and so does a pump whose rods and
+  tubing stretch under the fluid load by as much as the polished rod travels, which does
+  not pump a liquid either; a pump can have something of each, and the status does not
+  tell them apart. The warning therefore names neither a cause nor a cure. It gives the
+  travel of the plunger in its barrel, and the travel that the fluid left between the
+  valves at their closest takes to go from the discharge pressure to the intake
+  pressure, where the standing valve opens: `min_valve_spacing` times the ratio of the
+  volumes of that fluid at the two pressures, less one (*The fluid between the valves*
+  in [Rod string and pump](theory/rod-pump.md)). In a cycle that repeats, a plunger that
+  travels less than that takes in nothing, and what a plunger that rises once travels
+  beyond it is the effective stroke. The tests hold both for any fluid, dead space,
+  fillage and stroke in the well of the tests, within the tolerance at which a run ends;
+  and between two dead spaces 0.02 mm apart, of which one pumps and the other does not,
+  the two travels differ by less than 0.1 mm. A cycle that does not repeat can differ,
+  as in a run of a few given `cycles`, which starts from rest with the chamber at the
+  discharge pressure. Its plunger can travel more than that and take nothing in, where
+  the chamber held more fluid on the way up than fits between the valves at their
+  closest, and gave it out on the way down; or the pump can take fluid in and give none
+  out. The warning says of either that the cycle is not one that repeats. In 4,000
+  pumps drawn at random on the rods of the tests, at 4 to 16 strokes/min, the run that
+  ends by itself did not pump in 1,818, each with a plunger that travelled less than its
+  fluid takes. Of their 16,000 runs of one to four cycles from rest, 7,354 did not pump:
+  in 73 of these (58 after one cycle) the plunger travelled more than its fluid takes,
+  and in none did fluid come in. A run in which it does is in the tests.
 - **Loads** are counted from atmospheric pressure: the fluid pressure on the lower end
   of the rods, on the shoulders at the changes of rod diameter and on the polished rod
   is gauge, which is what a load cell at the surface reads.

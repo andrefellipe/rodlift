@@ -1846,7 +1846,15 @@ def test_a_gas_locked_pump_below_its_reservoir_does_not_pump() -> None:
     assert result["intake_pressure"]["value"] == pytest.approx(1.2e6, rel=1e-3)
     assert result["rate"]["value"] < 0.01 * DAY
     (said,) = written["warnings"]
-    assert "(gas lock)" in said["message"]
+    # The warning of the simulation at the point: the travel of its plunger, and the
+    # travel that the fluid between its valves takes.
+    assert said["message"].startswith(
+        "the pump does not pump: no fluid came in through its standing valve in the last "
+        "cycle. The plunger travels "
+    )
+    assert " m in its barrel under a polished-rod stroke of 2.24 m, and the " in said["message"]
+    assert "free gas by volume at the intake), 1.47 m apart at their closest" in said["message"]
+    assert said["message"].endswith(" pressure, where the standing valve opens")
 
 
 def test_a_search_that_ends_on_a_jump_has_no_point(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1974,7 +1982,9 @@ def test_a_simulation_has_each_of_its_statuses_and_the_checks_have_the_same(name
         "intake_pressure": quantity(1.0, "MPa"),
     }
     written = reached(name, locked, "not_pumping")
-    assert "(gas lock)" in written["warnings"][0]["message"]
+    # 1.5 m between the valves: the plunger travels less than its gassy oil takes.
+    assert " m of plunger travel to go from the " in written["warnings"][0]["message"]
+    assert "(83.9 % free gas by volume at the intake), 1.47 m" in written["warnings"][0]["message"]
     if name == "rod_pump_simulate":
         assert written["result"]["liquid_rate"] == {"value": 0.0, "unit": "m3/s"}
         assert written["result"]["pump_stroke"]["value"] > 0.0

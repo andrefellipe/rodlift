@@ -130,13 +130,22 @@ table, at the middle of one of its intervals, is 0.002 % for the median fluid an
 **What this gives.** With free gas, part of the downstroke compresses the fluid before
 the travelling valve opens, and part of the upstroke expands what was left between the
 valves before the standing valve opens: the pump takes in fluid over its *effective*
-stroke only. If the fluid can be compressed and expanded over the whole stroke without
-reaching either pressure, no valve opens: the pump is gas-locked (`"not_pumping"`). The
-liquid rate of the result is the liquid of the fluid that comes in through the standing
-valve in a cycle, over the period, and the effective stroke is that fluid as a length of
-the chamber at the intake pressure. In some fast wells the plunger rises, falls back and
-rises again within one stroke of the polished rod, and the pump takes in fluid on each
-rise: the effective stroke can then pass the plunger stroke, by a few percent.
+stroke only. With the valves $s_{\min}$ apart at their closest (`min_valve_spacing`),
+the fluid left between them fills $s_{\min}\,v(p_i)/v(p_d)$ at the intake pressure. The
+standing valve opens where the plunger has travelled $s_{\min}\,[v(p_i)/v(p_d) - 1]$ in
+its barrel, and what it travels beyond that, in a cycle in which it rises once, is the
+effective stroke. If the fluid can be compressed and expanded over the whole stroke
+without reaching either pressure, no valve opens (`"not_pumping"`): the plunger travels
+less than that. Where it has most of the stroke of the polished rod and the fluid, with
+its free gas, takes more, the pump is gas-locked. Where the rods and the tubing stretch
+under the fluid load by as much as the polished rod travels, the plunger has little of
+the stroke, and the pump does not pump a liquid either. The warning of such a run gives
+the two travels, and names neither cause. The liquid rate of the result is the liquid of
+the fluid that comes in through the standing valve in a cycle, over the period, and the
+effective stroke is that fluid as a length of the chamber at the intake pressure. In
+some fast wells the plunger rises, falls back and rises again within one stroke of the
+polished rod, and the pump takes in fluid on each rise: the effective stroke can then
+pass the plunger stroke, by a few percent.
 
 ### The pump that fills partly
 

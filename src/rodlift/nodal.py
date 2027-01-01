@@ -549,8 +549,8 @@ class RodPumpOperatingPoint(Result):
           one that those statuses describe, and the status still says that the pump
           tags there;
         * ``"not_pumping"``: no fluid goes through the valves of the pump (a gas-locked
-          pump, or a plunger travel taken up by the stretch of the tubing; see
-          :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
+          pump, or a plunger whose travel the stretch of the rods and of the tubing takes
+          up; see :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
           static pressure of the reservoir, where the point is returned: the well does
           not produce;
         * ``"not_converged"``: no intake pressure was found at which delivery and
