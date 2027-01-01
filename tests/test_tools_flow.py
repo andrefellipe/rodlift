@@ -1646,7 +1646,7 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once(curves: bool) ->
         surface_temperature=well.surface_temperature,
     )
     direct = rodlift.nodal.operating_point(case.need("inflow"), outflow)
-    assert len(direct.diagnostics) == 3  # one for each thing, whatever the number of rates
+    assert len(direct.diagnostics) == 4  # one for each thing, whatever the number of rates
     written = answered("operating_point", asked)
     assert written["status"] == direct.status == "outflow_undefined"
     kept = [(each["category"], each["message"]) for each in written["warnings"]]
@@ -1657,9 +1657,14 @@ def test_what_a_search_says_at_every_rate_is_in_the_answer_once(curves: bool) ->
     assert [category for category, _ in kept] == [
         "UnitsWarning",
         "CorrelationRangeWarning",
+        "CorrelationRangeWarning",
         "RodliftWarning",
     ]
     assert kept[0][1].startswith("the maximum rate of the inflow, 23.15 m³/s, is a liquid velocity")
+    # The default method of the tubing, at rates where its map has mist flow (issue #526).
+    assert kept[1][1].startswith(
+        "Aziz, Govier & Fogarasi: annular-mist flow, with a no-slip liquid fraction of "
+    )
     assert len(text_of(written).encode()) < (4000 if curves else 2500)
 
 

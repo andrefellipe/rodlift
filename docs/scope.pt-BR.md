@@ -244,7 +244,10 @@ mostra, método por método, como cada um foi conferido.
       a densidade de 0,65, em que o `chierici` fica mais perto por 0,02 ponto, e com a
       de 0,90, em que o `beggs_brill` fica mais perto por 0,02 ponto; o
       `hagedorn_brown_modified` continua o mais distante depois do `hagedorn_brown`
-      (15,7 a 20,2 %). São os poços em que os autores testaram o seu método.
+      (15,7 a 20,2 %). São os poços em que os autores testaram o seu método. Nos
+      quatro dos 44 que produzem mais (poços 24, 27, 45 e 47, com 175 a 294 m³/d de
+      óleo), o `aziz_govier_fogarasi` é o quarto dos dez, −0,5 % na média e 11,2 % em
+      valor absoluto, onde o `orkiszewski` fica em 8,3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tabelas 1 e 2), a queda de pressão de 27 poços
       que produzem pela coluna (outros quatro produzem pelo anular e ficam de fora), de
       2.150 a 3.300 m, com 7 a 1.092 m³/d de óleo. O fluido é o `BlackOil` do grau API,
@@ -258,10 +261,17 @@ mostra, método por método, como cada um foi conferido.
       fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %. Nos 15 poços com menos de
       150 m³/d de óleo, o `aziz_govier_fogarasi` é o mais próximo, −0,6 % na média e
       3,7 % em valor absoluto, contra −7,8 % e 9,6 % do `hagedorn_brown_modified`; nos
-      8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %.
+      8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %. Nos
+      12 poços com 150 m³/d ou mais ele é o sétimo, −8,7 % na média e 11,2 % em valor
+      absoluto, onde `mukherjee_brill`, `hagedorn_brown_modified` e `duns_ros` ficam em
+      7,9 a 8,9 %.
 
     O `chierici` e o `hasan_kabir` vêm logo atrás do `aziz_govier_fogarasi` nos poços
-    lentos dos dois conjuntos. Antes da 1.0.0 o padrão era o `hagedorn_brown_modified`,
+    lentos dos dois conjuntos. Em um poço mais rápido, e em um com muito gás e pouca
+    pressão na cabeça do poço, o padrão pode ter escoamento em névoa no seu mapa, que o
+    seu artigo não testa: a sua pressão ficou baixa na maioria dos poços medidos que o
+    têm, e ele o diz com um aviso (*O escoamento em névoa de Aziz, Govier & Fogarasi*,
+    abaixo). Antes da 1.0.0 o padrão era o `hagedorn_brown_modified`,
     que em um poço lento e com gás pode dar metade da pressão dos outros métodos:
     3,19 MPa no fundo de 1.200 m de coluna de 62 mm com 20 m³/d de um óleo de 35 °API e
     60 m³/m³ de gás, a 0,5 MPa na cabeça do poço, contra 6,87 a 9,20 MPa de sete outros
@@ -272,6 +282,81 @@ mostra, método por método, como cada um foi conferido.
     com elas, e indique um com `method=` ou `tubing_correlation=`. A comparação, com os
     25 métodos, é um estudo que qualquer pessoa pode rodar de novo:
     [Poços medidos](validation.md#pocos-medidos).
+
+- **O escoamento em névoa de Aziz, Govier & Fogarasi.** O artigo do
+  `aziz_govier_fogarasi` propõe-se a desenvolver um método para os padrões de
+  escoamento monofásico, em bolhas e em golfadas, e deixa os demais para outro artigo
+  (Aziz, Govier & Fogarasi 1972, p. 38), e a tabela dos seus poços de teste dá a parcela
+  da profundidade de cada poço nesses três padrões. No escoamento anular-névoa o método
+  calcula como Duns & Ros, o que, segundo Brill & Mukherjee (1999, p. 40), os autores
+  recomendaram: sem escorregamento entre as fases, e com o atrito do gás sozinho em uma
+  parede que o filme de líquido torna rugosa, qualquer que seja a parcela do líquido. É
+  um modelo de um escoamento em que o líquido é transportado principalmente como
+  pequenas gotas (*Gás com traços de líquido*, abaixo), mas o padrão de escoamento é o
+  do mapa do próprio artigo, que pode ter névoa com muito menos gás que o mapa de Duns
+  & Ros. Um óleo de 800 kg/m³ que escoa a 3 m/s em uma coluna de 62 mm, com um gás de
+  50 kg/m³ e uma tensão superficial de 20 mN/m, está em névoa a partir de 1,8 m/s de gás
+  neste mapa, e de 123 m/s no deles. A 1,9 m/s de gás, com três quintos do volume que
+  escoa ainda líquidos, o atrito é de 130 Pa/m: um nono dos 1.187 Pa/m do líquido
+  escoando sozinho, onde o escoamento em golfadas a 1,7 m/s tem 2.004 Pa/m, e o
+  gradiente fica 37 % abaixo do das golfadas. Onde o líquido é rápido assim (`N_y` de 4
+  ou mais: 0,94 m/s para esse óleo, 1,22 m/s para a água), o mapa não tem transição
+  entre golfadas e névoa, e a névoa começa em `N_x = 26.5` qualquer que seja a vazão de
+  líquido.
+
+    Os poços medidos de *O método padrão para poços* mostram o resultado. O método tem
+    escoamento em névoa em 7 dos 27 poços de Chierici et al. (poços 9, 11, 12, 13, 19,
+    20 e 21, com 350 a 1.092 m³/d de óleo; o poço 9 não o tem com o maior diâmetro
+    interno da sua coluna), e a sua queda de pressão fica baixa em todos eles: em 5,7 a
+    34,8 %, e em 16,3 % na média, o que faz dele o nono dos dez métodos ali, onde o
+    `mukherjee_brill`, o mais próximo, erra em 10,9 % em valor absoluto. (Nos poços 9 e
+    19 os outros nove métodos também ficam baixos, e no poço 13 eles ficam 33 a 76 %
+    acima.) Nos 20 poços sem névoa ele é o mais próximo dos dez, 0,0 % na média e 3,8 %
+    em valor absoluto, e nos 5 deles com 150 m³/d ou mais ele erra em +2,0 % e 4,1 %: a
+    vazão sozinha não o deixa baixo. Dos poços de Aziz et al., ele tem névoa em três
+    dos quatro mais rápidos (27, 45 e 47), onde erra em −21,1, −2,3 e +0,3 %. A tabela
+    do artigo não tem névoa neles: o programa impresso com o artigo calcula com a tensão
+    superficial da água, e com ela os poços 45 e 47 ficam em golfadas também no rodlift
+    ([Modelling choices](verification.md#modelling-choices)).
+
+    Por isso o `aziz_govier_fogarasi` emite um `CorrelationRangeWarning` no escoamento
+    em névoa, com a parcela do líquido no volume que escoa (a fração de líquido sem
+    escorregamento; um perfil de pressão dá a menor e a maior da sua névoa). Nesses dez
+    poços ela ficou entre 0,26 e 0,82, e é de 0,61 no exemplo acima: quanto menor, mais
+    perto o escoamento está daquele que o modelo descreve. O aviso não vem na transição
+    entre golfadas e névoa, em que o gradiente fica entre os dos dois padrões: três dos
+    poços medidos a têm, um de Chierici et al. e dois de Aziz et al., e dos dez métodos
+    o `aziz_govier_fogarasi` é o mais próximo no primeiro, o segundo e o quinto nos
+    outros.
+
+    No poço do exemplo de `tubing_outflow` (2.000 m de coluna de 62 mm, um óleo de
+    32 °API com 30 % de água e 80 m³/m³ de gás, 1,5 MPa na cabeça do poço) o método dá
+    15,50 MPa no fundo a 100 m³/d, e o aviso vem a partir de 260 m³/d. O quanto ele
+    pesa depende de quanto da coluna está em névoa. A 300 m³/d são os 210 m de cima, e
+    os 14,93 MPa do método ficam entre os resultados de `duns_ros`, `chierici`,
+    `hagedorn_brown_modified`, `beggs_brill` e `mukherjee_brill` (14,36 a 16,01 MPa). A
+    600 m³/d são os 810 m de cima, com 0,23 a 0,53 do volume ali como líquido, e o
+    método dá 14,47 MPa onde os cinco dão 17,43 a 18,80 MPa: menos que a 100 m³/d. Com
+    uma curva de influxo reta a partir de 22 MPa que dá 600 m³/d a 16 MPa, o ponto de
+    operação fica em 703,9 m³/d, e em 461,9 a 531,6 m³/d com os outros cinco.
+
+    Um poço não precisa ser rápido para isso: o gás a baixa pressão já é rápido
+    sozinho. O mesmo fluido bombeado de 1.200 m pelo anular entre uma coluna de 2⅞ pol.
+    e hastes de 7/8 pol., a 1,0 MPa na cabeça do poço, recebe o aviso a partir de
+    174 m³/d, e a 300 m³/d a pressão de descarga é de 6,90 MPa, contra 9,02 a 9,99 MPa
+    dos outros cinco métodos. Com 150 m³/m³ de gás e 0,3 MPa na cabeça do poço ele o
+    recebe a partir de 48 m³/d, e a 100 m³/d, com o líquido a menos de meio metro por
+    segundo, a pressão de descarga é de 2,34 MPa, contra 3,94 a 6,15 MPa. Uma pressão
+    de descarga baixa demais é uma carga de fluido leve demais nas hastes.
+
+    Onde o aviso vier, compare o resultado com o de outro método (`method=` ou
+    `tubing_correlation=`) ou com uma pressão medida; um `pressure_traverse` dá o regime
+    de escoamento de cada segmento, `ANNULAR` na névoa. `operating_point` guarda o
+    aviso nos seus `diagnostics`; a curva de `tubing_outflow`, chamada sozinha, não
+    avisa. Brill & Mukherjee (1999, p. 40) relatam que Al-Najjar & Al-Soof tiveram
+    resultados melhores com o método de Aziz et al. no mapa de padrões de escoamento
+    de Duns & Ros. Esse artigo não foi lido para o rodlift, que não tem essa forma do
+    método.
 
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
@@ -388,7 +473,8 @@ mostra, método por método, como cada um foi conferido.
     - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `guzhov`, no `orkiszewski` e no
       `orkiszewski_modified`, e 19 % no `chierici`;
     - 28 % no `beggs_brill_palmer` e 38 % no `beggs_brill`, os dois no poço, e 39 % no
-      `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s;
+      `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s
+      (*O escoamento em névoa de Aziz, Govier & Fogarasi*, acima);
     - 68 % no `pearson`, de golfadas para anular, e 77 % no `hagedorn_brown_modified`,
       onde o escoamento em bolhas de Griffith assume no lugar das cartas;
     - 79 % no `hasan_kabir`, do regime agitado (churn) para o anular, cujo termo de peso

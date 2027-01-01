@@ -119,6 +119,26 @@ All notable changes to this project are documented here. The format follows
   point took one simulation, and it now takes 11 at the median, 14 or fewer in 95 % of
   the points and 31 at most. The warning of a pump that tags there names the fillage
   that was simulated, and that of a gas-locked pump that fills partly its gas.
+- **`aziz_govier_fogarasi` warns in mist flow** (#526). The method is the default of
+  `tubing_outflow`, of `discharge_pressure` and of the tubing of a rod-pump simulation.
+  Its paper develops and tests it in single-phase, bubble and slug flow. In annular-mist
+  flow it computes as Duns & Ros do, with no slip and the friction of the gas alone, but
+  on a flow-pattern map of its own, which can have mist flow where most of the volume
+  that flows is liquid. Of the 27 measured wells of Chierici et al., it has mist flow in
+  seven, where its pressure drop is low by 16 % on average, and it is the closest of ten
+  methods in the twenty others. It now gives a `CorrelationRangeWarning` in mist flow,
+  with the no-slip liquid fraction of that flow; a traverse gives it once, with the
+  lowest and the highest. No result changes. A well has mist flow on this map when it is
+  fast, or when it has much gas and little pressure at the wellhead: the well of the
+  example of `tubing_outflow` is warned from 260 m³/d (at 600 m³/d the method gives
+  14.47 MPa at the bottom, where five others give 17.43 to 18.80 MPa), and a pumped well
+  with 150 m³/m³ of gas and 0.3 MPa at the wellhead from 48 m³/d. `operating_point`
+  keeps the warning in its `diagnostics`, and the curve of `tubing_outflow`, called on
+  its own, says nothing, as before. Code that turns warnings into errors stops in such a
+  well: name another method, or let this category pass. *Scope and limitations* has the
+  comparison, under *Mist flow of Aziz, Govier & Fogarasi*. The map of the method has
+  tests against the lines of its paper now, which hold twelve more constants of the
+  module: 24 of its 42, in the table of *Verification*.
 - **A pump that fills is told where its tubing is computed as gas** (#510). With a fluid
   that is nearly all gas, a gas-liquid ratio of about a thousand times the wellhead
   pressure in atmospheres, the tubing above a pump that fills comes to the rule of the

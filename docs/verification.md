@@ -39,7 +39,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples |
 | `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
 | `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
-| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
+| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples. The paper develops and tests single-phase, bubble and slug flow: mist flow is that of Duns & Ros on the paper's own map, and the method warns in it ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*) |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
 | `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
@@ -399,7 +399,7 @@ a look at a number.
 | **Fluid properties** | 1,031 | 575 | 287 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
-| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 12 | 21 | 0 | 9 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
 | `flow/correlations/beggs_brill.py` | 75 | 64 | 7 | 1 | 3 |
 | `flow/correlations/chierici.py` | 34 | 6 | 21 | 0 | 7 |
 | `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
@@ -416,12 +416,12 @@ a look at a number.
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
-| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
+| **Flow correlations** | 2,147 | 564 | 1,122 | 78 | 383 |
+| **All** | 3,178 | 1,139 | 1,409 | 135 | 495 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
-constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+constants, 44 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
 coefficients, and there the tests look least: fewer than one in six is held (310), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
@@ -430,16 +430,19 @@ test notices are in the method of Duns & Ros, which is mostly charts (213 of the
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
 (`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 817 are held.
+equations, 829 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
-number of simulations of a search. One of them is the first test to fail for 232 of the
-1,127 held constants. For those the table may say too much: the run stops at the first
-test that fails, and does not say whether another test would have held the constant.
+number of simulations of a search. In the runs of December one of them was the first
+test to fail for 232 of the 1,127 constants that were held then. For those the table may
+say too much: the run stops at the first test that fails, and does not say whether
+another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The list of the constants that are not held is
+and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that of a run
+of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
+constants are held, where 12 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -935,6 +938,23 @@ documentation. Notable cases:
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
   reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
   that the authors' program uses.
+- **Aziz, Govier & Fogarasi surface tension**: the two groups of the flow-pattern map,
+  the rise velocities of bubble and slug flow and the film of mist flow take the surface
+  tension of the liquid and its gas at the flowing conditions, as the paper defines σ
+  (p. 39) and as Example 4.5 of Brill & Mukherjee (1999) computes. The program printed
+  with the paper does not: it reads one surface tension for each well, and the
+  subroutines of the density and of the friction (`DENS1`, `FRIC1`) set `SIGMA = 0.162`
+  before they use it, in lbm/s², which is 73.5 mN/m, the surface tension of water. As a
+  subroutine is given the variable itself and not a copy of it, the subroutine of the
+  map (`REGM1`) has the value of the data at the first point of a well at most. Both
+  groups of the map have σ to the power −¼: an oil and its gas at 2 mN/m are 2.5 times
+  further along both axes than with the surface tension of water, and mist flow comes
+  with less than half the gas. rodlift has mist flow in wells 27, 45 and 47 of the
+  paper's Table 1, which has none. In a computation made for this page, with 73.5 mN/m
+  in the whole method, wells 45 and 47 were in slug flow over their whole depth, as the
+  table has them. Well 27 kept mist flow at its top, and had free gas down to its
+  bottom, where the table has single-phase flow over 60 % of the depth: the reason was
+  not found ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*).
 - **Diagnostic damping**: Everitt & Jennings' closed-form damping coefficient (their
   Eq. 10, also in Takacs 2015) divides by √2·π where an energy balance of a string in
   simple harmonic motion gives π²/2, so it is about 11 % high; `estimate_damping` uses the

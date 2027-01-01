@@ -236,7 +236,10 @@ each one has been checked.
       gravity of 0.65, where `chierici` is closer by 0.02 point, and of 0.90, where
       `beggs_brill` is closer by 0.02 point; `hagedorn_brown_modified` stays the
       farthest but for `hagedorn_brown` (15.7 to 20.2 %). These are the wells on which
-      the authors tested their method.
+      the authors tested their method. In the four of the 44 that produce more (wells
+      24, 27, 45 and 47, with 175 to 294 m³/d of oil) `aziz_govier_fogarasi` is the
+      fourth of the ten, −0.5 % on average and 11.2 % in absolute value, where
+      `orkiszewski` is at 8.3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tables 1 and 2), the pressure drop of 27 wells
       that flow up tubing (four more flow up the annulus and are left out), from 2,150
       to 3,300 m, with 7 to 1,092 m³/d of oil. The fluid is the `BlackOil` of the API
@@ -250,10 +253,16 @@ each one has been checked.
       15 wells with less than 150 m³/d of oil `aziz_govier_fogarasi` is the closest,
       −0.6 % on average and 3.7 % in absolute value, against −7.8 % and 9.6 % for
       `hagedorn_brown_modified`; in the 8 of them with an oil of 20 °API or more,
-      −1.3 % and 3.7 % against −14.4 % and 14.7 %.
+      −1.3 % and 3.7 % against −14.4 % and 14.7 %. In the 12 wells with 150 m³/d or
+      more it is the seventh, −8.7 % on average and 11.2 % in absolute value, where
+      `mukherjee_brill`, `hagedorn_brown_modified` and `duns_ros` are at 7.9 to 8.9 %.
 
     `chierici` and `hasan_kabir` come close behind `aziz_govier_fogarasi` in the slow
-    wells of both sets. Before 1.0.0 the default was `hagedorn_brown_modified`, which
+    wells of both sets. In a faster well, and in one with much gas and little pressure
+    at the wellhead, the default may have mist flow on its map, which its paper does
+    not test: its pressure was low in most of the measured wells that have it, and it
+    says so with a warning (*Mist flow of Aziz, Govier & Fogarasi*, below). Before
+    1.0.0 the default was `hagedorn_brown_modified`, which
     in a slow, gassy well can give half the pressure of the other methods: 3.19 MPa at
     the bottom of 1,200 m of 62 mm tubing with 20 m³/d of a 35 °API oil and 60 m³/m³ of
     gas, at 0.5 MPa at the wellhead, against 6.87 to 9.20 MPa for seven other methods
@@ -264,6 +273,82 @@ each one has been checked.
     name one with `method=` or `tubing_correlation=`. The comparison, with all 25
     methods, is a study that anyone can run again:
     [Measured wells](validation.md#measured-wells).
+
+- **Mist flow of Aziz, Govier & Fogarasi.** The paper of `aziz_govier_fogarasi` sets
+  out to develop a method for "the single phase, the bubble and the slug flow patterns"
+  and leaves the others to another paper (Aziz, Govier & Fogarasi 1972, p. 38), and the
+  table of its test wells gives the share of the depth of each well in those three
+  patterns. In annular-mist flow the method computes as Duns & Ros do, which Brill &
+  Mukherjee (1999, p. 40) say the authors recommended: no slip between the phases, and
+  the friction of the gas alone on a wall that the liquid film roughens, whatever the
+  share of the liquid. It is a model of a flow in which "the liquid is transported
+  mainly as small droplets" (*Gas with traces of liquid*, below), but the flow pattern
+  is that of the paper's own map, which can have mist flow with far less gas than the
+  map of Duns & Ros has. An oil of 800 kg/m³ that flows at 3 m/s in 62 mm tubing, with
+  a gas of 50 kg/m³ and a surface tension of 20 mN/m, is in mist flow from 1.8 m/s of
+  gas on this map, and from 123 m/s on theirs. At 1.9 m/s of gas, with three fifths of
+  the volume that flows still liquid, the friction is 130 Pa/m: a ninth of the
+  1,187 Pa/m of the liquid flowing alone, where the slug flow at 1.7 m/s has
+  2,004 Pa/m, and the gradient is 37 % below that of the slug flow. Where the liquid is
+  as fast as that (`N_y` of 4 or more: 0.94 m/s for this oil, 1.22 m/s for water) the
+  map has no transition between slug and mist flow, and mist flow begins at
+  `N_x = 26.5` whatever the liquid rate.
+
+    The measured wells of *The default method for wells* show what comes of it. The
+    method has mist flow in 7 of the 27 wells of Chierici et al. (wells 9, 11, 12, 13,
+    19, 20 and 21, with 350 to 1,092 m³/d of oil; well 9 has none with the larger inside
+    diameter of its tubing), and its pressure drop is low in every one of them: by 5.7
+    to 34.8 %, and by 16.3 % on average, which makes it the ninth of the ten methods
+    there, where `mukherjee_brill`, the closest, is off by 10.9 % in absolute value. (In
+    wells 9 and 19 the nine other methods are low as well, and in well 13 they are 33 to
+    76 % high.) In the 20 wells without mist flow it is the closest of the ten, 0.0 % on
+    average and 3.8 % in absolute value, and in the 5 of them with 150 m³/d or more it
+    is off by +2.0 % and 4.1 %: the rate alone does not make it low. Of the wells of
+    Aziz et al., it has mist flow in three of the four faster ones (27, 45 and 47),
+    where it is off by −21.1, −2.3 and +0.3 %. The paper's table has no mist flow in
+    them: the program printed with the paper computes with the surface tension of water,
+    and with it wells 45 and 47 are in slug flow in rodlift as well
+    ([Modelling choices](verification.md#modelling-choices)).
+
+    So `aziz_govier_fogarasi` gives a `CorrelationRangeWarning` in mist flow, with the
+    share of the liquid in the volume that flows (the no-slip liquid fraction; a
+    traverse gives the lowest and the highest of its mist flow). In those ten wells it
+    was 0.26 to 0.82, and it is 0.61 in the example above: the smaller it is, the closer
+    the flow is to the one that the model describes. The warning does not come in the
+    transition between slug and mist flow, where the gradient is between those of the
+    two: three of the measured wells have it, one of Chierici et al. and two of Aziz et
+    al., and of the ten methods `aziz_govier_fogarasi` is the closest in the first, the
+    second and the fifth in the others.
+
+    In the well of the example of `tubing_outflow` (2,000 m of 62 mm tubing, a 32 °API
+    oil with 30 % of water and 80 m³/m³ of gas, 1.5 MPa at the wellhead) the method
+    gives 15.50 MPa at the bottom at 100 m³/d, and the warning comes from 260 m³/d.
+    What it is worth depends on how much of the tubing is in mist flow. At 300 m³/d it
+    is the upper 210 m, and the 14.93 MPa of the method are among the results of
+    `duns_ros`, `chierici`, `hagedorn_brown_modified`, `beggs_brill` and
+    `mukherjee_brill` (14.36 to 16.01 MPa). At 600 m³/d it is the upper 810 m, with
+    0.23 to 0.53 of the volume there as liquid, and the method gives 14.47 MPa where
+    the five give 17.43 to 18.80 MPa: less than at 100 m³/d. With a straight-line
+    inflow from 22 MPa that gives 600 m³/d at 16 MPa, the operating point is at
+    703.9 m³/d, and at 461.9 to 531.6 m³/d with the five others.
+
+    A well does not have to be fast for it: gas at a low pressure is fast on its own.
+    The same fluid pumped from 1,200 m up the annulus of 2⅞ in tubing and 7/8 in rods,
+    at 1.0 MPa at the wellhead, is warned from 174 m³/d, and at 300 m³/d the discharge
+    pressure is 6.90 MPa, against 9.02 to 9.99 MPa for the five other methods. With
+    150 m³/m³ of gas and 0.3 MPa at the wellhead it is warned from 48 m³/d, and at
+    100 m³/d, with the liquid at less than half a metre per second, the discharge
+    pressure is 2.34 MPa, against 3.94 to 6.15 MPa. A discharge pressure that is too
+    low is a fluid load on the rods that is too light.
+
+    Where the warning comes, compare the result with that of another method (`method=`
+    or `tubing_correlation=`) or with a measured pressure; a `pressure_traverse` gives
+    the flow regime of each segment, `ANNULAR` in mist flow. `operating_point` keeps
+    the warning in its `diagnostics`; the curve of `tubing_outflow`, called on its own,
+    does not warn. Brill & Mukherjee (1999, p. 40) report that Al-Najjar & Al-Soof had
+    better results with the method of Aziz et al. on the flow-pattern map of Duns &
+    Ros. That paper was not read for rodlift, which does not have that form of the
+    method.
 
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
   and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
@@ -376,7 +461,7 @@ each one has been checked.
       `orkiszewski_modified`, and 19 % in `chierici`;
     - 28 % in `beggs_brill_palmer` and 38 % in `beggs_brill`, both in the well, and
       39 % in `aziz_govier_fogarasi`, from slug to annular-mist flow with the liquid at
-      3 m/s;
+      3 m/s (*Mist flow of Aziz, Govier & Fogarasi*, above);
     - 68 % in `pearson`, from slug to annular flow, and 77 % in
       `hagedorn_brown_modified`, where the bubble flow of Griffith takes over from the
       charts;
