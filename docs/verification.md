@@ -399,7 +399,7 @@ a look at a number.
 | **Fluid properties** | 1,031 | 575 | 287 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
-| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 12 | 21 | 0 | 9 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
 | `flow/correlations/beggs_brill.py` | 75 | 64 | 7 | 1 | 3 |
 | `flow/correlations/chierici.py` | 34 | 6 | 21 | 0 | 7 |
 | `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
@@ -416,12 +416,12 @@ a look at a number.
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
-| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
+| **Flow correlations** | 2,147 | 564 | 1,122 | 78 | 383 |
+| **All** | 3,178 | 1,139 | 1,409 | 135 | 495 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
-constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+constants, 44 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
 coefficients, and there the tests look least: fewer than one in six is held (310), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
@@ -430,16 +430,19 @@ test notices are in the method of Duns & Ros, which is mostly charts (213 of the
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
 (`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 817 are held.
+equations, 829 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
-number of simulations of a search. One of them is the first test to fail for 232 of the
-1,127 held constants. For those the table may say too much: the run stops at the first
-test that fails, and does not say whether another test would have held the constant.
+number of simulations of a search. In the runs of December one of them was the first
+test to fail for 232 of the 1,127 constants that were held then. For those the table may
+say too much: the run stops at the first test that fails, and does not say whether
+another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The list of the constants that are not held is
+and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that of a run
+of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
+constants are held, where 12 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than

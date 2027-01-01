@@ -131,7 +131,9 @@ All notable changes to this project are documented here. The format follows
   keeps the warning in its `diagnostics`, and the curve of `tubing_outflow`, called on
   its own, says nothing, as before. Code that turns warnings into errors stops in such a
   well: name another method, or let this category pass. *Scope and limitations* has the
-  comparison, under *Mist flow of Aziz, Govier & Fogarasi*.
+  comparison, under *Mist flow of Aziz, Govier & Fogarasi*. The map of the method has
+  tests against the lines of its paper now, which hold twelve more constants of the
+  module: 24 of its 42, in the table of *Verification*.
 
 ### Fixed
 
