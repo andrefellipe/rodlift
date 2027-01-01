@@ -43,7 +43,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
 | `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices*. The one limit of the holdup, the no-slip holdup in uphill and level flow, is that of the program of the method, printed in Brill & Beggs (1991), Appendix A.1 |
-| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
+| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum. The Appendix gives the criteria of the flow patterns without an order: the two of bubbly flow are asked before that of annular flow (*Modelling choices*, below) |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
 | `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
 | `dukler_minami` | ✅ | Case II friction as above; the general holdup of Minami & Brill (1987), checked against the paper (`minami_brill`, below) |
@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,182 in all. For each of them the run says what notices the change:
+3,186 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -407,7 +407,7 @@ a look at a number.
 | `flow/correlations/eaton.py` | 84 | 26 | 56 | 1 | 1 |
 | `flow/correlations/guzhov.py` | 88 | 13 | 70 | 0 | 5 |
 | `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
-| `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
+| `flow/correlations/hasan_kabir.py` | 62 | 51 | 11 | 0 | 0 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
 | `flow/correlations/mukherjee_brill.py` | 88 | 85 | 0 | 0 | 3 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
@@ -416,8 +416,8 @@ a look at a number.
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,151 | 570 | 1,122 | 78 | 381 |
-| **All** | 3,182 | 1,145 | 1,409 | 135 | 493 |
+| **Flow correlations** | 2,155 | 593 | 1,110 | 71 | 381 |
+| **All** | 3,186 | 1,168 | 1,397 | 128 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
@@ -429,8 +429,8 @@ at a few points, and a point away from them moves unseen. Most of the constants 
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,136 constants, which are the numbers of the
-equations, 835 are held.
+(`orkiszewski`, 45). Of the other 1,140 constants, which are the numbers of the
+equations, 858 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
@@ -444,7 +444,9 @@ and 1.2.0, which tried every change. The row of `aziz_govier_fogarasi` is that o
 of 1 January 2027, made when its flow-pattern map got tests of its own: 24 of its
 constants are held, where 12 were. The row of `mukherjee_brill` is that of a run of
 1 January 2027, made when the method got its limit for a viscous liquid: 85 of its 88
-constants are held, where 79 of 84 were. The list of the constants that are not held is
+constants are held, where 79 of 84 were. The row of `hasan_kabir` is that of a run of
+1 January 2027, made when its flow-pattern map got tests of its own: 51 of its 62
+constants are held, where 28 of 58 were. The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -492,7 +494,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Mukherjee & Brill on the pages of the paper: the transitions (Eqs. 6–9), the holdup equation and the 18 coefficients of Table 1 (Eq. 10), bubble and slug flow (Eq. 14), annular flow (Table 2 and the six steps below it), stratified flow (Eqs. 17–27), the elevation and the acceleration (Eq. 1). The paper writes Colebrook's equation with 1.74 and 18.7 (Eq. 4): the friction factor of rodlift within 0.2 % | Mukherjee & Brill (1985) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
-| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
+| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2); the film of annular flow, a quarter of the holdup by the film friction factor (Eqs. 38 and 39), against the thickness that the text gives for it (p. 269) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), Appendix A: Eqs. A-4, A-7, A-9 and A-12 (`tests/rodpump/test_rod_fluid_damping.py`) |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
@@ -818,7 +820,22 @@ documentation. Notable cases:
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
   and the warning of a method outside its inclinations is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
-  Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
+  Appendix at all pressures; the paper suggests Porteous' method below 10 atm. The text
+  of the paper ends the curve at `ρ_L v_sL² = 3,300 lbm/(ft·s²)` (Eq. 9), beyond which
+  "the existing flow pattern is either dispersed bubbly or annular" (p. 265); the
+  Appendix gives it without that end, and rodlift follows the Appendix, so that a
+  faster liquid that is neither bubbly nor annular by their criteria is slug or churn
+  flow.
+- **Hasan & Kabir: the order of the flow-pattern criteria.** The Appendix of the paper
+  gives one criterion for each pattern and no order among them, and so does the
+  deviated-well paper (its Eqs. 4 to 7). That of annular flow is a gas velocity alone
+  (Eq. 13), which a dense gas reaches in a flow that is bubbly by the criteria of bubbly
+  flow. rodlift asks the two criteria of bubbly flow first, then that of annular flow,
+  then the curve between slug and churn flow. The paper has the transition to annular
+  flow "from churn or slug flow" and writes Eq. 13 for a void fraction that "approaches
+  unity" (p. 266), where its bubbly flow has one below 0.25, or below 0.52 with
+  dispersed bubbles. Up to 1.1 the criterion of annular flow was asked first
+  ([Scope and limitations](scope.md), *Annular flow of Hasan & Kabir*).
 - **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b
   are extrapolated along the last tabulated segment, as Brill & Beggs (1991) allow "with
   caution", held constant above 2500 scf/STB, and a warning is issued.

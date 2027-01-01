@@ -503,8 +503,8 @@ mostra, método por método, como cada um foi conferido.
   líquido de 10⁻⁵ a 10 m/s) com um óleo de 850 kg/m³ e 2 mPa·s em um poço vertical de
   62 mm a 5 MPa, em uma linha horizontal de 150 mm e em uma linha de 100 mm que desce a
   30°, as duas a 2 MPa, cada método nos tubos da sua faixa de inclinações. Os 13 métodos
-  com mais de um padrão cruzam uma fronteira 178 vezes. Em 72 delas o gradiente total
-  muda menos de 1 % do maior dos seus dois valores, em 49 mais de 10 %, e em 15 mais da
+  com mais de um padrão cruzam uma fronteira 179 vezes. Em 72 delas o gradiente total
+  muda menos de 1 % do maior dos seus dois valores, em 50 mais de 10 %, e em 17 mais da
   metade (na descida, onde o atrito e o peso têm sinais opostos, como fração da soma dos
   seus módulos). O maior degrau de cada método:
     - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `guzhov`, no `orkiszewski` e no
@@ -515,17 +515,18 @@ mostra, método por método, como cada um foi conferido.
     - 68 % no `pearson`, de golfadas para anular, e 77 % no `hagedorn_brown_modified`,
       onde o escoamento em bolhas de Griffith assume no lugar das cartas;
     - 79 % no `hasan_kabir`, do regime agitado (churn) para o anular, cujo termo de peso
-      é o do núcleo de gás com as suas gotas e deixa o filme de fora;
+      é o do núcleo de gás com as suas gotas e deixa o filme de fora (*Escoamento anular
+      de Hasan & Kabir*, abaixo);
     - no `mukherjee_brill`, 21 % no poço, 69 % na linha horizontal e todo o gradiente na
       descida (*Escoamento estratificado de Mukherjee & Brill*, acima).
 
     Dentro de um mesmo padrão, e nos métodos com um só, o gradiente tem degraus
-    próprios: 45 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 27
+    próprios: 44 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 27
     deles um número de Reynolds passa por um limite. O fator de atrito da mistura, de
     uma camada ou de uma fase passa de laminar a turbulento em 2.000, 2.100 ou 2.300, o
     que dá de 35 a 42 % do atrito de um escoamento lento na linha horizontal em dez
     métodos, ou uma fase do `lockhart_martinelli` muda de classe em 1.000, com até 36 %.
-    Os outros 18 ficam onde dois trechos de uma carta ou de uma equação se encontram:
+    Os outros 17 ficam onde dois trechos de uma carta ou de uma equação se encontram:
     todo o atrito onde a carta de Eaton começa (*A carta de atrito de Eaton com pouco
     gás*, abaixo), metade dele no `yocum` com um número de Froude ao quadrado de 4, 8 %
     no `orkiszewski` com uma velocidade da mistura de 10 ft/s, e de 1 a 4 % no
@@ -832,6 +833,53 @@ mostra, método por método, como cada um foi conferido.
   que a velocidade de ascensão dá um degrau ali: num óleo de 850 kg/m³ em coluna de
   62 mm, um fator de 1,26 no `orkiszewski` e de 1,93 no `chierici` a 20 mPa·s, e de 119
   e 353 a 50 mPa·s. Onde eles avisam, use um dos três métodos citados.
+- **Escoamento anular de Hasan & Kabir.** O método tem escoamento anular onde o gás é
+  mais rápido que `3.1 [σ g (ρ_L − ρ_g)/ρ_g²]^¼` (Hasan & Kabir 1988, Eq. 13), qualquer
+  que seja a vazão do líquido: "cerca de 50 ft/s [15 m/s]" para ar e água nas condições
+  padrão, e 1,5 m/s sob um gás de 50 kg/m³, com um óleo de 800 kg/m³ e tensão
+  superficial de 20 mN/m. As suas equações desse padrão são as do núcleo de gás com as
+  suas gotas, em um tubo que o núcleo preenche: o filme "é tipicamente menor que 5 % do
+  diâmetro do tubo, o que introduz pouco erro mesmo quando ele é desprezado no cálculo
+  do diâmetro do tubo" (p. 269). Na pressão de um poço, um escoamento que é quase todo
+  líquido tem um gás com essa velocidade. O `hasan_kabir` pergunta primeiro pelos dois
+  critérios do escoamento em bolhas (uma fração de gás do escoamento em bolhas abaixo de
+  0,25, ou abaixo de 0,52 em um líquido rápido o bastante para quebrar as bolhas) e tem
+  escoamento anular onde nenhum dos dois é atendido: com esse óleo a 3 m/s em coluna de
+  62 mm, o escoamento é de bolhas dispersas até 5,2 m/s desse gás. O Apêndice do artigo
+  lista os critérios sem uma ordem. Até a versão 1.1 o do escoamento anular era
+  perguntado primeiro, e um poço de 3.000 m dessa coluna com 600 m³/d de um óleo de
+  38 °API, 250 m³/m³ de gás e 8 MPa na cabeça do poço tinha 37,0 MPa no fundo. Ele tem
+  30,1 MPa agora, onde oito dos nove outros métodos para poços têm 26,9 a 29,7 MPa e o
+  `aziz_govier_fogarasi` tem 21,3 MPa.
+
+    Os escoamentos que continuam anulares ainda podem ter muito líquido. O fator de
+    atrito do filme no artigo, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 e 39), faz do
+    filme um quarto do holdup: onde o holdup passa de 0,2 o filme é mais espesso que os
+    5 % do artigo, e o método emite um `CorrelationRangeWarning` com a espessura. Para
+    dois fluidos dados isso é um só holdup sem escorregamento, qualquer que seja a
+    velocidade do gás: 0,12 com o óleo e o gás acima. O gradiente fica então longe do
+    dos outros métodos, para um lado ou para o outro. Com o óleo acima a 2 m/s e o gás a
+    5 m/s, um filme de 0,080 do diâmetro, ele é de 15,8 kPa/m, 87 % dele de atrito, onde
+    os nove outros métodos para poços têm 3,0 a 6,2 kPa/m. Com o óleo a 1 m/s e o gás a
+    1,54 m/s, um filme de 0,094, ele é de 2,4 kPa/m onde eles têm 3,7 a 4,9 kPa/m: o
+    peso é o do núcleo, sem o filme. Nesse segundo escoamento o holdup, 0,377, também
+    fica abaixo do holdup sem escorregamento, 0,394, com o qual o líquido subiria mais
+    rápido que o gás: em um tubo ascendente o método emite ali um segundo
+    `CorrelationRangeWarning`. No poço acima, os últimos 16 m abaixo da cabeça do poço
+    são anulares, com um filme de 0,084 a 0,086 do diâmetro e um gradiente de 22 a
+    23 kPa/m, três vezes os 7,6 kPa/m das bolhas dispersas logo abaixo deles.
+
+    Nos poços medidos do estudo (*O método padrão para poços*, acima) a ordem dos
+    critérios muda a pressão do `hasan_kabir` em três dos 44 poços de Aziz et al. e em
+    nove dos 27 de Chierici et al. Dos poços que mudam, nove ficam mais perto da pressão
+    medida e três mais longe dela. Nos 27 o método erra 7,4 % em valor absoluto, onde
+    errava 11,1 %; nos 12 deles com 150 m³/d de óleo ou mais, onde estão os nove, ele
+    fica 6,1 % acima na média, onde ficava 13,9 % acima, e no máximo 49 % acima, no poço
+    de 1.092 m³/d, onde ficava 76 % acima. Nos 44 ele erra 8,6 % em valor absoluto, onde
+    errava 9,1 %. As versões 0.1.0 e 0.2.0 do estudo, que rodam o rodlift 1.0.0, têm os
+    números de antes. Com a nova ordem o método dá o primeiro aviso em cinco dos 27
+    poços, o de 1.092 m³/d entre eles, e em um dos 44, e o segundo em três dos 27.
+
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
