@@ -161,6 +161,12 @@ $$q = q_{pump}\,\max\!\left(1 - \frac{q_{slip}}{V},\; 0\right) .$$
 With free gas at the intake, a volume of slippage takes the place of that volume of gas
 and liquid together, so the liquid delivered falls by less than the slippage.
 
+The slippage of each simulation is that of the method chosen
+([`plunger_slippage`](../api/rodpump.md)) under the pressure across its plunger, the
+discharge pressure less the intake pressure tried. A method that takes the pumping speed
+is given that of the motion. The laminar one is also given the stroke of the plunger in
+its barrel in that simulation, for the drag of the moving plunger.
+
 **A pumped-off well.** A pump that could lift more than the reservoir supplies at the
 lowest intake pressure allowed has no such balance. The well then produces what the
 reservoir supplies at that pressure, and the pump

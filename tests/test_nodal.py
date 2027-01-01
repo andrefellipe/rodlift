@@ -8,10 +8,12 @@ import math
 import re
 import warnings
 import weakref
-from typing import Any, Final
+from typing import Any, Final, get_args
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 import rodlift.nodal
 from rodlift import units
@@ -37,6 +39,7 @@ from rodlift.rodpump import (
     RodSection,
     RodString,
     SimulationOptions,
+    SlippageMethod,
     SurfaceMotion,
     Tubing,
     default_points_per_cycle,
@@ -420,6 +423,112 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
     delivered = surface_liquid_rate(FLUID, r.intake_pressure, 340.0, taken_in - slip)
     assert delivered == pytest.approx(r.rate, rel=2e-3)
     assert delivered == pytest.approx(run.liquid_rate * (1.0 - slip / taken_in), rel=1e-12)
+
+
+SLIPPAGE_METHODS: Final[tuple[SlippageMethod, ...]] = get_args(SlippageMethod)
+#: The plunger of the report of #508: a diametral clearance of 0.004 in over 48 in.
+FIT: Final[dict[str, Any]] = {"plunger_clearance": 0.004 * IN, "plunger_length": 48 * IN}
+#: What each method takes besides the plunger, the pressure across it and the viscosity.
+TAKES: Final[dict[str, tuple[str, ...]]] = {
+    "patterson_2007": ("strokes_per_minute",),
+    "patterson_2000": (),
+    "robinson_reekstin": (),
+    "laminar": ("strokes_per_minute", "stroke_length"),
+}
+
+
+def _slippage_at(point: Any, method: SlippageMethod, **more: Any) -> float:
+    """The slippage of the plunger of the report, in the pump at a point, by its function."""
+    of_the_pump = {
+        "strokes_per_minute": MOTION.strokes_per_minute,
+        "stroke_length": point.pump.respaced_pump_stroke,
+    }
+    return float(
+        plunger_slippage(
+            plunger_diameter=PUMP.plunger_diameter,
+            clearance=FIT["plunger_clearance"],
+            plunger_length=FIT["plunger_length"],
+            pressure_difference=point.pump.discharge_pressure - point.intake_pressure,
+            viscosity=CONDITIONS["damping_viscosity"],
+            method=method,
+            **{**{name: of_the_pump[name] for name in TAKES[method]}, **more},
+        )
+    )
+
+
+def _point_of_the_report(method: SlippageMethod) -> Any:
+    """The operating point of the well of #508, on the coarse grid of these tests."""
+    ipr = LinearIPR(8.0e6, 30 / 86_400 / 6.0e6)
+    return rod_pump_operating_point(
+        ipr, RODS, TUBING, PUMP, MOTION, DEAD_OIL, slippage_method=method,
+        points_per_cycle=COARSE, **FIT, **CONDITIONS,
+    )  # fmt: skip
+
+
+def test_these_tests_name_every_slippage_method() -> None:
+    assert set(TAKES) == set(SLIPPAGE_METHODS)
+
+
+@pytest.mark.parametrize("method", SLIPPAGE_METHODS)
+def test_rod_pump_operating_point_gives_each_slippage_method_what_it_takes(
+    method: SlippageMethod,
+) -> None:
+    """Every method of the slippage, with the well of the report (#508).
+
+    The search has the pumping speed of the motion and, from each of its simulations,
+    the stroke of the plunger in its barrel. ``"laminar"`` takes the two together, for
+    the drag of the moving plunger, or neither. It was given the speed alone, and the
+    search ended in an error at its first simulation: "the 'laminar' method needs both
+    stroke_length and strokes_per_minute, or neither".
+    """
+    r = _point_of_the_report(method)
+    assert r.status == r.pump.status == "ok"
+    assert r.rate * 86_400 == pytest.approx(38.5, abs=0.2)
+    # The slippage of the point is that of the pump at the point, to the last digit.
+    assert r.slippage == _slippage_at(r, method)
+    # A fit this tight lets little by: 0.2 to 0.6 % of the rate, by the method.
+    assert 0.001 * r.rate < r.slippage < 0.01 * r.rate
+    # A pump that does not tag: the stroke of the simulated pump is its own.
+    assert r.pump.respaced_pump_stroke == r.pump.pump_stroke
+
+
+def test_rod_pump_laminar_slippage_has_the_drag_of_the_stroke_of_the_plunger() -> None:
+    """The laminar method at an operating point, in the form of its source (#508).
+
+    Rowlan, McCoy & Lea (2012), the equation of their introduction and the summary of
+    their Appendix I: ``q = 0.11655 SL SPM D C + 83745 D C³ Δp / (μ L)`` in bbl/d, with
+    the stroke SL, the diameter D (the mean of the barrel's and the plunger's) and the
+    diametral clearance C in inches, Δp in psi, μ in cP and the length L of the plunger
+    in ft. The first term is "due to plunger velocity", with the velocity of the plunger
+    on its upstroke, ``U = SL SPM / 360`` ft/s: the stroke is that of the plunger. The
+    package has its own constants, within 0.03 % of these two (*Verification*).
+    """
+    r = _point_of_the_report("laminar")
+    stroke = r.pump.pump_stroke
+    assert stroke == pytest.approx(2.24, abs=0.01)  # of a polished-rod stroke of 2.5 m
+    diameter = (PUMP.plunger_diameter + 0.5 * FIT["plunger_clearance"]) / IN
+    clearance = FIT["plunger_clearance"] / IN
+    across = (r.pump.discharge_pressure - r.intake_pressure) / PSI
+    viscosity = CONDITIONS["damping_viscosity"] / units.CP  # 10 cP
+    length = FIT["plunger_length"] / units.FT  # 4 ft
+    drag = 0.11655 * (stroke / IN) * MOTION.strokes_per_minute * diameter * clearance
+    viscous = 83745 * diameter * clearance**3 * across / (viscosity * length)
+    assert r.slippage == pytest.approx((drag + viscous) * BPD, rel=5e-4)
+    # More than half of it is the drag here. The stroke of the polished rod, which is
+    # longer by the stretch of the rods, would overstate the drag by 11 %.
+    assert drag / (drag + viscous) == pytest.approx(0.57, abs=0.005)
+    by_the_polished_rod = _slippage_at(r, "laminar", stroke_length=MOTION.stroke_length)
+    assert by_the_polished_rod / r.slippage == pytest.approx(1.065, abs=0.002)
+    # Without the stroke and the speed, the viscous term alone.
+    still = plunger_slippage(
+        plunger_diameter=PUMP.plunger_diameter,
+        clearance=FIT["plunger_clearance"],
+        plunger_length=FIT["plunger_length"],
+        pressure_difference=r.pump.discharge_pressure - r.intake_pressure,
+        viscosity=CONDITIONS["damping_viscosity"],
+        method="laminar",
+    )
+    assert float(still) == pytest.approx(viscous * BPD, rel=5e-4)
 
 
 def test_rod_pump_pumped_off() -> None:
@@ -1738,6 +1847,122 @@ def test_rod_pump_locked_at_low_intake_pressures(monkeypatch: pytest.MonkeyPatch
     assert r.intake_pressure < 4e6
     assert r.intake_pressure == pytest.approx(4e6, rel=1e-6)
     assert not caught
+
+
+def _with_stroke(result: RodPumpResult, stroke: float) -> RodPumpResult:
+    """A result of ``_result`` whose simulated pump has a plunger stroke, m."""
+    return dataclasses.replace(result, respaced_pump_stroke=stroke)
+
+
+def test_rod_pump_laminar_slippage_of_a_tagging_pump_is_that_of_the_pump_simulated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pump that tags has no stroke of its own: ``pump_stroke`` is NaN (#508).
+
+    The delivery that the search takes for it is that of the pump that was simulated,
+    the same pump with the valve spacing that it lacks, and so is the stroke that the
+    laminar method gets for the drag of the plunger.
+    """
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 40 at 2 MPa
+    q = 1 / 86_400
+
+    # 20 m³/d per MPa of intake pressure, and the plunger passes the valve by 1 cm.
+    def tagging(p: float) -> RodPumpResult:
+        respaced = _with_stroke(_result(20 * q * p / 1e6, "pump_tagging"), 2.0)
+        return dataclasses.replace(respaced, min_valve_spacing=-0.01)
+
+    r, caught, _ = _search(monkeypatch, tagging, ipr, slippage_method="laminar", **FIT)
+    assert r.status == r.pump.status == "pump_tagging"
+    assert [w.category for w in caught] == [SimulationWarning]
+    assert math.isnan(r.pump.pump_stroke)
+    assert r.intake_pressure == pytest.approx(2.0e6, rel=5e-3)  # what slips comes off
+    assert r.slippage == _slippage_at(r, "laminar") > 0.0
+    # The drag of a stroke of 2 m at 8 strokes/min, added to the viscous term. On the
+    # upstroke the liquid in the gap passes the plunger at half the speed of the plunger,
+    # which makes its stroke in half a period; over the cycle, half of that flow.
+    width = 0.5 * FIT["plunger_clearance"]
+    gap = math.pi * (PUMP.plunger_diameter + width) * width
+    speed = 2.0 / (0.5 * MOTION.period)
+    without = _slippage_at(r, "laminar", stroke_length=None, strokes_per_minute=None)
+    assert r.slippage - without == pytest.approx(0.5 * gap * 0.5 * speed, rel=1e-9)
+
+    # A plunger that does not move in its barrel drags nothing.
+    def still(p: float) -> RodPumpResult:
+        return _with_stroke(_result(0.0, "not_pumping"), 0.0)
+
+    r, caught, _ = _search(monkeypatch, still, ipr, slippage_method="laminar", **FIT)
+    assert r.status == "not_pumping"
+    assert not caught
+    assert r.slippage == _slippage_at(r, "laminar", stroke_length=None, strokes_per_minute=None)
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    method=st.sampled_from(SLIPPAGE_METHODS),
+    clearance=st.floats(0.001 * IN, 0.02 * IN),
+    length=st.floats(6 * IN, 120 * IN),
+    thin=st.floats(1e-4, 1.0),
+    stroke=st.floats(0.0, 8.0),
+    at_no_pressure=st.floats(0.0, 100.0),
+    per_megapascal=st.floats(0.0, 100.0),
+)
+def test_rod_pump_slippage_of_any_method_is_that_of_the_pump_at_the_point(
+    method: SlippageMethod,
+    clearance: float,
+    length: float,
+    thin: float,
+    stroke: float,
+    at_no_pressure: float,
+    per_megapascal: float,
+) -> None:
+    """Whatever the method and the plunger, the search ends, with the slippage of its point.
+
+    A pump whose delivery rises with the intake pressure, in m³/d, and whose plunger
+    has a stroke of its own. The stroke moves the slippage of the laminar method alone,
+    by its drag.
+    """
+    fit = {"plunger_clearance": clearance, "plunger_length": length, "slippage_viscosity": thin}
+
+    def point(plunger_stroke: float) -> Any:
+        def pump_model(p: float) -> RodPumpResult:
+            delivery = (at_no_pressure + per_megapascal * p / 1e6) * PER_DAY
+            return _with_stroke(_result(delivery), plunger_stroke)
+
+        with pytest.MonkeyPatch.context() as patch:
+            r, _, _ = _search(patch, pump_model, WEAK, slippage_method=method, **fit)
+        return r
+
+    r = point(stroke)
+    assert r.status in ("ok", "pumped_off")
+
+    def slippage(**taken: float) -> float:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)  # of patterson_2007
+            return float(
+                plunger_slippage(
+                    plunger_diameter=PUMP.plunger_diameter,
+                    clearance=clearance,
+                    plunger_length=length,
+                    pressure_difference=r.pump.discharge_pressure - r.intake_pressure,
+                    viscosity=thin,
+                    method=method,
+                    **taken,
+                )
+            )
+
+    takes = {"strokes_per_minute": MOTION.strokes_per_minute, "stroke_length": stroke}
+    assert r.slippage == slippage(**{name: takes[name] for name in TAKES[method]}) >= 0.0
+    if method == "laminar":
+        # The drag, as in the test above: half of the flow of the upstroke, on which the
+        # liquid in the gap passes the plunger at half the speed of the plunger.
+        width = 0.5 * clearance
+        gap = math.pi * (PUMP.plunger_diameter + width) * width
+        drag = 0.5 * gap * 0.5 * stroke / (0.5 * MOTION.period)
+        assert r.slippage - slippage() == pytest.approx(drag, rel=1e-9, abs=1e-12 * r.slippage)
+    else:
+        # The stroke of the plunger is nothing to the other methods: the same point.
+        at_rest = point(0.0)
+        assert (at_rest.intake_pressure, at_rest.slippage) == (r.intake_pressure, r.slippage)
 
 
 @pytest.mark.slow

@@ -347,6 +347,14 @@ VALID_ROD_PUMP: Final[dict[str, list[dict[str, Any]]]] = {
             "card_points": 4,
             "units": {"system": "field", "force": "kN"},
         },
+        # The method of the slippage that takes the stroke of the plunger too (#508).
+        {
+            **SHALLOW_PUMPED,
+            "damping_viscosity": quantity(2.0, "cP"),
+            "plunger_clearance": quantity(0.004, "in"),
+            "plunger_length": quantity(48.0, "in"),
+            "slippage_method": "laminar",
+        },
     ],
     "rod_pump_simulate": [
         _SHALLOW_SIMULATED,

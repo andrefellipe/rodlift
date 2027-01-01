@@ -117,6 +117,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The operating point of a rod pump takes the slippage method `"laminar"`** (#508).
+  With the clearance and the length of a plunger, `rod_pump_operating_point` ended in an
+  `InvalidInputError` at its first simulation for that method, and so did
+  `rodlift pump --slippage-method laminar` and the tool `rod_pump_operating_point`: the
+  search gave the method the pumping speed without the stroke of the plunger, and it
+  takes the two together or neither. It is now given the stroke of the plunger in its
+  barrel at each intake pressure tried. Its slippage therefore has the drag of the
+  moving plunger besides the flow under the pressure across the plunger, as the
+  equation of Rowlan, McCoy & Lea (2012) has. The three other methods are not changed.
 - **A rod-pump run whose cycles differ in turn ends as periodic** (#216). The default
   run of some pumps that tag took its 100 cycles and ended with the
   `ConvergenceWarning` of a run that is not periodic, although each cycle was within
