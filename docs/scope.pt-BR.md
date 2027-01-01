@@ -593,8 +593,7 @@ mostra, método por método, como cada um foi conferido.
       carta de holdup de 2,3×10⁻⁶ a 5,2×10⁻³, e acima de uma abscissa da correção
       secundária de 0,089.
     - *Prolongado em linha reta.* A carta de holdup de Dukler (`dukler`): abaixo de um
-      número de Reynolds de 100, acima de 10⁷, onde é lida a sua curva de número de
-      Reynolds infinito, e abaixo de uma fração de líquido sem escorregamento de
+      número de Reynolds de 100 e abaixo de uma fração de líquido sem escorregamento de
       0,001. O multiplicador de atrito de Thom no método de Griffith, Lau, Hon &
       Pearson (`pearson`): com um líquido menos de 5,3 ou mais de 794 vezes mais denso
       que o gás. A carta de atrito de Yocum (`yocum`): abaixo de um número de Froude
@@ -732,6 +731,17 @@ mostra, método por método, como cada um foi conferido.
   Prolongadas linearmente no diâmetro, elas dão 18 Pa/m em uma linha de 32 pol. com
   gás a 10 m/s e 40 kg/m³ e 0,3 % de líquido, dois terços do atrito do gás sozinho; a
   curva de 17 pol. dá 35 Pa/m.
+- **O holdup de Dukler com um gás leve.** Com um gás de cerca de 1 kg/m³, como perto da
+  pressão atmosférica, o holdup do `dukler` pode cair quando a vazão de líquido sobe. Em
+  um tubo horizontal de 100 mm com água, e um gás de 1,2 kg/m³ a 8 m/s, ele vai de 0,022
+  com 0,05 m/s de líquido a 0,016 com 0,077 m/s, e sobe a partir daí. Isso está na carta
+  de holdup: mais líquido leva o escoamento a uma curva de número de Reynolds maior,
+  cujo holdup é menor, e com um gás leve isso pesa mais do que a subida ao longo de cada
+  curva. O atrito sobe o tempo todo, e com um gás de 3 kg/m³ o holdup também. Até a
+  versão 1.1 a carta era lida de outro modo entre as suas curvas: o holdup deste
+  escoamento dava um salto de −24 % em 0,0767 m/s, e o de uma linha grande a alta
+  pressão podia ficar abaixo do holdup sem escorregamento ([Modelling
+  choices](verification.md#modelling-choices)).
 - **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
