@@ -26,7 +26,7 @@
     "src/rodlift/pvt/gas.py": 77,
     "src/rodlift/pvt/liquid.py": 91,
     "src/rodlift/pvt/oil.py": 692,
-    "src/rodlift/pvt/water.py": 140
+    "src/rodlift/pvt/water.py": 139
   },
   "constants": {
     "src/rodlift/flow/correlations/__init__.py": {},
@@ -2054,7 +2054,6 @@
       "_undersaturated_viscosity_field: 1000.0": "10 %: a test, 1 %: reference data"
     },
     "src/rodlift/pvt/water.py": {
-      "_CM_P: 200.0": "10 %: a test, 1 %: reference data",
       "_CM_P: 600.0": "10 %: a test, 1 %: reference data",
       "_CM_RW: 0.83": "10 %: none, 1 %: not tried",
       "_CM_RW: 0.95": "10 %: reference data, 1 %: reference data",
@@ -2075,7 +2074,7 @@
       "_CM_RW: 17.9": "10 %: a test, 1 %: reference data",
       "_CM_RW: 18.67": "10 %: a test, 1 %: reference data",
       "_CM_RW: 18.75": "10 %: a test, 1 %: reference data",
-      "_CM_RW: 2.77": "10 %: reference data, 1 %: reference data",
+      "_CM_RW: 2.77": "10 %: a test, 1 %: reference data",
       "_CM_RW: 20.26": "10 %: a test, 1 %: reference data",
       "_CM_RW: 20.92": "10 %: a test, 1 %: reference data",
       "_CM_RW: 20.92 (2)": "10 %: a test, 1 %: reference data",
