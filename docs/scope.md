@@ -362,17 +362,17 @@ each one has been checked.
   meets the friction of the liquid alone. For a steel pipe, prefer it.
 - **Steps at flow-pattern boundaries.** A method that tells flow patterns apart is one
   set of equations in each pattern, and the sets were not made to meet: at a boundary
-  the gradient changes at once. The test suite walks every method along six lines of
+  the gradient changes at once. The test suite walks every method along seven lines of
   constant velocity (the liquid at 0.03, 0.3 and 3 m/s with the gas from 10⁻⁵ to
-  50 m/s, and the gas at 0.1, 1 and 10 m/s with the liquid from 10⁻⁵ to 10 m/s) with
-  an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level line
-  of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method in
-  the pipes of its range of inclinations. The 13 methods with more than one pattern
-  cross a boundary 178 times. At 72 of them the total gradient changes by less than
-  1 % of the larger of its two values, at 49 by more than 10 %, and at 15 by more than
+  50 m/s, and the gas at 0.1, 1, 3 and 10 m/s with the liquid from 10⁻⁵ to 10 m/s)
+  with an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level
+  line of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method
+  in the pipes of its range of inclinations. The 13 methods with more than one pattern
+  cross a boundary 201 times. At 84 of them the total gradient changes by less than
+  1 % of the larger of its two values, at 53 by more than 10 %, and at 16 by more than
   half (in the descent, where friction and weight have opposite signs, as a fraction
   of the sum of their magnitudes). The largest step of each method:
-    - 7.5 % in `duns_ros`, 11 % in `olujic`, 16 % in `guzhov`, `orkiszewski` and
+    - 7.5 % in `duns_ros`, 11 % in `olujic`, 16 % in `orkiszewski` and
       `orkiszewski_modified`, and 19 % in `chierici`;
     - 28 % in `beggs_brill_palmer` and 38 % in `beggs_brill`, both in the well, and
       39 % in `aziz_govier_fogarasi`, from slug to annular-mist flow with the liquid at
@@ -383,27 +383,30 @@ each one has been checked.
     - 79 % in `hasan_kabir`, from churn to annular flow, whose weight term is that of
       the gas core with its droplets and leaves out the film;
     - in `mukherjee_brill`, 21 % in the well, 69 % in the level line and all of the
-      gradient in the descent (*Stratified flow of Mukherjee & Brill*, above).
+      gradient in the descent (*Stratified flow of Mukherjee & Brill*, above);
+    - in `guzhov`, 99.5 % of the friction, from stratified to slug flow in a line of gas
+      with 0.27 % of liquid (*`guzhov` in a line of wet gas*, below), and up to 16 %
+      with more liquid.
 
     Inside one pattern, and in the methods with a single one, the gradient has steps of
-    its own: 45 of 1 % or more on the same lines (smaller ones are not looked for). At
-    27 of them a Reynolds number passes a limit. The friction factor of the mixture, of
+    its own: 51 of 1 % or more on the same lines (smaller ones are not looked for). At
+    31 of them a Reynolds number passes a limit. The friction factor of the mixture, of
     a layer or of one phase goes from laminar to turbulent at 2,000, 2,100 or 2,300,
     which is 35 to 42 % of the friction of a slow flow in the level line in ten
     methods, or a phase of `lockhart_martinelli` changes its class at 1,000, with up to
-    36 %. The other 18 are where two pieces of a chart or of an equation meet: all of
+    36 %. The other 20 are where two pieces of a chart or of an equation meet: all of
     the friction where Eaton's chart begins (*Eaton's friction chart with little gas*,
     below), half of it in `yocum` at a Froude number squared of 4, 8 % in `orkiszewski`
     at a mixture velocity of 10 ft/s, and 1 to 4 % in the annular flow of
     `aziz_govier_fogarasi` and of `hasan_kabir` and in `dukler_hughmark`.
-    `orkiszewski_modified` has no step at 10 ft/s; it has one of 49 % where its slug
-    density meets the no-slip density and its friction becomes that of the mixture
+    `orkiszewski_modified` has no step at 10 ft/s; it has steps of 2 to 49 % where its
+    slug density meets the no-slip density and its friction becomes that of the mixture
     without slip (Brill & Mukherjee 1999, Eqs. 4.83 and 4.84).
 
     A traverse that crosses one of these has a different gradient on its two sides,
     and a small change of a rate can move the crossing along the pipe. Position and
-    size of every step, and of the 220 places where single-phase flow takes over on
-    those lines (116 of them with more than 10 %; see the next entries), are in
+    size of every step, and of the 251 places where single-phase flow takes over on
+    those lines (141 of them with more than 10 %; see the next entries), are in
     [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
     which a test compares with the code, so that a change of a method that moves one
     is seen.
@@ -527,6 +530,20 @@ each one has been checked.
       liquid. A gas well that is slow enough to load up with liquid is computed as if
       it lifted all of it, and its bottomhole pressure comes out too low. rodlift is
       not made for gas wells.
+- **`guzhov` in a line of wet gas.** The friction of its stratified flow has the no-slip
+  liquid fraction as a factor (Brill & Beggs 1991, Eqs. 4.14 and 4.15): it vanishes with
+  the liquid, where that of the gas alone should be left. A gas with less than 0.42 % of
+  liquid can be in that flow, at a Froude number of 4 or more, and the method then says
+  so, with a `CorrelationRangeWarning` that gives the liquid fraction and the friction as
+  a multiple of that of the gas alone. In a level line of 150 mm at 2 MPa with the gas at
+  3 m/s, 0.11 to 0.27 % of liquid has a friction of 0.05 to 0.13 Pa/m, where the gas
+  alone has 7.4 Pa/m and the median of eleven other methods is 13 to 14 Pa/m. With 0.3 %
+  of liquid the flow is slug flow, with 29 Pa/m and no warning. Over 10 km of that line,
+  6 m³/d of a condensate with 12,000 m³/m³ of gas make a pressure drop of 0.6 kPa, and
+  12 m³/d one of 690 kPa, where `beggs_brill_palmer`, `oliemans` and
+  `lockhart_martinelli` give 60 to 92 kPa and 218 to 360 kPa. From a comparison with the
+  friction factors of 296 measured flows, Brill & Beggs (1991, pp. 4-33 to 4-35)
+  conclude that the method "should not be used for gas pipelines".
 - **Rates that go to zero.** No method is a model of a pipe at rest, where gas and
   liquid part, and a flow with both velocities zero is refused. A well that produces
   little comes close to it. As both rates go to zero at a fixed ratio (no-slip liquid

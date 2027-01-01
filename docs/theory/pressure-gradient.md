@@ -89,7 +89,7 @@ developed for:
 | Upward flow, inclined and vertical (0° to 90°) | `pearson` |
 | Any inclination (−90° to 90°) | `beggs_brill`, `beggs_brill_palmer`, `mukherjee_brill` |
 | Pipelines (0° to 45°) | `dukler`, `dukler_eaton`, `dukler_hughmark`, `dukler_minami`, `eaton`, `lockhart_martinelli`, `olujic`, `yocum`, `oliemans` |
-| Pipelines within 9° of the horizontal | `guzhov` |
+| Pipelines within 9° of the horizontal, not of wet gas | `guzhov` |
 
 A traverse that uses a method at an inclination outside its range says so once, with a
 `CorrelationRangeWarning`. The ranges are those of
