@@ -273,8 +273,9 @@ each one has been checked.
       farthest but for `hagedorn_brown` (15.7 to 20.2 %). These are the wells on which
       the authors tested their method. In the four of the 44 that produce more (wells
       24, 27, 45 and 47, with 175 to 294 m³/d of oil) `aziz_govier_fogarasi` is the
-      fourth of the ten, −0.5 % on average and 11.2 % in absolute value, where
-      `orkiszewski` is at 8.3 %.
+      fourth of the nine that have a value in all four (`mukherjee_brill` has none in
+      well 24), −0.5 % on average and 11.2 % in absolute value, where `orkiszewski` is
+      at 8.3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tables 1 and 2), the pressure drop of 27 wells
       that flow up tubing (four more flow up the annulus and are left out), from 2,150
       to 3,300 m, with 7 to 1,092 m³/d of oil. The fluid is the `BlackOil` of the API
@@ -291,8 +292,9 @@ each one has been checked.
       −0.6 % on average and 3.7 % in absolute value, against −7.8 % and 9.6 % for
       `hagedorn_brown_modified`; in the 8 of them with an oil of 20 °API or more,
       −1.3 % and 3.7 % against −14.4 % and 14.7 %. In the 12 wells with 150 m³/d or
-      more it is the seventh, −8.7 % on average and 11.2 % in absolute value, where
-      `mukherjee_brill`, `hagedorn_brown_modified` and `duns_ros` are at 7.9 to 8.9 %.
+      more it is the seventh (the eighth with the larger inside diameters), −8.7 % on
+      average and 11.2 % in absolute value, where `mukherjee_brill`,
+      `hagedorn_brown_modified` and `duns_ros` are at 7.9 to 8.9 %.
 
     `chierici` and `hasan_kabir` come close behind `aziz_govier_fogarasi` in the slow
     wells of both sets. In a faster well, and in one with much gas and little pressure
@@ -335,17 +337,17 @@ each one has been checked.
     method has mist flow in 7 of the 27 wells of Chierici et al. (wells 9, 11, 12, 13,
     19, 20 and 21, with 350 to 1,092 m³/d of oil; well 9 has none with the larger inside
     diameter of its tubing), and its pressure drop is low in every one of them: by 5.7
-    to 34.8 %, and by 16.3 % on average, which makes it the ninth of the ten methods
-    there, where `mukherjee_brill`, the closest, is off by 10.9 % in absolute value. (In
-    wells 9 and 19 the nine other methods are low as well, and in well 13 they are 33 to
-    76 % high.) In the 20 wells without mist flow it is the closest of the ten, 0.0 % on
-    average and 3.8 % in absolute value, and in the 5 of them with 150 m³/d or more it
-    is off by +2.0 % and 4.1 %: the rate alone does not make it low. Of the wells of
-    Aziz et al., it has mist flow in three of the four faster ones (27, 45 and 47),
-    where it is off by −21.1, −2.3 and +0.3 %. The paper's table has no mist flow in
-    them: the program printed with the paper computes with the surface tension of water,
-    and with it wells 45 and 47 are in slug flow in rodlift as well
-    ([Modelling choices](verification.md#modelling-choices)).
+    to 34.8 %, and by 16.3 % on average, which puts it and `hasan_kabir` (16.9 %) at the
+    end of the ten methods there, where `mukherjee_brill`, the closest, is off by 10.9 %
+    in absolute value. (In wells 9 and 19 the nine other methods are low as well, and in
+    well 13 they are 33 to 49 % high.) In the 20 wells without mist flow it is the
+    closest of the ten, 0.0 % on average and 3.8 % in absolute value, and in the 5 of
+    them with 150 m³/d or more it is off by +2.0 % and 4.1 %: the rate alone does not
+    make it low. Of the wells of Aziz et al., it has mist flow in three of the four
+    faster ones (27, 45 and 47), where it is off by −21.1, −2.3 and +0.3 %. The paper's
+    table has no mist flow in them: the program printed with the paper computes with the
+    surface tension of water, and with it wells 45 and 47 are in slug flow in rodlift as
+    well ([Modelling choices](verification.md#modelling-choices)).
 
     So `aziz_govier_fogarasi` gives a `CorrelationRangeWarning` in mist flow, with the
     share of the liquid in the volume that flows (the no-slip liquid fraction; a

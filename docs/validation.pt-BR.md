@@ -235,14 +235,20 @@ internos):
 
 Os poços com escoamento em névoa são os sete em que o `aziz_govier_fogarasi` tem esse
 padrão de escoamento no seu mapa, e avisa disso desde a 1.2.0 (poços 9, 11, 12, 13, 19,
-20 e 21); o `mukherjee_brill` para em um dos 15 poços lentos, fora do seu domínio, e
-desde a 1.2.0 em seis deles. No conjunto de Aziz et al., 40 dos 44 poços que o artigo
-não põe em dúvida produzem menos de 80 m³/d de óleo, e os outros quatro de 175 a
-294 m³/d: neles o `aziz_govier_fogarasi` erra em −0,5 % na média e em 11,2 % em valor
-absoluto, o quarto dos dez (8,3 a 19,0 %).
+20 e 21); o `mukherjee_brill` para em um dos 15 poços lentos, fora do seu domínio. No
+conjunto de Aziz et al., 40 dos 44 poços que o artigo não põe em dúvida produzem menos
+de 80 m³/d de óleo, e os outros quatro de 175 a 294 m³/d: neles o `aziz_govier_fogarasi`
+erra em −0,5 % na média e em 11,2 % em valor absoluto, o quarto dos dez (8,3 a 19,0 %).
 
 O que o estudo encontrou para os métodos para poços, e para os erros que o primeiro
 artigo traz com o nome de Hagedorn & Brown, está em *O método padrão para poços*, em
 [Escopo e limitações](scope.md#escoamento-multifasico-e-perfis-de-pressao), e o que a
 tabela acima diz do padrão, em *O escoamento em névoa de Aziz, Govier & Fogarasi*, na
 mesma página.
+
+Dois dos dez métodos têm outros números desde a 1.2.0, pelo que está naquela página em
+*Escoamento anular de Hasan & Kabir* e em *Um líquido viscoso em Mukherjee & Brill*. O
+`hasan_kabir` fica em +6,1 / 11,6 nos 12 poços mais rápidos e em +9,3 / 16,9 nos 7 com
+escoamento em névoa, e nos quatro poços mais rápidos de Aziz et al., em que era o mais
+distante dos dez, erra em 13,1 % em valor absoluto. O `mukherjee_brill` para em seis dos
+15 poços lentos, fica em −6,8 / 6,8 nos outros nove, e para também em um dos quatro.

@@ -281,8 +281,9 @@ mostra, método por método, como cada um foi conferido.
       `hagedorn_brown_modified` continua o mais distante depois do `hagedorn_brown`
       (15,7 a 20,2 %). São os poços em que os autores testaram o seu método. Nos
       quatro dos 44 que produzem mais (poços 24, 27, 45 e 47, com 175 a 294 m³/d de
-      óleo), o `aziz_govier_fogarasi` é o quarto dos dez, −0,5 % na média e 11,2 % em
-      valor absoluto, onde o `orkiszewski` fica em 8,3 %.
+      óleo), o `aziz_govier_fogarasi` é o quarto dos nove que têm valor nos quatro (o
+      `mukherjee_brill` não tem no poço 24), −0,5 % na média e 11,2 % em valor absoluto,
+      onde o `orkiszewski` fica em 8,3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tabelas 1 e 2), a queda de pressão de 27 poços
       que produzem pela coluna (outros quatro produzem pelo anular e ficam de fora), de
       2.150 a 3.300 m, com 7 a 1.092 m³/d de óleo. O fluido é o `BlackOil` do grau API,
@@ -298,9 +299,9 @@ mostra, método por método, como cada um foi conferido.
       150 m³/d de óleo, o `aziz_govier_fogarasi` é o mais próximo, −0,6 % na média e
       3,7 % em valor absoluto, contra −7,8 % e 9,6 % do `hagedorn_brown_modified`; nos
       8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %. Nos
-      12 poços com 150 m³/d ou mais ele é o sétimo, −8,7 % na média e 11,2 % em valor
-      absoluto, onde `mukherjee_brill`, `hagedorn_brown_modified` e `duns_ros` ficam em
-      7,9 a 8,9 %.
+      12 poços com 150 m³/d ou mais ele é o sétimo (o oitavo com os maiores diâmetros
+      internos), −8,7 % na média e 11,2 % em valor absoluto, onde `mukherjee_brill`,
+      `hagedorn_brown_modified` e `duns_ros` ficam em 7,9 a 8,9 %.
 
     O `chierici` e o `hasan_kabir` vêm logo atrás do `aziz_govier_fogarasi` nos poços
     lentos dos dois conjuntos. Em um poço mais rápido, e em um com muito gás e pouca
@@ -344,15 +345,16 @@ mostra, método por método, como cada um foi conferido.
     escoamento em névoa em 7 dos 27 poços de Chierici et al. (poços 9, 11, 12, 13, 19,
     20 e 21, com 350 a 1.092 m³/d de óleo; o poço 9 não o tem com o maior diâmetro
     interno da sua coluna), e a sua queda de pressão fica baixa em todos eles: em 5,7 a
-    34,8 %, e em 16,3 % na média, o que faz dele o nono dos dez métodos ali, onde o
-    `mukherjee_brill`, o mais próximo, erra em 10,9 % em valor absoluto. (Nos poços 9 e
-    19 os outros nove métodos também ficam baixos, e no poço 13 eles ficam 33 a 76 %
-    acima.) Nos 20 poços sem névoa ele é o mais próximo dos dez, 0,0 % na média e 3,8 %
-    em valor absoluto, e nos 5 deles com 150 m³/d ou mais ele erra em +2,0 % e 4,1 %: a
-    vazão sozinha não o deixa baixo. Dos poços de Aziz et al., ele tem névoa em três
-    dos quatro mais rápidos (27, 45 e 47), onde erra em −21,1, −2,3 e +0,3 %. A tabela
-    do artigo não tem névoa neles: o programa impresso com o artigo calcula com a tensão
-    superficial da água, e com ela os poços 45 e 47 ficam em golfadas também no rodlift
+    34,8 %, e em 16,3 % na média, o que o deixa, com o `hasan_kabir` (16,9 %), no fim
+    dos dez métodos ali, onde o `mukherjee_brill`, o mais próximo, erra em 10,9 % em
+    valor absoluto. (Nos poços 9 e 19 os outros nove métodos também ficam baixos, e no
+    poço 13 eles ficam 33 a 49 % acima.) Nos 20 poços sem névoa ele é o mais próximo dos
+    dez, 0,0 % na média e 3,8 % em valor absoluto, e nos 5 deles com 150 m³/d ou mais
+    ele erra em +2,0 % e 4,1 %: a vazão sozinha não o deixa baixo. Dos poços de Aziz et
+    al., ele tem névoa em três dos quatro mais rápidos (27, 45 e 47), onde erra em
+    −21,1, −2,3 e +0,3 %. A tabela do artigo não tem névoa neles: o programa impresso
+    com o artigo calcula com a tensão superficial da água, e com ela os poços 45 e 47
+    ficam em golfadas também no rodlift
     ([Modelling choices](verification.md#modelling-choices)).
 
     Por isso o `aziz_govier_fogarasi` emite um `CorrelationRangeWarning` no escoamento
