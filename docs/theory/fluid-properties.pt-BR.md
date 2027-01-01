@@ -223,7 +223,11 @@ $$\gamma_{gd} \le \frac{G\,\gamma_g - \gamma_{min}\,G_f}{G_d} ,$$
 de modo que as três condições valem juntas e a massa do gás é a do gás produzido em
 qualquer pressão. Esse limite tende a $\gamma_g$ quando $R_s \to R_p$: a massa específica
 do óleo é contínua no ponto de bolha. Onde não há gás livre, as duas densidades relativas
-são $\gamma_g$.
+são $\gamma_g$. Quando o gás livre tende a nenhum, a sua densidade relativa é
+$\gamma_{min}$ onde a da carta fica acima de $\gamma_g$, e $\gamma_g$ onde não fica: a
+densidade relativa do gás de
+[uma bomba que enche parcialmente](rod-pump.md#a-bomba-que-enche-parcialmente), onde
+nenhum gás está livre na sua sucção.
 
 ## Água
 

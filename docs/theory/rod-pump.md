@@ -146,8 +146,16 @@ the opening of the travelling valve: a fluid pound (Takacs 2015, Sec. 6.4.2.3.1)
 `simulate` takes it as the `fillage` $\phi$ of the pump: of the volume that the pump
 takes in, at the intake pressure, the part that is the fluid of the well. The rest is
 gas at that pressure and at the temperature of the pump, with the gravity of the free
-gas of the fluid there. It is compressed and expanded with the fluid, by the same gas
-law, and the volume of what is between the valves is
+gas of the fluid there. Where the fluid has no free gas at the intake, the gas has the
+gravity of the first gas that is free at a lower pressure, the limit from below of the
+[free-gas gravity](fluid-properties.md#the-gravity-of-the-free-and-of-the-dissolved-gas)
+of the fluid model: $\gamma_{min}$, that of its lightest gas, where Katz's gravity of
+the dissolved gas is above that of all the gas, and $\gamma_g$, that of all the gas,
+where it is not. The fluid model reports $\gamma_g$ where no gas is free: with that
+gravity the chamber would jump where the intake pressure passes the pressure of the
+first free gas. A fluid without gas, of a GOR of 0 or water alone, has no gas to give
+up: the gas has its `gas_sg`. It is compressed and expanded with the fluid, by the same
+gas law, and the volume of what is between the valves is
 
 $$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
 

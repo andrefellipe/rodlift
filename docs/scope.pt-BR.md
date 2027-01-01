@@ -1021,7 +1021,17 @@ mostra, método por método, como cada um foi conferido.
   aviso.) O
   enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
   não o curso útil sobre o curso total de uma carta de fundo
-  (o `fillage` que `read_pump_card` dá). Não são modelados: um nível
+  (o `fillage` que `read_pump_card` dá). A densidade relativa do gás do enchimento não é
+  um dado de entrada: é a do gás livre do fluido na sucção. Onde nenhum está livre ali,
+  é a do primeiro gás que fica livre em uma pressão menor, de modo que uma simulação é a
+  mesma dos dois lados da pressão do primeiro gás livre: o gás mais leve do modelo de
+  fluido, ou todo o gás do fluido onde a densidade relativa do gás dissolvido de Katz
+  não fica acima da de todo o gás (um óleo pesado, um gás pesado, muito gás em solução).
+  Um fluido sem gás, de RGO 0 ou só água, tem na camisa gás da sua `gas_sg`, que é então
+  a densidade relativa do gás do anular. Um fluido com gás, por pouco que seja, tem o gás
+  que ele libera primeiro: uma simulação com RGO 0 e outra com um traço de gás podem
+  assim diferir, tanto quanto diferem os fatores z dos dois gases nas pressões da bomba.
+  Não são modelados: um nível
   de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída
   e um nível de fluido que cai de um ciclo para o outro. Um
   pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,

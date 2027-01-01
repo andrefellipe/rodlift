@@ -103,6 +103,49 @@ def test_simulate_fluid_property_evaluations(monkeypatch: pytest.MonkeyPatch) ->
     assert counter.calls <= BUDGETS["simulate"]
 
 
+def test_simulate_fluid_property_evaluations_above_the_first_free_gas(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A pump that fills partly, above the pressure at which the first gas of its fluid is
+    # free. The gas of the fillage is that first gas, and its gravity follows from what
+    # the oil holds where it is free: all the gas without water, and less with water.
+    # Where the oil of the intake and an oil without gas give up the same first gas,
+    # there is nothing to look for, and the run evaluates the fluid as often as that of a
+    # pump that fills. Where they do not, the pressure of the first free gas is looked
+    # for: 64 states in one evaluation, and again between two of them while the oil gives
+    # up another gas at the one than at the other, eight times at most.
+    def evaluations(fluid: BlackOil, intake: float, fillage: float) -> int:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RodliftWarning)
+            # No gas is free at the intake: the fluid model reports the gravity of all the gas.
+            assert float(fluid.properties(intake, 340.0).free_gas_sg) == fluid.gas_sg
+            counter = _count_properties(monkeypatch)
+            result = simulate(
+                RODS, TUBING, PUMP, MOTION, fluid, intake_pressure=intake, fillage=fillage,
+                discharge_pressure=20e6, cycles=3, **CONDITIONS,
+            )  # fmt: skip
+            monkeypatch.undo()
+        assert result.status == "ok"
+        return counter.calls
+
+    for fluid in (
+        BlackOil(api=35.0, gas_sg=0.85, gor=60.0),
+        # Its first gas is all its gas, and that of an oil without gas the lightest.
+        BlackOil(api=30.0, gas_sg=0.84, gor=30.0),
+        BlackOil(api=35.0, gas_sg=0.85, gor=60.0, water_cut=0.4),
+        # Its oil has given up gas to the water at the intake, and what it still holds
+        # gives up the lightest gas first, as an oil without gas does: with all the gas
+        # of the fluid, the oil would give up all its gas first.
+        BlackOil(api=35.0, gas_sg=0.85, gor=200.0, water_cut=0.99),
+    ):
+        partly, filled = evaluations(fluid, 12.0e6, 0.5), evaluations(fluid, 12.0e6, 1.0)
+        print(f"simulate above the first free gas: {partly} property evaluations, {filled} full")
+        assert partly == filled <= BUDGETS["simulate"]
+    searched = evaluations(BlackOil(api=45.0, gas_sg=1.1, gor=60.0, water_cut=0.9), 6.0e6, 0.5)
+    print(f"simulate, looking for the first free gas: {searched} property evaluations")
+    assert searched <= BUDGETS["simulate_first_free_gas"]
+
+
 def test_simulate_work_of_a_valve_event(monkeypatch: pytest.MonkeyPatch) -> None:
     # The same run. The plunger is solved once in a time step, and once more in a step in
     # which the travelling valve opens or closes: twice in a cycle. The coefficients of
@@ -459,6 +502,9 @@ BUDGETS: dict[str, int] = {  # measured count in the comment
     # 1: the properties of the fluid admitted, at the intake pressure. (With the discharge
     # pressure left to the simulator, its tubing traverse adds about 150.)
     "simulate": 2,
+    # 3: that evaluation, and two passes of the search for the pressure of the first free
+    # gas of a fluid with water (at most eight).
+    "simulate_first_free_gas": 4,
     "simulate_plunger_again": 8,  # 6: the travelling valve opens and closes in each cycle
     "simulate_node_coefficients": 10,  # 8: the two valve states and one for each event
     "simulate_steps_ahead": 3_800,  # 3,051 besides the 8,392 time steps of the run

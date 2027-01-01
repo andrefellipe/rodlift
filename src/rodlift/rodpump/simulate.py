@@ -1923,9 +1923,16 @@ def simulate(
         ``(1 − fillage)/fillage`` volumes), and at most 1, the default, for a pump that
         fills with that fluid. The rest is gas at the intake pressure and the pump
         temperature, which the pump draws from the annulus: gas of the gravity of the
-        free gas of the intake, besides the gas of the fluid. With a fluid that has no
-        free gas at the intake, the fillage is the part of the barrel that is full of
-        liquid at the top of the stroke, as in the sample case of Takacs (2015,
+        free gas of the intake, besides the gas of the fluid. Where the fluid has no
+        free gas at the intake, it is gas of the gravity of the first gas that is free
+        at a lower pressure, so that a run does not jump where the intake pressure
+        passes the pressure of the first free gas: the lightest gas that the fluid
+        model has (a gravity of 0.56 for a gas without non-hydrocarbon components), or
+        all the gas of the fluid where the gas in solution is not heavier than all of
+        it (a heavy oil, a heavy gas, much gas in solution). For a fluid without gas,
+        of a GOR of 0 or water alone, it is gas of its ``gas_sg``. With a fluid that
+        has no free gas at the intake, the fillage is the part of the barrel that is
+        full of liquid at the top of the stroke, as in the sample case of Takacs (2015,
         p. 481); with free gas the liquid is a smaller part, the ``liquid_fraction`` of
         the result. The fillage that is read from a pump card, the net stroke over the
         gross stroke, is another number: the gas that is left when the travelling valve

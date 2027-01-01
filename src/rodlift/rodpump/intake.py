@@ -7,13 +7,16 @@ import math
 from typing import Final
 
 import numpy as np
+from numpy.typing import NDArray
 
+from rodlift import units
 from rodlift._report import collect
 from rodlift._typing import FloatArray, FloatOrArray, as_array
 from rodlift._validate import require_fraction, require_number
 from rodlift.exceptions import CorrelationDomainError, InvalidInputError
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import gas as _gas
+from rodlift.pvt.black_oil import _NO_FREE_GAS
 
 __all__ = [
     "WATER_COMPRESSIBILITY",
@@ -84,9 +87,10 @@ def _chamber_volume(
 
     A pump that fills partly takes in gas besides that fluid. Of the volume that comes
     in at the intake pressure, the fraction ``fillage`` (``φ``) is the fluid above, and
-    the rest is gas at that pressure, of the gravity of the free gas of the intake (of
-    all the gas of the fluid where none is free there). It is compressed like the free
-    gas of the fluid, and none of it goes into solution:
+    the rest is gas at that pressure, of the gravity of the free gas of the intake, or of
+    the first gas that is free below the intake pressure where none is free there
+    (:func:`_fillage_gas_sg`). It is compressed like the free gas of the fluid, and none
+    of it goes into solution:
 
     ``v_φ(p) = v(p) + v(p_i) (1 − φ)/φ · B_g(p)/B_g(p_i)``
 
@@ -158,14 +162,15 @@ def _chamber_fluid(
     if fw < 1.0:
         free = max((fluid.gor - rs) * (1.0 - fw) - _f(props.rw) * fw, 0.0)
         if free > 0.0:
-            gas_fvf = _free_gas_fvf(fluid, props, pressure, temperature)
+            gas_fvf = _free_gas_fvf(fluid, _f(props.free_gas_sg), pressure, temperature)
             volume = volume + free * gas_fvf
     # Of the fluid, at the intake; of what the pump takes in, the fillage's share of it
     # (so that a fluid without free gas has the fillage itself, to the last bit).
     liquid_fraction = liquid / float(volume[0])
     if fillage < 1.0:
-        if gas_fvf is None:
-            gas_fvf = _free_gas_fvf(fluid, props, pressure, temperature)
+        gas_sg = _fillage_gas_sg(fluid, props, intake, temperature)
+        if gas_fvf is None or gas_sg != _f(props.free_gas_sg):
+            gas_fvf = _free_gas_fvf(fluid, gas_sg, pressure, temperature)
         at_intake = float(volume[0])
         volume = volume + at_intake * ((1.0 - fillage) / fillage) * (gas_fvf / gas_fvf[0])
         liquid_fraction *= fillage
@@ -173,17 +178,94 @@ def _chamber_fluid(
 
 
 def _free_gas_fvf(
-    fluid: BlackOil, props: FluidProperties, pressure: FloatArray, temperature: float
+    fluid: BlackOil, gas_sg: float, pressure: FloatArray, temperature: float
 ) -> FloatArray:
-    """Volume factor of the free gas of the intake at the pressures of the chamber, m³/m³.
+    """Volume factor of a gas of the chamber at its pressures, m³/m³.
 
-    ``props`` are the properties of the fluid at the intake: the gas keeps the gravity
-    that it has there, and follows the real-gas law at the pump temperature.
+    ``gas_sg`` is the gravity that the gas has at the intake, that of the free gas of
+    the fluid there or that of the gas of the fillage (:func:`_fillage_gas_sg`): it
+    keeps that gravity, has the non-hydrocarbon components of the gas of the fluid, and
+    follows the real-gas law at the pump temperature.
     """
     # The composition of the gas was checked when the fluid was created.
-    gas = (_f(props.free_gas_sg), fluid.y_n2, fluid.y_co2, fluid.y_h2s)
+    gas = (gas_sg, fluid.y_n2, fluid.y_co2, fluid.y_h2s)
     z = _gas._z_factor(pressure, as_array(temperature), *(as_array(x) for x in gas))
     return np.asarray(_gas._gas_fvf(pressure, temperature, z), dtype=float)
+
+
+def _gas_is_free(fluid: BlackOil, rs: FloatOrArray, rw: FloatOrArray) -> NDArray[np.bool_]:
+    """Whether the fluid has free gas where its oil holds ``rs`` and its water ``rw`` (m³/m³).
+
+    As the fluid model tells it, by the operations of
+    :meth:`~rodlift.pvt.BlackOil._gas_gravities`: what rounding leaves of the produced
+    gas, when all of it is in solution, is not free gas.
+    """
+    fw = fluid.water_cut
+    fo = 1.0 - fw
+    total = fo * fluid.gor
+    free = total - (rs * fo + rw * fw)
+    return np.asarray(free > _NO_FREE_GAS * total)
+
+
+_FIRST_GAS_STATES: Final = 64
+"""Pressures at which :func:`_fillage_gas_sg` asks the fluid in one pass of its search."""
+_FIRST_GAS_PASSES: Final = 8
+"""Passes of that search at most. Each one leaves a 64th of the interval of the one
+before, in the logarithm of the pressure: after eight, from the standard pressure to a
+thousand times it, less than a part in 10¹³ of the pressure."""
+
+
+def _fillage_gas_sg(
+    fluid: BlackOil, props: FluidProperties, pressure: float, temperature: float
+) -> float:
+    """Gravity of the gas that fills the rest of a pump that fills partly (air = 1).
+
+    ``props`` are the properties of ``fluid`` at the intake, ``pressure`` (Pa) and
+    ``temperature`` (K). Where the fluid has free gas there, the gas of the fillage is
+    that gas, with the gravity that the fluid model gives it.
+
+    Where it has none, the gas is the first that the fluid gives up as the pressure
+    falls from the intake, at the pump temperature: the limit from below of the gravity
+    above, so that the chamber does not jump where the intake pressure passes the
+    pressure of the first free gas. (The fluid model reports the gravity of all the gas
+    where none is free, and the first free gas is the lightest that the fluid can hold
+    wherever Katz's gravity of the gas in solution is above that of all the gas: see
+    :meth:`~rodlift.pvt.BlackOil._first_free_gas_sg`.) That gravity follows from the gas
+    that the oil holds where the first gas is free: all the produced gas without water,
+    and less with water, which holds part of what the oil has given up. The pressure of
+    the first free gas is looked for only where it decides, and down to the standard
+    pressure, below which the water holds no gas: the oil holds there no more than at
+    the intake, and where that and an oil without gas give the same gravity, that is
+    the answer. A fluid of which no gas is free at the standard pressure has an oil that
+    holds all the gas, at the intake as well.
+
+    A fluid without gas, of a GOR of 0 or water alone, has no gas to give up: the gas of
+    the fillage has its ``gas_sg``, which is then the gravity of the gas of the annulus.
+    """
+    rs = _f(props.rs)
+    if not fluid._produces_gas or _gas_is_free(fluid, rs, _f(props.rw)):
+        return _f(props.free_gas_sg)
+    first = fluid._first_free_gas_sg(rs)
+    if fluid.water_cut <= 0.0 or fluid._first_free_gas_sg(0.0) == first:
+        return first
+    low, high = units.P_STANDARD, pressure
+    for _ in range(_FIRST_GAS_PASSES):
+        states = np.geomspace(low, high, _FIRST_GAS_STATES + 1)[:-1]
+        with collect():
+            # What the fluid says of states that the pump does not see is not passed on.
+            there = fluid.properties(states, temperature)
+        held = as_array(there.rs)
+        free = np.flatnonzero(_gas_is_free(fluid, held, as_array(there.rw)))
+        if free.size == 0:
+            break
+        top = int(free[-1])  # the highest of these pressures with free gas
+        low = float(states[top])
+        if top + 1 < states.size:
+            high = float(states[top + 1])
+            first = fluid._first_free_gas_sg(float(held[top + 1]))
+        if fluid._first_free_gas_sg(float(held[top])) == first:
+            break
+    return first
 
 
 _WATER_ALONE: Final = 1.0 - 1e-5
@@ -211,8 +293,14 @@ def _with_gas_of_the_fillage(
     props = fluid.properties(pressure, temperature)
     liquid = _f(props.bo) * (1.0 - fw) + _f(props.bw) * fw
     at_intake = liquid * (1.0 + _free_gas_per_liquid(props, fluid, 0.0))
+    gas_sg = _fillage_gas_sg(fluid, props, pressure, temperature)
+    bg = _f(props.bg)
+    if gas_sg != _f(props.free_gas_sg):
+        # No gas is free at the intake: the gas of the fillage is not the gas whose
+        # volume factor the fluid model reports there.
+        bg = float(_free_gas_fvf(fluid, gas_sg, np.array([pressure]), temperature)[0])
     # Standard volume of the gas of the fillage per unit volume of stock-tank liquid.
-    gas = at_intake * ((1.0 - fillage) / fillage) / _f(props.bg)
+    gas = at_intake * ((1.0 - fillage) / fillage) / bg
     if not math.isfinite(gas):
         msg = (
             f"the fluid model has no value at the pump intake ({pressure:.6g} Pa, "
