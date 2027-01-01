@@ -81,21 +81,32 @@ def _id(case: dict[str, Any]) -> str:
 def test_traverse_matches_reference(case: dict[str, Any]) -> None:
     x, out = case["inputs"], case["outputs"]
     nodes = out["nodes"]
-    if out["iexit"] == 1:
-        nodes = nodes[:-1]  # last node is an extrapolation to zero pressure
+    whole = x["segments"] + 1  # the nodes of a traverse that reached the other end
     r = _run(x)
-    if out["iexit"] == 1:
+    if out["iexit"] == 0:
+        # The reference reached the other end of the pipe. So does rodlift, and says so.
+        assert len(nodes) == whole
+        assert r.status == "ok"
+        assert r.complete
+    else:
+        nodes = nodes[:-1]  # last node is an extrapolation to zero pressure
         # The reference stops as soon as a *trial* pressure drops below atmospheric;
         # rodlift only stops if the converged pressure does. Either it stopped too, or
         # it reached the end barely above atmospheric.
-        assert r.status == "below_atmospheric" or r.end_pressure < 3 * u.P_STANDARD
-    n = min(len(nodes), len(r.pressure))
+        assert r.status == "below_atmospheric" or (
+            r.status == "ok" and r.end_pressure < 3 * u.P_STANDARD
+        )
+    # Every node of the reference is compared, and a traverse that has fewer has failed
+    # here: one that reached the end has them all, and one that stopped did not stop
+    # before the reference did (#535).
+    if r.status == "ok":
+        assert len(r.pressure) == whole
+    assert len(r.pressure) >= len(nodes)
+    n = len(nodes)
     # The reference lists its nodes as it marches; the result runs from the inlet.
     march = slice(None) if r.start == "inlet" else slice(None, None, -1)
-    if n < 2:
-        return
     rtol, atol = tolerance("traverse")
-    p_ref = np.array([nd["p"] for nd in nodes[:n]]) + P_ATM
+    p_ref = np.array([nd["p"] for nd in nodes]) + P_ATM
     p_got = u.pa_to_psi(r.pressure[march][:n])
     # Pressure: relative to the total pressure change, so that accumulated float32
     # differences over the traverse are judged against the quantity of interest.
@@ -104,12 +115,12 @@ def test_traverse_matches_reference(case: dict[str, Any]) -> None:
     assert np.all(err <= atol + rtol * dp_total), (
         f"pressure: max error {err.max():.4g} psi of total change {dp_total:.4g} psi"
     )
-    t_ref = np.array([nd["t"] for nd in nodes[:n]])
+    t_ref = np.array([nd["t"] for nd in nodes])
     np.testing.assert_allclose(u.k_to_degf(r.temperature[march][:n]), t_ref, atol=1e-3, err_msg="T")
-    hl_ref = np.array([nd["hl"] for nd in nodes[1:n]])
+    hl_ref = np.array([nd["hl"] for nd in nodes[1:]])
     np.testing.assert_allclose(r.holdup[march][: n - 1], hl_ref, atol=50 * rtol, err_msg="holdup")
     assert r.pattern is not None
-    pat_ref = [nd["pattern"] for nd in nodes[1:n]]
+    pat_ref = [nd["pattern"] for nd in nodes[1:]]
     mismatched = sum(
         a is not PATTERNS[b] for a, b in zip(r.pattern[march][: n - 1], pat_ref, strict=True)
     )

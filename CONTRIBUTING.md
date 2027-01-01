@@ -234,6 +234,13 @@ in its first lines when it was generated, by which state of the generator (a has
 with which seed for its input cases; the [Validation page](docs/validation.md) explains
 the fields.
 
+The comparisons with those data are tested themselves. `tests/test_reference_comparisons.py`
+gives each of them the results of rodlift with one thing wrong: a result that ends early,
+or a number that is off by twice the tolerance of its comparison. The comparison has to
+fail for each, and to pass with the same number off by half the tolerance. A comparison
+that gains a quantity gets its wrong results there, and so does a new file of tests that
+reads the reference data, which that file names.
+
 **Cross-checks with other packages.** Where another open-source package has the method
 in the same form, compare rodlift with it in `tests/crosscheck/`. Those packages are in
 the dependency group `crosscheck`, which `uv sync` does not install: the tests are
