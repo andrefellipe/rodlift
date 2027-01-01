@@ -200,8 +200,9 @@ ainda está na camisa quando a válvula de passeio abre o torna maior.
 
 O gás do enchimento sai da bomba com o fluido. Onde `simulate` calcula a pressão de
 descarga, a coluna de produção também tem esse gás, somado ao gás do fluido para cada
-volume do seu óleo. A água sozinha é a exceção: o modelo de fluido não tem gás sem óleo,
-e o perfil de pressão na coluna de produção é o mesmo com qualquer enchimento.
+volume do seu óleo. A água sozinha não tem óleo pelo qual contar o gás. O fluido da
+coluna de produção recebe então um traço de óleo, um centésimo de milésimo do seu
+líquido, que carrega o gás e não muda mais nada.
 
 Um enchimento muito pequeno deixa quase nenhum líquido no que sobe pela coluna de
 produção, e ali o perfil de pressão tem uma regra própria: um escoamento com 0,1 % de

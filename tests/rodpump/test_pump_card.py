@@ -604,7 +604,7 @@ def test_condition_follows_the_intake_pressure_and_not_where_the_gas_came_from()
     """Two runs that the limit reads against what they are.
 
     A well of 300 m that is pumped off, with 0.11 MPa at the intake of a pump half full:
-    under its discharge pressure of 3.4 MPa the fluid load is 0.968 of the largest, and
+    under its discharge pressure of 3.4 MPa the fluid load is 0.967 of the largest, and
     the card reads as gas interference. And the well of these tests with an oil of 3
     m³/m³ of gas at 0.2 MPa: its pump takes in the free gas of its own fluid, 42 % of
     the mixture, and no more, and its card, half full, reads as a fluid pound, with
@@ -622,14 +622,14 @@ def test_condition_follows_the_intake_pressure_and_not_where_the_gas_came_from()
             fillage=0.5, points_per_cycle=400,
         )  # fmt: skip
     assert shallow.status == "ok"
-    assert shallow.discharge_pressure == pytest.approx(3.43e6, abs=0.005e6)
+    assert shallow.discharge_pressure == pytest.approx(3.376e6, abs=0.005e6)
     reading = quiet(
         shallow.pump_position, shallow.pump_load, plunger_diameter=pump.plunger_diameter,
         discharge_pressure=shallow.discharge_pressure, rod_diameter=0.75 * IN,
     )  # fmt: skip
     assert reading.intake_pressure == pytest.approx(0.11e6, rel=1e-9)
     assert reading.fillage == pytest.approx(0.45, abs=0.01)
-    assert reading.fluid_load_ratio == pytest.approx(0.968, abs=5e-4)
+    assert reading.fluid_load_ratio == pytest.approx(0.9674, abs=5e-4)
     assert reading.condition == "gas_interference"
 
     oil = BlackOil(api=30.0, gas_sg=0.7, gor=3.0, water_cut=0.4)
@@ -1989,8 +1989,8 @@ def test_card_of_a_pump_that_delivers_next_to_nothing_is_reported_as_one_without
     """A run that pumps, and whose card has less area than the limit of the warning.
 
     A pump of 1.25 in at 2,500 m with 0.11 MPa at its intake, simulated with a
-    ``fillage`` of 0.086: the run ends as one that pumps, and delivers 10 litres a day.
-    Its card has 0.0006 of the rectangle of its ranges, where the forty runs that these
+    ``fillage`` of 0.086: the run ends as one that pumps, and delivers 9 litres a day.
+    Its card has 0.0005 of the rectangle of its ranges, where the forty runs that these
     tests read with their data have 0.18 or more, and it is reported with the cards of
     the pumps whose valves do not open. What is read from it is not the run either: an
     intake pressure of 11 MPa.
@@ -2007,15 +2007,15 @@ def test_card_of_a_pump_that_delivers_next_to_nothing_is_reported_as_one_without
             fillage=0.086,
         )  # fmt: skip
     assert result.status == "ok"
-    assert result.liquid_rate * 86400.0e3 == pytest.approx(10.0, abs=1.0)  # litres a day
-    assert area_part(result.pump_position, result.pump_load) == pytest.approx(6.0e-4, abs=1e-4)
+    assert result.liquid_rate * 86400.0e3 == pytest.approx(8.6, abs=0.9)  # litres a day
+    assert area_part(result.pump_position, result.pump_load) == pytest.approx(5.3e-4, abs=1e-4)
     with pytest.warns(SimulationWarning, match="the pump card has next to no area") as record:
         reading = read_pump_card(
             result.pump_position, result.pump_load, plunger_diameter=pump.plunger_diameter,
             discharge_pressure=result.discharge_pressure,
         )  # fmt: skip
     assert [w.filename for w in record] == [__file__]
-    assert "its work over the cycle is 0.0006 of the rectangle" in str(record[0].message)
+    assert "its work over the cycle is 0.00053 of the rectangle" in str(record[0].message)
     assert reading.intake_pressure == pytest.approx(10.7e6, abs=0.5e6)
 
 

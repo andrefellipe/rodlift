@@ -1547,7 +1547,7 @@ def test_rod_pump_pumped_off_whose_slippage_is_all_that_the_pump_takes_in(
     """The same reservoir, and a worn pump: 0.33 mm of clearance on a plunger of 48 in.
 
     At a fillage of 0.5 fluid goes through the valves of this pump, 31.3 m³/d over its
-    effective stroke, and 36.7 m³/d of water slip past its plunger and come back into the
+    effective stroke, and 36.4 m³/d of water slip past its plunger and come back into the
     barrel: the pump delivers nothing, which agrees with a supply that counts as none.
     So it does wherever it takes in no more than slips, and the first such fillage that
     the search tries is not the fillage of the well (the second review of the pull
@@ -1575,15 +1575,15 @@ def test_rod_pump_pumped_off_whose_slippage_is_all_that_the_pump_takes_in(
     assert r.pump.status == "ok"
     assert r.pump.fillage == 0.5
     taken_in = r.pump.effective_pump_stroke * PUMP.area / MOTION.period
-    assert taken_in == pytest.approx(31.27 * PER_DAY, rel=1e-3)
-    assert r.slippage == pytest.approx(36.71 * PER_DAY, rel=1e-3)
-    assert r.pump.liquid_rate == pytest.approx(15.33 * PER_DAY, rel=1e-3)
+    assert taken_in == pytest.approx(31.32 * PER_DAY, rel=1e-3)
+    assert r.slippage == pytest.approx(36.38 * PER_DAY, rel=1e-3)
+    assert r.pump.liquid_rate == pytest.approx(15.36 * PER_DAY, rel=1e-3)
     assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
-    assert f"{r.slippage:.4g}" == "0.0004249"
+    assert f"{r.slippage:.4g}" == "0.000421"
     assert str(caught[0].message) == (
         "the fillage of the pumped-off pump was not found: the reservoir supplies next to "
         "nothing at 300000 Pa (3.472e-08 m³/s, which counts as none within the tolerance), "
-        "and at a fillage of 0.5 the liquid that slips past the plunger (0.0004249 m³/s) "
+        "and at a fillage of 0.5 the liquid that slips past the plunger (0.000421 m³/s) "
         "fills the whole volume that the pump takes in. It delivers nothing there, as at "
         "every fillage at which it takes in no more than slips, and none of them is the "
         "fillage of the well. The simulation returned is that one, and the fillage of the "

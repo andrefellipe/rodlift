@@ -111,6 +111,8 @@ _MIN_GAS_SG: Final = 0.56
 _NO_FREE_GAS: Final = 1e-12
 """Fraction of the produced gas below which the free gas is taken as none: what is left
 of it by rounding when all the gas is in solution in the oil and in the water."""
+_WATER_ALONE: Final = 1.0 - 1e-5
+"""The water cut from which a liquid is water alone: what oil it has is a trace."""
 _TABLE_GOR_TOLERANCE: Final = 0.01
 """Relative difference between a PVT table's Rs at its bubble point and the producing
 GOR above which the two are reported as inconsistent."""
@@ -426,7 +428,8 @@ class BlackOil(Input):
         Water fraction of the produced liquid at standard conditions, from 0 to 1. With
         1 the fluid is water alone: it produces no gas (``gor`` is per volume of oil),
         and the properties of the oil and of the gas are reported for completeness
-        only, without their range warnings.
+        only, without their range warnings. From 0.99999 the oil is a trace, and its
+        range warnings are left out as well.
     water_sg
         Specific gravity of the water relative to pure water at 60 °F, 1 or more. Its
         dissolved solids are found from it (see :func:`rodlift.pvt.water.salinity_ppm`).
@@ -655,6 +658,11 @@ class BlackOil(Input):
     def _produces_oil(self) -> bool:
         """Whether there is oil in the produced liquid (it is not water alone)."""
         return self.water_cut < 1.0
+
+    @property
+    def _is_water_alone(self) -> bool:
+        """Whether the produced liquid is water, with a trace of oil at most."""
+        return self.water_cut >= _WATER_ALONE
 
     @property
     def _produces_gas(self) -> bool:
@@ -1063,7 +1071,7 @@ class BlackOil(Input):
             # Those of the oil are not reported for water alone, nor that of the water
             # viscosity without water; anything later, or of another kind, is left to
             # properties.
-            if len(caught) > from_water or (from_oil and not self._produces_oil):
+            if len(caught) > from_water or (from_oil and self._is_water_alone):
                 return None
             if any(said.category is not CorrelationRangeWarning for said in caught):
                 return None
@@ -1345,7 +1353,7 @@ class BlackOil(Input):
             rs, bo, co = self._rs_bo(p, t, pb)
             mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
         # Water alone: the oil is reported for completeness only.
-        _pass_on(said, ranges=self._produces_oil)
+        _pass_on(said, ranges=not self._is_water_alone)
 
         # Water
         fw = self.water_cut

@@ -118,8 +118,11 @@ mostra, método por método, como cada um foi conferido.
 - **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
   pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
-  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
-  nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`): nesse
+  caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo. A partir de um
+  corte de água de 0,99999 o óleo é tomado como um traço: nada é dito das faixas das
+  suas correlações, e supõe-se que a bomba não tem gás livre do fluido na sucção nem gás
+  a separar.
 - **Água salgada.** `water_sg` é a densidade relativa da água em relação à água pura a
   60 °F, e os seus sólidos dissolvidos são obtidos de quanto ela é mais pesada que a
   água pura, com uma constante ajustada ao gráfico de massa específica da água salgada
@@ -913,8 +916,8 @@ mostra, método por método, como cada um foi conferido.
       lida, mesmo assim, como uma das três condições.
     - *O que é relatado e o que é recusado.* Uma carta sem área recebe um
       `SimulationWarning`: a de uma bomba cujas válvulas não abrem, e a de uma bomba que
-      quase nada produz, como uma simulação de um teste que produziu 10 litros por dia
-      e cuja carta tinha 0,0006 do retângulo das suas faixas de posição e de carga (o
+      quase nada produz, como uma simulação de um teste que produziu 9 litros por dia
+      e cuja carta tinha 0,0005 do retângulo das suas faixas de posição e de carga (o
       limite é 0,001). O que se lê das cargas de uma carta assim pode não ser uma carga
       de fluido. Esse aviso é para a carta de uma simulação, e não é de se esperar na de
       um diagnóstico, em que o trabalho que resta na carta segue o fator de
@@ -1009,9 +1012,10 @@ mostra, método por método, como cada um foi conferido.
   admite gás na pressão de sucção além do fluido do poço, misturado a ele como o seu gás
   livre: a sua válvula de passeio abre tarde no curso descendente, como em uma pancada de
   fluido (Takacs 2015, Seç. 6.4.2.3.1). Esse gás sobe pela coluna de produção com o
-  fluido, exceto com água sozinha, para a qual o modelo de fluido não tem gás. Com um
-  enchimento tão pequeno que, em algum trecho da coluna de produção, no máximo 0,1 % do
-  volume que escoa é líquido, esse trecho é calculado como gás com traços de líquido
+  fluido. Com água sozinha, que não tem óleo pelo qual contar o gás, um traço de óleo o
+  carrega, de um centésimo de milésimo do líquido. Com um enchimento tão pequeno que, em
+  algum trecho da coluna de produção, no máximo 0,1 % do volume que escoa é líquido,
+  esse trecho é calculado como gás com traços de líquido
   ([Escoamento multifásico e perfis de pressão](#escoamento-multifasico-e-perfis-de-pressao)),
   sem verificar se o gás carrega o líquido, e a pressão de descarga cai em direção à de
   uma coluna de gás: em um poço de 1.500 m com 1,5 MPa na sucção e 1 MPa na cabeça do

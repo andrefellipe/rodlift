@@ -114,9 +114,11 @@ each one has been checked.
 - **Water.** The water volume factor is Gould's equation, a function of pressure and
   temperature only (not of the salinity or of the gas in solution); cold water under
   pressure has a factor below 1. The water density includes the gas dissolved in the
-  water, which is taken from the free gas. A fluid can be water alone
-  (`water_cut = 1`): it then produces no gas, because the gas-oil ratio counts the gas
-  of the oil.
+  water, which is taken from the free gas. A fluid can be water alone (`water_cut = 1`):
+  it then produces no gas, because the gas-oil ratio counts the gas of the oil. From a
+  water cut of 0.99999 the oil is taken as a trace: nothing is said of the ranges of its
+  correlations, and a pump is taken to have no free gas of the fluid at its intake and
+  none to separate.
 - **Brine.** `water_sg` is the specific gravity of the water relative to pure water at
   60 °F, and its dissolved solids are found from how much heavier than pure water it
   is, with one constant fitted to the chart of brine density of McCain (Brill & Beggs
@@ -889,8 +891,8 @@ each one has been checked.
       pulls out of it. Such a card is read as one of the three conditions all the same.
     - *What is reported, and what is refused.* A card without area gets a
       `SimulationWarning`: that of a pump whose valves do not open, and that of a pump
-      that delivers next to nothing, such as a run of a test that delivered 10 litres a
-      day and whose card had 0.0006 of the rectangle of its ranges of position and load
+      that delivers next to nothing, such as a run of a test that delivered 9 litres a
+      day and whose card had 0.0005 of the rectangle of its ranges of position and load
       (the limit is 0.001). What is read from the loads of such a card may not be a
       fluid load. That warning is for the card of a simulation, and is not to be
       expected from that of a diagnosis, where the work that is left in the card follows
@@ -978,9 +980,10 @@ each one has been checked.
   valves. A pump that fills partly (`fillage`) takes in gas at the intake pressure
   besides the fluid of the well, mixed with it as its free gas is: its travelling valve
   opens late in the downstroke, as in a fluid pound (Takacs 2015, Sec. 6.4.2.3.1). That
-  gas goes up the tubing with the fluid, except with water alone, for which the fluid
-  model has no gas. With a fillage so small that somewhere in the tubing no more than
-  0.1 % of the volume that flows is liquid, that part of the tubing is computed as gas
+  gas goes up the tubing with the fluid. With water alone, which has no oil to count the
+  gas by, a trace of oil carries it, a hundred-thousandth of the liquid. With a fillage
+  so small that somewhere in the tubing no more than 0.1 % of the volume that flows is
+  liquid, that part of the tubing is computed as gas
   with traces of liquid ([Multiphase flow and traverses](#multiphase-flow-and-traverses)),
   with no check that the gas carries the liquid, and the discharge pressure falls
   towards that of a column of gas: in a well of 1,500 m with 1.5 MPa at the intake and

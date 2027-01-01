@@ -144,8 +144,8 @@ _NO_AREA: Final = 1.0e-3
 """Part of the rectangle of its ranges of position and load below which a card is read as
 one without area. A pump whose valves do not open has such a card: that of the gas-locked
 run of the tests of this module has a millionth of the rectangle. So has a pump that
-delivers next to nothing: a run of the simulator that delivers 10 litres a day, of a pump
-of 1.25 in at 2,500 m, has 0.0006 of it. The forty runs that those tests read with their
+delivers next to nothing: a run of the simulator that delivers 9 litres a day, of a pump
+of 1.25 in at 2,500 m, has 0.0005 of it. The forty runs that those tests read with their
 data, whose ``fillage`` is 0.3 or more, have 0.18 or more."""
 _ROUNDING: Final = 8.0 * float(np.finfo(float).eps)
 """A stroke in the barrel of this part of the largest position, or less, is the rounding of
