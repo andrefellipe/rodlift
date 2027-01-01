@@ -717,6 +717,9 @@ FROM_WELLHEAD: dict[str, Any] = {
     "pressure": 1.5e6, "start": "outlet", "inlet_temperature": 353.15, "outlet_temperature": 303.15,
 }  # fmt: skip
 JUMPY = ["hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski", "hasan_kabir"]
+# What Hasan & Kabir say of their annular flow at the top of these wells, where the film is
+# thicker than in the paper (tests/flow/test_group_e.py); here only the steps are looked at.
+THICK_FILM = "Hasan & Kabir: annular flow with a liquid film"
 
 
 @pytest.mark.slow
@@ -734,6 +737,8 @@ def test_error_estimate_bounds_the_error_of_the_end_pressure(method: Correlation
         # Orkiszewski's slug density is below the no-slip density in most of this well,
         # and it says so (tests/flow/test_group_b.py); here only the steps are looked at.
         warnings.filterwarnings("ignore", "Orkiszewski: the slug density", CorrelationRangeWarning)
+        # Hasan & Kabir's annular flow, at the top, has a film of a tenth of the diameter.
+        warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
         r = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
         exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
     assert r.status == exact.status == "ok"
@@ -755,9 +760,11 @@ def test_step_control_resolves_a_change_of_regime_that_equal_segments_miss() -> 
     64 kPa off; the step control has a segment end within 10 cm of the change.
     """
     kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": "hasan_kabir", **FROM_WELLHEAD}
-    exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
-    equal = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=50, **kw)
-    chosen = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
+        exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
+        equal = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=50, **kw)
+        chosen = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
     assert abs(equal.end_pressure - exact.end_pressure) > 40.0e3
     assert abs(chosen.end_pressure - exact.end_pressure) < 3.0e3
     assert math.isnan(equal.pressure_error)
@@ -802,6 +809,7 @@ def test_bottomhole_pressure_varies_smoothly_with_the_rate(
     def curve(**kw: Any) -> np.ndarray:
         with warnings.catch_warnings():  # equal segments do not converge at a jump
             warnings.simplefilter("ignore", ConvergenceWarning)
+            warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
             return np.array(
                 [
                     pressure_traverse(

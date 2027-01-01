@@ -448,11 +448,11 @@ def test_numbers_of_jumps_that_scope_quotes(
     sized = [row for _, _, _, row in _sized(stored)]
     assert len(sized) == 456 - 13  # the others have a side on which there is no number
     between = [abs(row["total"]) for row in sized if _between_patterns(row)]
-    assert len(between) == 178
+    assert len(between) == 179
     assert sum(size < 0.01 for size in between) == 72
-    assert sum(size > 0.1 for size in between) == 49
-    assert sum(size > 0.5 for size in between) == 15
-    assert sum(row["from"] == row["to"] for row in sized) == 45
+    assert sum(size > 0.1 for size in between) == 50
+    assert sum(size > 0.5 for size in between) == 17
+    assert sum(row["from"] == row["to"] for row in sized) == 44
     handovers = [abs(r["total"]) for r in sized if {r["from"], r["to"]} & _SINGLE_PHASE]
     assert len(handovers) == 220
     assert sum(size > 0.1 for size in handovers) == 116
@@ -516,7 +516,7 @@ INSIDE_A_PATTERN = {
     "orkiszewski": 2,
     "orkiszewski_modified": 2,
     "aziz_govier_fogarasi": 3,
-    "hasan_kabir": 2,
+    "hasan_kabir": 1,
     "yocum": 4,
 }
 """Jumps of 1 % or more inside one flow pattern, by method, and where they are."""

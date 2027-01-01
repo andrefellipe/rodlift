@@ -82,7 +82,10 @@ def test_pressure_gradient_flags_flow_beyond_critical(method: CorrelationName) -
     assert g.acceleration / g.total == pytest.approx(EK_MAX, rel=1e-12)
     # Ordinary conditions are not flagged.
     normal = FlowState(vsl=1.0, vsg=2.0, **BASE)
-    assert not pressure_gradient(normal, method=method).critical_flow
+    with warnings.catch_warnings():
+        # Hasan & Kabir have annular flow there, with a thick film, which the method says.
+        warnings.filterwarnings("ignore", "Hasan & Kabir: annular flow", CorrelationRangeWarning)
+        assert not pressure_gradient(normal, method=method).critical_flow
 
 
 def test_correlations_without_a_kinetic_term_are_never_flagged() -> None:

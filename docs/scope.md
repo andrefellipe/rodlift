@@ -368,8 +368,8 @@ each one has been checked.
   an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level line
   of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method in
   the pipes of its range of inclinations. The 13 methods with more than one pattern
-  cross a boundary 178 times. At 72 of them the total gradient changes by less than
-  1 % of the larger of its two values, at 49 by more than 10 %, and at 15 by more than
+  cross a boundary 179 times. At 72 of them the total gradient changes by less than
+  1 % of the larger of its two values, at 50 by more than 10 %, and at 17 by more than
   half (in the descent, where friction and weight have opposite signs, as a fraction
   of the sum of their magnitudes). The largest step of each method:
     - 7.5 % in `duns_ros`, 11 % in `olujic`, 16 % in `guzhov`, `orkiszewski` and
@@ -381,17 +381,18 @@ each one has been checked.
       `hagedorn_brown_modified`, where the bubble flow of Griffith takes over from the
       charts;
     - 79 % in `hasan_kabir`, from churn to annular flow, whose weight term is that of
-      the gas core with its droplets and leaves out the film;
+      the gas core with its droplets and leaves out the film (*Annular flow of Hasan &
+      Kabir*, below);
     - in `mukherjee_brill`, 21 % in the well, 69 % in the level line and all of the
       gradient in the descent (*Stratified flow of Mukherjee & Brill*, above).
 
     Inside one pattern, and in the methods with a single one, the gradient has steps of
-    its own: 45 of 1 % or more on the same lines (smaller ones are not looked for). At
+    its own: 44 of 1 % or more on the same lines (smaller ones are not looked for). At
     27 of them a Reynolds number passes a limit. The friction factor of the mixture, of
     a layer or of one phase goes from laminar to turbulent at 2,000, 2,100 or 2,300,
     which is 35 to 42 % of the friction of a slow flow in the level line in ten
     methods, or a phase of `lockhart_martinelli` changes its class at 1,000, with up to
-    36 %. The other 18 are where two pieces of a chart or of an equation meet: all of
+    36 %. The other 17 are where two pieces of a chart or of an equation meet: all of
     the friction where Eaton's chart begins (*Eaton's friction chart with little gas*,
     below), half of it in `yocum` at a Froude number squared of 4, 8 % in `orkiszewski`
     at a mixture velocity of 10 ft/s, and 1 to 4 % in the annular flow of
@@ -690,6 +691,54 @@ each one has been checked.
   of 850 kg/m³ in tubing of 62 mm by a factor of 1.26 with `orkiszewski` and 1.93 with
   `chierici` at 20 mPa·s, and of 119 and 353 at 50 mPa·s. Where they warn, use one of
   the three methods named.
+- **Annular flow of Hasan & Kabir.** The method has annular flow where the gas is faster
+  than `3.1 [σ g (ρ_L − ρ_g)/ρ_g²]^¼` (Hasan & Kabir 1988, Eq. 13), whatever the rate of
+  the liquid: "about 50 ft/sec [15 m/s]" for air and water at standard conditions, and
+  1.5 m/s under a gas of 50 kg/m³, with an oil of 800 kg/m³ and a surface tension of
+  20 mN/m. Its equations of that pattern are those of the gas core with its droplets, in
+  a pipe that the core fills: the film "is typically less than 5% of the tube diameter,
+  thus introducing little error even if it is neglected in calculating tube diameter"
+  (p. 269). At the pressure of a well, a flow that is mostly liquid has a gas that fast.
+  `hasan_kabir` asks the two criteria of bubbly flow first (a void fraction of bubbly
+  flow below 0.25, or below 0.52 in a liquid fast enough to break the bubbles up) and
+  has annular flow where neither is met: with that oil at 3 m/s in tubing of 62 mm, the
+  flow is one of dispersed bubbles up to 5.2 m/s of that gas. The Appendix of the paper
+  lists the criteria without an order. Up to 1.1 that of annular flow was asked first,
+  and a well of 3,000 m of that tubing with 600 m³/d of a 38 °API oil, 250 m³/m³ of gas
+  and 8 MPa at the wellhead had 37.0 MPa at the bottom. It has 30.1 MPa now, where eight
+  of the nine other methods for wells have 26.9 to 29.7 MPa and `aziz_govier_fogarasi`
+  has 21.3 MPa.
+
+    The flows that stay annular can still have much liquid. The friction factor of the
+    film in the paper, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 and 39), makes the
+    film a quarter of the holdup: where the holdup is above 0.2 the film is thicker
+    than the 5 % of the paper, and the method emits a `CorrelationRangeWarning` with
+    the thickness. The gradient is then far from that of the other methods, on either
+    side. With the oil above at 2 m/s and the gas at 5 m/s, a film of 0.080 of the
+    diameter, it is 15.8 kPa/m, 87 % of it friction, where the nine other methods for
+    wells have 3.0 to 6.2 kPa/m. With the oil at 1 m/s and the gas at 1.54 m/s, a film
+    of 0.094, it is 2.4 kPa/m where they have 3.7 to 4.9 kPa/m: the weight is that of
+    the core, without the film. In this second flow the holdup, 0.377, is also below
+    the no-slip holdup, 0.394, with which the liquid would rise faster than the gas: in
+    a rising pipe the method emits a second `CorrelationRangeWarning` there. In the
+    well above, the last 16 m below the wellhead are annular, with a film of 0.084 to
+    0.086 of the diameter and a gradient of 22 to 23 kPa/m, three times the 7.6 kPa/m
+    of the dispersed bubbles just below them.
+
+    In the measured wells of the study (*The default method for wells*, above) the
+    order of the criteria moves the pressure of `hasan_kabir` in three of the 44 wells
+    of Aziz et al. and in nine of the 27 of Chierici et al., all nine among the 12 with
+    150 m³/d of oil or more: closer to the measured pressure in nine of the twelve
+    wells, further from it in three. Over the 27 it is off by 7.4 % in absolute value,
+    where it was off by 11.1 %; in the 12 fast ones it is 6.1 % high on average, where
+    it was 13.9 % high, and 49 % high at the most, in the well of 1,092 m³/d, where it
+    was 76 % high. Over the 44 it is off by 8.6 % in absolute value, where it was off
+    by 9.1 %. The releases 0.1.0 and 0.2.0 of the study, which run rodlift 1.0.0, have
+    the numbers of before.
+    With the new order the method gives the first warning in five of the 27 wells, the
+    one of 1,092 m³/d among them, and in one of the 44, and the second in three of the
+    27.
+
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)
