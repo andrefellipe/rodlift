@@ -1,11 +1,12 @@
 """The checks of the repository say the same thing in every file that sets them up.
 
 A job of the CI counts only when the required check waits for it, the workflows install
-one version of uv, a ``uv run`` runs with what its job says, the Inspector reads the
-command that the package installs, and the hooks of pre-commit run the ruff that the lock
-file names: the ``lint`` job and the hooks check the same files, and two versions of ruff
-can ask for two forms of the same line. These tests fail when one of the files is left
-behind.
+one version of uv, a ``uv run`` runs with what its job says, a job that runs the whole
+suite has room in its time limit and shares the tests out among the processors of its
+runner, one job measures the coverage, the Inspector reads the command that the package
+installs, and the hooks of pre-commit run the ruff that the lock file names: the ``lint``
+job and the hooks check the same files, and two versions of ruff can ask for two forms of
+the same line. These tests fail when one of the files is left behind.
 """
 
 from __future__ import annotations
@@ -78,7 +79,12 @@ def test_a_uv_run_of_a_workflow_runs_with_what_its_job_installs() -> None:
                     assert installed, where
                 elif "--no-default-groups" not in line and "--only-group" not in line:
                     assert installed == ["- run: uv sync --locked"], where
-    assert found >= 25  # 30 today: the reading above still finds them
+    assert found >= 25  # 32 today: the reading above still finds them
+
+
+#: How a job shares the suite out: as many processes as its runner has processors, and the
+#: tests of a file in one of them. The two options of pytest-xdist, each with its value.
+SHARED_OUT = "-n logical --dist loadfile"
 
 
 def runs_the_whole_suite(line: str) -> bool:
@@ -86,8 +92,31 @@ def runs_the_whole_suite(line: str) -> bool:
     command = re.search(r"\bpytest\b\"?(?: (.*))?$", line)
     if command is None:
         return False
-    named = [word for word in (command[1] or "").split() if not word.startswith("-")]
+    words = (command[1] or "").split()
+    named = [
+        word
+        for before, word in zip(["", *words], words, strict=False)
+        # The value of an option that shares the tests out names none of them.
+        if not word.startswith("-") and before not in ("-n", "--dist")
+    ]
     return set(named) <= {"tests", "rodlift"}  # the folder, and the doctests of the package
+
+
+def whole_suite_lines() -> dict[str, list[str]]:
+    """The lines that run the whole suite, by workflow and job, without their comments."""
+    found: dict[str, list[str]] = {}
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        text = workflow.read_text(encoding="utf-8")
+        for job in re.split(r"\n  (?=[\w-]+:\n)", text.partition("\njobs:\n")[2]):
+            lines = [
+                line.partition("  #")[0].strip()
+                for line in job.splitlines()
+                if not line.lstrip().startswith("#")
+            ]
+            whole = [line for line in lines if runs_the_whole_suite(line)]
+            if whole:
+                found[f"{workflow.name}, {job.partition(':')[0].strip()}"] = whole
+    return found
 
 
 def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
@@ -101,6 +130,11 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
     fifty times the examples it has 240. Two jobs of *Mutation* have 150: one runs the suite
     in a single process that keeps what runs each line, and the others have two hours of
     tests each, for four processes. A job that is added later is held to the same rule.
+
+    The job ``test`` has two lines that run the suite, with the coverage and without, and a
+    job of its matrix runs one of them. The weekly job that runs the suite in one process
+    has 90 minutes as well: the processors of its runner do not make it faster, and it
+    grows with the suite.
     """
     limits = {}
     for workflow in sorted(WORKFLOWS.glob("*.yml")):
@@ -111,7 +145,9 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
                 for line in job.splitlines()
                 if not line.lstrip().startswith("#")
             ]
-            runs = sum(runs_the_whole_suite(line) for line in lines)
+            whole = [line for line in lines if runs_the_whole_suite(line)]
+            runs = len(whole)
+            in_one_process = any(" -n " not in line for line in whole)
             command = " ".join(lines)
             mutation = "python tests/mutation.py" in command and (
                 "--write-first-run" in command or "--part " in command
@@ -124,7 +160,7 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
                 needed = 240
             elif mutation:
                 needed = 150
-            elif runs > 1 or "windows" in job:
+            elif runs > 1 or "windows" in job or in_one_process:
                 needed = 90
             else:
                 needed = 45
@@ -140,7 +176,94 @@ def test_a_job_that_runs_the_whole_suite_has_a_time_limit_with_room() -> None:
         "release.yml, build",
         "weekly.yml, numpy-prerelease",
         "weekly.yml, more-examples",
+        "weekly.yml, one-process",
     }, "a job that runs the whole suite was added or removed: name it here"
+    assert {name for name in limits if "mutation.yml" not in name} == set(whole_suite_lines())
+
+
+def test_a_job_shares_the_suite_out_among_the_processors_of_its_runner() -> None:
+    """The suite in one process had come to take 70 to 89 of the 90 minutes of ``test-macos``.
+
+    So a job that runs the whole suite runs it with pytest-xdist, in as many processes as
+    its runner has processors. ``logical`` and not ``auto``, which counts the cores
+    without their threads where psutil is installed. The tests of a file stay in one
+    process, in their order, so a fixture of a module is made once, as in one process: it
+    is what ``--dist loadfile`` asks for.
+
+    Which files share a process changes from run to run. So one job is left with one
+    process, in the weekly workflow: a test that depends on what a test of another file
+    left behind fails there every week, or never, and not in a pull request now and then.
+    """
+    found = whole_suite_lines()
+    in_one_process = {
+        name: lines for name, lines in found.items() if not any(" -n " in line for line in lines)
+    }
+    assert in_one_process == {"weekly.yml, one-process": ["- run: uv run pytest"]}
+    shared_out = [line for name in found.keys() - in_one_process.keys() for line in found[name]]
+    assert len(shared_out) == 12  # `test` has two, and `test-macos` five
+    for line in shared_out:
+        assert re.search(rf'\bpytest"? {SHARED_OUT}(?: |$)', line), line
+        assert line.count(" -n ") == 1
+        assert line.count(" --dist ") == 1
+    # The processes are those of a plugin, which the group of the tests names: it is
+    # installed wherever the tests are, also where the oldest versions are.
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    names = [re.match(r"[\w-]+", one) for one in project["dependency-groups"]["test"]]
+    assert "pytest-xdist" in [name[0] for name in names if name is not None]
+    # Nothing else passes the options on, or says how many processors there are: a test
+    # that starts pytest itself starts one process, and so does `uv run pytest`.
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        for variable in ("PYTEST_ADDOPTS", "PYTEST_XDIST_AUTO_NUM_WORKERS"):
+            assert variable not in workflow.read_text(encoding="utf-8"), workflow.name
+    always = project["tool"]["pytest"]["ini_options"]["addopts"]
+    assert not [one for one in always if one.startswith(("-n", "--numprocesses", "--dist"))]
+
+
+def test_one_job_measures_the_coverage() -> None:
+    """Ten jobs measured the coverage, and one of them sent it to Codecov.
+
+    On Python 3.11 to 3.13 the measurement doubled the time of the tests (#536). The job
+    that sent it still measures it, that of Linux with Python 3.12: the matrix of ``test``
+    marks it, and it runs the tests with ``--cov``, fails below the threshold of
+    ``pyproject.toml`` and sends what it measured. The other jobs run the same tests
+    without the measurement, each with the step that the marked job leaves out.
+    """
+    ci = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
+    job = ci.partition("\n  test:\n")[2].partition("\n  test-macos:\n")[0]
+    job = "\n".join(
+        line.partition("  #")[0].rstrip()
+        for line in job.splitlines()
+        if not line.lstrip().startswith("#")
+    )
+    marked = (
+        "        include:\n"
+        "          - os: ubuntu-latest\n"
+        '            python: "3.12"\n'
+        "            coverage: true\n"
+        "    steps:\n"
+    )
+    assert job.count(marked) == 1
+    assert job.count("coverage:") == 1
+    steps = job.partition("    steps:\n")[2].split("\n      - ")
+    plain = f"run: uv run pytest {SHARED_OUT}"
+    (without,) = [step for step in steps if step.startswith(f"{plain}\n")]
+    assert without == plain + "\n        if: ${{ !matrix.coverage }}"
+    (measured,) = [step for step in steps if " --cov" in step]
+    assert measured == plain + " --cov --cov-report=xml\n        if: ${{ matrix.coverage }}"
+    (sent,) = [step for step in steps if step.startswith("uses: codecov/codecov-action@")]
+    assert "\n        if: ${{ matrix.coverage && env.CODECOV_TOKEN != '' }}\n" in sent
+    assert "          files: coverage.xml\n" in sent
+    assert steps.index(without) < steps.index(measured) < steps.index(sent)
+    # No other line of a workflow measures it, and the threshold is where `--cov` reads it.
+    for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        lines = [
+            line
+            for line in workflow.read_text(encoding="utf-8").splitlines()
+            if "--cov" in line.partition("  #")[0] and not line.lstrip().startswith("#")
+        ]
+        assert len(lines) == (workflow.name == "ci.yml"), workflow.name
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert project["tool"]["coverage"]["report"]["fail_under"] == 97
 
 
 def test_the_jobs_of_mutation_try_the_constants_that_were_counted() -> None:
@@ -180,6 +303,13 @@ def test_the_jobs_of_mutation_try_the_constants_that_were_counted() -> None:
         ("- run: uv run pytest --cov --cov-report=xml", True),
         ("run: uv run --locked --python 3.15 --no-default-groups --group test pytest", True),
         ('"$RUNNER_TEMP/venv/bin/pytest" tests --pyargs rodlift', True),
+        ("- run: uv run pytest -n logical --dist loadfile", True),
+        ("- run: uv run pytest -n logical --dist loadfile --cov --cov-report=xml", True),
+        ("run: uv run --locked --python 3.11 --group test pytest -n logical --dist loadfile", True),
+        ('"$RUNNER_TEMP/venv/bin/pytest" -n logical --dist loadfile tests --pyargs rodlift', True),
+        ("- run: uv run --no-sync pytest -n 4 --dist loadfile tests/crosscheck", False),
+        ("- run: uv run pytest -n logical tests/test_inflow.py", False),
+        ("- run: uv run pytest -k logical", False),
         ("- run: uv run --no-sync pytest tests/crosscheck", False),
         ("- run: uv run --no-sync pytest crosscheck_gpl", False),
         ("- run: uv run pytest tests/test_inflow.py -k vogel", False),

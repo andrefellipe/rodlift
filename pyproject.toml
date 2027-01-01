@@ -69,9 +69,13 @@ Changelog = "https://github.com/andrefellipe/rodlift/blob/main/CHANGELOG.md"
 # Matplotlib is here for the same reasons, in the words of the extra `plot`: the tests of
 # rodlift.plot run wherever the tests run, the type check reads the module with the types
 # of Matplotlib, and the job with the lowest versions has the oldest one that the extra allows.
+# pytest-xdist is for the jobs of the CI, which run the suite in as many processes as a
+# runner has processors (`pytest -n logical --dist loadfile`). The configuration of pytest
+# does not ask for it: `pytest` alone is one process, with or without the plugin.
 test = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
+    "pytest-xdist>=3.6.1",
     "coverage>=7.5",
     "hypothesis>=6.120",
     "rodlift-mcp",

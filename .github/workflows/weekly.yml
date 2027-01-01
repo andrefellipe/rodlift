@@ -6,7 +6,11 @@ name: Weekly
 #   - the tests with new examples, and fifty times as many for every property test. A
 #     pull request and the build of a release run fixed examples, so that they fail for
 #     what they change: this job is where the CI meets the cases that they do not draw
-#     (the profile `weekly` of tests/conftest.py).
+#     (the profile `weekly` of tests/conftest.py);
+#   - the tests in one process. Every other job runs them in several, each with the
+#     files that it is given (see ci.yml), so a test that passes or fails for what a test
+#     of another file left behind does so in some runs and not in others. Here the files
+#     follow one another in the order of collection, every week.
 # A failure here is a finding and not a broken pull request: it gets an issue. A property
 # test that fails prints its example, and the `@reproduce_failure` line that replays it.
 # GitHub sends the notice of a failed scheduled run to whoever created this file or last
@@ -45,12 +49,15 @@ jobs:
         run: |
           uv pip install --upgrade --prerelease allow numpy
           uv run --no-sync python -c "import numpy; print('NumPy', numpy.__version__)"
-      - run: uv run --no-sync pytest  # --no-sync: keep the NumPy installed above
+      # --no-sync: keep the NumPy installed above
+      - run: uv run --no-sync pytest -n logical --dist loadfile
 
   more-examples:
     name: tests (new examples, fifty times as many)
     runs-on: ubuntu-latest
-    timeout-minutes: 240  # it has taken 44 to 95 minutes, with the speed of the runner
+    # In one process it took 101 to 131 minutes in its three latest runs, of 21 to 28
+    # December 2026.
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -60,7 +67,24 @@ jobs:
           version: "latest-known"  # as in ci.yml
           python-version: "3.12"
       - run: uv sync --locked  # every development tool, as in the jobs `test` of ci.yml
-      - run: uv run pytest
+      - run: uv run pytest -n logical --dist loadfile
         env:
           HYPOTHESIS_PROFILE: weekly  # new examples at every run: see tests/conftest.py
           HYPOTHESIS_EXAMPLES_FACTOR: "50"
+
+  one-process:
+    name: tests (one process)
+    runs-on: ubuntu-latest
+    # Twice the limit of a job that runs the suite once: this one does not get faster
+    # with the processors of its runner, and it grows with the suite.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          version: "latest-known"  # as in ci.yml
+          python-version: "3.12"
+      - run: uv sync --locked  # every development tool, as in the jobs `test` of ci.yml
+      - run: uv run pytest  # the fixed examples of a pull request, and no other process
