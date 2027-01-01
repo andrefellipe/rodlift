@@ -115,6 +115,23 @@ All notable changes to this project are documented here. The format follows
   the points and 31 at most. The warning of a pump that tags there names the fillage
   that was simulated, and that of a gas-locked pump that fills partly its gas.
 
+### Deprecated
+
+- **`pump_stroke` of a diagnosis is `plunger_travel`** (#511). `diagnose` is not given the
+  tubing, and the length that its result had as `pump_stroke` is the travel of the
+  plunger relative to the ground, the range of `pump_position`. In the result of
+  `simulate` the same name is the stroke in the barrel. With anchored tubing the two are
+  one number. With tubing that is not anchored the travel is the longer, by the stretch
+  of the tubing under the fluid load: 2.35 m against 2.26 m in a well of 1,300 m with
+  2⅞ in tubing and a 1.75 in pump. The result of `diagnose` now has the travel as
+  `plunger_travel`, the name that `read_pump_card` gives it, and
+  `DiagnosticResult.pump_stroke` still returns it, with a `DeprecationWarning`, until
+  2.0. `rodlift diagnose --json` and the tool `rod_pump_diagnose` write it under both
+  keys until then, and the schema of the tool says which to read; the table of
+  `rodlift diagnose` has the new name alone. `pump_stroke` of a simulation and of an
+  operating point, in the library, in the commands and in the tools, is the stroke in
+  the barrel as before.
+
 ### Fixed
 
 - **A rod-pump run whose cycles differ in turn ends as periodic** (#216). The default

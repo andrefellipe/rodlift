@@ -1972,7 +1972,8 @@
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
-    "pump_stroke": "property -> float",
+    "plunger_travel": "property -> float",
+    "pump_stroke": "property -> Any",
     "to_dict": [
      "-> dict[str, Any]"
     ]
@@ -3114,7 +3115,8 @@
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
-    "pump_stroke": "property -> float",
+    "plunger_travel": "property -> float",
+    "pump_stroke": "property -> Any",
     "to_dict": [
      "-> dict[str, Any]"
     ]

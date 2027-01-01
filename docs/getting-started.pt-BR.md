@@ -358,7 +358,7 @@ card = diagnose(
     strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
     wellhead_pressure=WELLHEAD_PRESSURE,
 )
-card.pump_stroke                # percurso do pistão, m (cerca de 2.12)
+card.plunger_travel             # percurso do pistão, m (cerca de 2.12)
 card.pump_load                  # carga na haste de fundo ao longo do ciclo, N
 
 fluid_load = np.ptp(result.pump_load)                       # N

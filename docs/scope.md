@@ -1555,7 +1555,10 @@ lists in its `__all__`. A name that is not there is private, also when it has no
 underscore, and can change in any release. The command-line program is public as the
 names are: its commands, their arguments, the keys of the JSON that they write and the
 exit statuses, which the [reference of the program](api/cli.md) lists. A command or an
-argument is renamed or removed as a function or an argument is. The
+argument is renamed or removed as a function or an argument is. A key of the JSON that
+is given another name is written under both names, with one number, until the major
+version that removes the old one: no warning reaches the program that reads it, and the
+changelog says it under *Deprecated*. The
 [server for AI assistants](mcp.md) is public in the same way: the names of its tools,
 their arguments, the keys of an answer and the statuses, which the
 [reference of the tools](api/mcp.md) lists. The words that a model reads of a tool, its
@@ -1568,8 +1571,8 @@ silently: the old name keeps working for at least one release and emits a
 *Deprecated* in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
 name. What was deprecated up to 0.5.0 was removed in 1.0, and
-[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 deprecated
-keeps working in every 1.x release and is removed in 2.0. Python shows a
+[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 and 1.2.0
+deprecated keeps working in every 1.x release and is removed in 2.0. Python shows a
 `DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
 turns each of them into an error, which finds them all. Results may change in any release
 when a bug is fixed or an equation is corrected; such changes are listed under *Fixed*.

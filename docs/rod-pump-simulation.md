@@ -199,7 +199,7 @@ displacement.
         strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
         wellhead_pressure=1.0e6,
     )
-    pump_card.pump_stroke / IN              # travel of the plunger, in
+    pump_card.plunger_travel / IN           # travel of the plunger, in
     pump_card.pump_load                     # load on the bottom rod over the cycle, N
     ```
 

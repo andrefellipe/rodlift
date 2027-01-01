@@ -489,8 +489,8 @@ sua tensão admissível: os números de *Primeiros passos* outra vez. Uma lista,
 `rodlift diagnose` recebe a carta de superfície que um dinamômetro mediu, de um arquivo
 CSV, com a velocidade de bombeio e a pressão na coluna de produção na bomba de quando ela
 foi medida. O arquivo das cartas de `rodlift pump` é uma carta: aqui a carta simulada faz
-as vezes da medida, como em *Primeiros passos*, e a carta de fundo devolvida tem o curso
-da simulação:
+as vezes da medida, como em *Primeiros passos*, e o pistão da carta de fundo devolvida
+percorre o curso da simulação, pois a coluna de produção deste poço é ancorada:
 
 ```console
 $ rodlift diagnose well.toml cards.csv --strokes-per-minute "8 spm" --discharge-pressure "11.7738 MPa" --wellhead-pressure "0.5 MPa" --units force=kN
@@ -498,7 +498,7 @@ inputs
   discharge_pressure   1.17738e+07 Pa
   wellhead_pressure    500000 Pa
 result
-  pump_stroke          2.11731 m
+  plunger_travel       2.11731 m
   peak_pump_load       7.77523 kN
   minimum_pump_load    -3.47738 kN
   damping_coefficient  0.268772 1/s
@@ -508,6 +508,10 @@ result
 methods
   pump_card            finite_difference
 ```
+
+Com `--json` o percurso vem também sob `pump_stroke`, o seu nome até o rodlift 1.1, para
+um programa que leia essa chave: o rodlift 2.0 escreve só `plunger_travel`. A tabela
+deixa o nome antigo de fora.
 
 `rodlift unit` dá o curso e o movimento da unidade de bombeio do caso, a partir das suas
 dimensões. O curso é 3 % mais longo do que os 86 in nominais da designação, como

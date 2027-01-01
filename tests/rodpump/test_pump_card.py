@@ -735,13 +735,15 @@ def test_diagnosed_card_of_a_run_without_rod_fluid_damping_reads_as_the_run(
     assert reading.tubing_stretch == pytest.approx(own.tubing_stretch, rel=2e-4)
     assert reading.condition == own.condition
     assert not reading.unaccounted_friction
-    # Two strokes have the name ``pump_stroke``. That of a run is the stroke in the
-    # barrel, the gross stroke of the reading; that of a diagnosis, which is not given the
-    # tubing, is the travel of the plunger. On tubing that is not anchored the second is
-    # longer by the stretch of the tubing, 7.7 cm here.
+    # Each of the two lengths has one name in the three results. ``pump_stroke`` of a run
+    # is the stroke in the barrel, the gross stroke of the reading. A diagnosis, which is
+    # not given the tubing, has the travel of the plunger, under the name that the reading
+    # has for it (#511). On tubing that is not anchored the travel is longer by the stretch
+    # of the tubing, 7.7 cm here.
     assert result.pump_stroke == pytest.approx(reading.gross_stroke, rel=1e-4)
-    assert card.pump_stroke == reading.plunger_travel
-    assert card.pump_stroke - result.pump_stroke == pytest.approx(reading.tubing_stretch, abs=3e-4)
+    assert card.plunger_travel == reading.plunger_travel
+    travelled_more = card.plunger_travel - result.pump_stroke
+    assert travelled_more == pytest.approx(reading.tubing_stretch, abs=3e-4)
     assert reading.tubing_stretch == (0.0 if anchored else pytest.approx(0.077, abs=5e-4))
 
 

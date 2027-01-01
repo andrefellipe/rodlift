@@ -356,7 +356,7 @@ card = diagnose(
     strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
     wellhead_pressure=WELLHEAD_PRESSURE,
 )
-card.pump_stroke                # travel of the plunger, m (about 2.12)
+card.plunger_travel             # travel of the plunger, m (about 2.12)
 card.pump_load                  # load on the bottom rod over the cycle, N
 
 fluid_load = np.ptp(result.pump_load)                       # N

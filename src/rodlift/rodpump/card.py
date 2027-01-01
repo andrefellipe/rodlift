@@ -176,7 +176,7 @@ class PumpCardReading(Result):
         so that tubing that stretches does not lower it.
     plunger_travel
         Travel of the plunger relative to the casing, m: the difference of the two extreme
-        positions as they were given, which is ``pump_stroke`` of a diagnosis, and the
+        positions as they were given, which is ``plunger_travel`` of a diagnosis, and the
         gross stroke of Gibbs's Eq. 3.42. Equal to ``gross_stroke`` with anchored tubing,
         and where no tubing was given.
     tubing_stretch
