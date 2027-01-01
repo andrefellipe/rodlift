@@ -78,7 +78,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants, for a point at 100 °F. A point at another temperature is rodlift's own use of the equation (it warns): the curve through the point, the lower of the two for a point measured above 100 °F, and the points that are on no curve, which are refused |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991), Example 2.6 (Chew & Connally: 1.02 cp for the 1.01 of the example, at the 530 scf/STBO that Examples 2.1 and 2.4 carry on); Brill & Mukherjee (1999), Example B.1 (Beggs & Robinson: 0.97 cp) |
-| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); Brill & Mukherjee (1999), Eq. B-42 (Vazquez & Beggs), evaluated as printed beside rodlift (equal) |
+| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); Brill & Mukherjee (1999), Eq. B-42 (Vazquez & Beggs), evaluated as printed beside rodlift (equal). The limit that `BlackOil` has for them: Kouzel (1965) apud Fotias et al. (2022), and the viscosities that Motahhari (2013) measured for oils without gas (see "Oil viscosity not above that of the gas-free oil" under Modelling choices) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991), Examples 2.5 and 2.7: the correction of Wichert & Aziz as the example writes it (ε = 23.8 for 10 % CO₂ and 10 % H₂S), Standing's curves within 0.5 % of what the example reads from the chart (663 psia and 422 °R), Lee et al. (0.0177 cp). For the sour gas of the example rodlift has z = 0.795, and the example 0.788 and 0.791: it corrects the pseudo-critical pressure that it reads for a gas of that gravity, and rodlift the one that it mixes from the hydrocarbons and the two other gases. Brill & Mukherjee (1999): Example B.1 (669 psia and 389 °R; 0.016 cp); the critical properties of N₂, CO₂ and H₂S of Table B-1 (those of rodlift, which has 493.1 psia for the 493 of the table) and the correction of Eqs. B-66 to B-68, in a gas with 20 % of each (within 0.05 %: rodlift has the gravities of the three gases to three figures) |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
@@ -910,6 +910,34 @@ documentation. Notable cases:
   a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
   at such pressures c_dead is that much too large for an oil with little gas. The pump
   chamber compresses its oil the same way.
+- **Oil viscosity not above that of the gas-free oil**: gas in solution makes an oil
+  less viscous, and both correlations for the undersaturated oil go above the gas-free
+  oil outside their data. Those of Vazquez & Beggs are of oils with 90.3 scf/STB of gas
+  and more, at 141 to 9,515 psia (Brill & Mukherjee 1999, Sec. B.3.5.3), and their μ_ob
+  (p/p_b)^m multiplies the viscosity of any oil without gas by 1.8 at 10 MPa and by 3.9
+  at 20 MPa. Above the bubble point the viscosity is now min[μ, max(μ_dead, μ_ob)], with
+  μ the value of the correlation, μ_ob the viscosity at the bubble point and μ_dead =
+  μ_od exp[α (p − p_atm)] that of the same oil without its gas, where α = 5.50318·10⁻⁵ +
+  3.77163·10⁻⁵ μ_od^0.278 per psi and μ_od, in cP, is the dead-oil viscosity. This is
+  the law of Kouzel (1965), from data of 1.22 to 134 cP and 423 to 6,015 psi, as Fotias,
+  Georgakopoulos & Gaganis (2022, *Energies* 15(24), 9320, Tables 1 and 5) reproduce it;
+  the paper itself was not obtained. Its two coefficients are 0.0239 and 0.01638 in base
+  10 and per 1,000 psi, which speaks for the print. The maximum is there because the
+  correlations for the gas in solution give a very thin oil more than its dead oil has.
+  Measured viscosities support the law (Motahhari 2013, PhD thesis, University of
+  Calgary, Tables E.4 to E.6). Of two heavy oils without gas, nine isotherms start at
+  8.6 to 187 mPa·s at 0.1 MPa: their 36 values from 2.5 to 10 MPa are 2.4 % off on
+  average and 10 % at most, where the correlation of Vazquez & Beggs alone is 24 % off
+  on average and 41 to 56 % too high at 10 MPa. The others lie outside the data of the
+  law: from 800 to 5,000 mPa·s the result is 13 to 18 % too high at 10 MPa, and a
+  condensate of 0.35 mPa·s is within 4 %. A join like that of the compressibility was
+  tried and not taken: with a weight that grows linearly with the bubble point, up to 1
+  at 141 psia, the viscosity at a given pressure rises with the gas content, up to 2.5
+  times that of the oil without gas. The limit has no parameter of its own, is
+  continuous in the pressure and in the gas content, and does not act on an oil with
+  50 m³/m³ of gas or more up to 50 MPa (60,000 random oils of 12 to 45 °API). It is not
+  a correlation for an oil with a little gas, for which the default one can still give
+  as much as the gas-free oil has.
 - **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
   lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
   and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and

@@ -183,6 +183,19 @@ correlação: a viscosidade do óleo morto na temperatura, $\mu_{od}(T)$; o efei
 em solução, $\mu_{os}(\mu_{od}, R_s)$; e, acima do ponto de bolha, o efeito da pressão,
 $\mu_o(\mu_{os}, p, p_b)$.
 
+O gás em solução torna o óleo menos viscoso. Por isso, acima do ponto de bolha, $\mu_o$
+não fica acima da viscosidade que o mesmo óleo tem sem o seu gás nessa pressão,
+
+$$\mu_{dead} = \mu_{od}\, e^{\alpha (p - p_{atm})} , \qquad
+\alpha = 5.50318\times10^{-5} + 3.77163\times10^{-5}\, \mu_{od}^{0.278} ,$$
+
+com $\mu_{od}$ em cP, as pressões em psi e $p_{atm}$ = 14,696 psia: a lei de Kouzel
+(1965), como Fotias et al. (2022) a reproduzem. As correlações de $\mu_o$ foram
+ajustadas a óleos com gás, e a de Vazquez e Beggs, uma potência de $p/p_b$, cresce sem
+limite quando o gás tende a zero e $p_b$ à pressão atmosférica. Onde a correlação para o
+gás em solução dá mais que $\mu_{od}$, como faz para um óleo muito pouco viscoso, o
+limite é $\mu_{os}$.
+
 ### Massa específica
 
 A massa específica do óleo decorre de um balanço de massa sobre um volume de óleo em
@@ -315,6 +328,9 @@ free = total - dissolved
   relations for natural-gas-water mixtures." *Drilling and Production Practice*, API.
 - Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for natural
   gases using equations of state." *J. Can. Pet. Technol.*, 14(3), 34-36.
+- Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to optimally
+  select undersaturated oil viscosity correlations for reservoir flow simulations."
+  *Energies*, 15(24), 9320.
 - Gould, T.L. (1974). "Vertical two-phase steam-water flow in geothermal wells."
   *J. Pet. Technol.*, 26(8), 833-842.
 - Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions at reservoir
@@ -324,6 +340,8 @@ free = total - dissolved
   Production Practice*, API.
 - Kay, W.B. (1936). "Density of hydrocarbon gases and vapors at high temperature and
   pressure." *Ind. Eng. Chem.*, 28(9), 1014-1019.
+- Kouzel, B. (1965). "How pressure affects liquid viscosity." *Hydrocarbon Processing*,
+  March 1965 (como reproduzido em Fotias et al. 2022).
 - Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural gases."
   *J. Pet. Technol.*, 18(8), 997-1000.
 - Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field Hydrocarbon

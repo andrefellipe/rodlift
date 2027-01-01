@@ -45,6 +45,22 @@ each one has been checked.
   up to 20 MPa and 21 % up to 40 MPa: at such pressures it is that much too large for
   an oil with little gas. A measured compressibility can be given as rows of a
   `PVTTable` above its bubble point.
+- **Viscosity of an oil with little or no gas.** Gas in solution makes an oil less
+  viscous, so above the bubble point the viscosity of the oil is not taken above the one
+  that it has without its gas, which grows with the pressure by the exponential law of
+  Kouzel (1965). The correlations were fitted to oils with gas. The default one, Vazquez
+  and Beggs', is a power of pressure over bubble point: alone it makes a 25 °API oil
+  without gas 3.9 times as viscous at 20 MPa and 330 K as at atmospheric pressure
+  (48.4 mPa·s for 12.4), and with the limit it has 18.0 mPa·s. No warning says where the
+  limit acts. It is a limit and no more: with 5 m³/m³ of gas the same oil still has the
+  18.0 mPa·s that it has without any, where Beal's correlation, which is linear in the
+  pressure, gives 12.1 (`Correlations(undersaturated_oil_viscosity="beal")`). Kouzel's
+  law was fitted to oils of 1.22 to 134 mPa·s. It gives oils of 800 to 1,300 mPa·s 13 to
+  14 % too much at 10 MPa, and for one of 5,000 mPa·s it is above the default
+  correlation, which is itself 18 % too high there. The function
+  `oil.undersaturated_oil_viscosity` is the correlation alone, and gives a
+  `CorrelationRangeWarning` for Vazquez and Beggs' above a bubble point below 126 psig
+  (0.97 MPa), the lowest pressure of their data.
 - **Dead-oil viscosity of a cold oil.** The default correlation, Beggs and Robinson's,
   was fitted between 70 and 295 °F (21 to 146 °C). Below that it rises steeply: at
   60 °F a 30 °API oil has nine times the viscosity that Beal's or Glasø's correlation

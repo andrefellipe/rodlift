@@ -172,6 +172,23 @@ All notable changes to this project are documented here. The format follows
   it from 2 × 10⁷ down to 0.21 cSt. The viscosities of the method move a little: by less
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
+- **The pressure no longer thickens an oil with little or no gas without limit** (#531).
+  Above the bubble point the default correlation of the oil viscosity, Vazquez & Beggs',
+  is a power of pressure over bubble point, fitted to oils with gas. It multiplied the
+  viscosity of any oil without gas by 1.8 at 10 MPa and by 3.9 at 20 MPa, and nothing
+  said so: a 25 °API oil at 330 K went from 12.4 mPa·s at atmospheric pressure to
+  48.4 mPa·s at 20 MPa. `BlackOil` now does not take the viscosity of an oil above the
+  one that it has without its gas at the same pressure, by the exponential law of Kouzel
+  (1965), which gives that oil 18.0 mPa·s. Two heavy oils without gas, given the
+  viscosity measured at atmospheric pressure, have the 36 measured up to 10 MPa within
+  2.4 % on average, where it was 24 %. **The viscosity of an oil with little or no gas
+  is lower**, and with it the friction of its flow: in random oils without gas of 12 to
+  45 °API, at 1 to 50 MPa, by 23 % at the median and by 92 % at most. With `"beal"` one
+  in six of those oils moves, by 5 % at the median. An oil with 50 m³/m³ of gas or more
+  has the viscosity that it had, up to 50 MPa. The function
+  `oil.undersaturated_oil_viscosity` is the correlation alone, as before, and now gives
+  a `CorrelationRangeWarning` for Vazquez & Beggs' above a bubble point below 126 psig
+  (0.97 MPa), the lowest pressure of their data.
 
 ### Internal
 

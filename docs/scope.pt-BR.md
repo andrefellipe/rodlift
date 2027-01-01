@@ -48,6 +48,22 @@ mostra, método por método, como cada um foi conferido.
   nessas pressões ele é grande demais, nessa proporção, para um óleo com pouco gás.
   Uma compressibilidade medida pode ser dada como linhas de uma `PVTTable` acima do
   ponto de bolha.
+- **Viscosidade de um óleo com pouco ou nenhum gás.** O gás em solução torna o óleo
+  menos viscoso; por isso, acima do ponto de bolha, a viscosidade do óleo não fica acima
+  da que ele tem sem o seu gás, que cresce com a pressão pela lei exponencial de Kouzel
+  (1965). As correlações foram ajustadas a óleos com gás. A padrão, a de Vazquez e
+  Beggs, é uma potência da pressão sobre o ponto de bolha: sozinha, ela torna um óleo de
+  25 °API sem gás 3,9 vezes mais viscoso a 20 MPa e 330 K do que à pressão atmosférica
+  (48,4 mPa·s em vez de 12,4), e com o limite ele tem 18,0 mPa·s. Nenhum aviso diz onde
+  o limite atua. Ele é um limite e nada mais: com 5 m³/m³ de gás, o mesmo óleo ainda tem
+  os 18,0 mPa·s que tem sem gás nenhum, enquanto a correlação de Beal, linear na
+  pressão, dá 12,1 (`Correlations(undersaturated_oil_viscosity="beal")`). A lei de
+  Kouzel foi ajustada a óleos de 1,22 a 134 mPa·s. Ela dá a óleos de 800 a 1.300 mPa·s
+  de 13 a 14 % a mais a 10 MPa, e para um de 5.000 mPa·s fica acima da correlação
+  padrão, que já é 18 % alta demais ali. A função `oil.undersaturated_oil_viscosity` é a
+  correlação sozinha, e emite um `CorrelationRangeWarning` para a de Vazquez e Beggs
+  acima de um ponto de bolha abaixo de 126 psig (0,97 MPa), a menor pressão dos dados
+  deles.
 - **Viscosidade do óleo morto de um óleo frio.** A correlação padrão, a de Beggs e
   Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
   depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela

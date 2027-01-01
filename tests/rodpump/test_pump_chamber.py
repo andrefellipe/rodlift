@@ -2036,7 +2036,7 @@ def test_start_up_that_passes_the_standing_valve_leaves_the_pump_its_own_chamber
     closing = int(np.flatnonzero(~valve[3])[0])
     assert 0 < closing < 20
     assert np.all(bottom[3, :closing] == smallest[2])
-    assert spacing[3, closing - 1] == pytest.approx(2.05e-3, abs=1e-5)
+    assert spacing[3, closing - 1] == pytest.approx(2.015e-3, abs=1e-5)
     assert np.all(bottom[3, closing:] == 0.0)
     assert np.all(bottom[4:] == 0.0)
     assert len(smallest) > 6

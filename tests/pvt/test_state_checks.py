@@ -140,7 +140,6 @@ def test_every_function_of_one_correlation_is_called_here() -> None:
         "oil.oil_compressibility",
         "oil.saturated_oil_fvf",
         "oil.solution_gor",
-        "oil.undersaturated_oil_viscosity",
         "water.water_fvf",
     ]
 
