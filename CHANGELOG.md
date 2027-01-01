@@ -68,8 +68,10 @@ All notable changes to this project are documented here. The format follows
   card still holds. The function reports a fluid load that leaves no intake pressure, a
   card that the gas law cannot give, a gas whose z-factor is not found, a card without
   area (a gas lock, or a pump that delivers next to nothing), a valve that opens where the
-  lower load line is read, a load that comes back after the point read as the opening of
-  the valve, and a stroke that comes out longer in the barrel than the travel of the
+  lower load line is read, a few loads far beyond a load line, as one sample of a load
+  cell or the blow of a plunger that tags, which it leaves out of the reading of the
+  lines (#522), a load that comes back after the point read as the opening of the
+  valve, and a stroke that comes out longer in the barrel than the travel of the
   plunger. It refuses a card that gives work to the rods, as one that is travelled the
   wrong way does, or one diagnosed with more damping than the well has. *Scope* says what
   the reading does not tell: what the intake pressure of a diagnosed card is worth, what
