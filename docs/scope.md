@@ -1454,10 +1454,12 @@ each one has been checked.
   comes back after the point read as the opening of the valve, a card that the gas law
   cannot give, a gas whose z-factor is not found, a stroke that comes out longer in the
   barrel than the travel of the plunger). The functions of one correlation
-  in `rodlift.pvt` check their state as the fluid model does: a pressure outside 5 kPa
-  to 1 GPa or a temperature outside 200 to 700 K is reported, and a pressure, a
-  temperature or an oil or gas gravity that is not positive is refused. NaN, a value
-  that is not known, is taken and gives NaN. When the fluid model, a traverse or a
+  in `rodlift.pvt` check what they are given. A pressure outside 5 kPa to 1 GPa or a
+  temperature outside 200 to 700 K is reported, as by the fluid model. A pressure, a
+  temperature, an oil or gas gravity, a z-factor or a viscosity that is not positive is
+  refused, and so are a negative solution GOR, an infinite value, shapes that do not go
+  together and a `separator` that is not a `Separator`. NaN, a value that is not known,
+  is taken and gives NaN. When the fluid model, a traverse or a
   rod-pump calculation evaluates them, the state is checked once, by the calculation.
 - In the rod pump a value that is not known has no place. The state at the pump intake
   (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`, `pump_intake_pressure`,

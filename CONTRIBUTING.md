@@ -146,7 +146,10 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       The warning is a call of `report` ([Warnings](#warnings)). An argument of type
       `float` is one number: compute with the float that `require_number` returns, and
       keep it in a field of an input class with `number_field`.
-      `tests/test_input_types.py` finds each such argument by its annotation.
+      `tests/test_input_types.py` finds each such argument by its annotation. A
+      function of one correlation in `rodlift.pvt` calls `require_arguments`, which
+      reads what each argument may be from its declaration, `ARGUMENTS`; an argument
+      with a new name is declared there.
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
       signatures. A function that takes a number or an array has two overloads: every
       array argument a `float`, which returns `float`, and its own signature, which

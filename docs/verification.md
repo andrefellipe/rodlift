@@ -176,7 +176,7 @@ apart from them ([below](#a-package-under-the-gpl)), and so is one that is not o
 | z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.022 (neftpy: above 1.05, below which it holds the temperature at 1.05) and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
 | Gas density at a given z-factor | `gas_density` | neftpy: `unf_rho_gas_z_kgm3` | 10⁻⁹, at the same molar mass (below) |
 | Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | neftpy: `unf_mu_gas_Lee_z_cP` | 10⁻⁸, at the same molar mass |
-| Bubble point of Glasø, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
+| Bubble point of Glasø, with standard pressure where it is less, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
 | Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | petropt: `standing_bubble_point` | 10⁻¹⁰ |
 | Solution gas-oil ratio of Standing | `solution_gor` | petropt: `standing_bubble_point`, which gives back the pressure, and `standing_rs` | 10⁻¹⁰, and 1.5 × 10⁻⁴: a rounded exponent (below) |
 | Oil formation volume factor of Standing and of Glasø | `saturated_oil_fvf` | neftpy: `unf_bo_saturated_Standing_m3m3`, `unf_bo_saturated_Glaso_m3m3` | 10⁻¹² |
@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,192 in all. For each of them the run says what notices the change:
+3,191 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -395,8 +395,8 @@ a look at a number.
 | `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
 | `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
 | `pvt/oil.py` | 695 | 367 | 177 | 54 | 97 |
-| `pvt/water.py` | 140 | 69 | 67 | 0 | 4 |
-| **Fluid properties** | 1,036 | 583 | 284 | 57 | 112 |
+| `pvt/water.py` | 139 | 69 | 66 | 0 | 4 |
+| **Fluid properties** | 1,035 | 583 | 283 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
 | `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
@@ -417,20 +417,20 @@ a look at a number.
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
 | **Flow correlations** | 2,156 | 606 | 1,098 | 71 | 381 |
-| **All** | 3,192 | 1,189 | 1,382 | 128 | 493 |
+| **All** | 3,191 | 1,189 | 1,381 | 128 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
 constants, 43 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: fewer than one in six is held (320), and
+coefficients, and there the tests look least: fewer than one in six is held (321), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
 at a few points, and a point away from them moves unseen. Most of the constants that no
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,146 constants, which are the numbers of the
-equations, 869 are held.
+(`orkiszewski`, 45). Of the other 1,145 constants, which are the numbers of the
+equations, 868 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
@@ -452,7 +452,9 @@ are held, where 13 of 88 were. The row of `pvt/oil.py` is that of a run of 1 Jan
 2027, made when the viscosity of an oil without gas got a law of its own: 367 of its 695
 constants are held, where 361 of 692 were. The row of `pvt/black_oil.py` is that of a
 run of 1 January 2027, made when water alone got the gas of a partly filled pump: 25 of
-its 33 constants are held, where 23 of 31 were. The list of the constants that are not
+its 33 constants are held, where 23 of 31 were. The row of `pvt/water.py` is that of a run of 1
+January 2027, made when the check of the specific gravity moved out of it: 69 of its 139
+constants are held, where 69 of 140 were. The list of the constants that are not
 held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it

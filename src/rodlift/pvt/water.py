@@ -31,8 +31,8 @@ from rodlift import units
 from rodlift._interp import interp2, interp2_point
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_pressure, require_temperature
-from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
+from rodlift._validate import require_arguments
+from rodlift.exceptions import CorrelationRangeWarning
 
 __all__ = ["salinity_ppm", "water_fvf", "water_gas_solubility", "water_viscosity"]
 
@@ -113,7 +113,7 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     Raises
     ------
     InvalidInputError
-        If a gravity is below 1, which would give less than no solids.
+        If a gravity is below 1, which would give less than no solids, or infinite.
 
     Warns
     -----
@@ -127,8 +127,9 @@ def salinity_ppm(water_sg: ArrayLike) -> FloatOrArray:
     >>> round(water.salinity_ppm(1.07))
     99122
     """
+    require_arguments(water_sg=water_sg)
     sg = as_array(water_sg, "water_sg")
-    salt_pct = _brine_salt_percent(sg)
+    salt_pct = _salt_percent(sg)
     _report_solids(sg, salt_pct, _SOLIDS_DENSITY_CHART)
     return to_output(1.0e4 * salt_pct)
 
@@ -160,26 +161,6 @@ _CHARTS: Final = {
     ),
 }
 """What each limit on the solids bounds, and the chart where it is read."""
-
-
-def _require_brine(sg: FloatOrArray) -> None:
-    """Refuse a water specific gravity below 1; NaN, a missing value, passes."""
-    values = np.atleast_1d(sg)
-    below = values < 1.0
-    if np.any(below):
-        msg = (
-            f"water_sg must be 1 or more, got {float(values[below][0])!r}: it is the "
-            "specific gravity of the water relative to pure water at 60 °F, and its "
-            "dissolved solids are found from how much heavier than pure water it is. For "
-            "a liquid lighter than water, give an oil of that gravity (api)"
-        )
-        raise InvalidInputError(msg)
-
-
-def _brine_salt_percent(sg: FloatOrArray) -> FloatArray:
-    """The solids of the water specific gravity ``sg``, weight percent, checked."""
-    _require_brine(sg)
-    return _salt_percent(sg)
 
 
 def _report_solids(sg: FloatOrArray, salt_pct: FloatOrArray, limit: float) -> None:
@@ -237,7 +218,8 @@ def water_gas_solubility(
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``temperature`` is not positive, or a gravity is below 1.
+        If ``pressure`` or ``temperature`` is not positive, if a gravity is below 1, if
+        one of them is infinite, or if their shapes do not go together.
 
     Warns
     -----
@@ -255,8 +237,7 @@ def water_gas_solubility(
     >>> water.water_gas_solubility(50e3, 350.0, 1.05)
     0.0
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
+    require_arguments(pressure=pressure, temperature=temperature, water_sg=water_sg)
     p = as_array(units.pa_to_psi(as_array(pressure, "pressure")))
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     return _gas_solubility(p, t, as_array(salinity_ppm(water_sg)))
@@ -319,7 +300,8 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``temperature`` is not positive.
+        If ``pressure`` or ``temperature`` is not positive and finite, or if their shapes
+        do not go together.
 
     Warns
     -----
@@ -335,8 +317,7 @@ def water_fvf(pressure: ArrayLike, temperature: ArrayLike) -> FloatOrArray:
     >>> round(float(water.water_fvf(p, t)), 4)
     0.9895
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
+    require_arguments(pressure=pressure, temperature=temperature)
     return _water_fvf(pressure, temperature)
 
 
@@ -407,7 +388,8 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     Raises
     ------
     InvalidInputError
-        If ``temperature`` is not positive, or a gravity is below 1.
+        If ``temperature`` is not positive, if a gravity is below 1, if one of them is
+        infinite, or if their shapes do not go together.
 
     Warns
     -----
@@ -424,10 +406,10 @@ def water_viscosity(temperature: ArrayLike, water_sg: ArrayLike = 1.0) -> FloatO
     >>> round(water.water_viscosity(350.0, 1.07) * 1e3, 3)
     0.471
     """
-    require_temperature("temperature", temperature)
+    require_arguments(temperature=temperature, water_sg=water_sg)
     t = as_array(units.k_to_degf(as_array(temperature, "temperature")))
     sg = as_array(water_sg, "water_sg")
-    salt_pct = _brine_salt_percent(sg)
+    salt_pct = _salt_percent(sg)
     _report_solids(sg, salt_pct, _SOLIDS_VISCOSITY_CHART)
     return units.cp_to_pa_s(_viscosity_field(t, salt_pct))
 

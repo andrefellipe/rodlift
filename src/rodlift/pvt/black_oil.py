@@ -78,10 +78,12 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     number_field,
+    require_arguments,
+    require_brine,
     require_finite,
     require_instance,
     require_number,
-    require_temperature,
+    require_shapes,
 )
 from rodlift.exceptions import (
     CorrelationDomainError,
@@ -151,6 +153,20 @@ def _free_gas_sg(
 ) -> FloatOrArray:
     """Gravity of the free gas by material balance (Eq. B-35 of Brill & Mukherjee 1999)."""
     return (total * sgg - dissolved * sggd) / free
+
+
+def _states(pressure: ArrayLike, temperature: ArrayLike) -> tuple[FloatArray, FloatArray]:
+    """The states of a call of :meth:`BlackOil.properties`, checked, as arrays of one shape."""
+    require_shapes(pressure=pressure, temperature=temperature)
+    p, t = np.broadcast_arrays(as_array(pressure, "pressure"), as_array(temperature, "temperature"))
+    # Refused before anything is said of the units: a state that is not possible is
+    # an error, and whoever turns warnings into errors is to see this one (#356).
+    if np.any(p <= 0.0) or np.any(t <= 0.0):
+        msg = "pressure (Pa, absolute) and temperature (K) must be positive"
+        raise InvalidInputError(msg)
+    check_pressure("pressure", pressure)
+    check_temperature("temperature", temperature)
+    return p, t
 
 
 def _require_volume(liquid: str, fvf: FloatArray, p: FloatArray, t: FloatArray, why: str) -> None:
@@ -557,7 +573,7 @@ class BlackOil(Input):
     def __post_init__(self) -> None:
         number_field(self, "api", positive=True)
         number_field(self, "gas_sg", positive=True)
-        _water._require_brine(number_field(self, "water_sg"))
+        require_brine("water_sg", number_field(self, "water_sg"))
         number_field(self, "gor")
         require_instance("separator", self.separator, _oil.Separator)
         require_instance("correlations", self.correlations, Correlations)
@@ -719,8 +735,8 @@ class BlackOil(Input):
         Raises
         ------
         InvalidInputError
-            If a temperature is not positive, or if Kartoatmodjo & Schmidt is given a
-            ``separator`` at 0 °F (255.37 K) or below.
+            If a temperature is not positive and finite, or if Kartoatmodjo & Schmidt is
+            given a ``separator`` at 0 °F (255.37 K) or below.
         CorrelationDomainError
             If Vazquez & Beggs or Kartoatmodjo & Schmidt is given a ``separator`` at which
             the gas gravity that it corrects to 100 psig is not positive.
@@ -741,7 +757,7 @@ class BlackOil(Input):
         >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
         16.855
         """
-        require_temperature("temperature", temperature)
+        require_arguments(temperature=temperature)
         return to_output(self._bubble_point(as_array(temperature, "temperature")))
 
     def _bubble_point_at(self, t: FloatArray) -> FloatArray:
@@ -990,7 +1006,7 @@ class BlackOil(Input):
                 kinematic=self.viscosity_reference_kinematic,
             )
         )
-        mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
+        mu_sat = as_array(_oil._live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
         mu = _oil._oil_viscosity(mu_od, mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
         return mu_od, as_array(mu)
 
@@ -1225,8 +1241,9 @@ class BlackOil(Input):
         Raises
         ------
         InvalidInputError
-            If a pressure or a temperature is not positive, or if Kartoatmodjo & Schmidt
-            is given a ``separator`` at 0 °F (255.37 K) or below.
+            If a pressure or a temperature is not positive, if their shapes do not go
+            together, or if Kartoatmodjo & Schmidt is given a ``separator`` at 0 °F
+            (255.37 K) or below.
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
@@ -1346,16 +1363,7 @@ class BlackOil(Input):
             single = self._single_state(pressure, temperature)
             if single is not None:
                 return single
-        p, t = np.broadcast_arrays(
-            as_array(pressure, "pressure"), as_array(temperature, "temperature")
-        )
-        # Refused before anything is said of the units: a state that is not possible is
-        # an error, and whoever turns warnings into errors is to see this one (#356).
-        if np.any(p <= 0.0) or np.any(t <= 0.0):
-            msg = "pressure (Pa, absolute) and temperature (K) must be positive"
-            raise InvalidInputError(msg)
-        check_pressure("pressure", pressure)
-        check_temperature("temperature", temperature)
+        p, t = _states(pressure, temperature)
         # A state without a pressure or a temperature (NaN, or infinite) has no
         # properties. It is evaluated at a state of the same call that has both, so that
         # it adds no warning of its own, and every property is NaN there.

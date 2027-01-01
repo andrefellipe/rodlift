@@ -136,7 +136,8 @@ table, the reasons, and the methods that are not compared, with why.
 
 Property-based tests (Hypothesis) check, among others, that
 
-- bubble-point pressure is the exact inverse of solution GOR for every correlation;
+- bubble-point pressure is the exact inverse of solution GOR for every correlation, down
+  to standard pressure, the lowest bubble point;
 - solution GOR increases with pressure and the saturated oil FVF is never below 1;
 - above the bubble point the oil FVF falls at exactly the reported compressibility,
   −d ln B_o/dp = c_o, and is the same whether the oil is compressed from its bubble

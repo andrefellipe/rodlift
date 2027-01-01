@@ -13,7 +13,7 @@ from rodlift.flow.oil_water import LiquidDensityMethod, liquid_mixture_density
 from rodlift.flow.state import FlowState
 from rodlift.pvt import BlackOil, FluidProperties
 from rodlift.pvt import liquid as _liquid
-from rodlift.pvt.liquid import LiquidViscosityMethod, liquid_viscosity
+from rodlift.pvt.liquid import LiquidViscosityMethod
 from rodlift.traverse.geometry import PipeSection
 
 __all__ = ["Rates", "flow_state"]
@@ -151,7 +151,7 @@ def flow_state(
     fw = q_water / q_liq if q_liq > 0 else 0.0
 
     mu_l = _f(
-        liquid_viscosity(
+        _liquid._liquid_viscosity(
             properties.oil_viscosity, properties.water_viscosity, fw, method=liquid_viscosity_method
         )
     )
