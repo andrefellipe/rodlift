@@ -431,6 +431,13 @@ All notable changes to this project are documented here. The format follows
   that is named, and to no other. A page given with the port that its scheme has by
   itself, such as `https://wells.example.com:443`, is taken as a browser names it,
   without the port.
+- **`rodlift-mcp` answers the calls that it has read before it ends** (#547). A script
+  that wrote its requests and closed the input, as a pipe of a shell does, had some of
+  the answers or none, with the exit status 0 and nothing on the standard error: what
+  was not answered when the input ended was dropped. The server now answers all of it
+  first. Where the client has gone, it ends at the first answer that it cannot write,
+  and a signal ends it at once, as before. An assistant keeps the input open while it
+  waits for an answer, so nothing changes for it.
 
 ### Documentation
 

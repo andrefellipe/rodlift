@@ -1087,9 +1087,11 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   equilíbrio roda 31 simulações, que é o máximo. A simulação mais pesada que os limites
   de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que uma onda
   de tensão percorre em um ciclo, levou dois minutos. O servidor não interrompe um
-  cálculo que começou. Quando o assistente fecha o servidor durante um cálculo, o
-  servidor termina quando o cálculo termina; um sinal o encerra na hora. Por HTTP, o
-  cálculo continua quando o seu cliente vai embora, e também os que esperam atrás dele.
+  cálculo que começou. Quando o assistente, ou um script, fecha a entrada do servidor, o
+  servidor responde às chamadas que já leu, inclusive as que esperam a sua vez, e
+  termina. Ele termina antes disso quando ninguém mais lê: na primeira resposta que não
+  consegue escrever. Um sinal o encerra na hora. Por HTTP, o cálculo continua quando o
+  seu cliente vai embora, e também os que esperam atrás dele.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.

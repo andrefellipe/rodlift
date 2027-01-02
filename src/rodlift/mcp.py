@@ -36,6 +36,7 @@ import secrets
 import signal
 import socket
 import sys
+from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, MutableMapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
@@ -125,6 +126,8 @@ _FINAL_DOT: Final = re.compile(rb"\.(?=(:[0-9]*)?\Z)")
 """The dot that can end the name of a host: that of the root of all names."""
 _OWN_PORT: Final = {"http": ":80", "https": ":443"}
 """The port that each scheme of a web page has where none is given."""
+_LISTEN: Final = "subscriptions/listen"
+"""The one request of the protocol that stays open as long as the connection does."""
 _ANY_NAME: Final = "*"
 """In the place of a name of the server: whatever name a request calls it by."""
 _NAME_OR_ANY: Final = re.compile(rf"\*|{_HOST_NAME.pattern}")
@@ -415,8 +418,75 @@ async def _serve(built: Server[Any]) -> None:
     """Serve one client on the standard input and output, until it closes the input."""
     from mcp.server.stdio import stdio_server  # noqa: PLC0415 - as in server()
 
-    async with stdio_server() as (read, write):
+    async with stdio_server() as streams:
+        read, write = _until_answered(*streams)
         await built.run(read, write, built.create_initialization_options())
+
+
+def _until_answered(read: Any, write: Any) -> tuple[Any, Any]:
+    """The streams of a client, of which the input ends once what was read is answered.
+
+    The loop of the SDK ends with its input: it cancels what runs, and an answer that is
+    not written by then is lost. A program that writes its requests and closes the input,
+    as a pipe of a shell does, would get some of its answers.
+
+    The end waits for no request that gets no answer: one that the client has cancelled,
+    and one that listens for changes, which the SDK would answer when the connection ends.
+    """
+    import anyio  # noqa: PLC0415 - as in _served()
+    from anyio.abc import ObjectReceiveStream, ObjectSendStream  # noqa: PLC0415
+    from mcp import types  # noqa: PLC0415 - as in server()
+
+    unanswered: Counter[int | str] = Counter()  # an id can come twice
+    fewer = anyio.Event()
+
+    def known_as(identifier: int | str) -> int | str:
+        """The id by which the SDK knows a request: 5 and "5" are one."""
+        with contextlib.suppress(ValueError):
+            return int(identifier)
+        return identifier
+
+    def settled(identifier: int | str) -> None:
+        unanswered[known_as(identifier)] -= 1
+        if unanswered[known_as(identifier)] <= 0:
+            del unanswered[known_as(identifier)]
+        fewer.set()
+
+    class Input(ObjectReceiveStream[Any]):
+        async def receive(self) -> Any:
+            nonlocal fewer
+            try:
+                item = await read.receive()
+            except anyio.EndOfStream:
+                while unanswered:
+                    fewer = anyio.Event()
+                    await fewer.wait()
+                raise
+            match getattr(item, "message", None):  # None of a line that is no message
+                case types.JSONRPCRequest(id=given, method=method) if method != _LISTEN:
+                    unanswered[known_as(given)] += 1
+                case types.JSONRPCNotification(
+                    method="notifications/cancelled", params={"requestId": int() | str() as given}
+                ):
+                    settled(given)
+            return item
+
+        async def aclose(self) -> None:
+            await read.aclose()
+
+    class Output(ObjectSendStream[Any]):
+        async def send(self, item: Any) -> None:
+            await write.send(item)
+            match item.message:
+                case (
+                    types.JSONRPCResponse(id=given) | types.JSONRPCError(id=int() | str() as given)
+                ):
+                    settled(given)
+
+        async def aclose(self) -> None:
+            await write.aclose()
+
+    return Input(), Output()
 
 
 def _served(built: Server[Any], program: str) -> int:
@@ -542,8 +612,8 @@ def _parser() -> Parser:
         epilog=(
             "Without --http, the command speaks the protocol on its standard input and\n"
             "output, and writes what it has to say for a person to the standard error: an\n"
-            "assistant starts it, and it runs until the assistant closes its input.\n"
-            "Ctrl-C ends the process at once.\n"
+            "assistant starts it, and when the assistant closes its input, it answers the\n"
+            "calls that it has read and ends. Ctrl-C ends the process at once.\n"
             "\n"
             f"With --http, it answers at http://HOST:PORT{_PATH} until Ctrl-C, which lets\n"
             "the calls that run end; a second one ends the process at once. A client sends\n"
@@ -596,8 +666,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns
     -------
     int
-        0 when the client has closed the standard input or has gone away, when an
-        interrupt has stopped a server over HTTP, or after ``--help`` and ``--version``;
+        0 when the client has closed the standard input and has the answers to all its
+        requests, or has gone away, when an interrupt has stopped a server over HTTP, or
+        after ``--help`` and ``--version``;
         2 for a command line that is refused; 3 if the server cannot serve, with one line
         on the standard error that says why: the SDK is not installed, the standard input
         or output is missing, is not a stream of bytes, or fails, or the address cannot be
@@ -613,7 +684,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     An output that fails is found when an answer is written to it, and the command then
     ends when its input next moves, with a line or with its end. A client that has gone
-    away has closed both, so the command ends at once.
+    away has closed both, so the command ends at the first answer that is due, and at once
+    where none is.
     """
     parser = _parser()
     try:

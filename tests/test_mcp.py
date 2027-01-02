@@ -35,6 +35,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Final, TypeVar, cast
@@ -73,9 +74,9 @@ Result = TypeVar("Result")
 SNAPSHOT: Final = json.loads(Path(__file__).with_name("mcp.json").read_text(encoding="utf-8"))
 
 
-def request(number: int, method: str, **params: Any) -> bytes:
+def request(identifier: int | str, method: str, **params: Any) -> bytes:
     """One request of the protocol, as the line that a client writes."""
-    message = {"jsonrpc": "2.0", "id": number, "method": method, "params": params}
+    message = {"jsonrpc": "2.0", "id": identifier, "method": method, "params": params}
     return json.dumps(message).encode("utf-8") + b"\n"
 
 
@@ -89,6 +90,15 @@ INITIALIZE: Final = request(
     clientInfo={"name": "the tests of rodlift", "version": "0"},
 )
 TOOLS_LIST: Final = request(2, "tools/list")
+HANDSHAKE: Final = INITIALIZE + b'{"jsonrpc": "2.0", "method": "notifications/initialized"}\n'
+#: What a request of the newest form of the protocol says of its client, without a handshake.
+OF_THE_CLIENT: Final[dict[str, Any]] = {
+    "_meta": {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": {"name": "the tests of rodlift", "version": "0"},
+        "io.modelcontextprotocol/clientCapabilities": {},
+    }
+}
 MODES: Final = ("auto", "legacy")
 """The forms of the protocol that the client of the SDK speaks: the newest, and the one
 that starts with a handshake, of the clients of before."""
@@ -662,6 +672,147 @@ def standard_streams(
     return written
 
 
+def ended_by_itself(command: Callable[[], int]) -> int:
+    """The exit status of a command that could wait for ever, which fails the test."""
+    statuses: list[int] = []
+    thread = threading.Thread(target=lambda: statuses.append(command()), daemon=True)
+    thread.start()
+    thread.join(60)
+    assert statuses, "the command has not ended"
+    return statuses[0]
+
+
+def answers_to(monkeypatch: pytest.MonkeyPatch, lines: bytes) -> list[dict[str, Any]]:
+    """What the command writes for a client that writes these lines and closes the input."""
+    written = standard_streams(monkeypatch, lines)
+    assert ended_by_itself(lambda: rodlift_mcp.main([])) == 0
+    return [json.loads(line) for line in written.getvalue().decode("utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_what_was_read_is_answered_before_the_server_ends(
+    mode: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A script writes its requests and closes the input, with more calls than run at once."""
+    given: list[tuple[str, dict[str, Any]]] = [
+        ("methods", {"kind": "oil_fvf"}),
+        ("fluid_properties", ARGUMENTS),
+        ("fluid_properties", {"fluid": FLUID_GIVEN}),  # refused
+        ("nothing", {}),  # an error of the protocol
+    ] * 6
+    first, more = (HANDSHAKE, {}) if mode == "legacy" else (b"", OF_THE_CLIENT)
+    lines = [
+        request(k if k % 2 else f"call {k}", "tools/call", name=name, arguments=arguments, **more)
+        for k, (name, arguments) in enumerate(given)
+    ]
+    answers = answers_to(monkeypatch, first + b"".join(lines))
+    assert len(answers) == len(given) + (mode == "legacy")
+    by_id = {answer["id"]: answer for answer in answers[mode == "legacy" :]}
+    for k, (name, arguments) in enumerate(given):
+        answer = by_id[k if k % 2 else f"call {k}"]
+        if k % 4 == 3:
+            assert answer["error"]["message"] == "Unknown tool: 'nothing'"
+        elif k % 4 == 2:
+            assert answer["result"]["isError"] is True
+        else:
+            assert answer["result"]["structuredContent"] == call(name, arguments)
+    assert capsys.readouterr().err == ""
+
+
+def test_requests_that_share_an_id_are_all_answered(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The protocol gives each its own, and a script of one line may not."""
+    one = request(1, "tools/call", name="fluid_properties", arguments=ARGUMENTS)
+    text = request("1", "tools/call", name="fluid_properties", arguments=ARGUMENTS)
+    answers = answers_to(monkeypatch, HANDSHAKE + 6 * (one + text))
+    assert [int(answer["id"]) for answer in answers] == 13 * [1]
+    expected = call("fluid_properties", ARGUMENTS)
+    assert all(each["result"]["structuredContent"] == expected for each in answers[1:])
+
+
+@pytest.mark.parametrize("named", [7, "7"])
+def test_the_end_of_the_input_waits_for_no_call_that_was_cancelled(
+    named: int | str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It gets no answer, and the server ends when its calculation does."""
+    began, told = threading.Event(), threading.Event()
+
+    def until_told(case: Case, *, pressure: float, temperature: float) -> Answer:
+        began.set()
+        assert told.wait(60)
+        return fluid_properties(case, pressure=pressure, temperature=temperature)
+
+    monkeypatch.setattr(_tools, "fluid_properties", until_told)
+    written = standard_streams(monkeypatch)
+    read_end, write_end = os.pipe()
+    monkeypatch.setattr(sys, "stdin", open(read_end, encoding="utf-8"))  # noqa: SIM115
+
+    def client() -> None:
+        long = request(7, "tools/call", name="fluid_properties", arguments=ARGUMENTS)
+        os.write(write_end, HANDSHAKE + long)
+        assert began.wait(60)
+        cancelled = {"method": "notifications/cancelled", "params": {"requestId": named}}
+        os.write(write_end, json.dumps({"jsonrpc": "2.0", **cancelled}).encode() + b"\n")
+        os.write(write_end, TOOLS_LIST)
+        while b'"id":2' not in written.getvalue():  # the server has read what came before
+            time.sleep(0.001)
+        os.close(write_end)
+        told.set()
+
+    thread = threading.Thread(target=client, daemon=True)
+    thread.start()
+    assert ended_by_itself(lambda: rodlift_mcp.main([])) == 0
+    thread.join(60)
+    sys.stdin.close()
+    answers = [json.loads(line) for line in written.getvalue().decode("utf-8").splitlines()]
+    assert [answer["id"] for answer in answers] == [1, 2]
+
+
+def test_the_end_of_the_input_waits_for_no_request_that_lasts_as_long_as_the_connection(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The server has no handler for it, and a later version of the SDK may bring one."""
+    began: list[str] = []
+
+    async def listens(*_: object) -> types.EmptyResult:
+        began.append("listening")
+        await asyncio.Event().wait()
+        raise AssertionError("nothing ends it but the end of the connection")
+
+    built = rodlift_mcp.server()
+    asked = types.SubscriptionsListenRequestParams
+    built.add_request_handler("subscriptions/listen", asked, listens)
+    listen = request(1, "subscriptions/listen", notifications={}, **OF_THE_CLIENT)
+    lines = listen + request(2, "tools/list", **OF_THE_CLIENT)
+    written = standard_streams(monkeypatch, lines)
+    assert ended_by_itself(lambda: rodlift_mcp._served(built, "rodlift-mcp")) == 0
+    assert began == ["listening"]
+    answers = [json.loads(line) for line in written.getvalue().decode("utf-8").splitlines()]
+    assert [answer["id"] for answer in answers if "result" in answer] == [2]
+
+
+def test_a_client_that_has_gone_ends_the_calls_that_wait(monkeypatch: pytest.MonkeyPatch) -> None:
+    """At the first answer that cannot be written: nobody would read the others."""
+    computed: list[int] = []
+
+    def some_time(case: Case, *, pressure: float, temperature: float) -> Answer:
+        computed.append(threading.get_ident())
+        time.sleep(0.1)
+        return fluid_properties(case, pressure=pressure, temperature=temperature)
+
+    monkeypatch.setattr(_tools, "fluid_properties", some_time)
+    calls = [
+        request(k, "tools/call", name="fluid_properties", arguments=ARGUMENTS, **OF_THE_CLIENT)
+        for k in range(40)
+    ]
+    standard_streams(monkeypatch, b"".join(calls))
+    gone = Failing(BrokenPipeError(errno.EPIPE, os.strerror(errno.EPIPE)))
+    in_place = io.TextIOWrapper(cast("io.BufferedWriter", gone), encoding="utf-8")
+    monkeypatch.setattr(sys, "stdout", in_place)
+    assert ended_by_itself(lambda: rodlift_mcp.main([])) == 0
+    assert gone.attempted.is_set()
+    assert 1 <= len(computed) < 40
+
+
 def test_the_command_says_its_version_and_that_of_the_sdk(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -1184,6 +1335,20 @@ def test_an_interrupt_ends_the_process_at_once_and_says_nothing() -> None:
 def test_the_process_ends_when_its_input_is_closed() -> None:
     done = subprocess.run(COMMAND, input=b"", capture_output=True, timeout=120, check=False)
     assert (done.returncode, done.stdout, done.stderr) == (0, b"", b"")
+
+
+def test_the_process_answers_what_it_has_read_before_it_ends() -> None:
+    """As a pipe of a shell leaves it: everything is written, and the input closed."""
+    arguments = {"kind": "pump_card"}
+    calls = [request(100 + k, "tools/call", name="methods", arguments=arguments) for k in range(50)]
+    given = HANDSHAKE + b"".join(calls)
+    done = subprocess.run(COMMAND, input=given, capture_output=True, timeout=120, check=False)
+    assert (done.returncode, done.stderr) == (0, b"")
+    answers = [json.loads(line) for line in done.stdout.splitlines()]
+    assert sorted(answer["id"] for answer in answers) == [1, *range(100, 150)]
+    expected = call("methods", arguments)
+    for answer in answers:
+        assert answer["id"] == 1 or answer["result"]["structuredContent"] == expected
 
 
 def test_a_line_that_is_no_message_does_not_stop_the_process() -> None:

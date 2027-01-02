@@ -1071,9 +1071,11 @@ that asks for a report; its traceback goes to the log of the server.
   ends without a balance runs 31 simulations, which is the most. The heaviest simulation
   that the bounds of a call leave, on that grid with a rod string of 50 sections that a
   stress wave travels in one cycle, took two minutes. The server does not stop a
-  calculation that it began. When the assistant closes the server during one, the server
-  ends when the calculation does; a signal ends it at once. Over HTTP the calculation goes
-  on when its client goes away, and so do those that wait behind it.
+  calculation that it began. When the assistant, or a script, closes the input of the
+  server, the server answers the calls that it has read, those that wait for their turn
+  included, and ends. It ends earlier where nobody reads any more: at the first answer
+  that it cannot write. A signal ends it at once. Over HTTP the calculation goes on when
+  its client goes away, and so do those that wait behind it.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the
   pressure from the conversation, and it can read them wrong. The tool makes the
   calculation right, and the answer shows the inputs that it used.
