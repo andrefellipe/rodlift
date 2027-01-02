@@ -69,6 +69,7 @@ def message(method: str, **params: Any) -> bytes:
 
 
 LIST: Final = message("tools/list")
+PAGE: Final = "https://wells.example.com"
 
 
 class Reply(NamedTuple):
@@ -190,6 +191,12 @@ def test_the_server_answers_at_one_path() -> None:
         ("wells.example.com", 200), ("wells.example.com:8443", 200), ("at.example.com:81", 200),
         ("at.example.com", 421), ("at.example.com:82", 421), ("example.com", 421),
         ("xwells.example.com", 421), ("wells.example.com.evil.example", 421), ("", 421),
+        # The same names, as a person can type them: no case, and the dot of the root.
+        ("WELLS.EXAMPLE.COM", 200), ("Wells.Example.com:8443", 200), ("LocalHost:8000", 200),
+        ("wells.example.com.", 200), ("Wells.example.com.:8443", 200), ("localhost.", 200),
+        ("AT.example.com.:81", 200), ("AT.example.com.:82", 421), ("AT.example.com.", 421),
+        ("wells.example.com..", 421), (".wells.example.com", 421), (".", 421), (".:80", 421),
+        ("wells.example.com.evil.example.", 421),
     ],
 )  # fmt: skip
 def test_the_name_of_the_server_is_one_that_is_allowed(host: str, status: int) -> None:
@@ -221,6 +228,7 @@ def test_any_name_is_not_taken_unless_it_is_asked_for() -> None:
         ("https://wells.example.com", 200), ("http://wells.example.com", 403),
         ("https://wells.example.com:444", 403), ("https://evil.example", 403),
         ("http://localhost:3000", 403), ("http://127.0.0.1:8000", 403), ("null", 403),
+        ("HTTPS://Wells.example.com", 200), ("https://wells.example.com.", 403),
     ],
 )  # fmt: skip
 def test_a_web_page_calls_only_if_it_is_allowed(origin: str, status: int) -> None:
@@ -230,6 +238,102 @@ def test_a_web_page_calls_only_if_it_is_allowed(origin: str, status: int) -> Non
         more = [("origin", origin), ("mcp-protocol-version", version)]
         # The newer form refuses this request for another reason once the page is allowed.
         assert (asked(app, more=more).status == 403) is (status == 403)
+
+
+def asked_by(
+    page: str,
+    allowed: Sequence[str],
+    body: bytes = LIST,
+    *,
+    token: str | None = None,
+    **request: Any,
+) -> Reply:
+    """The reply to a page; of the headers, only those on which a browser decides."""
+    app = application(allowed_origins=allowed, token=token)
+    more = [("origin", page), *request.pop("more", [])]
+    found = asked(app, body, more=more, **request)
+    said = {name: found.headers[name] for name in found.headers if name.startswith("access-")}
+    return found._replace(headers=said)
+
+
+@pytest.mark.parametrize("token", [None, TOKEN])
+def test_a_browser_lets_a_page_that_is_allowed_call(token: str | None) -> None:
+    """It asks before the call of a page of another origin, and the question has no token.
+
+    Then it sends the request, and shows the page what the answer says that it may see.
+    """
+    allowed = ["http://localhost:3000", PAGE]
+    # The headers of a client in JavaScript, of both forms of the protocol.
+    wanted = "authorization,content-type,mcp-method,mcp-name,mcp-protocol-version"
+    for method in ("POST", "GET", "DELETE"):
+        question = [
+            ("access-control-request-method", method),
+            ("access-control-request-headers", wanted),
+        ]
+        may = asked_by(PAGE, allowed, b"", token=token, method="OPTIONS", more=question)
+        assert may.status == 200
+        assert may.headers["access-control-allow-origin"] == PAGE
+        assert may.headers["access-control-allow-headers"] == wanted
+        assert method in may.headers["access-control-allow-methods"].split(", ")
+        assert "access-control-allow-credentials" not in may.headers  # no cookie is asked for
+
+    answered = asked_by(PAGE, allowed, token=token, authorization=BEARER)
+    assert answered.status == 200
+    assert answered.headers == {"access-control-allow-origin": PAGE}
+
+
+def test_a_page_that_is_allowed_reads_why_it_is_refused() -> None:
+    """Without the header a browser says to the page that the call failed, and not why."""
+    refusals: list[tuple[int, dict[str, Any]]] = [
+        (401, {}),
+        (405, {"method": "GET"}),  # a client then goes on without a stream,
+        (405, {"method": "DELETE"}),  # and here without a session to end
+        (404, {"path": "/elsewhere", "authorization": BEARER}),
+        (413, {"body": b" " * (1024 * 1024 + 1), "authorization": BEARER}),
+        (421, {"host": "another.example", "authorization": BEARER}),
+    ]
+    for status, request in refusals:
+        refused = asked_by(PAGE, [PAGE], token=TOKEN, **request)
+        assert (refused.status, refused.headers) == (status, {"access-control-allow-origin": PAGE})
+
+
+@pytest.mark.parametrize("page", ["https://evil.example", "https://wells.example.com:444", "null"])
+def test_a_browser_lets_no_other_page_call(page: str) -> None:
+    question = [("access-control-request-method", "POST")]
+    nobody: list[str] = []
+    for allowed, status in (([PAGE], 400), (nobody, 405)):
+        may = asked_by(page, allowed, b"", token=TOKEN, method="OPTIONS", more=question)
+        assert (may.status, "access-control-allow-origin" in may.headers) == (status, False)
+        refused = asked_by(page, allowed, token=TOKEN, authorization=BEARER)
+        assert (refused.status, refused.headers) == (403, {})
+
+
+def test_an_options_that_asks_for_no_page_is_refused_as_any_other_method() -> None:
+    incomplete: list[list[tuple[str, str]]] = [
+        [], [("origin", PAGE)], [("access-control-request-method", "POST")],
+    ]  # fmt: skip
+    for more in incomplete:
+        app = application(allowed_origins=[PAGE], token=TOKEN)
+        refused = asked(app, b"", method="OPTIONS", more=more)
+        assert (refused.status, refused.headers["allow"]) == (405, "POST")
+
+
+@pytest.mark.parametrize(
+    ("given", "page"),
+    [
+        ("https://wells.example.com:443", "https://wells.example.com"),
+        ("HTTP://Wells.example.com:80", "http://wells.example.com"),
+        ("http://[::1]:80", "http://[::1]"),
+        ("https://wells.example.com:80", "https://wells.example.com:80"),
+        ("http://wells.example.com:443", "http://wells.example.com:443"),
+        ("https://wells.example.com:8443", "https://wells.example.com:8443"),
+        ("vscode-webview://a:80", "vscode-webview://a:80"),
+    ],
+)
+def test_a_page_is_taken_as_a_browser_names_it(given: str, page: str) -> None:
+    """Which leaves out the port that the scheme has by itself (RFC 6454, 6.2)."""
+    answered = asked_by(page, [given])
+    assert (answered.status, answered.headers) == (200, {"access-control-allow-origin": page})
 
 
 @pytest.mark.parametrize(

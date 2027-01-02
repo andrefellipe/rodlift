@@ -2016,20 +2016,22 @@ def test_a_parser_that_gives_up_at_a_depth_is_a_refusal(
 def test_a_whole_number_of_more_digits_than_python_converts_is_refused() -> None:
     """Python converts no text of over 4300 digits to a whole number, unless it is told to.
 
-    The parsers then raise a ``ValueError`` that is not their own error. Where the limit
-    is taken off, the number is read, and it is no version of the format.
+    The parsers then raise a ``ValueError`` that is not their own error, whose message ends
+    with advice for the author of a program. Where the limit is taken off, the number is
+    read, and it is no version of the format.
     """
-    limited = 0 < sys.get_int_max_str_digits() < 5000
+    most = sys.get_int_max_str_digits()
+    limited = 0 < most < 5000
     digits = "9" * 5000
     texts = {"JSON": f'{{"format_version": {digits}}}', "TOML": f"format_version = {digits}\n"}
     for name, text in texts.items():
         with pytest.raises(InvalidInputError) as refused:
             loads(text, name.lower())  # type: ignore[arg-type]
         message = str(refused.value)
-        start = f"not valid {name}: " if limited else f"format_version: is {_DIGITS}, and "
-        assert message.startswith(start), message
-        assert "digits" in message
-        assert len(message) < 300
+        if limited:
+            assert message == f"not valid {name}: a whole number has more than {most:,} digits"
+        else:
+            assert message.startswith(f"format_version: is {_DIGITS}, and "), message
     # A hexadecimal number of TOML has no such limit: it is read, and shown in a few words.
     with pytest.raises(
         InvalidInputError, match=r"^format_version: is <an integer of about 6021 digits>, and "

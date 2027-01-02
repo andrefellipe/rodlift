@@ -30,7 +30,7 @@ Every command follows the same rules:
   in the file or by the library, and one line on the standard error says why (after
   the usage of the command, where the command line is what was refused).
   :data:`FAILED`: the program failed for a reason that is not the input: the result
-  could not be written, or rodlift has a defect.
+  could not be written, ``rodlift mcp`` cannot serve, or rodlift has a defect.
 - **No traceback** unless ``--traceback`` asks for it.
 
 ``rodlift mcp`` is no calculation: it starts the server for AI assistants of
@@ -57,7 +57,7 @@ import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, NamedTuple, NoReturn, TextIO
+from typing import Any, Final, NamedTuple, TextIO
 
 import numpy as np
 
@@ -82,8 +82,10 @@ from rodlift._calculations import (
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
-from rodlift._data import Given, bounded, listed, short
-from rodlift._report import collect, distinct
+from rodlift._data import Given, listed, short
+from rodlift._data import one_line as _line
+from rodlift._parser import Parser
+from rodlift._report import arithmetic, collect, distinct
 from rodlift._typing import FloatArray
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
 from rodlift.exceptions import Diagnostic, InvalidInputError
@@ -115,7 +117,8 @@ NOT_OK: Final = 1
 REFUSED: Final = 2
 """Exit status: the input was refused, on the command line, in the file or by the library."""
 FAILED: Final = 3
-"""Exit status: the result could not be written, or rodlift has a defect."""
+"""Exit status: the result could not be written, the server of ``rodlift mcp`` cannot serve,
+or rodlift has a defect."""
 EXIT_STATUSES: Final[Mapping[int, str]] = MappingProxyType(
     {
         OK: "The result is written, and its status is ok.",
@@ -130,8 +133,9 @@ EXIT_STATUSES: Final[Mapping[int, str]] = MappingProxyType(
             "command where the command line is what was refused."
         ),
         FAILED: (
-            "The standard output could not be written to, or rodlift has a defect. One line "
-            "of the standard error says which, and that of a defect asks for a report."
+            "The standard output could not be written to, rodlift mcp cannot serve (the SDK of "
+            "the protocol is not installed, for one), or rodlift has a defect. One line of the "
+            "standard error says which, and that of a defect asks for a report."
         ),
     }
 )
@@ -1006,18 +1010,14 @@ def _case_schema_table(written: Mapping[str, Any]) -> list[str]:
 # --------------------------------------------------------------------------- #
 # The parser
 # --------------------------------------------------------------------------- #
-class _Parser(argparse.ArgumentParser):
-    """A parser whose words are whole, and that knows what a command was given.
+class _Parser(Parser):
+    """A parser that knows what a command was given.
 
-    An option is not found by the start of its name: ``--pres`` is not ``--pressure``,
-    so that an option added later cannot change what a command line means. The
-    arguments of a command are kept as they are added, and the commands of the program
-    by their names (``"case check"``), for :func:`reference`.
+    The arguments of a command are kept as they are added, and the commands of the
+    program by their names (``"case check"``), for :func:`reference`.
     """
 
     def __init__(self, **keywords: Any) -> None:
-        keywords.setdefault("allow_abbrev", False)
-        keywords.setdefault("formatter_class", argparse.RawDescriptionHelpFormatter)
         super().__init__(**keywords)
         self.arguments: list[argparse.Action] = []
         self.example = ""
@@ -1030,20 +1030,6 @@ class _Parser(argparse.ArgumentParser):
         options that do not go together.
         """
         self.arguments.append((within or self).add_argument(*names, **keywords))
-
-    def error(self, message: str) -> NoReturn:
-        """Refuse the command line: the usage and one line, however long what was typed."""
-        super().error(_line(message))
-
-    def _print_message(self, message: str, file: Any = None) -> None:
-        """Write the help, the version or a refusal, also to a stream that is a closed file.
-
-        argparse writes nothing to a standard stream that is not there or that takes no
-        more, and goes on. A closed file raises another error, which is taken in the
-        same way here: the status is still that of the command line.
-        """
-        with contextlib.suppress(ValueError):
-            super()._print_message(message, file)
 
 
 _CASE_HELP: Final = (
@@ -1863,11 +1849,6 @@ def reference() -> dict[str, dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 # The program
 # --------------------------------------------------------------------------- #
-def _line(text: str) -> str:
-    """A text as one line of bounded length, for the standard error."""
-    return bounded(" ".join(text.split()))
-
-
 def _write(stream: TextIO | None, text: str) -> None:
     """Write a line to a stream, whatever characters the encoding of the stream has."""
     if stream is None:  # a standard stream that is closed: Python writes nothing to it either
@@ -1925,11 +1906,13 @@ def _answered(arguments: argparse.Namespace) -> dict[str, Any]:
     What the library reports while the case is read, and a warning of Python that is not
     of rodlift, join what the calculation collected: none is lost, and none comes twice.
     """
-    with warnings.catch_warnings(record=True) as caught, collect() as said:
+    met: list[Diagnostic] = []
+    with warnings.catch_warnings(record=True) as caught, arithmetic(met), collect() as said:
         warnings.simplefilter("always")
         answer: Answer = arguments.run(arguments)
-    others = (Diagnostic(each.category, str(each.message)) for each in caught)
-    answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings, *others]))
+    others = (Diagnostic(each.category, str(each.message)) for each in caught)  # met among them
+    everything = distinct([*said, *answer.warnings, *met, *others])
+    answer = dataclasses.replace(answer, warnings=everything)
     return answer.written(
         getattr(arguments, "units", None), given=getattr(arguments, "given", None)
     )

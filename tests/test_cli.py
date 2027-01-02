@@ -969,6 +969,7 @@ def test_the_standard_input_is_utf_8_whatever_the_system_says(
         (b"{", None),
         (WELL.encode("utf-8"), None),
         (b'{"format_version": 1, "fluid": {"api": "light"}}', None),
+        pytest.param(b'{"format_version": %s}' % (b"9" * 1_000_000), None, id="a million digits"),
     ],
 )
 def test_a_standard_input_that_is_no_case_is_refused(
@@ -1085,6 +1086,25 @@ def test_a_standard_error_that_takes_no_more_changes_no_exit_status(
     assert out.count("inputs\n") == 2
     assert "Traceback" not in out  # with no standard error, a traceback is not written at all
     assert "error" not in out
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [(), ("fluid",), ("fluid", "-", "--bogus"), ("case", "check"), ("mcp", "--bogus"), ("no",)],
+    ids=" ".join,
+)
+def test_a_refused_command_line_without_a_standard_error_writes_nothing(
+    refused: tuple[str, ...], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """argparse would write the usage on the standard output, where a program reads a result."""
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")  # with colours, for which argparse asks the stream
+    closed = io.StringIO()
+    closed.close()
+    for error in (None, closed):
+        monkeypatch.setattr(sys, "stderr", error)
+        assert main(list(refused)) == REFUSED
+        assert capsys.readouterr().out == ""
 
 
 def not_in_ascii(*_: object, **__: object) -> Answer:

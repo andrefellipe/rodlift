@@ -245,6 +245,10 @@ warning: CorrelationRangeWarning: Beggs-Robinson dead-oil viscosity evaluated ou
 With `--json` the warnings are in the list `warnings` of the object, and nothing goes to
 the standard error.
 
+A `RuntimeWarning` among them says that the arithmetic of the calculation met an
+overflow, a division by zero or an invalid value. A number of the result can then be
+meaningless: check the values of the case and their units first.
+
 The exit status says what happened:
 
 | Status | Meaning |
@@ -252,7 +256,7 @@ The exit status says what happened:
 | 0 | The result is written, and its status is `"ok"`. |
 | 1 | The calculation ran, and the status of its result is another one. The result is still written. |
 | 2 | The input was refused: the command line, a file that it names (a case that cannot be read, an output that cannot be written), or a value that the library does not take. One line of the standard error says why, after the usage of the command where the command line is what was refused. |
-| 3 | The standard output could not be written to, or rodlift has a defect. One line of the standard error says which, and that of a defect asks for a report. |
+| 3 | The standard output could not be written to, `rodlift mcp` cannot serve (the SDK of the protocol is not installed, for one), or rodlift has a defect. One line of the standard error says which, and that of a defect asks for a report. |
 
 A status of 1 comes with the result that there is. At 20 °C below zero the correlation of
 the dead-oil viscosity has no value, and so the fluid has no properties:

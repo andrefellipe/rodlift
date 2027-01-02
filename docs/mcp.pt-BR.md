@@ -117,10 +117,13 @@ rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
   `--port` dizem outro endereço.
 - **Ele atende pelos nomes que conhece.** Um pedido que chama o servidor por um nome que
   `--allow-host` não deu tem o status 421, exceto os nomes da máquina para si mesma.
-- **Nenhuma página da web pode chamá-lo.** Um navegador diz no cabeçalho `Origin` de que
-  página vem um pedido, e um pedido assim tem o status 403, a menos que `--allow-origin`
-  dê essa página. De outro modo, uma página que você visita poderia usar um servidor da
-  sua máquina.
+- **Nenhuma página da web pode chamá-lo**, exceto as que você nomeia. Um navegador diz
+  no cabeçalho `Origin` de que página vem um pedido, e um pedido assim tem o status 403,
+  a menos que `--allow-origin` dê essa página, como em `--allow-origin
+  https://wells.example.com`. De outro modo, uma página que você visita poderia usar um
+  servidor da sua máquina. Ao navegador de uma página que você nomeia, o servidor também
+  diz que ela pode chamá-lo e ler as suas respostas (CORS). Essa página também envia o
+  token, e quem a abre pode lê-lo.
 
 O Claude Code recebe o endereço e o token em uma linha de comando:
 
@@ -1029,7 +1032,10 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   trás de cada escolha, a ferramenta `methods` dá a sua fonte, e `rodlift` é a versão
   que calculou.
 - **Os avisos fazem parte da resposta.** O que a biblioteca diz sobre um resultado, como
-  uma pressão fora dos dados de uma correlação, está na lista `warnings`.
+  uma pressão fora dos dados de uma correlação, está na lista `warnings`. Também estão
+  nela um estouro numérico, uma divisão por zero ou um valor inválido na aritmética do
+  cálculo, com a categoria `RuntimeWarning`: um número do resultado pode então não ter
+  sentido, e a primeira coisa a conferir são os valores dados e as suas unidades.
 - **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado, e um
   perfil, uma curva, uma carta ou o torque de um ciclo só quando pedidos, com 100 pontos
   no máximo. Um aviso que um perfil de pressão repete em cada um dos seus passos, ou uma
@@ -1081,9 +1087,11 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   equilíbrio roda 31 simulações, que é o máximo. A simulação mais pesada que os limites
   de uma chamada deixam, nessa malha com uma coluna de hastes de 50 seções que uma onda
   de tensão percorre em um ciclo, levou dois minutos. O servidor não interrompe um
-  cálculo que começou. Quando o assistente fecha o servidor durante um cálculo, o
-  servidor termina quando o cálculo termina; um sinal o encerra na hora. Por HTTP, o
-  cálculo continua quando o seu cliente vai embora, e também os que esperam atrás dele.
+  cálculo que começou. Quando o assistente, ou um script, fecha a entrada do servidor, o
+  servidor responde às chamadas que já leu, inclusive as que esperam a sua vez, e
+  termina. Ele termina antes disso quando ninguém mais lê: na primeira resposta que não
+  consegue escrever. Um sinal o encerra na hora. Por HTTP, o cálculo continua quando o
+  seu cliente vai embora, e também os que esperam atrás dele.
 - **Ele não escolhe os números.** O modelo lê o grau API do óleo e a pressão da
   conversa, e pode lê-los errado. A ferramenta faz o cálculo certo, e a resposta mostra
   as entradas que ela usou.
@@ -1103,7 +1111,9 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
 A saída padrão do servidor pertence ao protocolo. O que é para uma pessoa vai para a
 saída de erro padrão, que um assistente costuma guardar em um log próprio: uma linha
 que diz por que o servidor não pode iniciar, o traceback de um defeito, e um aviso do
-Python que não é do rodlift. Em uso normal o servidor não escreve nada ali.
+Python que não é do rodlift. Um erro da aritmética, como um estouro numérico, está ali
+com a linha que o calculou, e também na resposta. Em uso normal o servidor não escreve
+nada ali.
 
 `rodlift-mcp --version` escreve a versão do rodlift e a do SDK, que o relato de um
 problema deve ter.

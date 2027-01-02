@@ -117,9 +117,13 @@ rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
   `--port` say another address.
 - **It answers to the names that it knows.** A request that calls the server by a name
   that `--allow-host` did not give has status 421, but for those of the machine to itself.
-- **No web page can call it.** A browser says in the header `Origin` which page a request
-  comes from, and such a request has status 403 unless `--allow-origin` gives that page.
-  A page that you visit could otherwise use a server on your machine.
+- **No web page can call it** but those that you name. A browser says in the header
+  `Origin` which page a request comes from, and such a request has status 403 unless
+  `--allow-origin` gives that page, as `--allow-origin https://wells.example.com`. A
+  page that you visit could otherwise use a server on your machine. To the browser of a
+  page that you name, the server also says that the page may call it and read its
+  answers (CORS). Such a page sends the token too, so whoever opens the page can read
+  it.
 
 Claude Code takes the address and the token on a command line:
 
@@ -1015,7 +1019,10 @@ that asks for a report; its traceback goes to the log of the server.
   behind each choice, the tool `methods` gives its source, and `rodlift` is the version
   that computed.
 - **Warnings are part of the answer.** What the library says about a result, such as a
-  pressure outside the data of a correlation, is in the list `warnings`.
+  pressure outside the data of a correlation, is in the list `warnings`. So is an
+  overflow, a division by zero or an invalid value in its arithmetic, with the category
+  `RuntimeWarning`: a number of the result can then be meaningless, and the values given
+  and their units are the first thing to check.
 - **Small.** An answer has what an engineer would quote of a result, and a profile, a
   curve, a card or the torque of a cycle only on request, with 100 points at most. A
   warning that a traverse repeats at each of its steps, or a search at each of its rates,
@@ -1064,9 +1071,11 @@ that asks for a report; its traceback goes to the log of the server.
   ends without a balance runs 31 simulations, which is the most. The heaviest simulation
   that the bounds of a call leave, on that grid with a rod string of 50 sections that a
   stress wave travels in one cycle, took two minutes. The server does not stop a
-  calculation that it began. When the assistant closes the server during one, the server
-  ends when the calculation does; a signal ends it at once. Over HTTP the calculation goes
-  on when its client goes away, and so do those that wait behind it.
+  calculation that it began. When the assistant, or a script, closes the input of the
+  server, the server answers the calls that it has read, those that wait for their turn
+  included, and ends. It ends earlier where nobody reads any more: at the first answer
+  that it cannot write. A signal ends it at once. Over HTTP the calculation goes on when
+  its client goes away, and so do those that wait behind it.
 - **It does not choose the numbers.** The model reads the gravity of the oil and the
   pressure from the conversation, and it can read them wrong. The tool makes the
   calculation right, and the answer shows the inputs that it used.
@@ -1086,7 +1095,9 @@ that asks for a report; its traceback goes to the log of the server.
 The standard output of the server belongs to the protocol. What is for a person goes to
 the standard error, which an assistant usually keeps in a log of its own: a line that
 says why the server cannot start, the traceback of a defect, and a warning of Python that
-is not of rodlift. In normal use the server writes nothing there.
+is not of rodlift. An error of the arithmetic, such as an overflow, is there with the
+line that computed it, and in the answer too. In normal use the server writes nothing
+there.
 
 `rodlift-mcp --version` writes the version of rodlift and that of the SDK, which a
 report of a problem should have.

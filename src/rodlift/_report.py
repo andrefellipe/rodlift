@@ -23,6 +23,9 @@ package calls :func:`warnings.warn` for it, counts frames, or changes the warnin
   ended. What such a block leaves behind is not trusted. A collector counts only while
   the function that entered its block is still running, and a block that ends puts back
   the collector that it found, whatever is there by then (issue #305).
+- An error of the arithmetic, such as an overflow, is a warning of NumPy and no report. An
+  answer that is read without the warnings of the process takes it in by
+  :func:`arithmetic`.
 """
 
 from __future__ import annotations
@@ -33,12 +36,15 @@ import warnings
 from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from types import FrameType
-from typing import NamedTuple, ParamSpec, TypeVar, cast
+from typing import Final, NamedTuple, ParamSpec, TypeVar, cast
+
+import numpy as np
 
 from rodlift.exceptions import Diagnostic
 
 __all__ = [
     "Reading",
+    "arithmetic",
     "collect",
     "distinct",
     "emit",
@@ -258,6 +264,35 @@ def collect() -> _Block:
     with a ``yield`` inside the block), it would collect nothing.
     """
     return _Block()
+
+
+_ARITHMETIC: Final = (
+    "{} encountered in the arithmetic of the calculation, so that a number of the result can "
+    "be meaningless: check the values given and their units"
+)
+
+
+def arithmetic(met: list[Diagnostic]) -> np.errstate:
+    """Add to ``met`` what goes wrong in the arithmetic of NumPy inside the block.
+
+    For an answer whose reader does not see the warnings of the process: a division by
+    zero, an overflow and an invalid value are then a report each, however often they
+    come. Only what the thread of the block computes counts, which the filters of
+    :mod:`warnings` could not promise, and a place of the library that expects one of them
+    and tells NumPy so is left as it is.
+
+    The warning is issued as well, at the line that computed, as NumPy does: the library
+    is to refuse such a state or to answer it with a status, and a test fails on the
+    warning.
+    """
+
+    def said(kind: str, _flag: int) -> None:
+        each = Diagnostic(RuntimeWarning, _ARITHMETIC.format(kind))
+        if each not in met:
+            met.append(each)
+        warnings.warn(each.message, each.category, stacklevel=2)
+
+    return np.errstate(divide="call", over="call", invalid="call", call=said)
 
 
 def distinct(reports: Iterable[Diagnostic]) -> tuple[Diagnostic, ...]:

@@ -245,6 +245,10 @@ warning: CorrelationRangeWarning: Beggs-Robinson dead-oil viscosity evaluated ou
 Com `--json` os avisos estão na lista `warnings` do objeto, e nada vai para a saída de
 erro padrão.
 
+Um `RuntimeWarning` entre eles diz que a aritmética do cálculo encontrou um estouro
+numérico, uma divisão por zero ou um valor inválido. Um número do resultado pode então
+não ter sentido: confira primeiro os valores do caso e as suas unidades.
+
 O código de saída diz o que aconteceu:
 
 | Código | Significado |
@@ -252,7 +256,7 @@ O código de saída diz o que aconteceu:
 | 0 | O resultado está escrito, e o seu status é `"ok"`. |
 | 1 | O cálculo foi feito, e o status do seu resultado é outro. O resultado é escrito mesmo assim. |
 | 2 | A entrada foi recusada: a linha de comando, um arquivo que ela nomeia (um caso que não pode ser lido, uma saída que não pode ser escrita) ou um valor que a biblioteca não aceita. Uma linha da saída de erro padrão diz por quê, depois do modo de usar o comando quando o que foi recusado é a linha de comando. |
-| 3 | Não foi possível escrever na saída padrão, ou o rodlift tem um defeito. Uma linha da saída de erro padrão diz qual dos dois, e a de um defeito pede que ele seja relatado. |
+| 3 | Não foi possível escrever na saída padrão, o `rodlift mcp` não pode atender (porque o SDK do protocolo não está instalado, por exemplo), ou o rodlift tem um defeito. Uma linha da saída de erro padrão diz qual dos casos é, e a de um defeito pede que ele seja relatado. |
 
 Um código 1 vem com o resultado que houver. A 20 °C abaixo de zero a correlação da
 viscosidade do óleo morto não tem valor, e por isso o fluido não tem propriedades:

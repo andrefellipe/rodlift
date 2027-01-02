@@ -592,6 +592,11 @@ to write those that the library did not report among the warnings of the result.
   the function that entered it is running: what an interrupted block left behind is not
   used. Entered by a helper that returns before the block ends, such as
   `contextlib.ExitStack`, it would collect nothing. A test holds the package to this.
+- An overflow, a division by zero or an invalid value in the arithmetic is a warning of
+  NumPy, and a test fails on it: correct the place, which is to refuse the state or to
+  answer it with a status. A tool of the server and a command of the program also put it
+  in their answer, by `rodlift._report.arithmetic`, since who reads an answer does not
+  see the warnings of a process.
 - Write one fixed text for a condition that many states of a calculation share, so that a
   traverse says it once. Where the value at the state is worth saying, as how far a flow
   is from a chart, use `report_reading(template, category, value)`: the reports of many

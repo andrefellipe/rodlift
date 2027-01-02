@@ -36,11 +36,13 @@ import secrets
 import signal
 import socket
 import sys
+from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, MutableMapping, Sequence
 from typing import TYPE_CHECKING, Any, Final
 
 from rodlift import __version__
 from rodlift._data import bounded, short
+from rodlift._parser import Parser
 from rodlift._tools import ANNOTATIONS, INSTRUCTIONS, TOOLS, call, input_schema, output_schema
 from rodlift._tools import text_of as _text_of
 from rodlift.exceptions import InvalidInputError, RodliftError
@@ -120,6 +122,12 @@ _THIS_MACHINE: Final = ("127.0.0.1", "localhost", "[::1]")
 """The names of the machine to itself, as the header ``Host`` of a request has them."""
 _HOST_NAME: Final = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9_-]+(\.[a-z0-9_-]+)*)(:[0-9]{1,5})?")
 _ORIGIN: Final = re.compile(rf"[a-z][a-z0-9+.-]*://{_HOST_NAME.pattern}")
+_FINAL_DOT: Final = re.compile(rb"\.(?=(:[0-9]*)?\Z)")
+"""The dot that can end the name of a host: that of the root of all names."""
+_OWN_PORT: Final = {"http": ":80", "https": ":443"}
+"""The port that each scheme of a web page has where none is given."""
+_LISTEN: Final = "subscriptions/listen"
+"""The one request of the protocol that stays open as long as the connection does."""
 _ANY_NAME: Final = "*"
 """In the place of a name of the server: whatever name a request calls it by."""
 _NAME_OR_ANY: Final = re.compile(rf"\*|{_HOST_NAME.pattern}")
@@ -253,16 +261,18 @@ def application(
     ----------
     allowed_hosts
         The names by which clients reach the server, such as ``"wells.example.com"``: with
-        any port, or with the one that is given. A request for another name in its header
-        ``Host`` is refused with status 421. The names of the machine to itself
-        (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken. ``"*"`` takes
-        every name: for a server that nobody reaches but through a gateway, where the
-        gateway calls it by a name that is not known beforehand.
+        any port, or with the one that is given, and in capitals or not. A request for
+        another name in its header ``Host`` is refused with status 421. The names of the
+        machine to itself (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken.
+        ``"*"`` takes every name: for a server that nobody reaches but through a gateway,
+        where the gateway calls it by a name that is not known beforehand.
     allowed_origins
         The web pages that may call, such as ``"https://wells.example.com"``. A browser
         names the page in the header ``Origin``, and a request that has one which is not
-        among these is refused with status 403, as the protocol requires. None by default:
-        an assistant that is not a web page sends no such header.
+        among these is refused with status 403, as the protocol requires. To one that is,
+        the application gives the headers by which a browser lets a page of another origin
+        call it and read the answer (CORS). None by default: an assistant that is not a web
+        page sends no such header.
     token
         What a client must send in ``Authorization: Bearer …``; a request without it is
         refused with status 401. By default nothing is asked, and whatever runs the
@@ -282,7 +292,7 @@ def application(
         If the SDK is not installed. The message says how to install it.
     """
     hosts = _names("allowed_hosts", allowed_hosts, _NAME_OR_ANY, _A_HOST)
-    origins = _names("allowed_origins", allowed_origins, _ORIGIN, _AN_ORIGIN)
+    origins = _pages("allowed_origins", allowed_origins)
     if token is not None and not _TOKEN.fullmatch(token):
         raise InvalidInputError(f"token: {_WRONG_TOKEN}")
     built = server()
@@ -303,6 +313,20 @@ def application(
         ),
     )
     served.add_middleware(_Gate, token=token, any_name=_ANY_NAME in hosts)
+    if origins:
+        from starlette.middleware.cors import CORSMiddleware  # noqa: PLC0415 - of the SDK
+
+        # Around the gate: a browser asks with OPTIONS, and without the token, whether a page
+        # of another origin may send a request, and shows the page no answer, a refusal
+        # included, without the header that names it. A client of the protocol also sends GET
+        # and DELETE, and goes on without a stream or a session after the 405 of the gate.
+        # The headers are those that the page asks for: the protocol has added some before.
+        served.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["POST", "GET", "DELETE"],
+            allow_headers=["*"],
+        )
     return served
 
 
@@ -317,12 +341,24 @@ def _names(field: str, given: Sequence[str], form: re.Pattern[str], example: str
     return names
 
 
+def _pages(field: str, given: Sequence[str]) -> list[str]:
+    """The web pages of ``given`` as a browser names them in the header ``Origin``.
+
+    It leaves out the port that the scheme has by itself (RFC 6454, 6.2).
+    """
+    return [
+        name.removesuffix(_OWN_PORT.get(name.partition(":")[0], ":"))
+        for name in _names(field, given, _ORIGIN, _AN_ORIGIN)
+    ]
+
+
 class _Gate:
     """What is asked of a request before the SDK reads it: its method, and the token.
 
     The oldest SDK that is supported checks the name of the server and the web page
     together, or neither. Where any name will do, the request goes on under a name that the
-    SDK knows, so that a web page is still refused.
+    SDK knows, so that a web page is still refused. And it compares the two as they came,
+    so they go on as its lists have them (:func:`_as_listed`).
 
     The SDK answers ``GET`` of a client of an older version of the protocol with a stream
     that this server, which has nothing to say by itself, would never write to or end.
@@ -342,10 +378,11 @@ class _Gate:
         elif self._token is not None and not self._has_the_token(scope["headers"]):
             await _refuse(send, 401, b"www-authenticate", b'Bearer realm="rodlift"')
         else:
+            headers = [_as_listed(*pair) for pair in scope["headers"]]
             if self._any_name:
-                others = [pair for pair in scope["headers"] if pair[0].lower() != b"host"]
-                scope = {**scope, "headers": [(b"host", b"localhost"), *others]}
-            await self._app(scope, receive, send)
+                others = [pair for pair in headers if pair[0].lower() != b"host"]
+                headers = [(b"host", b"localhost"), *others]
+            await self._app({**scope, "headers": headers}, receive, send)
 
     def _has_the_token(self, headers: Sequence[tuple[bytes, bytes]]) -> bool:
         given = [value for name, value in headers if name.lower() == b"authorization"]
@@ -354,6 +391,20 @@ class _Gate:
         scheme, _, token = given[0].partition(b" ")
         # In a time that does not tell how much of the token was right.
         return hmac.compare_digest(token.strip(b" "), self._token) and scheme.lower() == b"bearer"
+
+
+def _as_listed(name: bytes, value: bytes) -> tuple[bytes, bytes]:
+    """A header, where it names the server or a web page in the one form that is listed.
+
+    The name of a host has no case (RFC 9110, 4.2.3), and a dot can end it (RFC 3986,
+    3.2.2). A client sends what its user typed.
+    """
+    match name.lower():
+        case b"host":
+            return name, _FINAL_DOT.sub(b"", value.lower())
+        case b"origin":
+            return name, value.lower()
+    return name, value
 
 
 async def _refuse(send: _Send, status: int, name: bytes, value: bytes) -> None:
@@ -367,8 +418,75 @@ async def _serve(built: Server[Any]) -> None:
     """Serve one client on the standard input and output, until it closes the input."""
     from mcp.server.stdio import stdio_server  # noqa: PLC0415 - as in server()
 
-    async with stdio_server() as (read, write):
+    async with stdio_server() as streams:
+        read, write = _until_answered(*streams)
         await built.run(read, write, built.create_initialization_options())
+
+
+def _until_answered(read: Any, write: Any) -> tuple[Any, Any]:
+    """The streams of a client, of which the input ends once what was read is answered.
+
+    The loop of the SDK ends with its input: it cancels what runs, and an answer that is
+    not written by then is lost. A program that writes its requests and closes the input,
+    as a pipe of a shell does, would get some of its answers.
+
+    The end waits for no request that gets no answer: one that the client has cancelled,
+    and one that listens for changes, which the SDK would answer when the connection ends.
+    """
+    import anyio  # noqa: PLC0415 - as in _served()
+    from anyio.abc import ObjectReceiveStream, ObjectSendStream  # noqa: PLC0415
+    from mcp import types  # noqa: PLC0415 - as in server()
+
+    unanswered: Counter[int | str] = Counter()  # an id can come twice
+    fewer = anyio.Event()
+
+    def known_as(identifier: int | str) -> int | str:
+        """The id by which the SDK knows a request: 5 and "5" are one."""
+        with contextlib.suppress(ValueError):
+            return int(identifier)
+        return identifier
+
+    def settled(identifier: int | str) -> None:
+        unanswered[known_as(identifier)] -= 1
+        if unanswered[known_as(identifier)] <= 0:
+            del unanswered[known_as(identifier)]
+        fewer.set()
+
+    class Input(ObjectReceiveStream[Any]):
+        async def receive(self) -> Any:
+            nonlocal fewer
+            try:
+                item = await read.receive()
+            except anyio.EndOfStream:
+                while unanswered:
+                    fewer = anyio.Event()
+                    await fewer.wait()
+                raise
+            match getattr(item, "message", None):  # None of a line that is no message
+                case types.JSONRPCRequest(id=given, method=method) if method != _LISTEN:
+                    unanswered[known_as(given)] += 1
+                case types.JSONRPCNotification(
+                    method="notifications/cancelled", params={"requestId": int() | str() as given}
+                ):
+                    settled(given)
+            return item
+
+        async def aclose(self) -> None:
+            await read.aclose()
+
+    class Output(ObjectSendStream[Any]):
+        async def send(self, item: Any) -> None:
+            await write.send(item)
+            match item.message:
+                case (
+                    types.JSONRPCResponse(id=given) | types.JSONRPCError(id=int() | str() as given)
+                ):
+                    settled(given)
+
+        async def aclose(self) -> None:
+            await write.aclose()
+
+    return Input(), Output()
 
 
 def _served(built: Server[Any], program: str) -> int:
@@ -483,11 +601,9 @@ def _port(text: str) -> int:
     return port
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+def _parser() -> Parser:
+    parser = Parser(
         prog="rodlift-mcp",
-        allow_abbrev=False,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             "The server of rodlift for AI assistants, over the Model Context Protocol:\n"
             "the calculations of rodlift as tools that an assistant calls.\n"
@@ -496,8 +612,8 @@ def _parser() -> argparse.ArgumentParser:
         epilog=(
             "Without --http, the command speaks the protocol on its standard input and\n"
             "output, and writes what it has to say for a person to the standard error: an\n"
-            "assistant starts it, and it runs until the assistant closes its input.\n"
-            "Ctrl-C ends the process at once.\n"
+            "assistant starts it, and when the assistant closes its input, it answers the\n"
+            "calls that it has read and ends. Ctrl-C ends the process at once.\n"
             "\n"
             f"With --http, it answers at http://HOST:PORT{_PATH} until Ctrl-C, which lets\n"
             "the calls that run end; a second one ends the process at once. A client sends\n"
@@ -527,7 +643,8 @@ def _parser() -> argparse.ArgumentParser:
     )  # fmt: skip
     http.add_argument(
         "--allow-origin", action="append", metavar="ORIGIN",
-        help="a web page that may call, such as https://wells.example.com; can repeat",
+        help="a web page that may call from a browser, such as https://wells.example.com; "
+        "can repeat",
     )  # fmt: skip
     http.add_argument(
         "--no-token", action="store_true",
@@ -549,8 +666,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns
     -------
     int
-        0 when the client has closed the standard input or has gone away, when an
-        interrupt has stopped a server over HTTP, or after ``--help`` and ``--version``;
+        0 when the client has closed the standard input and has the answers to all its
+        requests, or has gone away, when an interrupt has stopped a server over HTTP, or
+        after ``--help`` and ``--version``;
         2 for a command line that is refused; 3 if the server cannot serve, with one line
         on the standard error that says why: the SDK is not installed, the standard input
         or output is missing, is not a stream of bytes, or fails, or the address cannot be
@@ -566,7 +684,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     An output that fails is found when an answer is written to it, and the command then
     ends when its input next moves, with a line or with its end. A client that has gone
-    away has closed both, so the command ends at once.
+    away has closed both, so the command ends at the first answer that is due, and at once
+    where none is.
     """
     parser = _parser()
     try:
@@ -610,7 +729,7 @@ def _start_http(program: str, asked: argparse.Namespace) -> int:
         # Under the names of the options, before the application checks them under its own.
         _names("--host", [_in_a_url(host)], _HOST_NAME, "127.0.0.1")
         _names("--allow-host", names, _NAME_OR_ANY, _A_HOST)
-        origins = _names("--allow-origin", asked.allow_origin or [], _ORIGIN, _AN_ORIGIN)
+        origins = _pages("--allow-origin", asked.allow_origin or [])
         app = application(allowed_hosts=names, allowed_origins=origins, token=token or made)
     except InvalidInputError as error:
         _say(f"{program}: error: {error}")

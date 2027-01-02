@@ -91,9 +91,9 @@ from rodlift._data import (
 )
 from rodlift._deprecate import message
 from rodlift._kinds import kind_of
-from rodlift._report import collect, distinct
+from rodlift._report import arithmetic, collect, distinct
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, _part_schema, _read_parts
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import Diagnostic, InvalidInputError
 from rodlift.flow import FlowRegime
 from rodlift.pvt import FluidProperties
 from rodlift.rodpump import (
@@ -786,7 +786,7 @@ def _with_definitions(schema: dict[str, Any]) -> dict[str, Any]:
 _WARNING: Final = _closed(
     {
         "category": {
-            "description": "The class of the warning in rodlift.exceptions.",
+            "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
             **_TEXT,
         },
         "message": _TEXT,
@@ -2660,7 +2660,7 @@ def call(name: str, arguments: object = None) -> dict[str, Any]:
     dict
         What ``Answer.written`` gives, ready for ``json.dumps(..., allow_nan=False)``
         and valid by :func:`output_schema`: with any status, and with the warnings of
-        the reading of the arguments and of the calculation.
+        the reading of the arguments and of the calculation, its arithmetic included.
 
     Raises
     ------
@@ -2677,9 +2677,10 @@ def call(name: str, arguments: object = None) -> dict[str, Any]:
     tool = TOOLS[name]
     given = _given(tool, arguments)
     written_in = _shown(tool, given)
-    with collect() as said:
+    met: list[Diagnostic] = []
+    with arithmetic(met), collect() as said:
         answer = tool.run(given)
-    answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings]))
+    answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings, *met]))
     asked = {name: as_given(given.get(name)) for name in answer.inputs}
     return answer.written(
         written_in, given={name: each for name, each in asked.items() if each is not None}

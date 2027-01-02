@@ -1667,18 +1667,54 @@ def test_the_warnings_of_a_call_are_in_its_answer_where_another_collects() -> No
     assert outside == []
 
 
-def test_what_python_warns_about_is_not_in_the_answer_and_is_not_hidden(
+def test_an_error_of_the_arithmetic_is_in_the_answer_and_is_not_hidden(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A warning that is not of rodlift is a defect of the library: it stays a warning."""
+    """Once for each kind in the answer, whose reader does not see the warnings of a process.
 
-    def with_a_warning_of_numpy(case: Case, *, pressure: float, temperature: float) -> Answer:
-        np.log(np.float64(-1.0))  # RuntimeWarning: invalid value encountered in log
+    It stays a warning too, of each line that computed: it is a defect of the library, which
+    should have refused the state, and another test of a tool fails on it.
+    """
+
+    def with_errors(case: Case, *, pressure: float, temperature: float) -> Answer:
+        for far in (1e308, 1e307):
+            np.float64(far) * np.float64(far)
+            np.log(np.array([1.0, -far]))
+        np.array([1.0]) / np.array([0.0])
+        with np.errstate(divide="ignore"):  # a place that expects it, and says so
+            np.log(np.float64(0.0))
         return fluid_properties(case, pressure=pressure, temperature=temperature)
 
     expected = call("fluid_properties", ARGUMENTS)
-    monkeypatch.setattr(_tools, "fluid_properties", with_a_warning_of_numpy)
-    with pytest.warns(RuntimeWarning, match="invalid value encountered in log"):
+    monkeypatch.setattr(_tools, "fluid_properties", with_errors)
+    before = np.geterr()
+    with pytest.warns(RuntimeWarning) as log:
+        written = call("fluid_properties", ARGUMENTS)
+    assert np.geterr() == before
+    met = [
+        f"{kind} encountered in the arithmetic of the calculation, so that a number of the "
+        "result can be meaningless: check the values given and their units"
+        for kind in ("overflow", "invalid value", "divide by zero")
+    ]
+    said = [{"category": "RuntimeWarning", "message": each} for each in met]
+    assert written == {**expected, "warnings": said}
+    assert [(str(each.message), each.filename) for each in log] == [
+        (met[k], __file__) for k in (0, 1, 0, 1, 2)
+    ]
+
+
+def test_another_warning_of_python_is_not_in_the_answer_and_is_not_hidden(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """That of a deprecation says nothing of the result: it stays a warning."""
+
+    def with_a_deprecation(case: Case, *, pressure: float, temperature: float) -> Answer:
+        warnings.warn("another package will change", DeprecationWarning, stacklevel=1)
+        return fluid_properties(case, pressure=pressure, temperature=temperature)
+
+    expected = call("fluid_properties", ARGUMENTS)
+    monkeypatch.setattr(_tools, "fluid_properties", with_a_deprecation)
+    with pytest.warns(DeprecationWarning, match="another package will change"):
         written = call("fluid_properties", ARGUMENTS)
     assert written == expected
     assert written["warnings"] == []

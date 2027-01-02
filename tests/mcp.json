@@ -755,7 +755,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -1946,7 +1946,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -2963,7 +2963,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -3779,7 +3779,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -5301,7 +5301,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -7611,7 +7611,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -9295,7 +9295,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -11379,7 +11379,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -12060,7 +12060,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -12444,7 +12444,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {
@@ -12801,7 +12801,7 @@
        "type": "object",
        "properties": {
         "category": {
-         "description": "The class of the warning in rodlift.exceptions.",
+         "description": "Its class: of rodlift.exceptions, or RuntimeWarning.",
          "type": "string"
         },
         "message": {

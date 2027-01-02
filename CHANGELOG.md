@@ -393,6 +393,51 @@ All notable changes to this project are documented here. The format follows
   curves in closed form, with the rates at which each computes its outflow curve, and
   300 with the tubing curves of the 25 correlations, are the same to the last digit.
   Neither the command line nor the server takes a tolerance: this is the Python API.
+- **A command line that is refused writes nothing on the standard output, also without a
+  standard error** (#544). With the standard error closed (`2>&-`), `rodlift` and
+  `rodlift-mcp` wrote the usage of a wrong command line on the standard output, which
+  for the server belongs to the protocol. The exit status, 2, is now all that such a
+  process says. `rodlift-mcp` also takes what `rodlift` took already: a standard error
+  that is a closed file ended it with a `ValueError`, and a refusal repeated whatever
+  was typed, at any length.
+- **A whole number of thousands of digits in a case is refused in words for who wrote
+  it** (#548). Python converts no text of more than 4,300 digits to a whole number, and
+  a case of JSON or TOML with one was refused with the message of Python, which ends
+  with the advice to call `sys.set_int_max_str_digits`. The refusal now says that the
+  number has more digits than that, and no more. And the exit status 3 of `rodlift` has
+  its third case in the table of *rodlift from the command line* and in the reference:
+  `rodlift mcp` cannot serve, as where the SDK of the protocol is not installed. The
+  status itself is the same as before.
+- **The server says when the arithmetic of a calculation overflowed, as the command line
+  does** (#543). NumPy warns of an overflow, a division by zero or an invalid value. In
+  1.1.0 `rodlift` listed such a warning in its answer, and a tool of `rodlift-mcp`
+  answered with the status `"ok"` and an empty list `warnings`, as for a fluid with a
+  gas gravity of 10³⁰⁸, whose oil volume factor comes out as 10¹⁸⁰. Both now list a
+  `RuntimeWarning` for each of the three kinds that the calculation met, in the same
+  words, which say that a number of the result can be meaningless and that the values
+  given and their units are to be checked. Two calls at once have each their own. The
+  Python API is as before: there the warning is that of NumPy.
+- **The server over HTTP answers to its name in capitals, or with the final dot**
+  (#546). A request with the header `Host: WELLS.EXAMPLE.COM`, `Localhost:8000` or
+  `wells.example.com.` had the status 421 where the server answers to that name in lower
+  case. The name of a host has no case (RFC 9110, Section 4.2.3), and a dot can end it
+  (RFC 3986, Section 3.2.2). The name of a web page, in the header `Origin`, is compared
+  without its case too, with every version of the SDK.
+- **A web page that `--allow-origin` names can call the server over HTTP from a
+  browser** (#545). Before the call of a page of another origin, a browser asks whether
+  the page may send it, by a request `OPTIONS` without the token, and the server
+  answered it with status 405; nor did an answer say that the page may read it. So no
+  browser let the page through. The server now says both (CORS) to the browser of a page
+  that is named, and to no other. A page given with the port that its scheme has by
+  itself, such as `https://wells.example.com:443`, is taken as a browser names it,
+  without the port.
+- **`rodlift-mcp` answers the calls that it has read before it ends** (#547). A script
+  that wrote its requests and closed the input, as a pipe of a shell does, had some of
+  the answers or none, with the exit status 0 and nothing on the standard error: what
+  was not answered when the input ended was dropped. The server now answers all of it
+  first. Where the client has gone, it ends at the first answer that it cannot write,
+  and a signal ends it at once, as before. An assistant keeps the input open while it
+  waits for an answer, so nothing changes for it.
 
 ### Documentation
 
