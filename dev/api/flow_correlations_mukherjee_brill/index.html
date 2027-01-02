@@ -3212,6 +3212,8 @@
    11(3), 299-315.</li>
 <li><a id="ref-rodlift.flow.correlations.mukherjee_brill-BrillMukherjee1999"></a><strong>[BrillMukherjee1999]</strong> Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
    Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</li>
+<li><a id="ref-rodlift.flow.correlations.mukherjee_brill-BrillBeggs1991"></a><strong>[BrillBeggs1991]</strong> Brill, J.P. and Beggs, H.D. (1991). <em>Two-Phase Flow in Pipes</em>,
+   6th ed. University of Tulsa.</li>
 </ul>
 </details>
 
@@ -3283,8 +3285,15 @@
   (Eq. 10) with the coefficient sets of Table 1, from <a href="#ref-rodlift.flow.correlations.mukherjee_brill-MukherjeeBrill1983">[MukherjeeBrill1983]</a>: one for
   uphill and horizontal flow, one for downhill stratified flow and one for the other
   downhill flow patterns. Horizontal flow (θ = 0) has the holdup of the uphill set
-  and the flow patterns of downhill flow. Holdup is limited to at most 1 and, for
-  θ ≥ 0, to at least the no-slip holdup; the paper gives no limits.</li>
+  and the flow patterns of downhill flow. For θ ≥ 0 the holdup is at least the
+  no-slip holdup, as in the program of the method, which <a href="#ref-rodlift.flow.correlations.mukherjee_brill-BrillBeggs1991">[BrillBeggs1991]</a> print
+  (Appendix A.1); the paper gives no limits. The bracket of the equation rises with
+  the square of the liquid viscosity number <code>N_L</code>, whatever the gas rate, and
+  where it is not negative the equation has no holdup (see <em>Raises</em>). The more
+  viscous of the two liquids of the paper's tests, a lube oil, has an <code>N_L</code> of
+  0.117 at 60 °F, the one temperature at which the paper gives its properties:
+  with a larger <code>N_L</code> the method is warned of, and it gives more and more liquid
+  than other methods as <code>N_L</code> grows (see <em>Scope</em>).</li>
 <li><strong>Bubble and slug flow</strong>: friction <code>f ρ_s v_m²/(2d)</code> with the Moody factor at the
   no-slip Reynolds number (Eq. 14). <strong>Annular-mist flow</strong>: friction
   <code>f_R f ρ_n v_m²/(2d)</code>, with the friction ratio <code>f_R</code> of Table 2 against
@@ -3324,13 +3333,40 @@ example of vertical flow.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>In stratified flow when the holdup correlation reaches 1 (very viscous liquids,
-large <code>N_L</code>), where the stratified geometry has no gas layer; when the holdup
-correlation underflows to 0 (vanishing liquid rates in horizontal or downward
-flow); and when a flow-pattern transition
-equation, a power of ten of the dimensionless groups, exceeds the largest
-floating-point number (for example <code>N_L</code> above about 80, a very viscous cold
-oil).</p>
+                <p>Where the bracket of the holdup equation is not negative, in every flow
+pattern: from an <code>N_L</code> of 0.397 in a vertical pipe and 0.403 in a level one
+(0.384 at the least, at 33° from the horizontal), and in a descending pipe
+from 0.15 to 0.22 in stratified flow and from 0.18 to 0.23 in the other flow
+patterns. For an oil of 900 kg/m³ with 30 mN/m, 0.397 is 89 mPa·s. Also when
+the holdup correlation underflows to 0 (vanishing liquid rates in horizontal or
+downward flow); and when a flow-pattern transition equation, a power of ten of
+the dimensionless groups, exceeds the largest floating-point number (<code>N_L</code>
+above about 80).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With a liquid viscosity number above 0.117, that of the lube oil of the paper's
+tests at 60 °F (26 mPa·s for an oil of 900 kg/m³ with 30 mN/m), with the
+<code>N_L</code> of the flow.</p>
               </div>
             </td>
           </tr>

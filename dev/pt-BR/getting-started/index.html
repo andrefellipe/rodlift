@@ -3518,7 +3518,10 @@ quando nenhum método é indicado: de dez métodos, foi o mais próximo das pres
 nos poços lentos de dois conjuntos publicados. <code>pressure_traverse</code>, que também serve a
 dutos, usa <code>beggs_brill</code>. <a href="../scope/">Escopo e limitações</a> traz a comparação em <em>O método
 padrão para poços</em>, e o seu conselho: onde houver pressões medidas, compare os métodos
-com elas.</p>
+com elas. Em um poço mais rápido, e em um com muito gás a baixa pressão, o padrão pode ter
+escoamento em névoa no seu mapa, que o seu artigo não testa: aí a sua pressão ficou baixa
+na maioria dos poços medidos, e ele avisa (<em>O escoamento em névoa de Aziz, Govier &amp;
+Fogarasi</em>, na mesma página).</p>
 <h2 id="4-anos-depois">4. Anos depois<a class="headerlink" href="#4-anos-depois" title="Permanent link">&para;</a></h2>
 <p>A pressão do reservatório caiu para 9 MPa e a fração de água subiu para 40 %. Um novo
 teste dá 20 m³/d a 5 MPa. Daqui em diante, <code>fluid</code> e <code>inflow</code> são os do poço como ele
@@ -3679,7 +3682,7 @@ de que ela veio:</p>
     <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">discharge_pressure</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">discharge_pressure</span><span class="p">,</span>
     <span class="n">wellhead_pressure</span><span class="o">=</span><span class="n">WELLHEAD_PRESSURE</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">card</span><span class="o">.</span><span class="n">pump_stroke</span>                <span class="c1"># percurso do pistão, m (cerca de 2.12)</span>
+<span class="n">card</span><span class="o">.</span><span class="n">plunger_travel</span>             <span class="c1"># percurso do pistão, m (cerca de 2.12)</span>
 <span class="n">card</span><span class="o">.</span><span class="n">pump_load</span>                  <span class="c1"># carga na haste de fundo ao longo do ciclo, N</span>
 
 <span class="n">fluid_load</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span>                       <span class="c1"># N</span>
@@ -3749,8 +3752,8 @@ gráfico o <code>Axes</code> de uma figura do <code>pyplot</code> para vê-la em
   perfil de pressão uma vazão de líquido que escoaria a 100 m/s ou mais ou, em uma carta
   de superfície, cargas que não sustentam as hastes ou um curso com uma aceleração acima
   da gravidade. As funções de uma correlação verificam isso como o modelo de fluido, e
-  recusam com <code>InvalidInputError</code> uma pressão, uma temperatura ou uma densidade que não
-  seja positiva.</li>
+  recusam com <code>InvalidInputError</code> um número que não é possível, como uma pressão negativa
+  ou uma viscosidade igual a zero.</li>
 <li><code>SimulationWarning</code> — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
   campo <code>status</code> do resultado. <code>diagnose</code> emite esse aviso para uma carta de superfície

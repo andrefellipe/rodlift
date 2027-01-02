@@ -3247,8 +3247,21 @@ fechadas, esse fluido mantém a composição que tinha na sucção: o gás livre
 dos gases e nada dele se dissolve, por falta de tempo (Takacs 2015).</p>
 <p>Com mais gás livre, ou mais espaço entre as válvulas no fim do curso descendente
 (<code>dead_space</code>), o fluido na bomba pode ser comprimido e expandido sem abrir nenhuma das
-válvulas. A simulação tem então o <code>status</code> <code>"not_pumping"</code> em vez de <code>"ok"</code>, vazão nula e
-um aviso que indica o bloqueio de gás.</p>
+válvulas: um bloqueio de gás. A simulação tem então o <code>status</code> <code>"not_pumping"</code> em vez de
+<code>"ok"</code>, vazão nula e um aviso com dois percursos: o que o pistão percorre na camisa, e o
+percurso que o fluido entre as válvulas leva para ir da pressão de descarga à pressão de
+sucção, onde a válvula de pé abre. Uma bomba cujas hastes e coluna de produção se
+alongam, sob a carga de fluido, tanto quanto a haste polida percorre termina do mesmo
+modo, e também não bombeia um líquido. O aviso não nomeia nenhuma das duas causas, nem
+uma solução. Onde o pistão tem quase todo o curso e o seu fluido leva mais, a bomba está
+bloqueada por gás; onde ele tem pouco do curso, o alongamento ficou com o resto; e uma
+bomba pode ter um pouco de cada. O percurso que o fluido leva é proporcional à menor
+distância entre as válvulas, que o aviso informa, e é menor com menos gás livre na bomba
+e com uma pressão de sucção mais alta.</p>
+<p>O último ciclo de uma simulação com poucos ciclos dados (<code>cycles</code>), que parte do repouso,
+pode não ser um ciclo que se repete: o pistão pode percorrer mais do que o seu fluido
+leva sem que a bomba admita nada, ou a bomba pode admitir fluido e não descarregar
+nenhum. O aviso diz então que o ciclo não é um que se repete.</p>
 <p>Uma bomba também pode admitir gás que o fluido não trouxe. Onde o poço fornece menos do
 que o pistão desloca, a camisa enche parcialmente com o fluido do poço, e o resto dela
 fica com gás do anular na pressão de sucção. <code>fillage</code> é a parte do volume admitido que
@@ -3357,7 +3370,7 @@ espaçadas no tempo ao longo de um ciclo (aqui, a carta simulada):</p>
     <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">discharge_pressure</span><span class="o">=</span><span class="n">unit_result</span><span class="o">.</span><span class="n">discharge_pressure</span><span class="p">,</span>
     <span class="n">wellhead_pressure</span><span class="o">=</span><span class="mf">1.0e6</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">pump_card</span><span class="o">.</span><span class="n">pump_stroke</span> <span class="o">/</span> <span class="n">IN</span>              <span class="c1"># percurso do pistão, in</span>
+<span class="n">pump_card</span><span class="o">.</span><span class="n">plunger_travel</span> <span class="o">/</span> <span class="n">IN</span>           <span class="c1"># percurso do pistão, in</span>
 <span class="n">pump_card</span><span class="o">.</span><span class="n">pump_load</span>                     <span class="c1"># carga na haste de fundo ao longo do ciclo, N</span>
 </code></pre></div>
 <p>Uma posição medida traz ruído, que este cálculo amplificaria: 2 mm de ruído em uma

@@ -3789,7 +3789,9 @@ NaN, and <code>last_rate</code> is where the search ended:</p>
   computed, and <code>last_rate</code> is NaN;</li>
 <li><code>"discontinuous"</code>: one curve jumps past the other at <code>last_rate</code> (for
   example at a flow-regime boundary of the outflow curve), so they pass each
-  other without meeting.</li>
+  other without meeting. Also curves that pass each other between two rates
+  next to each other among the smallest numbers that a float holds, and differ
+  at one of them by more than the tolerance allows (<a class="autorefs autorefs-internal" title="operating_point" href="#rodlift.nodal.operating_point"><code>operating_point</code></a>).</li>
 </ul>
               </div>
             </td>
@@ -3825,7 +3827,10 @@ more in the pipe, as when it was given in m³/d, is one
 <a class="autorefs autorefs-internal" title="UnitsWarning" href="../exceptions/#rodlift.exceptions.UnitsWarning"><code>UnitsWarning</code></a> about the inflow. And, where
 the curves meet but the inflow curve is above the outflow curve again at the
 maximum inflow rate, a <a class="autorefs autorefs-internal" title="RodliftWarning" href="../exceptions/#rodlift.exceptions.RodliftWarning"><code>RodliftWarning</code></a> that names
-that second stable state. None of it is issued as a warning.</p>
+that second stable state. And, where the bisection ended at two rates next to
+each other among the smallest numbers that a float holds, a
+<a class="autorefs autorefs-internal" title="ConvergenceWarning" href="../exceptions/#rodlift.exceptions.ConvergenceWarning"><code>ConvergenceWarning</code></a> that names them. None of it is
+issued as a warning.</p>
               </div>
             </td>
           </tr>
@@ -4084,8 +4089,8 @@ what the reservoir supplies at <code>intake_pressure</code>:</p>
   one that those statuses describe, and the status still says that the pump
   tags there;</li>
 <li><code>"not_pumping"</code>: no fluid goes through the valves of the pump (a gas-locked
-  pump, or a plunger travel taken up by the stretch of the tubing; see
-  <a class="autorefs autorefs-internal" title="RodPumpResult
+  pump, or a plunger whose travel the stretch of the rods and of the tubing takes
+  up; see <a class="autorefs autorefs-internal" title="RodPumpResult
 
 
   
@@ -4425,7 +4430,12 @@ wellhead, K.</p>
               <div class="doc-md-description">
                 <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).
 Default <code>"aziz_govier_fogarasi"</code>, the closest of the methods for wells to
-measured slow wells (<em>Scope and limitations</em>).</p>
+measured slow wells. Its paper tests it in bubble and slug flow: where its map
+has mist flow, as in a fast well or in one with much gas at a low pressure, its
+pressure drop was too low in most of the measured wells that have it, and it
+reports a <a class="autorefs autorefs-internal" title="CorrelationRangeWarning" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning"><code>CorrelationRangeWarning</code></a>, which
+<a class="autorefs autorefs-internal" title="operating_point" href="#rodlift.nodal.operating_point"><code>operating_point</code></a> keeps in its <code>diagnostics</code> (<em>Scope and limitations</em>,
+<em>Mist flow of Aziz, Govier &amp; Fogarasi</em>).</p>
               </div>
             </td>
             <td>
@@ -4597,6 +4607,13 @@ difference that is not an intersection is reported by its own <code>status</code
       dataclass
   " href="#rodlift.nodal.NodalResult"><code>NodalResult</code></a>): the outflow curve ending (NaN) below the inflow curve, or a
 jump of one of the curves.</p>
+<p>The smallest numbers that a float holds are 5e-324 apart. The tolerance of a rate
+below about <code>2.5e-324 / tolerance</code> (2.5e-318 m³/s by default) is less than half of
+that, which a float holds as zero, and a bisection among such rates ends at two of
+them that are next to each other. A <a class="autorefs autorefs-internal" title="ConvergenceWarning" href="../exceptions/#rodlift.exceptions.ConvergenceWarning"><code>ConvergenceWarning</code></a>
+among the <code>diagnostics</code> names the two, and the status follows from the same rule:
+<code>"ok"</code> if the curves agree at both that closely, and <code>"discontinuous"</code> if they do
+not, no rate that a float holds being one at which they meet.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4667,8 +4684,11 @@ jump of one of the curves.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Relative tolerance on the rate (positive); it also sets how closely the curves
-must agree in pressure for the status <code>"ok"</code>.</p>
+                <p>Relative tolerance on the rate, at least 2.2e-16 (<code>sys.float_info.epsilon</code>):
+two rates that a float tells apart are 1.1e-16 to 2.2e-16 of their size from
+each other. It also sets how closely the curves must agree in pressure for the
+status <code>"ok"</code>. Whatever the tolerance, the outflow curve is computed at the
+<code>points</code> rates of the scan and at no more than 75 others.</p>
               </div>
             </td>
             <td>
@@ -4735,7 +4755,8 @@ every rate (<code>"no_flow"</code>), a rate of 0 and the reservoir pressure. Oth
               <div class="doc-md-description">
                 <p>If <code>inflow</code> lacks <code>rate</code>, <code>pressure</code>, <code>max_rate</code> or
 <code>reservoir_pressure</code>; if <code>outflow</code> cannot be called; if <code>points</code> is not an
-integer of at least 2; or if <code>tolerance</code> is not positive and finite. Also what
+integer of at least 2; or if <code>tolerance</code> is not a finite number of at least
+<code>sys.float_info.epsilon</code>. Also what
 <code>outflow</code> raises at a rate of the search: a curve of <a class="autorefs autorefs-internal" title="tubing_outflow" href="#rodlift.nodal.tubing_outflow"><code>tubing_outflow</code></a>
 with an unknown <code>method</code>, for example.</p>
               </div>
@@ -5387,7 +5408,12 @@ volume that the pump takes in over its effective stroke.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Slippage method (default <code>"patterson_2007"</code>).</p>
+                <p>Slippage method (default <code>"patterson_2007"</code>). A method that takes the pumping
+speed is given that of the motion. <code>"laminar"</code> is also given the stroke of the
+plunger in its barrel at each intake pressure tried (<code>pump_stroke</code> of the
+simulation; <code>respaced_pump_stroke</code> for a pump that tags), so that its slippage
+has the drag of the moving plunger. Its plunger is on the axis of the barrel
+(an <code>eccentricity</code> of 0).</p>
               </div>
             </td>
             <td>

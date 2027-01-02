@@ -887,6 +887,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-laboratory-table-at-another-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A laboratory table at another temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#viscosity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3387,6 +3398,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-laboratory-table-at-another-temperature" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A laboratory table at another temperature
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#viscosity" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3665,7 +3687,9 @@ and <span class="arithmatex">\(R_p\)</span>, and <span class="arithmatex">\(B_o\
 </tbody>
 </table>
 <p>Laboratory data replace the correlations of <span class="arithmatex">\(R_s\)</span> and <span class="arithmatex">\(B_o\)</span> when a
-<a href="../../api/black_oil/"><code>PVTTable</code></a> is given: both are then interpolated in the table.</p>
+<a href="../../api/black_oil/"><code>PVTTable</code></a> is given: both are then interpolated in the table, at
+the temperature of its sample as at others
+(<a href="#a-laboratory-table-at-another-temperature">below</a>).</p>
 <h3 id="undersaturated-oil">Undersaturated oil<a class="headerlink" href="#undersaturated-oil" title="Permanent link">&para;</a></h3>
 <p>Above the bubble point <span class="arithmatex">\(R_s = R_p\)</span> and the oil is compressed. Its isothermal
 compressibility is <span class="arithmatex">\(c_o = -(1/B_o)\,\partial B_o/\partial p\)</span> (Trube 1957, Eq. 1), so</p>
@@ -3690,11 +3714,52 @@ them physical outside their data:</p>
 <div class="arithmatex">\[c_o = (1 - w)\,c_{dead} + w\,\max(c,\,c_{dead}), \qquad
   w = \frac{p_b - p_{atm}}{p_{low} - p_{atm}} \ \text{ kept between 0 and 1.}\]</div>
 <p>The integral is exact across the pressure at which <span class="arithmatex">\(c\)</span> falls to <span class="arithmatex">\(c_{dead}\)</span>.</p>
+<h3 id="a-laboratory-table-at-another-temperature">A laboratory table at another temperature<a class="headerlink" href="#a-laboratory-table-at-another-temperature" title="Permanent link">&para;</a></h3>
+<p>A table is the oil at one temperature, that of its sample, and the oil of a well goes
+through many: as it cools it shrinks and takes up gas. Where the table has its
+temperature <span class="arithmatex">\(T_t\)</span> (<code>PVTTable(..., temperature=...)</code>), the chosen correlations say what
+changes between <span class="arithmatex">\(T_t\)</span> and the temperature <span class="arithmatex">\(T\)</span> of the state, and the table says the rest.
+In what follows the index <span class="arithmatex">\(t\)</span> marks a value of the table and <span class="arithmatex">\(c\)</span> one of a correlation.</p>
+<p>The gas in solution is that of the table at the pressure <span class="arithmatex">\(p'\)</span> where the correlation has
+the same <span class="arithmatex">\(R_s\)</span> at <span class="arithmatex">\(T_t\)</span>, and the bubble point moves in the same way:</p>
+<div class="arithmatex">\[R_s(p, T) = R_{s,t}(p') , \quad R_{s,c}(p', T_t) = R_{s,c}(p, T) ; \qquad
+  R_{s,c}(p_b, T) = R_{s,c}(p_{b,t}, T_t) .\]</div>
+<p>The rows above the bubble point stay as far above it, <span class="arithmatex">\(p' = p_{b,t} + p - p_b\)</span>. The
+volume factor is that of the table times the ratio of the correlation's at the two
+temperatures, for the same gas in solution:</p>
+<div class="arithmatex">\[B_o(p, T) = B_{o,t}(p')\,\frac{B_{o,c}(R_s, T)}{B_{o,c}(R_s, T_t)}
+  \left(\frac{B_{o,t}(p')}{B_{ob,t}}\right)^{k - 1} , \qquad
+  k = \frac{c_{dead}(T)}{c_{dead}(T_t)} .\]</div>
+<p>The last factor is 1 up to the bubble point. Above it the rows hold the compression that
+was measured at <span class="arithmatex">\(T_t\)</span>, and the exponent makes their compressibility <span class="arithmatex">\(k\)</span> times as large:
+a warmer oil is compressed more. Beyond the last row the integral of the section above
+goes on, at <span class="arithmatex">\(T\)</span>.</p>
+<p>At <span class="arithmatex">\(T_t\)</span> the oil is the table, and a table that was made from the correlations is the
+correlations at every temperature. The correlations are asked how an oil changes with
+the temperature and not what it is, which they can answer for an oil that they do not
+fit. The gas that one oil of 60.8 °API holds at 140 and at 200 °F is an example (Sage
+1931): each of the five correlations of <span class="arithmatex">\(R_s\)</span> gives it at 140 °F at least 35 % too much
+on average, and each takes the table of 140 °F to within 9 % of the gas at 200 °F on
+average, where the table as it is has 16 % too much.</p>
+<p>A table without a temperature is used as it is at every one. In a well this makes the
+oil too light and too poor in gas where it is colder than its sample;
+<a href="../../api/traverse/"><code>pressure_traverse</code></a> reports it where the temperature changes by
+more than 10 K along the pipe.</p>
 <h3 id="viscosity">Viscosity<a class="headerlink" href="#viscosity" title="Permanent link">&para;</a></h3>
 <p>The viscosity is built in three steps, each with its own choice of correlation: the
 dead-oil viscosity at the temperature, <span class="arithmatex">\(\mu_{od}(T)\)</span>; the effect of the gas in solution,
 <span class="arithmatex">\(\mu_{os}(\mu_{od}, R_s)\)</span>; and, above the bubble point, the effect of the pressure,
 <span class="arithmatex">\(\mu_o(\mu_{os}, p, p_b)\)</span>.</p>
+<p>Gas in solution makes an oil less viscous. Above the bubble point <span class="arithmatex">\(\mu_o\)</span> is therefore
+not taken above the viscosity that the same oil has without its gas at that pressure,</p>
+<div class="arithmatex">\[\mu_{dead} = \mu_{od}\, e^{\alpha (p - p_{atm})} , \qquad
+\alpha = 5.50318\times10^{-5} + 3.77163\times10^{-5}\, \mu_{od}^{0.278} ,\]</div>
+<p>with <span class="arithmatex">\(\mu_{od}\)</span> in cP, the pressures in psi and <span class="arithmatex">\(p_{atm}\)</span> = 14.696 psia: the law of
+Kouzel (1965), as Fotias et al. (2022) reproduce it. The correlations for <span class="arithmatex">\(\mu_o\)</span> were
+fitted to oils with gas, and that of Vazquez and Beggs, a power of <span class="arithmatex">\(p/p_b\)</span>, grows
+without limit as the gas goes to zero and <span class="arithmatex">\(p_b\)</span> to atmospheric pressure. Where the
+correlation for the gas in solution gives more than <span class="arithmatex">\(\mu_{od}\)</span>, as it does for a very
+thin oil, the limit is <span class="arithmatex">\(\mu_{os}\)</span>.</p>
 <h3 id="density">Density<a class="headerlink" href="#density" title="Permanent link">&para;</a></h3>
 <p>The density of the oil follows from a mass balance over one volume of stock-tank oil:
 its own mass and that of the gas dissolved in it, in the volume <span class="arithmatex">\(B_o\)</span> (Brill and
@@ -3725,7 +3790,11 @@ the balance gives <span class="arithmatex">\(\gamma_{gf} \ge \gamma_{min}\)</spa
 <p>so that the three conditions hold together and the mass of the gas is that of the
 produced gas at every pressure. This limit tends to <span class="arithmatex">\(\gamma_g\)</span> as <span class="arithmatex">\(R_s \to R_p\)</span>: the
 density of the oil is continuous at the bubble point. Where there is no free gas, both
-gravities are <span class="arithmatex">\(\gamma_g\)</span>.</p>
+gravities are <span class="arithmatex">\(\gamma_g\)</span>. As the free gas goes to none, its gravity is <span class="arithmatex">\(\gamma_{min}\)</span>
+where the gravity of the chart is above <span class="arithmatex">\(\gamma_g\)</span>, and <span class="arithmatex">\(\gamma_g\)</span> where it is not:
+the gravity of the gas of
+<a href="../rod-pump/#the-pump-that-fills-partly">a pump that fills partly</a>, where no gas is free
+at its intake.</p>
 <h2 id="water">Water<a class="headerlink" href="#water" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Gas in solution.</strong> <span class="arithmatex">\(R_w\)</span> is the solubility of methane in pure water of Culberson
@@ -3808,6 +3877,9 @@ difference between a field of the result and its equation:</p>
   relations for natural-gas-water mixtures." <em>Drilling and Production Practice</em>, API.</li>
 <li>Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for natural
   gases using equations of state." <em>J. Can. Pet. Technol.</em>, 14(3), 34-36.</li>
+<li>Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to optimally
+  select undersaturated oil viscosity correlations for reservoir flow simulations."
+  <em>Energies</em>, 15(24), 9320.</li>
 <li>Gould, T.L. (1974). "Vertical two-phase steam-water flow in geothermal wells."
   <em>J. Pet. Technol.</em>, 26(8), 833-842.</li>
 <li>Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions at reservoir
@@ -3817,8 +3889,12 @@ difference between a field of the result and its equation:</p>
   Production Practice</em>, API.</li>
 <li>Kay, W.B. (1936). "Density of hydrocarbon gases and vapors at high temperature and
   pressure." <em>Ind. Eng. Chem.</em>, 28(9), 1014-1019.</li>
+<li>Kouzel, B. (1965). "How pressure affects liquid viscosity." <em>Hydrocarbon Processing</em>,
+  March 1965 (as reproduced in Fotias et al. 2022).</li>
 <li>Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural gases."
   <em>J. Pet. Technol.</em>, 18(8), 997-1000.</li>
+<li>Sage, B.H. (1931). "The determination of the solubility of natural gases in crude
+  oils." Master's thesis, California Institute of Technology.</li>
 <li>Standing, M.B. (1977). <em>Volumetric and Phase Behavior of Oil Field Hydrocarbon
   Systems</em>. SPE, Dallas.</li>
 <li>Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon reservoir fluids."

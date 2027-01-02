@@ -3283,6 +3283,34 @@
   flow pattern.</li>
 <li>Elevation from the slip density; acceleration neglected.</li>
 </ul>
+<p>The friction of stratified flow has the liquid fraction <code>λ_L</code> as a factor
+(<a href="#ref-rodlift.flow.correlations.guzhov-BrillBeggs1991">[BrillBeggs1991]</a>, Eqs. 4.14 and 4.15): it vanishes with the liquid, where that of the
+gas alone should be left.</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In stratified flow with <code>λ_G &gt; 0.817</code>, which is a gas with less than 0.42 % of
+liquid. <a href="#ref-rodlift.flow.correlations.guzhov-BrillBeggs1991">[BrillBeggs1991]</a> (p. 4-35) write, of a comparison with measured friction,
+that the method "should not be used for gas pipelines".</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 <p><span class="doc-section-title">Raises:</span></p>

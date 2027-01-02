@@ -3849,9 +3849,10 @@ result is corrected for acid gases with Wichert and Aziz <a href="#ref-rodlift.p
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>gas_sg</code> is not positive; if a mole fraction is negative or they sum to 1
-or more; or if the non-hydrocarbon components alone weigh as much as the gas or
-more (<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>).</p>
+                <p>If <code>gas_sg</code> is not positive and finite; if a mole fraction is negative or they
+sum to 1 or more; if the shapes do not go together; or if the non-hydrocarbon
+components alone weigh as much as the gas or more
+(<code>0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s &gt;= gas_sg</code>).</p>
               </div>
             </td>
           </tr>
@@ -4045,6 +4046,30 @@ its z does not depend on the other states of the array.</p>
             <td>
               <div class="doc-md-description">
                 <p>Compressibility factor z. NaN where <code>ppr</code> or <code>tpr</code> is NaN.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>ppr</code> or <code>tpr</code> is not positive and finite, or if their shapes do not go
+together.</p>
               </div>
             </td>
           </tr>
@@ -4289,7 +4314,7 @@ temperature is NaN.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>temperature</code> is not positive; and as
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive and finite; and as
 <a class="autorefs autorefs-internal" title="pseudo_critical_properties" href="#rodlift.pvt.gas.pseudo_critical_properties"><code>pseudo_critical_properties</code></a>.</p>
               </div>
             </td>
@@ -4489,7 +4514,8 @@ than methane) and <a class="autorefs autorefs-internal" title="z_factor_dranchuk
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>temperature</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code> or <code>z</code> is not positive and finite, or if their
+shapes do not go together.</p>
               </div>
             </td>
           </tr>
@@ -4690,7 +4716,8 @@ than methane) and <a class="autorefs autorefs-internal" title="z_factor_dranchuk
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>gas_sg</code> or <code>z</code> is not positive and finite,
+or if their shapes do not go together.</p>
               </div>
             </td>
           </tr>
@@ -4891,7 +4918,8 @@ for the correlation: <code>9.4</code>, <code>0.02</code>, <code>209</code>, <cod
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code> or <code>gas_sg</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>gas_sg</code> or <code>z</code> is not positive and finite,
+or if their shapes do not go together.</p>
               </div>
             </td>
           </tr>

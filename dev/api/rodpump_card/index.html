@@ -3288,7 +3288,19 @@ p. 478). The rules below are those of this module, and are not in the books:</p>
   load counts only on its side of the middle of the card's range of loads, and by the
   distance that the plunger travels at its point. At the end of each stroke the load has
   settled; before it, the load of a simulated card still rings, and a pump that fills
-  partly spends much of the fall on the compression of its gas.</li>
+  partly spends much of the fall on the compression of its gas. A few loads far beyond a
+  line, as one of a load cell or the blow of a plunger that tags, do not make that
+  middle. Where the two tenths are flat and apart (their medians differ by more than eight
+  times their two spreads together, the spread of a tenth being the median distance of
+  its loads from their median) and the middle of the range is within an eighth of that
+  difference of one of the two medians, or beyond it, the lines are read with the range
+  without the highest loads of the card that are held over less than half of the way of
+  the tenth of the rise, and without the lowest that are held over less than half of the
+  way of the tenth of the fall. Where a line is then another, that reading is the one
+  returned, and the function reports it. Where the two tenths are not flat and apart, a
+  line is held over little of its tenth, as that of a travelling valve that opens within
+  the last tenth of the fall, and the whole range is what tells it from the other loads:
+  there one load far beyond a line can still decide the reading.</li>
 <li><strong>The opening of the travelling valve.</strong> The position, on the way down, at which the
   load has first come down to the lower line within a small part of the fluid load
   (<code>opening_load_fraction</code>, 2 % by default), on the straight line between two points
@@ -3584,7 +3596,7 @@ so that tubing that stretches does not lower it.</p>
             <td>
               <div class="doc-md-description">
                 <p>Travel of the plunger relative to the casing, m: the difference of the two extreme
-positions as they were given, which is <code>pump_stroke</code> of a diagnosis, and the
+positions as they were given, which is <code>plunger_travel</code> of a diagnosis, and the
 gross stroke of Gibbs's Eq. 3.42. Equal to <code>gross_stroke</code> with anchored tubing,
 and where no tubing was given.</p>
               </div>
@@ -4176,15 +4188,20 @@ stroke negative. The z-factor of the gas was not found, or the gas is no denser
 where the valve opens than at the intake, as with next to no fluid load: the gas
 and the liquid stroke are NaN. The card has next to no area: neither valve opens
 (a gas lock), or the pump delivers next to nothing, and its loads may not be a
-fluid load. The travelling valve opens within the last tenth of the fall, where
-the lower load line is read: a pump that takes in next to nothing, and a line
-that may be too high. A load of the fall is above the middle of the two load
-lines again after the point that was read as the opening of the valve: that point
-may be one load that is not as the others, and the net stroke too long. With
-tubing that is not anchored, the stroke in the barrel comes out longer than the
-travel of the plunger by more than the points of the card are apart at the two
-ends of the travel: the card is not one of tubing that stretches, or it was
-referred to the barrel already.</p>
+fluid load. A few loads far beyond a load line, as one of a load cell or the blow
+of a plunger that tags, put the middle of the loads where it does not tell the
+loads of the two lines from each other: the lines were read with the range of the
+loads without those at its ends that are held over less than half of the way of a
+tenth, and if these are a load line, of a valve that opens within the last
+twentieth of a stroke, the fluid load is too small. The travelling valve opens
+within the last tenth of the fall, where the lower load line is read: a pump that
+takes in next to nothing, and a line that may be too high. A load of the fall is
+above the middle of the two load lines again after the point that was read as the
+opening of the valve: that point may be one load that is not as the others, and
+the net stroke too long. With tubing that is not anchored, the stroke in the
+barrel comes out longer than the travel of the plunger by more than the points of
+the card are apart at the two ends of the travel: the card is not one of tubing
+that stretches, or it was referred to the barrel already.</p>
               </div>
             </td>
           </tr>

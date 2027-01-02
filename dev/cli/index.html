@@ -3888,14 +3888,14 @@ that of <code>loading_percent</code>, has one number for each section of the rod
 <p><code>rodlift diagnose</code> takes the surface card that a dynamometer measured, from a CSV file,
 with the pumping speed and the pressure in the tubing at the pump when it was measured.
 The file of the cards of <code>rodlift pump</code> is a card: here the simulated card stands for a
-measured one, as in <em>Getting started</em>, and the pump card that comes back has the stroke
-of the simulation:</p>
+measured one, as in <em>Getting started</em>, and the plunger of the pump card that comes back
+travels the stroke of the simulation, the tubing of this well being anchored:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>diagnose<span class="w"> </span>well.toml<span class="w"> </span>cards.csv<span class="w"> </span>--strokes-per-minute<span class="w"> </span><span class="s2">"8 spm"</span><span class="w"> </span>--discharge-pressure<span class="w"> </span><span class="s2">"11.7738 MPa"</span><span class="w"> </span>--wellhead-pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN
 <span class="go">inputs</span>
 <span class="go">  discharge_pressure   1.17738e+07 Pa</span>
 <span class="go">  wellhead_pressure    500000 Pa</span>
 <span class="go">result</span>
-<span class="go">  pump_stroke          2.11731 m</span>
+<span class="go">  plunger_travel       2.11731 m</span>
 <span class="go">  peak_pump_load       7.77523 kN</span>
 <span class="go">  minimum_pump_load    -3.47738 kN</span>
 <span class="go">  damping_coefficient  0.268772 1/s</span>
@@ -3905,6 +3905,9 @@ of the simulation:</p>
 <span class="go">methods</span>
 <span class="go">  pump_card            finite_difference</span>
 </code></pre></div>
+<p>With <code>--json</code> the travel is under <code>pump_stroke</code> as well, its name up to rodlift 1.1, for
+a program that reads that key: rodlift 2.0 writes <code>plunger_travel</code> alone. The table
+leaves the old name out.</p>
 <p><code>rodlift unit</code> gives the stroke and the motion of the pumping unit of the case, from its
 dimensions. The stroke is 3 % longer than the nominal 86 in of the designation, as
 <code>stroke_loading_percent</code> said:</p>

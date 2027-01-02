@@ -3890,14 +3890,14 @@ sua tensão admissível: os números de <em>Primeiros passos</em> outra vez. Uma
 <p><code>rodlift diagnose</code> recebe a carta de superfície que um dinamômetro mediu, de um arquivo
 CSV, com a velocidade de bombeio e a pressão na coluna de produção na bomba de quando ela
 foi medida. O arquivo das cartas de <code>rodlift pump</code> é uma carta: aqui a carta simulada faz
-as vezes da medida, como em <em>Primeiros passos</em>, e a carta de fundo devolvida tem o curso
-da simulação:</p>
+as vezes da medida, como em <em>Primeiros passos</em>, e o pistão da carta de fundo devolvida
+percorre o curso da simulação, pois a coluna de produção deste poço é ancorada:</p>
 <div class="highlight"><pre><span></span><code><span class="gp">$ </span>rodlift<span class="w"> </span>diagnose<span class="w"> </span>well.toml<span class="w"> </span>cards.csv<span class="w"> </span>--strokes-per-minute<span class="w"> </span><span class="s2">"8 spm"</span><span class="w"> </span>--discharge-pressure<span class="w"> </span><span class="s2">"11.7738 MPa"</span><span class="w"> </span>--wellhead-pressure<span class="w"> </span><span class="s2">"0.5 MPa"</span><span class="w"> </span>--units<span class="w"> </span><span class="nv">force</span><span class="o">=</span>kN
 <span class="go">inputs</span>
 <span class="go">  discharge_pressure   1.17738e+07 Pa</span>
 <span class="go">  wellhead_pressure    500000 Pa</span>
 <span class="go">result</span>
-<span class="go">  pump_stroke          2.11731 m</span>
+<span class="go">  plunger_travel       2.11731 m</span>
 <span class="go">  peak_pump_load       7.77523 kN</span>
 <span class="go">  minimum_pump_load    -3.47738 kN</span>
 <span class="go">  damping_coefficient  0.268772 1/s</span>
@@ -3907,6 +3907,9 @@ da simulação:</p>
 <span class="go">methods</span>
 <span class="go">  pump_card            finite_difference</span>
 </code></pre></div>
+<p>Com <code>--json</code> o percurso vem também sob <code>pump_stroke</code>, o seu nome até o rodlift 1.1, para
+um programa que leia essa chave: o rodlift 2.0 escreve só <code>plunger_travel</code>. A tabela
+deixa o nome antigo de fora.</p>
 <p><code>rodlift unit</code> dá o curso e o movimento da unidade de bombeio do caso, a partir das suas
 dimensões. O curso é 3 % mais longo do que os 86 in nominais da designação, como
 <code>stroke_loading_percent</code> disse:</p>

@@ -3435,7 +3435,8 @@ its gas, moved by the kinematics of the unit, in the fluid and the flow of its w
   with a permissive licence.</li>
 </ul>
 <h2 id="other-open-source-tools">Other open-source tools<a class="headerlink" href="#other-open-source-tools" title="Permanent link">&para;</a></h2>
-<p>The tables are what we found and read on 2026-12-06 and 2026-12-09:</p>
+<p>The tables are what we found and read on 2026-12-06 and 2026-12-09, and petrokit, which
+is newer, on 2026-12-31:</p>
 <ul>
 <li>a scan of the names of the projects on PyPI by keyword;</li>
 <li>searches of the public repositories on GitHub, by words (sucker rod, rod pump, beam
@@ -3537,6 +3538,13 @@ what is named otherwise: if a line is wrong or a tool is missing, please
 <td>Yes</td>
 </tr>
 <tr>
+<td><a href="https://github.com/MatinShahin/petrokit">petrokit</a> 0.5.0</td>
+<td>Fluid properties, traverses by Beggs &amp; Brill and by Hagedorn &amp; Brown, inflow curves and nodal analysis, among much else in petroleum engineering (gas lift, submersible pumps, reservoir, drilling, well tests, logs, economics)</td>
+<td>MIT</td>
+<td>Python</td>
+<td>Yes</td>
+</tr>
+<tr>
 <td><a href="https://github.com/orkahub/production_systems_analysis">psapy</a> 0.5</td>
 <td>Fluid properties, two pressure-gradient correlations, Vogel's curve</td>
 <td>MIT</td>
@@ -3634,10 +3642,10 @@ these projects:</p>
   equations of state, which rodlift does not. rodlift has the properties that the rest
   of its chain needs.</li>
 <li><strong>For a well that flows or is on gas lift</strong>, PressureDrop.jl has the traverse and the
-  analysis of gas-lift valves, and ResX and, under the GPL, pyResToolbox have the
-  traverse and the operating point, with chokes and more that rodlift does not have.
+  analysis of gas-lift valves, and ResX, petrokit and, under the GPL, pyResToolbox have
+  the traverse and the operating point, with chokes and more that rodlift does not have.
   rodlift has 25 pressure-gradient correlations, where the documentation of each of the
-  three names two to four, and it has no gas lift.</li>
+  four names two to four, and it has no gas lift.</li>
 <li><strong>For a rod-pumped well</strong>, the three projects of the last table are what we found. PU
   is a set of scripts for Python 2 and Modelica under the GPL, and the scripts of Hansen
   et al. have no licence: neither could be the base of a library for Python 3 under a

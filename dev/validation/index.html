@@ -3354,6 +3354,9 @@ agreement is expected to a few parts in 10⁵.</p>
 nor the seed. They say which state of the reference produced a file, and that its cases
 were drawn and not chosen. The files are not edited by hand: a maintainer regenerates
 them, and <code>tests/test_reference_provenance.py</code> checks that each has these fields.</p>
+<p>The comparisons are tested themselves. <code>tests/test_reference_comparisons.py</code> gives each of
+them the results of rodlift with one thing wrong, a result that ends early or a number
+that is off by twice its tolerance, and the comparison has to fail.</p>
 <h2 id="published-worked-examples">Published worked examples<a class="headerlink" href="#published-worked-examples" title="Permanent link">&para;</a></h2>
 <p>Worked examples from the books and papers that reproduce the methods are part of the
 test suite; the <a href="../verification/">verification page</a> lists them method by method.</p>
@@ -3423,7 +3426,8 @@ table, the reasons, and the methods that are not compared, with why.</p>
 <h2 id="physical-invariants">Physical invariants<a class="headerlink" href="#physical-invariants" title="Permanent link">&para;</a></h2>
 <p>Property-based tests (Hypothesis) check, among others, that</p>
 <ul>
-<li>bubble-point pressure is the exact inverse of solution GOR for every correlation;</li>
+<li>bubble-point pressure is the exact inverse of solution GOR for every correlation, down
+  to standard pressure, the lowest bubble point;</li>
 <li>solution GOR increases with pressure and the saturated oil FVF is never below 1;</li>
 <li>above the bubble point the oil FVF falls at exactly the reported compressibility,
   −d ln B_o/dp = c_o, and is the same whether the oil is compressed from its bubble
@@ -3490,9 +3494,111 @@ print, 6.4 % against 4.4 % with a median difference of 3.4 points: the fluid of 
 is not fitted to the oils that the paper measured. These numbers are those of the
 release 0.1.0 of the study, archived on Zenodo as
 <a href="https://doi.org/10.5281/zenodo.25386603">10.5281/zenodo.25386603</a>.</p>
-<p>What it found for the methods for wells, and for the errors that the first paper prints
-under the name of Hagedorn &amp; Brown, is under <em>The default method for wells</em> in
-<a href="../scope/#multiphase-flow-and-traverses">Scope and limitations</a>.</p>
+<p>The 27 wells of Chierici et al. that flow up tubing produce 7 to 1,092 m³/d of oil, and
+the ten methods for wells do not rank the same in the slow ones and in the others. The
+error of the computed pressure drop, on average and in absolute value, in %, from the
+results of each well in that release (<code>results/chierici.csv</code>, with the smaller inside
+diameters):</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>15 wells with less than 150 m³/d of oil</th>
+<th>12 wells with 150 m³/d or more</th>
+<th>the 7 of the 12 with mist flow</th>
+<th>the 5 of the 12 without</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aziz_govier_fogarasi</code></td>
+<td>−0.6 / 3.7</td>
+<td>−8.7 / 11.2</td>
+<td>−16.3 / 16.3</td>
+<td>+2.0 / 4.1</td>
+</tr>
+<tr>
+<td><code>chierici</code></td>
+<td>−1.1 / 4.0</td>
+<td>+7.4 / 9.3</td>
+<td>+11.4 / 13.1</td>
+<td>+1.8 / 4.1</td>
+</tr>
+<tr>
+<td><code>hasan_kabir</code></td>
+<td>−1.4 / 4.1</td>
+<td>+13.9 / 19.8</td>
+<td>+22.7 / 31.0</td>
+<td>+1.5 / 4.1</td>
+</tr>
+<tr>
+<td><code>duns_ros</code></td>
+<td>−2.5 / 4.3</td>
+<td>+6.5 / 8.9</td>
+<td>+10.0 / 13.1</td>
+<td>+1.6 / 3.0</td>
+</tr>
+<tr>
+<td><code>mukherjee_brill</code></td>
+<td>−4.4 / 5.4</td>
+<td>+2.3 / 7.9</td>
+<td>+4.9 / 10.9</td>
+<td>−1.3 / 3.8</td>
+</tr>
+<tr>
+<td><code>beggs_brill</code></td>
+<td>−3.9 / 5.5</td>
+<td>+5.1 / 10.1</td>
+<td>+9.5 / 14.4</td>
+<td>−0.9 / 4.0</td>
+</tr>
+<tr>
+<td><code>orkiszewski_modified</code></td>
+<td>−5.2 / 7.0</td>
+<td>+0.8 / 9.0</td>
+<td>+3.1 / 11.8</td>
+<td>−2.4 / 5.1</td>
+</tr>
+<tr>
+<td><code>orkiszewski</code></td>
+<td>−5.4 / 7.3</td>
+<td>−5.6 / 12.6</td>
+<td>−1.9 / 13.9</td>
+<td>−10.9 / 10.9</td>
+</tr>
+<tr>
+<td><code>hagedorn_brown_modified</code></td>
+<td>−7.8 / 9.6</td>
+<td>+0.9 / 8.6</td>
+<td>+3.2 / 11.3</td>
+<td>−2.3 / 4.9</td>
+</tr>
+<tr>
+<td><code>hagedorn_brown</code></td>
+<td>−26.9 / 26.9</td>
+<td>−7.7 / 14.8</td>
+<td>−2.8 / 14.9</td>
+<td>−14.6 / 14.6</td>
+</tr>
+</tbody>
+</table>
+<p>The wells with mist flow are the seven in which <code>aziz_govier_fogarasi</code> has that flow
+pattern on its map, and warns of it since 1.2.0 (wells 9, 11, 12, 13, 19, 20 and 21);
+<code>mukherjee_brill</code> stops in one of the 15 slow wells, outside its domain. In the set of
+Aziz et al., 40 of the 44 wells that the paper does not question produce less than
+80 m³/d of oil, and the four others 175 to 294 m³/d: there <code>aziz_govier_fogarasi</code> is off
+by −0.5 % on average and by 11.2 % in absolute value, the fourth of the ten (8.3 to
+19.0 %).</p>
+<p>What the study found for the methods for wells, and for the errors that the first paper
+prints under the name of Hagedorn &amp; Brown, is under <em>The default method for wells</em> in
+<a href="../scope/#multiphase-flow-and-traverses">Scope and limitations</a>, and what the table
+above says of the default, under <em>Mist flow of Aziz, Govier &amp; Fogarasi</em> there.</p>
+<p>Two of the ten methods have other numbers since 1.2.0, for what is there under <em>Annular
+flow of Hasan &amp; Kabir</em> and <em>A viscous liquid in Mukherjee &amp; Brill</em>. <code>hasan_kabir</code> is at
++6.1 / 11.6 in the 12 faster wells and at +9.3 / 16.9 in the 7 with mist flow, and in
+the four faster wells of Aziz et al., where it was the farthest of the ten, it is off by
+13.1 % in absolute value. <code>mukherjee_brill</code> stops in six of the 15 slow wells, is at
+−6.8 / 6.8 in the nine others, and stops in one of the four as well.</p>
 
 
 

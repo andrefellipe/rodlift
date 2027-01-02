@@ -3453,11 +3453,11 @@ or array.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+                  <code>InvalidInputError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a gravity is below 1, which would give less than no solids.</p>
+                <p>If a gravity is below 1, which would give less than no solids, or infinite.</p>
               </div>
             </td>
           </tr>
@@ -3639,11 +3639,12 @@ negative.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+                  <code>InvalidInputError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>temperature</code> is not positive, or a gravity is below 1.</p>
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive, if a gravity is below 1, if
+one of them is infinite, or if their shapes do not go together.</p>
               </div>
             </td>
           </tr>
@@ -3810,11 +3811,12 @@ volume than at the surface: 0.989 at 80 °F and 4,000 psia.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+                  <code>InvalidInputError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>temperature</code> is not positive.</p>
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive and finite, or if their shapes
+do not go together.</p>
               </div>
             </td>
           </tr>
@@ -3980,11 +3982,12 @@ Fig. B-20), which ends at 400 °F, has about 0.12 mPa·s at 373 °F and 0.11 mPa
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+                  <code>InvalidInputError</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code> is not positive, or a gravity is below 1.</p>
+                <p>If <code>temperature</code> is not positive, if a gravity is below 1, if one of them is
+infinite, or if their shapes do not go together.</p>
               </div>
             </td>
           </tr>

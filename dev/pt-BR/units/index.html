@@ -3504,10 +3504,11 @@ consagrados da área, usados como nos livros-texto:</p>
   pistão comprime todo o gás da bomba antes de a válvula de passeio abrir, e na subida
   só o gás entre as válvulas se expande antes de a válvula de pé abrir.</li>
 <li><code>pump_stroke</code> de uma simulação é o curso do pistão na camisa, o <code>gross_stroke</code> da sua
-  carta de fundo; <code>pump_stroke</code> de um diagnóstico, que não recebe a coluna de produção,
-  é o percurso do pistão em relação ao solo, o <code>plunger_travel</code> da sua carta de fundo.
-  Com a coluna que não é ancorada, o percurso é maior que o curso na camisa pelo
-  alongamento da coluna.</li>
+  carta de fundo; <code>plunger_travel</code> de um diagnóstico, que não recebe a coluna de
+  produção, é o percurso do pistão em relação ao solo, o <code>plunger_travel</code> da sua carta de
+  fundo. Com a coluna que não é ancorada, o percurso é maior que o curso na camisa pelo
+  alongamento da coluna. Até o rodlift 1.1 o percurso de um diagnóstico também tinha o
+  nome <code>pump_stroke</code>: esse nome ainda o dá até a versão 2.0, com um <code>DeprecationWarning</code>.</li>
 <li><code>dead_space</code> de uma bomba é a distância entre as válvulas com as hastes em repouso;
   <code>min_valve_spacing</code>, do resultado de uma simulação e de <code>read_pump_card</code>, é a menor
   distância entre elas no ciclo, que é menor pela descida do pistão além da posição de

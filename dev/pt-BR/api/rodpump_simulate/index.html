@@ -3843,11 +3843,17 @@ those of the pump that was simulated are <code>respaced_pump_stroke</code>,
 <a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> gives the distance. The first
 cycles of a run, which starts from rest, are not judged: they can reach lower
 than the periodic cycle does. <code>"not_pumping"</code>
-if no fluid goes through the valves in the last cycle, so that the pump
-delivers nothing (<code>liquid_rate</code> is 0; the cards are complete): a gas-locked
-pump, whose chamber fluid is compressed and expanded without reaching the
-discharge and the intake pressures, or a plunger travel taken up by the stretch
-of the tubing; the warning emitted says which.</p>
+if no fluid comes in through the standing valve in the last cycle, or none
+leaves through the travelling valve, so that the pump delivers nothing
+(<code>liquid_rate</code> is 0; the cards are complete). In a cycle that repeats, the
+fluid between the valves is then compressed and expanded without reaching the
+discharge and the intake pressures. A gas-locked pump is one, whose plunger has
+most of the stroke and whose fluid, with its free gas, takes more of it; a pump
+whose rods and tubing stretch under the fluid load by as much as the polished rod
+travels is another, which does not pump a liquid either. The warning emitted
+gives the travel of the plunger in its barrel and the travel that the fluid
+between the valves takes to reach the intake pressure, and names neither a cause
+nor a cure.</p>
               </div>
             </td>
           </tr>
@@ -4193,11 +4199,11 @@ that part of the tubing the pressure rises as in a column of gas, far less than 
 a tubing that holds liquid, and the pressure at the pump falls from the one to the
 other between two rates of gas that differ by a few per cent. A pump that fills
 very little reaches that rule, the gas of its fillage being nearly all that it
-sends up, and with a <code>fillage</code> below 1 a
+sends up, and so does a pump that fills with a fluid of a very high gas-oil ratio,
+whose own gas leaves as little liquid in what flows: a gas-liquid ratio of about a
+thousand times the wellhead pressure in atmospheres. A
 <a class="autorefs autorefs-internal" title="SimulationWarning" href="../exceptions/#rodlift.exceptions.SimulationWarning"><code>SimulationWarning</code></a> says so: the pressure holds only if
-the gas does carry the liquid. A pump that fills, with a fluid whose own gas leaves
-as little liquid in what flows, is computed by the same rule, and nothing is said
-of it.</p>
+the gas does carry the liquid.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4385,8 +4391,8 @@ the fluid of the well, at least 1e-30 and at most 1 (see
 <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="#rodlift.rodpump.simulate"><code>simulate</code></a>). The rest is gas at the intake pressure, which
 goes up the tubing with the fluid: it is added to the gas of the fluid, with
 which the oil is in equilibrium at every pressure of the tubing. <code>liquid_rate</code>
-is the liquid that the pump delivers with that fillage. Water alone carries no
-gas in the fluid model, and its traverse is the same at any fillage.</p>
+is the liquid that the pump delivers with that fillage. Water alone takes the
+gas up as well.</p>
               </div>
             </td>
             <td>
@@ -4409,7 +4415,10 @@ gas in the fluid model, and its traverse is the same at any fillage.</p>
               <div class="doc-md-description">
                 <p>Pressure-gradient correlation (see <a class="autorefs autorefs-internal" title="available_correlations" href="../flow_correlations/#rodlift.flow.correlations.available_correlations"><code>rodlift.flow.available_correlations</code></a>).
 Default <code>"aziz_govier_fogarasi"</code>, the closest of the methods for wells to
-measured slow wells (<em>Scope and limitations</em>).</p>
+measured slow wells. Its paper tests it in bubble and slug flow: where its map
+has mist flow, as in a fast well or in one with much gas at a low pressure, its
+pressure drop was too low in most of the measured wells that have it, and it
+warns (<em>Scope and limitations</em>, <em>Mist flow of Aziz, Govier &amp; Fogarasi</em>).</p>
               </div>
             </td>
             <td>
@@ -4527,10 +4536,9 @@ the discharge pressure.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>fillage</code> is below 1 and part of the tubing was computed as gas that
-carries its liquid, no more than 0.1 % of the volume that flows there being
-liquid: the message says over what length, and the largest velocity of the gas
-there.</p>
+                <p>If part of the tubing was computed as gas that carries its liquid, no more than
+0.1 % of the volume that flows there being liquid: the message says over what
+length, and the largest velocity of the gas there.</p>
               </div>
             </td>
           </tr>
@@ -4566,7 +4574,7 @@ there.</p>
 <span class="gp">... </span>    <span class="n">pump_temperature</span><span class="o">=</span><span class="mf">340.0</span><span class="p">,</span> <span class="n">surface_temperature</span><span class="o">=</span><span class="mf">300.0</span><span class="p">,</span>
 <span class="gp">... </span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="mf">1e6</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># MPa</span>
-<span class="go">8.4</span>
+<span class="go">8.39</span>
 </code></pre></div>
 
 
@@ -5068,9 +5076,16 @@ the fluid of the well: at least 1e-30 (the gas for each volume of the fluid is
 <code>(1 − fillage)/fillage</code> volumes), and at most 1, the default, for a pump that
 fills with that fluid. The rest is gas at the intake pressure and the pump
 temperature, which the pump draws from the annulus: gas of the gravity of the
-free gas of the intake, besides the gas of the fluid. With a fluid that has no
-free gas at the intake, the fillage is the part of the barrel that is full of
-liquid at the top of the stroke, as in the sample case of Takacs (2015,
+free gas of the intake, besides the gas of the fluid. Where the fluid has no
+free gas at the intake, it is gas of the gravity of the first gas that is free
+at a lower pressure, so that a run does not jump where the intake pressure
+passes the pressure of the first free gas: the lightest gas that the fluid
+model has (a gravity of 0.56 for a gas without non-hydrocarbon components), or
+all the gas of the fluid where the gas in solution is not heavier than all of
+it (a heavy oil, a heavy gas, much gas in solution). For a fluid without gas,
+of a GOR of 0 or water alone, it is gas of its <code>gas_sg</code>. With a fluid that
+has no free gas at the intake, the fillage is the part of the barrel that is
+full of liquid at the top of the stroke, as in the sample case of Takacs (2015,
 p. 481); with free gas the liquid is a smaller part, the <code>liquid_fraction</code> of
 the result. The fillage that is read from a pump card, the net stroke over the
 gross stroke, is another number: the gas that is left when the travelling valve
@@ -5333,10 +5348,10 @@ last cycle. In both cases, increase <code>cycles</code>.</p>
               <div class="doc-md-description">
                 <p>If the intake pressure is not below the discharge pressure; if the plunger
 reaches the standing valve or the pump does not pump (see <code>status</code>); if the
-plunger hardly moves; if the polished-rod load becomes negative; or if, with a
-<code>fillage</code> below 1, the discharge pressure was computed with part of the
-tubing taken as gas that carries its liquid, as for a pump that fills very
-little (see <a class="autorefs autorefs-internal" title="discharge_pressure" href="#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>).</p>
+plunger hardly moves; if the polished-rod load becomes negative; or if the
+discharge pressure was computed with part of the tubing taken as gas that
+carries its liquid, as for a pump that fills very little or a fluid with a very
+high gas-oil ratio (see <a class="autorefs autorefs-internal" title="discharge_pressure" href="#rodlift.rodpump.simulate.discharge_pressure"><code>discharge_pressure</code></a>).</p>
               </div>
             </td>
           </tr>

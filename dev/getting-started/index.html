@@ -3515,7 +3515,10 @@ is named: of ten methods, it was the closest to the measured pressures of the sl
 of two published sets. <code>pressure_traverse</code>, which also serves pipelines, takes
 <code>beggs_brill</code>. <a href="../scope/">Scope and limitations</a> gives the comparison under <em>The default
 method for wells</em>, and its advice: where measured pressures exist, compare the methods
-with them.</p>
+with them. In a faster well, and in one with much gas at a low pressure, the default may
+have mist flow on its map, which its paper does not test: there its pressure was low in
+most of the measured wells, and it warns (<em>Mist flow of Aziz, Govier &amp; Fogarasi</em>, on the
+same page).</p>
 <h2 id="4-years-later">4. Years later<a class="headerlink" href="#4-years-later" title="Permanent link">&para;</a></h2>
 <p>The reservoir pressure has fallen to 9 MPa and the water cut has risen to 40 %. A new test
 gives 20 m³/d at 5 MPa. From here on, <code>fluid</code> and <code>inflow</code> are those of the well as it is
@@ -3675,7 +3678,7 @@ the pump card that comes back can be compared with the one it was made from:</p>
     <span class="n">strokes_per_minute</span><span class="o">=</span><span class="mf">8.0</span><span class="p">,</span> <span class="n">discharge_pressure</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">discharge_pressure</span><span class="p">,</span>
     <span class="n">wellhead_pressure</span><span class="o">=</span><span class="n">WELLHEAD_PRESSURE</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">card</span><span class="o">.</span><span class="n">pump_stroke</span>                <span class="c1"># travel of the plunger, m (about 2.12)</span>
+<span class="n">card</span><span class="o">.</span><span class="n">plunger_travel</span>             <span class="c1"># travel of the plunger, m (about 2.12)</span>
 <span class="n">card</span><span class="o">.</span><span class="n">pump_load</span>                  <span class="c1"># load on the bottom rod over the cycle, N</span>
 
 <span class="n">fluid_load</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">pump_load</span><span class="p">)</span>                       <span class="c1"># N</span>
@@ -3741,8 +3744,9 @@ of each line written at the line.</p>
   pressure outside 5 kPa to 1 GPa, a temperature outside 200 to 700 K, in a traverse a
   liquid rate that would flow at 100 m/s or more or, in a surface card, loads that do
   not carry the rods or a stroke that takes more than the acceleration of gravity. The
-  functions of one correlation check it as the fluid model does, and refuse a pressure,
-  a temperature or a gravity that is not positive with <code>InvalidInputError</code>.</li>
+  functions of one correlation check it as the fluid model does, and refuse a number
+  that is not possible, such as a negative pressure or a viscosity of zero, with
+  <code>InvalidInputError</code>.</li>
 <li><code>SimulationWarning</code> — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's <code>status</code>.
   <code>diagnose</code> issues it for a surface card that is not one whole cycle or not in the

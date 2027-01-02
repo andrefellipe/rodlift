@@ -3637,6 +3637,14 @@ scalars or arrays (broadcast together).</p>
    Accepted manuscript: https://www.osti.gov/biblio/1419429</li>
 <li><a id="ref-rodlift.pvt.oil-BrillMukherjee1999"></a><strong>[BrillMukherjee1999]</strong> Brill, J.P. and Mukherjee, H. (1999). <em>Multiphase Flow in
    Wells</em>. SPE Monograph Vol. 17, Richardson, TX.</li>
+<li><a id="ref-rodlift.pvt.oil-Kouzel1965"></a><strong>[Kouzel1965]</strong> Kouzel, B. (1965). "How pressure affects liquid viscosity." <em>Hydrocarbon
+   Processing</em>, March 1965. Original not available: equation, constants and ranges as
+   reproduced in <a href="#ref-rodlift.pvt.oil-Fotias2022">[Fotias2022]</a> (Tables 1 and 5).</li>
+<li><a id="ref-rodlift.pvt.oil-Fotias2022"></a><strong>[Fotias2022]</strong> Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to
+   optimally select undersaturated oil viscosity correlations for reservoir flow
+   simulations." <em>Energies</em>, 15(24), 9320. https://doi.org/10.3390/en15249320</li>
+<li><a id="ref-rodlift.pvt.oil-Motahhari2013"></a><strong>[Motahhari2013]</strong> Motahhari, H. (2013). <em>Development of Viscosity Model for Petroleum
+   Industry Applications</em>. PhD thesis, University of Calgary (Tables E.1 to E.6).</li>
 </ul>
 </details>
 
@@ -4467,9 +4475,16 @@ GOR; <a class="autorefs autorefs-internal" title="BlackOil
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if
-<code>method</code> is unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the
-<code>separator</code> is at 0 °F (255.37 K) or below.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive and
+finite, if their shapes do not go together, if <code>method</code> is unknown or
+<code>separator</code> is not a <a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.oil.Separator"><code>Separator</code></a>, or, with
+<code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at 0 °F (255.37 K) or
+below.</p>
               </div>
             </td>
           </tr>
@@ -4573,7 +4588,9 @@ and just above 0 °F for Kartoatmodjo &amp; Schmidt.</p>
 
         <p>Bubble-point pressure for a given solution GOR, Pa (absolute).</p>
 <p>Each method is the exact inverse of the corresponding <a class="autorefs autorefs-internal" title="solution_gor" href="#rodlift.pvt.oil.solution_gor"><code>solution_gor</code></a>
-correlation.</p>
+correlation down to standard pressure, 14.696 psia, where an oil without gas has its
+bubble point. Where the equation gives less the result is that pressure: Standing's
+turns negative for an oil with a few scf/STB of gas.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4712,7 +4729,7 @@ correlation.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Bubble-point pressure, Pa (absolute).</p>
+                <p>Bubble-point pressure, Pa (absolute); standard pressure where <code>rs</code> is zero.</p>
               </div>
             </td>
           </tr>
@@ -4735,9 +4752,16 @@ correlation.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if <code>method</code> is
-unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at
-0 °F (255.37 K) or below.</p>
+                <p>If <code>rs</code> is negative, if <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive,
+if one of them is infinite, if their shapes do not go together, if <code>method</code> is
+unknown or <code>separator</code> is not a <a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.oil.Separator"><code>Separator</code></a>, or, with
+<code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at 0 °F (255.37 K) or
+below.</p>
               </div>
             </td>
           </tr>
@@ -5002,9 +5026,16 @@ per standard m³ of stock-tank oil.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if <code>method</code> is
-unknown, or, with <code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at
-0 °F (255.37 K) or below.</p>
+                <p>If <code>rs</code> is negative, if <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive,
+if one of them is infinite, if their shapes do not go together, if <code>method</code> is
+unknown or <code>separator</code> is not a <a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.oil.Separator"><code>Separator</code></a>, or, with
+<code>method="kartoatmodjo_schmidt"</code>, if the <code>separator</code> is at 0 °F (255.37 K) or
+below.</p>
               </div>
             </td>
           </tr>
@@ -5296,8 +5327,15 @@ issued).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, or if
-<code>method</code> is unknown.</p>
+                <p>If <code>pressure</code>, <code>temperature</code>, <code>api</code> or <code>gas_sg</code> is not positive, if
+<code>rs</code> is negative, if one of them is infinite, if their shapes do not go
+together, if <code>method</code> is unknown, or if <code>separator</code> is not a
+<a class="autorefs autorefs-internal" title="Separator
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.oil.Separator"><code>Separator</code></a>.</p>
               </div>
             </td>
           </tr>
@@ -5511,7 +5549,8 @@ the mean compressibility could fall by about 0.00073 % per kPa.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code> or <code>api</code> is not positive.</p>
+                <p>If <code>temperature</code> or <code>api</code> is not positive and finite, or if their shapes do
+not go together.</p>
               </div>
             </td>
           </tr>
@@ -5671,7 +5710,8 @@ The caller is responsible for any lower bound (see <a class="autorefs autorefs-i
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>api</code> is not positive.</p>
+                <p>If <code>api</code> is not positive, if <code>rs</code> is negative, if one of them is infinite, or
+if their shapes do not go together.</p>
               </div>
             </td>
           </tr>
@@ -5954,8 +5994,8 @@ would be.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>temperature</code>, <code>api</code> or <code>pour_point</code> is not positive, or if <code>method</code> is
-unknown.
+                <p>If <code>temperature</code>, <code>api</code> or <code>pour_point</code> is not positive and finite, if their
+shapes do not go together, or if <code>method</code> is unknown.
 If required inputs are missing, or the temperature is not above the pour point.
 For <code>"astm_d341"</code>, if a measured point is below 0.21 cSt (2.1 × 10⁻⁷ m²/s),
 or if the hotter of the two points is not the less viscous.
@@ -6125,6 +6165,30 @@ NaN where <code>rs</code> is NaN).</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>dead_viscosity</code> is not positive, if <code>rs</code> is negative, if one of them is
+infinite, if their shapes do not go together, or if <code>method</code> is unknown.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Warns:</span></p>
     <table>
       <thead>
@@ -6266,7 +6330,7 @@ Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>"beal"</code> <a href="#ref-rodlift.pvt.oil-Beal1946">[Beal1946]</a> (equation as given by <a href="#ref-rodlift.pvt.oil-Standing1977">[Standing1977]</a>) or
-<code>"vazquez_beggs"</code> <a href="#ref-rodlift.pvt.oil-VazquezBeggs1980">[VazquezBeggs1980]</a>.</p>
+<code>"vazquez_beggs"</code> <a href="#ref-rodlift.pvt.oil-VazquezBeggs1980">[VazquezBeggs1980]</a>, a power of <code>pressure / bubble_point</code>.</p>
               </div>
             </td>
             <td>
@@ -6300,6 +6364,19 @@ Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
     </table>
 
 
+<details class="note" open>
+  <summary>Notes</summary>
+  <p>This is the law as published. Both laws were fitted to oils with gas, and can give an
+oil with little gas more than the viscosity that it has without any.
+<a class="autorefs autorefs-internal" title="BlackOil
+
+
+  
+      dataclass
+  " href="../black_oil/#rodlift.pvt.black_oil.BlackOil"><code>rodlift.pvt.BlackOil</code></a> does not take that value
+(<a class="autorefs autorefs-internal" title="properties" href="../black_oil/#rodlift.pvt.black_oil.BlackOil.properties"><code>properties</code></a>).</p>
+</details>
+
 <p><span class="doc-section-title">Raises:</span></p>
     <table>
       <thead>
@@ -6315,7 +6392,8 @@ Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>bubble_point</code> is not positive, or if <code>method</code> is unknown.</p>
+                <p>If <code>saturated_viscosity</code>, <code>pressure</code> or <code>bubble_point</code> is not positive and
+finite, if their shapes do not go together, or if <code>method</code> is unknown.</p>
               </div>
             </td>
           </tr>
@@ -6332,6 +6410,17 @@ Where the pressure or the bubble point is NaN the viscosity is NaN.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Vazquez &amp; Beggs above a bubble point below 126 psig (0.97 MPa), the lowest
+pressure of their data.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code>UnitsWarning</code>

@@ -3583,6 +3583,31 @@
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="InvalidInputError (rodlift.exceptions.InvalidInputError)" href="../exceptions/#rodlift.exceptions.InvalidInputError">InvalidInputError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>If <code>oil_viscosity</code> or <code>water_viscosity</code> is not positive and finite, if
+<code>water_fraction</code> is not within 0 to 1, if their shapes do not go together, or if
+<code>method</code> is unknown.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">rodlift.pvt</span><span class="w"> </span><span class="kn">import</span> <span class="n">liquid</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">round</span><span class="p">(</span><span class="n">liquid</span><span class="o">.</span><span class="n">liquid_viscosity</span><span class="p">(</span><span class="mf">5e-3</span><span class="p">,</span> <span class="mf">0.5e-3</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
@@ -3739,7 +3764,8 @@ surface tension, so it is kept at this small value and not taken to zero.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code> or <code>api</code> is not positive.</p>
+                <p>If <code>pressure</code>, <code>temperature</code> or <code>api</code> is not positive and finite, or if their
+shapes do not go together.</p>
               </div>
             </td>
           </tr>
@@ -3897,7 +3923,8 @@ surface tension, so it is kept at this small value and not taken to zero.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code> or <code>temperature</code> is not positive.</p>
+                <p>If <code>pressure</code> or <code>temperature</code> is not positive and finite, or if their shapes
+do not go together.</p>
               </div>
             </td>
           </tr>
@@ -4087,8 +4114,8 @@ surface tension, so it is kept at this small value and not taken to zero.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>pressure</code>, <code>temperature</code> or <code>api</code> is not positive, or
-<code>water_fraction</code> is not within 0 to 1.</p>
+                <p>If <code>pressure</code>, <code>temperature</code> or <code>api</code> is not positive and finite, if
+<code>water_fraction</code> is not within 0 to 1, or if their shapes do not go together.</p>
               </div>
             </td>
           </tr>

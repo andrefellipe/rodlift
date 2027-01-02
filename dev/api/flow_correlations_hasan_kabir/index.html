@@ -3273,18 +3273,22 @@
         <p>Hasan &amp; Kabir (1988) mechanistic model for vertical and deviated wells.</p>
 <p>Vertical model as summarised in the Appendix of <a href="#ref-rodlift.flow.correlations.hasan_kabir-HasanKabir1988">[HasanKabir1988]</a>, with the authors'
 erratum <a href="#ref-rodlift.flow.correlations.hasan_kabir-HasanKabir1989">[HasanKabir1989]</a>; deviation from vertical θ as in <a href="#ref-rodlift.flow.correlations.hasan_kabir-HasanKabir1988b">[HasanKabir1988b]</a>.</p>
-<p>Flow pattern (field units, σ in lbm/s², μ_L in lbm/(ft s)):</p>
+<p>Flow pattern, by the first of these criteria that is met (field units, σ in lbm/s²,
+μ_L in lbm/(ft s)):</p>
 <ul>
-<li><strong>annular</strong> if v_sg &gt; 3.1 [σ g Δρ/ρ_g²]^¼;</li>
 <li><strong>bubble</strong> if v_sg &lt; (0.429 v_sL + 0.357 v_∞) cos θ, with the Harmathy rise
   velocity v_∞ = 1.53 [g σ Δρ/ρ_L²]^¼;</li>
 <li><strong>dispersed bubble</strong> if the bubble void fraction is below 0.52 and
   v_m^1.12 &gt; 4.68 d^0.48 [g Δρ/σ]^½ (σ/ρ_L)^0.6 (ρ_L/μ_L)^0.08; computed with the
   bubble-flow equations;</li>
+<li><strong>annular</strong> if v_sg &gt; 3.1 [σ g Δρ/ρ_g²]^¼;</li>
 <li>otherwise <strong>churn</strong> if ρ_g v_sg² exceeds the Hewitt &amp; Roberts boundary
   17.1 log₁₀(ρ_L v_sL²) − 23.2 (or 0.00673 (ρ_L v_sL²)^1.7 when ρ_L v_sL² &lt; 50),
   else <strong>slug</strong>.</li>
 </ul>
+<p>The Appendix gives the criteria without an order. That of annular flow is a gas
+velocity alone, which a dense gas reaches in a flow that is mostly liquid and bubbly
+by its own criteria: those are asked first.</p>
 <p>Void fraction f_g = v_sg/(C v_m + v_r): bubble C = 1.2 with v_∞; slug C = 1.2 and
 churn C = 1.15 with the Taylor-bubble rise velocity
 0.345 √(g d Δρ/ρ_L) · √(cos θ) (1 + sin θ)^1.2. Friction
@@ -3300,6 +3304,33 @@ hydrostatic term uses ρ_m g cos θ.</p>
 limit (no bubble flow, no Taylor-bubble rise), and the hydrostatic term the actual
 inclination. <a class="autorefs autorefs-internal" title="pressure_gradient" href="../flow_flow/#rodlift.flow.pressure_gradient"><code>rodlift.flow.pressure_gradient</code></a> and a traverse warn of it, as of
 any pipe more than 45° from the vertical (<a class="autorefs autorefs-internal" title="correlation_limits" href="../flow_correlations/#rodlift.flow.correlations.correlation_limits"><code>rodlift.flow.correlation_limits</code></a>).</p>
+
+
+<p><span class="doc-section-title">Warns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="CorrelationRangeWarning (rodlift.exceptions.CorrelationRangeWarning)" href="../exceptions/#rodlift.exceptions.CorrelationRangeWarning">CorrelationRangeWarning</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In annular flow, if the liquid film is more than 0.05 of the diameter by the void
+fraction of the method and the film friction factor (δ/d = (1 − f_g)/4): the paper
+has the film at less than that, and its equations are those of the gas core
+alone. In annular flow in a rising pipe, if the holdup 1 − f_g is below the
+no-slip holdup.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 <p><span class="doc-section-title">Raises:</span></p>

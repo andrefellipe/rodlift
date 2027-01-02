@@ -3517,6 +3517,16 @@ says what was found: the outflow curve ends below the inflow curve
 (<code>"outflow_undefined"</code>), one of the curves jumps (<code>"discontinuous"</code>), the inflow curve
 is above the outflow curve at the maximum rate (<code>"inflow_above_outflow"</code>), or the
 outflow curve is above the inflow curve at every rate (<code>"no_flow"</code>).</p>
+<p>The tolerance is at least <span class="arithmatex">\(2.2 \times 10^{-16}\)</span>, the distance from 1 to the next number
+of double precision: two rates that a computer tells apart are <span class="arithmatex">\(1.1 \times 10^{-16}\)</span> to
+<span class="arithmatex">\(2.2 \times 10^{-16}\)</span> of their size from each other, and the interval of a bisection
+cannot close below that. So the search has a bound on its work: the outflow curve is
+computed at the rates of step 1 and at no more than 75 others, the 20 of step 4 and the
+steps of one bisection. The smallest numbers of double precision are a fixed distance
+apart, <span class="arithmatex">\(5 \times 10^{-324}\)</span>, and the tolerance of a rate below <span class="arithmatex">\(2.5 \times 10^{-318}\)</span> m³/s
+(by default) is less than half of that, which a computer holds as zero: there the
+bisection ends at two rates next to each other, a diagnostic of the result names them,
+and the status follows from the same rule.</p>
 <h3 id="a-rod-pumped-well">A rod-pumped well<a class="headerlink" href="#a-rod-pumped-well" title="Permanent link">&para;</a></h3>
 <p>The node is the pump intake, as in Schmidt and Doty (1989). At an intake pressure <span class="arithmatex">\(p\)</span>:</p>
 <ul>
@@ -3539,6 +3549,11 @@ well:</p>
 <div class="arithmatex">\[q = q_{pump}\,\max\!\left(1 - \frac{q_{slip}}{V},\; 0\right) .\]</div>
 <p>With free gas at the intake, a volume of slippage takes the place of that volume of gas
 and liquid together, so the liquid delivered falls by less than the slippage.</p>
+<p>The slippage of each simulation is that of the method chosen
+(<a href="../../api/rodpump/"><code>plunger_slippage</code></a>) under the pressure across its plunger, the
+discharge pressure less the intake pressure tried. A method that takes the pumping speed
+is given that of the motion. The laminar one is also given the stroke of the plunger in
+its barrel in that simulation, for the drag of the moving plunger.</p>
 <p><strong>A pumped-off well.</strong> A pump that could lift more than the reservoir supplies at the
 lowest intake pressure allowed has no such balance. The well then produces what the
 reservoir supplies at that pressure, and the pump

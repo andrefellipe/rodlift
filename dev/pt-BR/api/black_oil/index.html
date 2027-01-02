@@ -3406,7 +3406,8 @@ Mukherjee <a href="#ref-rodlift.pvt.black_oil-BrillMukherjee1999">[BrillMukherje
 Brill and Beggs <a href="#ref-rodlift.pvt.black_oil-BrillBeggs1991">[BrillBeggs1991]</a>, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility (<a href="#ref-rodlift.pvt.black_oil-Trube1957">[Trube1957]</a>,
 <a href="#ref-rodlift.pvt.black_oil-SpiveyValkoMcCain2007">[SpiveyValkoMcCain2007]</a>), which is not taken below that of the gas-free oil
-(<a href="#ref-rodlift.pvt.black_oil-McCain1991">[McCain1991]</a>, <a href="#ref-rodlift.pvt.black_oil-Burgess2018">[Burgess2018]</a>, <a href="#ref-rodlift.pvt.black_oil-Sharma1990">[Sharma1990]</a>; see <a class="autorefs autorefs-internal" title="properties" href="#rodlift.pvt.black_oil.BlackOil.properties"><code>BlackOil.properties</code></a>).</p>
+(<a href="#ref-rodlift.pvt.black_oil-McCain1991">[McCain1991]</a>, <a href="#ref-rodlift.pvt.black_oil-Burgess2018">[Burgess2018]</a>, <a href="#ref-rodlift.pvt.black_oil-Sharma1990">[Sharma1990]</a>), and its viscosity is not taken above that
+of the gas-free oil (<a href="#ref-rodlift.pvt.black_oil-Kouzel1965">[Kouzel1965]</a>, <a href="#ref-rodlift.pvt.black_oil-Fotias2022">[Fotias2022]</a>; see <a class="autorefs autorefs-internal" title="properties" href="#rodlift.pvt.black_oil.BlackOil.properties"><code>BlackOil.properties</code></a>).</p>
 
 
 <details class="references" open>
@@ -3433,6 +3434,12 @@ point the oil is compressed by the integral of its compressibility (<a href="#re
    Carbon Dioxide for the Improved Recovery of West Sak Oil</em>. Final report
    DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
    https://www.osti.gov/biblio/6934663</li>
+<li><a id="ref-rodlift.pvt.black_oil-Kouzel1965"></a><strong>[Kouzel1965]</strong> Kouzel, B. (1965). "How pressure affects liquid viscosity." <em>Hydrocarbon
+   Processing</em>, March 1965. Original not available: equation, constants and ranges as
+   reproduced in <a href="#ref-rodlift.pvt.black_oil-Fotias2022">[Fotias2022]</a> (Tables 1 and 5).</li>
+<li><a id="ref-rodlift.pvt.black_oil-Fotias2022"></a><strong>[Fotias2022]</strong> Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to
+   optimally select undersaturated oil viscosity correlations for reservoir flow
+   simulations." <em>Energies</em>, 15(24), 9320. https://doi.org/10.3390/en15249320</li>
 </ul>
 </details>
 
@@ -3823,6 +3830,7 @@ point the oil is compressed by the integral of its compressibility (<a href="#re
     <span class="n">rs</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
     <span class="n">bo</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
     <span class="n">bubble_point</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -3852,6 +3860,25 @@ slope of the table, <code>−(1/Bo) dBo/dp</code> of the interpolated Bo: consta
 change of Bo between two rows, and with a step at each row. The pump chamber of
 <a class="autorefs autorefs-internal" title="rodlift.rodpump.simulate" href="../rodpump_simulate/#rodlift.rodpump.simulate"><code>rodlift.rodpump.simulate</code></a> compresses an oil taken in above the bubble point
 along the same volumes.</p>
+<p>A table is the oil at one temperature, that of the sample. Give it as <code>temperature</code>,
+and at another temperature the chosen correlations of the fluid say how the oil
+differs from the table:</p>
+<ul>
+<li>the gas in solution, by the <code>solution_gor</code> correlation: the oil holds at <code>p</code> what
+  the table holds at the pressure where the correlation has the same Rs at the
+  temperature of the table. The bubble point moves in the same way, and the rows above
+  it stay as far above it;</li>
+<li>the volume factor, by the <code>oil_fvf</code> correlation: that of the table is multiplied by
+  the ratio of the correlation's at the two temperatures, for the same Rs;</li>
+<li>the compression above the bubble point: that of the rows is multiplied by the ratio of
+  the compressibilities of the gas-free oil at the two temperatures (API MPMS Chapter
+  11.2.1; see <a class="autorefs autorefs-internal" title="properties" href="#rodlift.pvt.black_oil.BlackOil.properties"><code>BlackOil.properties</code></a>).</li>
+</ul>
+<p>At its own temperature the oil is the table, to the last bit. Without a
+<code>temperature</code> the table is used as it is at every one, and
+<a class="autorefs autorefs-internal" title="pressure_traverse" href="../traverse_march/#rodlift.traverse.march.pressure_traverse"><code>pressure_traverse</code></a> reports that where the temperature changes
+by more than 10 K along the pipe. One table has one temperature: rodlift does not
+interpolate between the tables of several.</p>
 <p>The rows above the bubble point should be those of the undersaturated oil, whose
 volume factor falls with pressure, and the table should have a row at the bubble
 point: Bo is interpolated across it otherwise, and its peak is cut off. A table whose
@@ -3860,9 +3887,9 @@ Bo rises above its bubble point is reported with a
 with a negative compressibility where Bo rises.</p>
 <p>The columns are kept as tuples of floats, whatever sequence of numbers they are given
 as, so that a change to the caller's array does not reach the table. Two tables
-compare by value: they are equal, and hash alike, when their columns and bubble
-points are equal. Two fluids with equal tables are then equal, and a fluid equals
-its pickle and its deep copy.</p>
+compare by value: they are equal, and hash alike, when their columns, bubble points
+and temperatures are equal. Two fluids with equal tables are then equal, and a fluid
+equals its pickle and its deep copy.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -3916,6 +3943,18 @@ its pickle and its deep copy.</p>
             <td>
               <div class="doc-md-description">
                 <p>Saturation pressure of the sample, Pa.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="rodlift.pvt.black_oil.PVTTable.temperature">temperature</span></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Temperature of the sample, K, or None to use the table as it is at every
+temperature.</p>
               </div>
             </td>
           </tr>
@@ -4065,7 +4104,13 @@ the gas-free (dead) oil, and joined to it for an oil with little or no gas (see
   
       dataclass
   " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a> it is the slope of the
-table between the bubble point and the last row, and that value beyond. It is
+table between the bubble point and the last row (at another temperature than that
+of the table, as <a class="autorefs autorefs-internal" title="PVTTable
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a> says), and that value beyond. It is
 the slope of <code>bo</code> at every pressure above the bubble point. NaN where the oil
 is saturated.</p>
               </div>
@@ -4077,7 +4122,9 @@ is saturated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Dead-oil and in-situ oil viscosity, Pa·s.</p>
+                <p>Dead-oil and in-situ oil viscosity, Pa·s. Above the bubble point the second is the
+chosen correlation's, not taken above the viscosity of the oil without its gas
+at the same pressure (see <a class="autorefs autorefs-internal" title="properties" href="#rodlift.pvt.black_oil.BlackOil.properties"><code>BlackOil.properties</code></a>).</p>
               </div>
             </td>
           </tr>
@@ -4325,7 +4372,8 @@ non-hydrocarbon components.</p>
                 <p>Water fraction of the produced liquid at standard conditions, from 0 to 1. With
 1 the fluid is water alone: it produces no gas (<code>gor</code> is per volume of oil),
 and the properties of the oil and of the gas are reported for completeness
-only, without their range warnings.</p>
+only, without their range warnings. From 0.99999 the oil is a trace, and its
+range warnings are left out as well.</p>
               </div>
             </td>
           </tr>
@@ -4439,10 +4487,17 @@ that temperature. An empty tuple is no reference, as <code>None</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Laboratory data replacing the Rs/Bo correlations and the bubble point. Its Rs
-at the bubble point should equal <code>gor</code>; a difference of more than 1 % is
-reported with a <a class="autorefs autorefs-internal" title="RodliftWarning" href="../exceptions/#rodlift.exceptions.RodliftWarning"><code>RodliftWarning</code></a> when the fluid is
-created (Rs is limited to <code>gor</code> in any case).</p>
+                <p>Laboratory data replacing the Rs/Bo correlations and the bubble point. When the
+table has a temperature, those correlations say what changes from it to another
+(see <a class="autorefs autorefs-internal" title="PVTTable
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a>). The Rs of the table at its bubble point should equal
+<code>gor</code>; a difference of more than 1 % is reported with a
+<a class="autorefs autorefs-internal" title="RodliftWarning" href="../exceptions/#rodlift.exceptions.RodliftWarning"><code>RodliftWarning</code></a> when the fluid is created (Rs is
+limited to <code>gor</code> in any case).</p>
               </div>
             </td>
           </tr>
@@ -4651,7 +4706,14 @@ evaluation.</p>
         <p>Bubble-point pressure of the oil at the producing GOR, Pa.</p>
 <p>Returns standard pressure when the oil carries no gas, or when the correlation
 gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
-<code>pvt_table</code>, its bubble point is returned at every temperature.</p>
+<code>pvt_table</code> it is the bubble point of the table, moved with the temperature when
+the table has one (see <a class="autorefs autorefs-internal" title="PVTTable
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a>), and the same at every temperature when
+it has none.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4723,8 +4785,8 @@ gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a temperature is not positive, or if Kartoatmodjo &amp; Schmidt is given a
-<code>separator</code> at 0 °F (255.37 K) or below.</p>
+                <p>If a temperature is not positive and finite, or if Kartoatmodjo &amp; Schmidt is
+given a <code>separator</code> at 0 °F (255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -4907,8 +4969,9 @@ inputs, otherwise an array with the broadcast shape of the inputs.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If a pressure or a temperature is not positive, or if Kartoatmodjo &amp; Schmidt
-is given a <code>separator</code> at 0 °F (255.37 K) or below.</p>
+                <p>If a pressure or a temperature is not positive, if their shapes do not go
+together, or if Kartoatmodjo &amp; Schmidt is given a <code>separator</code> at 0 °F
+(255.37 K) or below.</p>
               </div>
             </td>
           </tr>
@@ -5000,7 +5063,13 @@ its isothermal compressibility <code>co = −(1/Bo) dBo/dp</code> (<a href="#ref
   
       dataclass
   " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a>, up to which Bo is the table's and
-<code>co</code> its slope. <code>oil_compressibility</code> is then the slope of <code>bo</code> at every
+<code>co</code> its slope (both as <a class="autorefs autorefs-internal" title="PVTTable
+
+
+  
+      dataclass
+  " href="#rodlift.pvt.black_oil.PVTTable"><code>PVTTable</code></a> says at another temperature than that of
+the table). <code>oil_compressibility</code> is then the slope of <code>bo</code> at every
 pressure above the bubble point. With Vazquez and Beggs' <code>co = A/p</code> this is
 <code>Bob (pb/p)**A</code>; Trube's chart is integrated exactly, cell by cell. Brill and
 Beggs <a href="#ref-rodlift.pvt.black_oil-BrillBeggs1991">[BrillBeggs1991]</a> (pp. 2-9 to 2-9b) and Brill and Mukherjee
@@ -5043,6 +5112,20 @@ such pressures <code>c_dead</code> is too large by about that much for an oil wi
 gas. An oil with more gas is more compressible than its gas-free oil: a
 19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
 <a href="#ref-rodlift.pvt.black_oil-Sharma1990">[Sharma1990]</a> measured up to 35 MPa, by 24 to 36 % of <code>c_dead</code>.</p>
+<p>The viscosity above the bubble point is that of the chosen correlation, but not
+above the one that the same oil has without its gas at that pressure and
+temperature: gas in solution makes an oil less viscous, not more. An oil without
+gas has</p>
+<p><code>μ_dead = μ_od exp[α (p − p_atm)]</code>, with <code>α = 5.50318e-5 + 3.77163e-5 μ_od**0.278</code></p>
+<p>per psi, for its viscosity at atmospheric pressure, <code>μ_od</code>, in cP: the law of
+Kouzel <a href="#ref-rodlift.pvt.black_oil-Kouzel1965">[Kouzel1965]</a> as Fotias et al. <a href="#ref-rodlift.pvt.black_oil-Fotias2022">[Fotias2022]</a> reproduce it, from data of
+1.22 to 134 cP and 423 to 6,015 psi. The correlations were fitted to oils with
+gas. That of Vazquez and Beggs is a power of <code>p/pb</code>, which has no limit as the
+gas goes to zero and <code>pb</code> to atmospheric pressure: alone it gives an oil
+without gas 3.9 times its viscosity at 20 MPa. Where the correlation for the gas
+in solution gives an oil more than its dead oil has, as it does for a very thin
+one, the limit is the viscosity at the bubble point. An oil without gas is the
+limit of one whose gas goes to zero.</p>
 </details>
 
 <p><span class="doc-section-title">Examples:</span></p>

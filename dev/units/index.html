@@ -3504,10 +3504,12 @@ textbooks:</p>
   the travelling valve opens, and on the way up only the gas between the valves expands
   before the standing valve does.</li>
 <li><code>pump_stroke</code> of a simulation is the stroke of the plunger in the barrel, the
-  <code>gross_stroke</code> of its pump card; <code>pump_stroke</code> of a diagnosis, which is not given the
-  tubing, is the travel of the plunger relative to the ground, the <code>plunger_travel</code> of
-  its pump card. With tubing that is not anchored the travel is longer than the stroke
-  in the barrel by the stretch of the tubing.</li>
+  <code>gross_stroke</code> of its pump card; <code>plunger_travel</code> of a diagnosis, which is not given
+  the tubing, is the travel of the plunger relative to the ground, the <code>plunger_travel</code>
+  of its pump card. With tubing that is not anchored the travel is longer than the
+  stroke in the barrel by the stretch of the tubing. Up to rodlift 1.1 the travel of a
+  diagnosis had the name <code>pump_stroke</code> too: that name still gives it until 2.0, with a
+  <code>DeprecationWarning</code>.</li>
 <li><code>dead_space</code> of a pump is the distance between its valves with the rods at rest;
   <code>min_valve_spacing</code>, of a simulation result and of <code>read_pump_card</code>, is the smallest
   distance between them in the cycle, which is shorter by the overtravel of the plunger.</li>
