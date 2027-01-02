@@ -70,6 +70,15 @@ p. 478). The rules below are those of this module, and are not in the books:
   as its opening. The function reports a card whose load is above the middle of the two
   load lines again after that point and before the last tenth of the fall (above the
   load of the opening itself, where ``opening_load_fraction`` is more than a half).
+* **Positions that are one but for the rounding.** A top of the stroke that falls between
+  two points of a card puts the two at one height, and a plunger at a constant speed has
+  points at exact tenths of its stroke. Measured from elsewhere, such positions are
+  rounded otherwise, and the one that was the higher may be the lower. Positions that
+  differ by no more than their rounding are read as one, and none of these rules turns on
+  less than that: of two points at the top the first is the top, a point with a tenth of
+  the stroke to go is not within the last tenth, and a pump whose fillage is
+  ``full_pump_fillage`` but for the last bit is full. So the reading does not depend on
+  where the position is measured from.
 * **The gas between the valves.** Between its valves a pump has a volume at the bottom of
   the stroke, ``d`` long (``min_valve_spacing``). Eq. 4.19 holds with any such volume in
   which no gas stays, as in a barrel in which the gas has risen above the liquid, which
@@ -176,9 +185,12 @@ delivers next to nothing: a run of the simulator that delivers 9 litres a day, o
 of 1.25 in at 2,500 m, has 0.0005 of it. The forty runs that those tests read with their
 data, whose ``fillage`` is 0.3 or more, have 0.18 or more."""
 _ROUNDING: Final = 8.0 * float(np.finfo(float).eps)
-"""A stroke in the barrel of this part of the largest position, or less, is the rounding of
-the positions, and not a stroke; and a difference of two loads of this part of the largest
-load, or less, is the rounding of the loads."""
+"""Two positions of a card that differ by this part of the largest one, or less, can be one
+position but for the rounding, and are read as one; and a difference of two loads of this
+part of the largest load, or less, is the rounding of the loads."""
+_LEAST_STROKE: Final = 16.0
+"""A stroke in the barrel of this many times the rounding of its positions, or less, is not
+read: a tenth of it is hardly more than the rounding."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,6 +401,44 @@ def _first_start(position: FloatArray, load: FloatArray, starts: _Places) -> int
     return int(starts[np.argmin(place[starts])])
 
 
+def _as_one(position: FloatArray, rounding: float) -> FloatArray:
+    """The positions of a card, where those that are one but for the ``rounding`` are equal.
+
+    The top of a stroke that falls between two points puts them at one height. Measured
+    from elsewhere they are rounded otherwise: the one that was the higher is then the
+    lower, or is the same. What is read from a card must not turn on that. Each position
+    becomes the lowest of those that no gap of more than the rounding parts from it.
+    """
+    order = np.argsort(position, kind="stable")
+    ordered = position[order]
+    first = np.append(True, np.diff(ordered) > rounding)
+    one = np.empty_like(position)
+    one[order] = ordered[first][np.cumsum(first) - 1]
+    return one
+
+
+def _in_the_barrel(
+    position: FloatArray, stretch: FloatArray
+) -> tuple[FloatArray, FloatArray, float]:
+    """The positions of the plunger, the same in the barrel, and the rounding of both, m.
+
+    The barrel is higher by ``stretch`` at each point. In each of the two, positions that
+    are one but for the rounding are equal. A plunger that does not move in the barrel by
+    more than that is refused.
+    """
+    rounding = _ROUNDING * float(np.max(np.abs(position)) + np.max(np.abs(stretch)))
+    position = _as_one(position, rounding)
+    in_barrel = _as_one(position - stretch, rounding)
+    if float(np.ptp(in_barrel)) <= _LEAST_STROKE * rounding:
+        msg = (
+            f"the plunger of this card does not move in the barrel: all of its travel, "
+            f"{np.ptp(position):.4g} m, is the stretch of the tubing under the loads of the "
+            "card, or within the rounding of pump_position"
+        )
+        raise InvalidInputError(msg)
+    return position, in_barrel, rounding
+
+
 def _from_the_bottom(position: FloatArray, load: FloatArray) -> tuple[FloatArray, FloatArray]:
     """The card with the bottom of the stroke as its first point, wherever it began.
 
@@ -400,6 +450,14 @@ def _from_the_bottom(position: FloatArray, load: FloatArray) -> tuple[FloatArray
     starts = np.flatnonzero((position == lowest) & (np.roll(position, -1) > lowest))
     start = int(starts[0]) if starts.size == 1 else _first_start(position, load, starts)
     return np.roll(position, -start), np.roll(load, -start)
+
+
+def _within_a_tenth(way: FloatArray, stroke: float, rounding: float) -> _Chosen:
+    """Whether the plunger has less than a tenth of its ``stroke`` to go, with ``way`` left, m.
+
+    Not where it has that tenth but for the ``rounding`` of a position.
+    """
+    return np.asarray(_LINE_PART * stroke - way > rounding)
 
 
 def _area(position: FloatArray, load: FloatArray) -> float:
@@ -427,15 +485,24 @@ def _area(position: FloatArray, load: FloatArray) -> float:
     return part
 
 
-def _weighted_median(values: FloatArray, weights: FloatArray) -> float:
+def _first_to_hold(weights: FloatArray, part: float, rounding: float) -> int:
+    """The first place at which the ``weights`` up to it hold ``part``, m, or more of them.
+
+    Each weight is the half of two ways between points, and is right to the ``rounding``
+    of a position. A sum that is short of ``part`` by that much for each weight holds it.
+    """
+    return int(np.searchsorted(np.cumsum(weights), part - weights.size * rounding))
+
+
+def _weighted_median(values: FloatArray, weights: FloatArray, rounding: float) -> float:
     """The value at which half of the weight is reached, from the smallest value up."""
     order = np.argsort(values, kind="stable")
-    reached = np.cumsum(weights[order])
-    return float(values[order][int(np.searchsorted(reached, 0.5 * reached[-1]))])
+    half = 0.5 * float(np.sum(weights))
+    return float(values[order][_first_to_hold(weights[order], half, rounding)])
 
 
 def _range_that_is_held(
-    load: FloatArray, weight: FloatArray, *, below: float, above: float
+    load: FloatArray, weight: FloatArray, rounding: float, *, below: float, above: float
 ) -> tuple[float, float]:
     """The range of the loads without those at its two ends that hold too little weight.
 
@@ -445,28 +512,35 @@ def _range_that_is_held(
     """
     order = np.argsort(load, kind="stable")
     ordered, held = load[order], weight[order]
-    low = ordered[int(np.searchsorted(np.cumsum(held), below))]
-    high = ordered[::-1][int(np.searchsorted(np.cumsum(held[::-1]), above))]
+    low = ordered[_first_to_hold(held, below, rounding)]
+    high = ordered[::-1][_first_to_hold(held[::-1], above, rounding)]
     return float(low), float(high)
 
 
 def _lines_about(
-    middle: float, load: FloatArray, weight: FloatArray, rising: _Chosen, falling: _Chosen
+    middle: float,
+    load: FloatArray,
+    weight: FloatArray,
+    rounding: float,
+    tenths: tuple[_Chosen, _Chosen],
 ) -> tuple[float | None, float | None]:
     """The upper and the lower load line for one middle of the loads.
 
-    Each is the median of the loads of its tenth that are on its side of the middle, by
-    their weights; None where no load of the tenth is there.
+    Each is the median of the loads of its tenth, that of the rise and that of the fall,
+    that are on its side of the middle, by their weights; None where no load of the tenth
+    is there.
     """
-    rise = rising & (load > middle)
-    fall = falling & (load < middle)
+    rise = tenths[0] & (load > middle)
+    fall = tenths[1] & (load < middle)
     return (
-        _weighted_median(load[rise], weight[rise]) if rise.any() else None,
-        _weighted_median(load[fall], weight[fall]) if fall.any() else None,
+        _weighted_median(load[rise], weight[rise], rounding) if rise.any() else None,
+        _weighted_median(load[fall], weight[fall], rounding) if fall.any() else None,
     )
 
 
-def _load_lines(position: FloatArray, load: FloatArray, top: int) -> tuple[float, float]:
+def _load_lines(
+    position: FloatArray, load: FloatArray, top: int, rounding: float
+) -> tuple[float, float]:
     """The upper and the lower load line of a card that begins at the bottom of its stroke.
 
     Each is the median of the loads over the last tenth of the plunger's way: up for the
@@ -493,28 +567,31 @@ def _load_lines(position: FloatArray, load: FloatArray, top: int) -> tuple[float
     index = np.arange(position.size)
     step = np.abs(np.diff(position, append=position[:1]))
     weight = 0.5 * (step + np.roll(step, 1))
-    height = (position - position[0]) / (position[top] - position[0])
-    rising = (index <= top) & (height > 1.0 - _LINE_PART)
-    falling = ((index >= top) | (index == 0)) & (height < _LINE_PART)
+    gross = float(position[top] - position[0])
+    rising = (index <= top) & _within_a_tenth(position[top] - position, gross, rounding)
+    falling = ((index >= top) | (index == 0)) & _within_a_tenth(
+        position - position[0], gross, rounding
+    )
     lowest, highest = float(np.min(load)), float(np.max(load))
     low, high = lowest, highest
     middle = of_all = 0.5 * (lowest + highest)
-    lines = _lines_about(middle, load, weight, rising, falling)
-    above = _weighted_median(load[rising], weight[rising])
-    below = _weighted_median(load[falling], weight[falling])
+    lines = _lines_about(middle, load, weight, rounding, (rising, falling))
+    above = _weighted_median(load[rising], weight[rising], rounding)
+    below = _weighted_median(load[falling], weight[falling], rounding)
     apart = above - below
-    spread = _weighted_median(np.abs(load[rising] - above), weight[rising]) + _weighted_median(
-        np.abs(load[falling] - below), weight[falling]
-    )
+    spread = _weighted_median(
+        np.abs(load[rising] - above), weight[rising], rounding
+    ) + _weighted_median(np.abs(load[falling] - below), weight[falling], rounding)
     if apart > _APART * spread and not below + apart / _APART < of_all < above - apart / _APART:
         low, high = _range_that_is_held(
             load,
             weight,
+            rounding,
             below=0.5 * float(np.sum(weight[falling])),
             above=0.5 * float(np.sum(weight[rising])),
         )
         held = 0.5 * (low + high)
-        others = _lines_about(held, load, weight, rising, falling)
+        others = _lines_about(held, load, weight, rounding, (rising, falling))
         if others != lines:
             lines, middle = others, held
     left_out = middle != of_all
@@ -573,7 +650,7 @@ def _valve_opening(
 
 
 def _load_comes_back(
-    position: FloatArray, load: FloatArray, top: int, opened: int, level: float
+    position: FloatArray, load: FloatArray, *, top: int, opened: int, level: float, rounding: float
 ) -> bool:
     """Whether a load of the fall is above ``level`` again after the valve was read as open.
 
@@ -581,9 +658,9 @@ def _load_comes_back(
     of its fall: there the lower load line is read, and a load above the middle does not
     count for it.
     """
-    height = (position[opened:] - position[0]) / (position[top] - position[0])
-    low = np.flatnonzero(height < _LINE_PART)
-    end = int(low[0]) if low.size else height.size
+    way, stroke = position[opened:] - position[0], float(position[top] - position[0])
+    low = np.flatnonzero(_within_a_tenth(way, stroke, rounding))
+    end = int(low[0]) if low.size else way.size
     return bool(np.any(load[opened:][:end] > level))
 
 
@@ -619,11 +696,13 @@ def _gas_strokes(
     gross: float,
     net: float,
     spacing: float,
+    rounding: float,
 ) -> tuple[float, float]:
     """The gas and the liquid stroke of a card whose gas is known, and what is said of them.
 
     ``opening`` is the pressure in the pump where the travelling valve was read as open,
-    and ``spacing`` the distance between the valves at the bottom of the stroke.
+    and ``spacing`` the distance between the valves at the bottom of the stroke. A pump
+    that holds gas alone has no liquid stroke, which is that but for the ``rounding``.
     """
     temperature, gas = state
     z_intake, z_opening = (float(z) for z in _z(np.array([intake, opening]), temperature, gas))
@@ -639,6 +718,8 @@ def _gas_strokes(
         return math.nan, math.nan
     density_ratio = (intake / z_intake) / (opening / z_opening)
     gas_stroke, liquid_stroke = _gas_and_liquid(gross, net, spacing, density_ratio)
+    if abs(liquid_stroke) <= rounding:
+        return net, 0.0
     if math.isnan(liquid_stroke):
         report(
             "the gas and the liquid stroke are not given: the gas law needs a gas that is "
@@ -724,9 +805,9 @@ def read_pump_card(
     Parameters
     ----------
     pump_position
-        Position of the plunger over one cycle, m, positive upward. Its points are in
-        their order in time; the card may begin at any point of the cycle, and its last
-        point is followed by its first.
+        Position of the plunger over one cycle, m, positive upward, measured from any
+        level. Its points are in their order in time; the card may begin at any point of
+        the cycle, and its last point is followed by its first.
     pump_load
         Load on the bottom rod at the same points, N: tension positive, buoyancy included
         (a true load), as the cards of rodlift have it. A card of effective loads, which
@@ -868,24 +949,17 @@ def read_pump_card(
     spacing = _size("min_valve_spacing", min_valve_spacing, zero=True)
     part, full, pound = _limits(opening_load_fraction, full_pump_fillage, fluid_pound_load_ratio)
 
-    in_barrel = position - stretch_per_load * load
+    position, in_barrel, rounding = _in_the_barrel(position, stretch_per_load * load)
     travel = float(np.ptp(position))
-    position_rounding = _ROUNDING * float(np.max(np.abs(position)))
-    if float(np.ptp(in_barrel)) <= position_rounding:
-        msg = (
-            f"the plunger of this card does not move in the barrel: all of its travel, "
-            f"{travel:.4g} m, is the stretch of the tubing under the loads of the card, or "
-            "within the rounding of pump_position"
-        )
-        raise InvalidInputError(msg)
     x, f = _from_the_bottom(in_barrel, load)
     area_part = _area(x, f)
     top = int(np.argmax(x))
     gross = float(x[top] - x[0])
-    upper, lower = _load_lines(x, f, top)
+    upper, lower = _load_lines(x, f, top, rounding)
     fluid_load = upper - lower
     opening_position, opened = _valve_opening(x, f, top, lower + part * fluid_load)
     net = opening_position - float(x[0])
+    net = net if net > rounding else 0.0  # the valve opens at the bottom of the stroke
     fillage = net / gross
     intake = discharge - fluid_load / area
     ratio = fluid_load / (area * discharge)
@@ -907,6 +981,7 @@ def read_pump_card(
             gross=gross,
             net=net,
             spacing=spacing,
+            rounding=rounding,
         )
     if area_part <= _NO_AREA:
         report(
@@ -916,7 +991,7 @@ def read_pump_card(
             "and what is read from its loads may not be a fluid load",
             SimulationWarning,
         )
-    elif fillage < _LINE_PART:
+    elif _LINE_PART * gross - net > rounding:
         report(
             f"the travelling valve opens {fillage:.3g} of the stroke above its bottom, within "
             "the last tenth of the fall, where the lower load line is read: the line may be "
@@ -926,7 +1001,8 @@ def read_pump_card(
     # The level is the middle of the two load lines, or the load at which the valve is read
     # as open where that is the higher one: the loads that follow the opening on their way
     # down to the middle have not come back.
-    if _load_comes_back(x, f, top, opened, lower + max(part, 0.5) * fluid_load):
+    level = lower + max(part, 0.5) * fluid_load
+    if _load_comes_back(x, f, top=top, opened=opened, level=level, rounding=rounding):
         report(
             f"after the point that was read as the opening of the travelling valve, {net:.4g} "
             "m above the bottom of the stroke, a load of the way down is above the middle of "
@@ -949,7 +1025,7 @@ def read_pump_card(
         )
 
     condition: PumpCondition = "gas_interference"
-    if fillage >= full:
+    if full * gross - net <= rounding:
         condition = "full_pump"
     elif ratio >= pound:
         condition = "fluid_pound"
