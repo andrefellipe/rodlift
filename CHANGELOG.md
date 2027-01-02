@@ -561,6 +561,14 @@ All notable changes to this project are documented here. The format follows
   compare the two. They compare the numbers and the formulas of each Portuguese page
   with those of its English page too, and the values that a comment of an example states
   (`"ok"`, `True`).
+- **The template of a pull request and the forms of an issue follow the guide** (#560).
+  The library is not changed. The checklist of a pull request names the five checks, the
+  snapshots of the interface, the Portuguese pages and the comparison with other
+  packages, and the template has a section for the AI tools that were used. The form of
+  a bug asks whether it was seen in Python, in the command or in a tool of the server,
+  and a new issue offers Discussions for a question. *Contributing* says that an
+  impossible input raises `InvalidInputError`, which is what the library raises. Tests
+  hold the template and the forms.
 
 ## [1.1.0] - 2026-12-24
 

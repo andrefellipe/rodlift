@@ -129,16 +129,16 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       An entry is written `.. [Name2000] Author (2000). Title.` and cited as
       `[Name2000]_`. On the API pages the citation becomes a link to the entry, and the
       build fails when a citation has no entry in its docstring, its class or its module.
-      The entry of a publication is the same text in every docstring, which
-      `tests/test_catalogue.py` checks: the section, the page or the equation goes into
-      the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
+      The entry of a publication has the same text and the same name in every docstring,
+      which `tests/test_catalogue.py` checks: the section, the page or the equation goes
+      into the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
 - [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
       K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
       equations in the units of the paper inside the function.
 - [ ] **Vectorise.** Accept scalars or arrays (`ArrayLike`), use NumPy operations
       (`np.where` for branches), broadcast the inputs, and return a `float` for scalar
       input (see `rodlift._typing.to_output`).
-- [ ] **Validate inputs.** Raise `ValueError` for impossible inputs (negative
+- [ ] **Validate inputs.** Raise `InvalidInputError` for impossible inputs (negative
       diameters, a water cut above 1, NaN; see `rodlift._validate`). Warn with
       `CorrelationRangeWarning` outside the range the method was developed for,
       `UnitsWarning` for values that look like the wrong units, and
@@ -439,6 +439,7 @@ file by hand.
   number of over 4300 digits. A number that was checked is a float, and may use `!r`.
 - Frozen dataclasses that hold NumPy arrays use `eq=False` (`==` on arrays is
   ambiguous).
+- Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ### Lists in the documentation
 
@@ -704,7 +705,6 @@ them, and points the warning at the user's line:
 
 What 0.6.0 or a later 1.x release deprecates is removed in 2.0
 (`since="1.2.0", removal="2.0"`); the forms deprecated before 0.6.0 were removed in 1.0.
-- Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration
 
@@ -982,9 +982,10 @@ every equation and constant against its publication yourself, make sure you have
 right to contribute the code, and say in the pull request which tools you used.
 
 The rules for an agent are in [AGENTS.md](AGENTS.md), a file that many tools read by
-themselves; `CLAUDE.md` gives it to Claude Code. It is a summary of this guide, and a test
-(`tests/test_agent_instructions.py`) fails when its commands or its links stop matching
-the guide.
+themselves; `CLAUDE.md` gives it to Claude Code. It is a summary of this guide, and a
+test (`tests/test_agent_instructions.py`) fails when its commands or its links stop
+matching the guide. The same file of tests holds the template of a pull request and the
+forms of an issue.
 
 Some actions are a maintainer's alone, whoever or whatever does the work: merging or
 approving a pull request, pushing to `main`, pushing a tag, publishing or changing a
