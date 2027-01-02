@@ -22,6 +22,7 @@ import rodlift
 from rodlift import _report
 from rodlift._report import (
     Reading,
+    arithmetic,
     collect,
     distinct,
     emit,
@@ -493,6 +494,25 @@ def test_a_warning_of_another_package_is_not_collected() -> None:
     with collect() as said, pytest.warns(RuntimeWarning, match="divide by zero"):
         np.float64(1.0) / np.float64(0.0)
     assert said == []
+
+
+def test_an_error_of_the_arithmetic_is_collected_once_for_each_kind() -> None:
+    """Of a calculation with a million of them the list has three at most. An underflow is none."""
+
+    def calculation() -> None:
+        for _ in range(3):
+            np.float64(1e308) * np.float64(1e308)
+            np.float64(1.0) / np.float64(0.0)
+            np.float64(1e-308) * np.float64(1e-308)
+
+    met: list[Diagnostic] = []
+    with pytest.warns(RuntimeWarning) as log, arithmetic(met):
+        calculation()
+    assert [(each.category, each.message.partition(" encountered")[0]) for each in met] == [
+        (RuntimeWarning, "overflow"),
+        (RuntimeWarning, "divide by zero"),
+    ]
+    assert [str(each.message) for each in log] == 3 * [each.message for each in met]
 
 
 def test_threads_do_not_see_each_others_reports() -> None:
