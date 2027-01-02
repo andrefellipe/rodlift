@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import KW_ONLY, dataclass, field
-from typing import Generic, Literal, TypeAlias, overload
+from typing import Final, Generic, Literal, TypeAlias, overload
 
 import numpy as np
 
@@ -68,6 +68,9 @@ __all__ = [
     "permissible_load",
     "torque_analysis",
 ]
+
+_CRITERIA: Final[tuple[str, ...]] = ("equal_peaks", "minimum_load_factor")
+"""The criteria of :func:`optimum_counterbalance`."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -679,7 +682,7 @@ def optimum_counterbalance(
     ``optimum_counterbalance(result, unit)`` followed by :func:`torque_analysis` with
     ``CrankCounterbalance(max_moment=...)``.
     """
-    if criterion not in ("equal_peaks", "minimum_load_factor"):
+    if criterion not in _CRITERIA:
         msg = f"criterion must be 'equal_peaks' or 'minimum_load_factor', got {short(criterion)}"
         raise InvalidInputError(msg)
     phase, structural_unbalance, beam_inertia = require_numbers(

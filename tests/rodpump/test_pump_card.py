@@ -2103,7 +2103,7 @@ def way_of(position: np.ndarray) -> np.ndarray:
     """The distance that the plunger travels at each point of a card, which is closed: half
     of the way from the point before and half of the way to the next one."""
     step = np.abs(np.diff(position, append=position[:1]))
-    return 0.5 * (step + np.roll(step, 1))
+    return np.asarray(0.5 * (step + np.roll(step, 1)))
 
 
 def tenths_of(position: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

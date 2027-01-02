@@ -431,5 +431,5 @@ def _viscosity_field(
             CorrelationRangeWarning,
         )
     held = np.minimum(t, _VW_T_FLAT)
-    mu_pure = np.exp(_VW_A - _VW_B * held + _VW_C * (held * held))
+    mu_pure: FloatOrArray = np.exp(_VW_A - _VW_B * held + _VW_C * (held * held))
     return mu_pure * (0.5 / 24.0 * salt_pct + 1.0)

@@ -12,11 +12,12 @@ from bisect import bisect_right
 from collections.abc import Sequence
 
 import numpy as np
+from numpy.typing import NDArray
 
 from rodlift._typing import ArrayLike, FloatArray, as_array
 
 
-def _segment(xp: FloatArray, x: FloatArray) -> FloatArray:
+def _segment(xp: FloatArray, x: FloatArray) -> NDArray[np.intp]:
     """Index ``i`` of the segment ``[xp[i], xp[i+1]]`` used for each ``x``."""
     idx = np.searchsorted(xp, x, side="right") - 1
     return np.clip(idx, 0, xp.size - 2)
