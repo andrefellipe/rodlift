@@ -1,4 +1,4 @@
-# Um poço como dados
+# Arquivos de caso: um poço como dados
 
 O código em Python descreve um poço com objetos: um `BlackOil`, um `Pipe`, um
 `RodPumpSystem`. Um programa que lê o poço de um arquivo, um notebook que guarda o poço

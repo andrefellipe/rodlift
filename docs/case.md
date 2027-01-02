@@ -1,4 +1,4 @@
-# A well as data
+# Case files: a well as data
 
 Python code describes a well with objects: a `BlackOil`, a `Pipe`, a `RodPumpSystem`. A
 program that reads the well from a file, a notebook that keeps the well beside its

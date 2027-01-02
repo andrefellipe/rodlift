@@ -7,8 +7,9 @@ value, such as ``op.rate / units.M3_PER_DAY  # m³/d (about 37.5)``, is evaluate
 its block and compared with the value to half a unit in its last digit (a trailing ``%``
 means the expression is a fraction; ``3.01e6`` is held to half a unit of its last digit,
 5,000). A comment that says ``(about`` in another form fails the test, so that no number
-goes unchecked without a word. A ``text`` block after the line "which prints" is what the
-block before it prints, to the character. None of the examples needs network access.
+goes unchecked without a word. A ``text`` block after a paragraph that begins with "which
+prints" is what the block before it prints, to the character, and such a paragraph without
+a ``text`` block fails the test. None of the examples needs network access.
 
 A comment can state the value itself, as in ``op.status  # "ok": the two curves meet``. The
 value is a literal of Python, which ends the comment or has a colon, a semicolon or a comma
@@ -102,6 +103,7 @@ PAGES = [
 SLOW_PAGES = {
     "docs/case.md",
     "docs/getting-started.md",
+    "docs/index.md",
     "docs/rod-pump-simulation.md",
     "docs/well-design.md",
     "skills/rodlift/references/python.md",
@@ -169,12 +171,15 @@ class Number:
 
 
 def _output_after(lines: list[str], end: int, indent: str) -> str | None:
-    """The body of a ``text`` block that follows the line "which prints" after ``end``."""
+    """The body of the ``text`` block after the paragraph "which prints ..." after ``end``."""
     rest = [(i, s) for i, s in enumerate(lines) if i > end and s.strip()]
-    if len(rest) < 2 or rest[0][1].strip() != _PRINTS or rest[1][1] != f"{indent}```text":
+    if not rest or not rest[0][1].strip().startswith(_PRINTS):
         return None
+    empty = next((i for i in range(rest[0][0], len(lines)) if not lines[i].strip()), len(lines))
+    first, fence = next(((i, s) for i, s in rest if i > empty), (empty, ""))
+    assert fence == f"{indent}```text", f"line {first + 1}: no text block after {_PRINTS!r}"
     body: list[str] = []
-    for s in lines[rest[1][0] + 1 :]:
+    for s in lines[first + 1 :]:
         if s.strip() == "```":
             return textwrap.dedent("\n".join(body))
         body.append(s)
@@ -977,6 +982,37 @@ def test_a_page_fails_where_a_number_of_it_is_not_that_of_its_examples(
     page.write_text(_NUMBERS_IN_THE_TEXT.replace(right, wrong), encoding="utf-8")
     with pytest.raises(AssertionError, match=said):
         _run_page(page, tmp_path, monkeypatch)
+
+
+_PRINTED = """\
+```python
+print(2 + 2)
+```
+
+{words}
+
+{after}
+"""
+
+
+@pytest.mark.parametrize("words", ["which prints", "which prints the sum of the two\nnumbers:"])
+def test_what_a_block_prints_is_compared(words: str, tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    for shown, right in (("4", True), ("5", False)):
+        text = _PRINTED.format(words=words, after=f"```text\n{shown}\n```")
+        page.write_text(text, encoding="utf-8")
+        (block,) = _blocks(page)
+        assert block.output == shown
+        with contextlib.nullcontext() if right else pytest.raises(AssertionError):
+            _run_block(block, "page.md", {})
+
+
+@pytest.mark.parametrize("after", ["", "The next paragraph.", "```console\n4\n```"])
+def test_a_page_fails_that_says_which_prints_and_shows_nothing(after: str, tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    page.write_text(_PRINTED.format(words="which prints", after=after), encoding="utf-8")
+    with pytest.raises(AssertionError, match="which prints"):
+        _blocks(page)
 
 
 def test_a_block_with_a_title_is_a_file_of_the_page(tmp_path: Path) -> None:

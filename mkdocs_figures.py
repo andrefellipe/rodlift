@@ -97,6 +97,7 @@ WORDS: dict[str, dict[str, str]] = {
         "alt_rod_loading": "Highest and lowest stress along the rod string, with its limits",
         "alt_simulation_cards": "Surface and pump dynamometer cards of the simulation",
         "alt_simulation_torque": "Gearbox torque of the simulation, and the rating of the gearbox",
+        "alt_home_cards": "Surface and pump dynamometer cards of a rod pump",
         "alt_nodal": "Inflow and outflow curves and their intersection",
         "alt_handbook": "Cards of Example 4.12 of the handbook, with its published loads",
     },
@@ -133,6 +134,7 @@ WORDS: dict[str, dict[str, str]] = {
         "alt_rod_loading": "Tensões máxima e mínima ao longo da coluna de hastes, com seus limites",
         "alt_simulation_cards": "Cartas dinamométricas de superfície e de fundo da simulação",
         "alt_simulation_torque": "Torque no redutor da simulação, e a capacidade do redutor",
+        "alt_home_cards": "Cartas dinamométricas de superfície e de fundo de um bombeio mecânico",
         "alt_nodal": "Curvas do reservatório e da coluna e o ponto em que se cruzam",
         "alt_handbook": "Cartas do Exemplo 4.12 do manual, com as cargas publicadas",
     },
@@ -451,7 +453,7 @@ def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
 
 
 # The files of the figures are in one folder, so a name belongs to one page. The cards are
-# drawn in two guides, under a name for each.
+# drawn in two guides and on the home page, under a name for each.
 FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = {
     "traverse": traverse,
     "cards": cards,
@@ -459,6 +461,7 @@ FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = 
     "rod_loading": rod_loading,
     "nodal": nodal,
     "handbook": handbook,
+    "home_cards": cards,
     "simulation_cards": cards,
     "simulation_torque": simulation_torque,
 }

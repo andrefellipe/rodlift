@@ -1,4 +1,4 @@
-# Uma tabela de poços
+# Uma tabela de poços, com pandas ou Spark
 
 Os dados de campo ficam em tabelas, com um poço ou um teste de poço em cada linha. Esta
 página aplica um cálculo do rodlift a uma tabela dessas: uma função recebe as linhas e dá

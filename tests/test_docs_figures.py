@@ -206,6 +206,7 @@ NAMES = [
     "rod_loading",
     "nodal",
     "handbook",
+    "home_cards",
     "simulation_cards",
     "simulation_torque",
 ]
@@ -370,7 +371,7 @@ def test_a_figure_is_a_plot_of_the_package(figures: ModuleType) -> None:
             units={"liquid_rate": "m3/d", "pressure": "MPa"},
         ),
     }
-    assert set(calls) == set(NAMES) - {"simulation_cards"}  # the figure ``cards`` again
+    assert set(calls) == set(NAMES) - {"home_cards", "simulation_cards"}  # ``cards`` again
     for name, ax in calls.items():
         figure = figures.FIGURES[name](variables, words, theme)
         site = figure.axes[0]
@@ -528,5 +529,6 @@ def test_the_pages_ask_for_figures_that_exist_and_the_translations_for_the_same(
 
 def test_the_figures_of_the_pages_are_those_of_the_hook(figures: ModuleType) -> None:
     assert set(figures.FIGURES) == set(NAMES)
-    # The second guide of the rod pump draws the cards as the first does.
-    assert figures.FIGURES["simulation_cards"] is figures.FIGURES["cards"]
+    # The second guide of the rod pump and the home page draw the cards as the first does.
+    for name in ("home_cards", "simulation_cards"):
+        assert figures.FIGURES[name] is figures.FIGURES["cards"]

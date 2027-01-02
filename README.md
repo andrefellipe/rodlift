@@ -145,13 +145,6 @@ diagnosed from a surface card.
 
 ## Roadmap
 
-1. Fluid properties (PVT) ✅
-2. Multiphase-flow correlations ✅
-3. Pressure and temperature traverses along wells and pipelines ✅
-4. Sucker-rod pumping simulator ✅
-5. Pumping-unit kinematics, gearbox torque and counterbalance, diagnostic analysis ✅
-6. Plunger slippage, inflow performance and nodal analysis, design checks ✅
-
 What comes next is in the
 [milestones](https://github.com/andrefellipe/rodlift/milestones), one per release, and
 in the [roadmap issue](https://github.com/andrefellipe/rodlift/issues/119), which says

@@ -1,4 +1,4 @@
-# A table of wells
+# A table of wells, with pandas or Spark
 
 Field data live in tables, with a well or a well test in each row. This page puts a
 calculation of rodlift on such a table: a function takes the rows and gives a row of

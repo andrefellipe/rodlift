@@ -437,6 +437,14 @@ All notable changes to this project are documented here. The format follows
   and with the optimum one, 80 % of the rating, and the check of the pumping unit with
   each. Its moment for two equal peaks left out the structural unbalance that the torque
   had, and did not make them equal.
+- **A new home page, and the menu in groups** (#559). The home page described the
+  library of 0.3.0. It has now the install line, a rod pump simulated in one call with
+  its two cards, what the package has today, with the command line and the server for AI
+  assistants, and the way in for an engineer with a well, for a researcher and for a
+  contributor. The menu, one list of 22 entries before, is in the groups *Guides*,
+  *Command line and assistants*, *Theory and scope*, *API reference* and *Project*. The
+  pages on case files and on tables of wells have titles that say so. The README names
+  what the library has once, by its features.
 
 ### Internal
 
