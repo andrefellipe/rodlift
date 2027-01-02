@@ -266,8 +266,11 @@ class PVTTable(Input):
     Between the bubble point and the last row the compressibility of the oil is the
     slope of the table, ``−(1/Bo) dBo/dp`` of the interpolated Bo: constant but for the
     change of Bo between two rows, and with a step at each row. The pump chamber of
-    :func:`rodlift.rodpump.simulate` compresses an oil taken in above the bubble point
-    along the same volumes.
+    :func:`rodlift.rodpump.simulate` compresses an oil taken in at the bubble point or
+    above it along the same volumes. An oil taken in below it holds less gas than the oil
+    of the rows, and is compressed by the oil-compressibility correlation: the results of
+    a run step where its intake pressure passes the bubble point of the table, by as much
+    as the two differ.
 
     A table is the oil at one temperature, that of the sample. Give it as ``temperature``,
     and at another temperature the chosen correlations of the fluid say how the oil

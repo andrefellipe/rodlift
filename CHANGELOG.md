@@ -461,6 +461,12 @@ on the page *Upgrading*.
   that are deprecated or removed. It is in both languages, and the step to the coming
   release is written as its changes arrive. The paragraphs *Upgrading from* of this
   changelog are now links to it, and the page has what they said.
+- **A pump steps at the bubble point of a laboratory table, and the pages say so**
+  (#670). The pump chamber compresses an oil taken in at the bubble point of its
+  `PVTTable`, or above it, along the rows of the table, and one taken in below it by the
+  oil-compressibility correlation. The results of a run step between the two by as much
+  as they differ, and *Scope and limitations* and the docstring of `PVTTable` give the
+  size of the step for one oil.
 
 ### Internal
 

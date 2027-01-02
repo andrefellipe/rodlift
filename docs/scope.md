@@ -49,6 +49,16 @@ each one has been checked.
   below its sample an oil is about 1 % denser than the table says. `BlackOil` does not
   report it, since it is given one state at a time. One table has one temperature:
   rodlift does not interpolate between the tables of several.
+- **A pump steps at the bubble point of a laboratory table.** The pump chamber
+  compresses an oil taken in at the bubble point of its table or above it along the rows
+  of the table. An oil taken in below it holds less gas than the oil of those rows, and
+  a table has no rows for it above the intake pressure: the chamber compresses it by the
+  oil-compressibility correlation. The two do not meet at the bubble point, so the
+  results of a run step where its intake pressure passes it, by as much as the
+  correlation is from the rows. For an oil of 32 °API that shrinks by 1.2 % from 6 to
+  18 MPa along its table and by 2.0 % by the correlation, the rate of four pumps steps
+  by 0.4 to 1.1 % at 6 MPa, and the peak polished-rod load by 0.5 to 2.9 %. Without a
+  table nothing steps.
 - **Oil with little or no gas.** The oil-compressibility correlations were fitted to
   oils with gas, above a lowest pressure. An oil whose bubble point is near atmospheric
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS

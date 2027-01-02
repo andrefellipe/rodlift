@@ -50,6 +50,16 @@ mostra, método por método, como cada um foi conferido.
   mais de 10 K ao longo do tubo; 10 K abaixo da sua amostra, um óleo é cerca de 1 % mais
   denso do que a tabela diz. `BlackOil` não sinaliza, pois recebe um estado de cada vez.
   Uma tabela tem uma temperatura: o rodlift não interpola entre as tabelas de várias.
+- **Uma bomba dá um salto no ponto de bolha de uma tabela de laboratório.** A câmara da
+  bomba comprime um óleo admitido no ponto de bolha da sua tabela, ou acima dele, pelas
+  linhas da tabela. Um óleo admitido abaixo dele retém menos gás que o óleo dessas
+  linhas, e uma tabela não tem linhas para ele acima da pressão de sucção: a câmara o
+  comprime pela correlação de compressibilidade do óleo. As duas não se encontram no
+  ponto de bolha, de modo que os resultados de uma simulação dão um salto onde a pressão
+  de sucção passa por ele, do tamanho da distância entre a correlação e as linhas. Para
+  um óleo de 32 °API que encolhe 1,2 % de 6 a 18 MPa pela sua tabela e 2,0 % pela
+  correlação, a vazão de quatro bombas dá um salto de 0,4 a 1,1 % em 6 MPa, e a carga
+  máxima na haste polida, um de 0,5 a 2,9 %. Sem uma tabela não há salto.
 - **Óleo com pouco ou nenhum gás.** As correlações de compressibilidade do óleo foram
   ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
