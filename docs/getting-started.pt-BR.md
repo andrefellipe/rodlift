@@ -472,8 +472,9 @@ warnings.simplefilter("error", RodliftWarning)
 
 ## Próximos passos
 
-- [Simulação de bombeio mecânico](rod-pump-simulation.md): a simulação e as suas
-  verificações em detalhe.
+- [Simulação de bombeio mecânico](rod-pump-simulation.md): a simulação em detalhe, uma
+  unidade de bombeio pelas suas dimensões, o seu torque e contrabalanceio, as
+  verificações de um projeto e a carta de fundo a partir de uma medida.
 - [Projeto de um poço com bombeio mecânico](well-design.md): a escolha de um diâmetro de
   bomba e de uma velocidade de bombeio para um poço, do teste de produção até a bomba, a
   coluna de hastes e a unidade de bombeio verificadas.

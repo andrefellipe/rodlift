@@ -50,6 +50,7 @@ from matplotlib.ticker import ScalarFormatter
 from mkdocs.structure.files import File
 
 import rodlift.plot
+from rodlift.units import from_si
 
 if TYPE_CHECKING:
     from matplotlib.lines import Line2D
@@ -89,12 +90,13 @@ WORDS: dict[str, dict[str, str]] = {
         "operating_point": "operating point",
         "published_peak": "published peak load",
         "published_minimum": "published minimum load",
+        "rating": "rating of the gearbox",
         "alt_traverse": "Pressure against depth in the well, for four correlations",
         "alt_cards": "Surface and pump dynamometer cards of the example",
         "alt_torque": "Gearbox torque over one turn of the crank",
         "alt_rod_loading": "Highest and lowest stress along the rod string, with its limits",
         "alt_simulation_cards": "Surface and pump dynamometer cards of the simulation",
-        "alt_simulation_torque": "Gearbox torque of the simulation over one turn of the crank",
+        "alt_simulation_torque": "Gearbox torque of the simulation, and the rating of the gearbox",
         "alt_nodal": "Inflow and outflow curves and their intersection",
         "alt_handbook": "Cards of Example 4.12 of the handbook, with its published loads",
     },
@@ -124,12 +126,13 @@ WORDS: dict[str, dict[str, str]] = {
         "load_lbf": "Carga, lbf",
         "published_peak": "carga máxima publicada",
         "published_minimum": "carga mínima publicada",
+        "rating": "capacidade do redutor",
         "alt_traverse": "Pressão ao longo da profundidade do poço, para quatro correlações",
         "alt_cards": "Cartas dinamométricas de superfície e de fundo do exemplo",
         "alt_torque": "Torque no redutor ao longo de uma volta da manivela",
         "alt_rod_loading": "Tensões máxima e mínima ao longo da coluna de hastes, com seus limites",
         "alt_simulation_cards": "Cartas dinamométricas de superfície e de fundo da simulação",
-        "alt_simulation_torque": "Torque no redutor da simulação ao longo de uma volta da manivela",
+        "alt_simulation_torque": "Torque no redutor da simulação, e a capacidade do redutor",
         "alt_nodal": "Curvas do reservatório e da coluna e o ponto em que se cruzam",
         "alt_handbook": "Cartas do Exemplo 4.12 do manual, com as cargas publicadas",
     },
@@ -238,6 +241,15 @@ def painted(line: Line2D, colour: str) -> tuple[Any, Any]:
     return line.get_xdata(), line.get_ydata()
 
 
+def level(plot: Axes, theme: Theme, value: float, text: str, **where: Any) -> None:
+    """A dashed line across the plot at a value that the page gives, and its name."""
+    plot.axhline(value, color=theme.secondary, linewidth=1.0, linestyle=(0, (4, 3)))
+    plot.annotate(
+        text, (1.0, value), xycoords=("axes fraction", "data"), textcoords="offset points",
+        ha="right", fontsize=8, color=theme.secondary, **where,
+    )  # fmt: skip
+
+
 def legend(plot: Axes, theme: Theme, **where: Any) -> None:
     """The legend: the names in the colour of the text, beside a piece of each line."""
     box = plot.legend(frameon=False, fontsize=9, **where)
@@ -319,13 +331,8 @@ def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
         (variables["published_peak"], "published_peak", -4, "top"),
         (variables["published_minimum"], "published_minimum", 4, "bottom"),
     ):
-        plot.axhline(load, color=theme.secondary, linewidth=1.0, linestyle=(0, (4, 3)))
-        plot.annotate(
-            f"{words[name]}: {number(load, ',.0f', words)} lbf", (1.0, load),
-            xycoords=("axes fraction", "data"),
-            xytext=(-4, offset), textcoords="offset points", ha="right", va=side, fontsize=8,
-            color=theme.secondary,
-        )  # fmt: skip
+        text = f"{words[name]}: {number(load, ',.0f', words)} lbf"
+        level(plot, theme, load, text, xytext=(-4, offset), va=side)
     return figure
 
 
@@ -362,6 +369,16 @@ def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fi
     plot.margins(y=0.12)
     legend(plot, theme, loc="lower left", ncols=3, bbox_to_anchor=(0.0, 1.04))
     figure.subplots_adjust(top=0.86, bottom=0.13)
+    return figure
+
+
+def simulation_torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
+    """The figure ``torque``, with the torque that the gearbox of ``rating`` is rated at."""
+    figure = torque(variables, words, theme)
+    (plot,) = figure.axes
+    limit = from_si(variables["rating"].torque_rating, "kN.m")
+    text = f"{words['rating']}: {number(limit, '.1f', words)} kN·m"
+    level(plot, theme, limit, text, xytext=(-4, 9), va="bottom")
     return figure
 
 
@@ -433,8 +450,8 @@ def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
     return figure
 
 
-# The files of the figures are in one folder, so a name belongs to one page. The cards and
-# the torque are drawn in two guides, under a name for each.
+# The files of the figures are in one folder, so a name belongs to one page. The cards are
+# drawn in two guides, under a name for each.
 FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = {
     "traverse": traverse,
     "cards": cards,
@@ -443,7 +460,7 @@ FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = 
     "nodal": nodal,
     "handbook": handbook,
     "simulation_cards": cards,
-    "simulation_torque": torque,
+    "simulation_torque": simulation_torque,
 }
 
 

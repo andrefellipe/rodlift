@@ -429,6 +429,14 @@ All notable changes to this project are documented here. The format follows
   analysis, the torque, the design checks, the diagnosis and the reading of a card, the
   plunger slippage, the intake pressure from a fluid level and five smaller methods are
   checked against their publications alone.
+- **The guide *Simulating a rod pump* has sections on a pumping unit by its dimensions,
+  on the gearbox torque and its counterbalance, and on the pump card from a measured
+  card** (#558). They were inside a note on the motion of the polished rod. The torque
+  of its example was 135 % of the rating of the gearbox, with a counterbalance that is
+  too light, and the page did not say so. It gives now the peak with that counterbalance
+  and with the optimum one, 80 % of the rating, and the check of the pumping unit with
+  each. Its moment for two equal peaks left out the structural unbalance that the torque
+  had, and did not make them equal.
 
 ### Internal
 

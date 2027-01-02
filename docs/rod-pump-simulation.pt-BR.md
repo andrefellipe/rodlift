@@ -4,8 +4,10 @@
 busca de um ponto de operação. Esta página a executa sozinha, com uma pressão de sucção da
 bomba que é dada, e percorre o que ela recebe e o que devolve: o gás na bomba, uma bomba
 que enche parcialmente, o espaçamento entre as válvulas, o escorregamento no pistão, o
-movimento da haste polida, a malha, as verificações das hastes e da unidade de bombeio
-e a leitura de uma carta de fundo. O poço desta página é outro, com a bomba a 1.300 m.
+movimento da haste polida e a malha. As seções depois da simulação tratam de uma unidade
+de bombeio pelas suas dimensões, do seu torque e contrabalanceio, das verificações de um
+projeto, da carta de fundo a partir de uma medida e do que se lê em uma carta de fundo.
+O poço desta página é outro, com a bomba a 1.300 m.
 
 ## A simulação
 
@@ -161,75 +163,9 @@ deslocamento.
 !!! note "Movimento da haste polida"
     `SurfaceMotion(...)` usa os coeficientes de Fourier médios publicados para unidades
     de bombeio convencionais (Laine, Cole & Jennings 1989), adequados para estudos
-    preliminares; `SurfaceMotion.harmonic(...)` fornece o movimento harmônico simples.
-    Para uma unidade específica, descreva-a pelas suas dimensões da API Spec 11E e
-    passe-a como o movimento:
-
-    ```python
-    from rodlift.rodpump import PumpingUnit
-
-    unit = PumpingUnit(
-        geometry="class_i",  # convencional; "class_iii" ou "air_balanced"
-        a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
-        strokes_per_minute=8.0,
-    )
-    unit.stroke_length                      # m
-    unit.torque_factor(1.0)                 # m, a 1 rad depois do ponto morto inferior
-    unit_result = simulate(
-        rods, tubing, pump, unit, fluid,
-        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
-        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
-    )
-    ```
-
-    Com o contrabalanceio da unidade, obtém-se o torque no redutor ao longo do ciclo:
-
-    ```python
-    from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
-
-    torque = torque_analysis(
-        unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
-        structural_unbalance=450 * units.LBF,  # 450 lbf, em N
-    )
-    torque.peak / units.IN_LBF              # pico do torque líquido, in·lbf
-    optimum_counterbalance(unit_result, unit) / units.IN_LBF   # momento que iguala os picos, in·lbf
-    ```
-
-    <!-- figure: simulation_torque -->
-
-    A figura mostra `torque.net` e as suas duas parcelas ao longo de uma volta da
-    manivela: o torque da carga das hastes (`torque.rod`) e o dos contrapesos, que se
-    opõe a ele.
-
-    No sentido inverso, `diagnose` calcula a carta de fundo a partir de uma carta de
-    superfície, por exemplo uma carta medida, dada como posição e carga igualmente
-    espaçadas no tempo ao longo de um ciclo (aqui, a carta simulada):
-
-    ```python
-    from rodlift.rodpump import diagnose
-
-    pump_card = diagnose(
-        rods, unit_result.surface_position, unit_result.surface_load,
-        strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
-        wellhead_pressure=1.0e6,
-    )
-    pump_card.plunger_travel / IN           # percurso do pistão, in
-    pump_card.pump_load                     # carga na haste de fundo ao longo do ciclo, N
-    ```
-
-    Uma posição medida traz ruído, que este cálculo amplificaria: 2 mm de ruído em uma
-    carta de 1.500 pontos põem na carta de fundo um erro de 20 a 40 % da carga de
-    fluido. Por isso `diagnose` usa apenas os 20 primeiros harmônicos da posição
-    (`position_harmonics`), que contêm por inteiro o movimento de uma unidade de
-    bombeio de viga, e a carga completa, cujo ruído não é amplificado. Aumente esse
-    número para um movimento com reversões bruscas, como o de uma unidade de curso
-    longo.
-
-    A carta tem de ser exatamente um ciclo, e o ponto que vem depois do último é o
-    primeiro. `diagnose` trata a carta como periódica: uma carta cortada 2 % antes do
-    fim do ciclo deu uma carga de fundo errada em 16 % da carga de fluido no seu pior
-    ponto. Um `SimulationWarning` relata a carta cujo último ponto não leva de volta ao
-    primeiro, por 1 % de um ciclo ou mais, e a que contém mais de um ciclo.
+    preliminares; `SurfaceMotion.harmonic(...)` fornece o movimento harmônico simples. O
+    movimento de uma unidade específica vem das
+    [suas dimensões](#uma-unidade-de-bombeio-pelas-suas-dimensoes).
 
 Por padrão, a simulação continua até que a carta se repita de um ciclo para o outro; um
 `ConvergenceWarning` informa quando isso não aconteceu.
@@ -256,12 +192,86 @@ Por padrão, a simulação continua até que a carta se repita de um ciclo para 
     aproximadamente proporcional ao passo de tempo, e o tempo de execução, ao número de
     passos.
 
+## Uma unidade de bombeio pelas suas dimensões
+
+`PumpingUnit` é o movimento de uma unidade específica, a partir das dimensões que a API
+Spec 11E nomeia: o raio da cabeça da unidade `a`, a distância `c` do mancal central ao
+mancal do equalizador, a biela `p`, o raio da manivela `r`, e a distância `k` do eixo da
+manivela ao mancal central, com a sua parte horizontal `i`. Ele toma o lugar do
+`SurfaceMotion`:
+
+```python
+from rodlift.rodpump import PumpingUnit
+
+unit = PumpingUnit(
+    geometry="class_i",  # convencional; "class_iii" ou "air_balanced"
+    a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
+    strokes_per_minute=8.0,
+)
+unit.stroke_length                      # m (cerca de 2.24)
+unit.torque_factor(1.0)                 # m, a 1 rad depois do ponto morto inferior (cerca de 1.14)
+unit_result = simulate(
+    rods, tubing, pump, unit, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+)
+```
+
+O fator de torque é o torque no eixo da manivela por unidade de carga na haste polida.
+[Unidade de bombeio e torque](theory/pumping-unit.md) traz as equações desta seção e da
+próxima.
+
+## Torque no redutor e contrabalanceio
+
+`torque_analysis` fornece o torque no redutor ao longo do ciclo de `unit_result`, com o
+contrabalanceio da unidade. Aqui o momento máximo dos contrapesos é de 250.000 in·lbf, e
+a unidade é uma C-228D-213-86, com um redutor de 228.000 in·lbf:
+
+```python
+from rodlift.rodpump import (
+    CrankCounterbalance, optimum_counterbalance, parse_unit_designation, torque_analysis,
+)
+
+rating = parse_unit_designation("C-228D-213-86")
+unbalance = 450 * units.LBF             # desbalanceio estrutural da unidade, 450 lbf, em N
+torque = torque_analysis(
+    unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+    structural_unbalance=unbalance,
+)
+torque.peak / units.IN_LBF              # pico do torque líquido, in·lbf (cerca de 3.08e5)
+torque.peak / rating.torque_rating      # da capacidade do redutor (cerca de 135 %)
+torque.minimum / units.IN_LBF           # o menor torque líquido, no curso descendente, in·lbf (cerca de -1.52e5)
+```
+
+<!-- figure: simulation_torque -->
+
+A figura mostra `torque.net` e as suas duas parcelas ao longo de uma volta da manivela:
+o torque da carga das hastes (`torque.rod`) e o dos contrapesos, que se opõe a ele.
+Estes contrapesos são leves demais para o poço. O torque líquido tem o seu pico no curso
+ascendente, acima da capacidade do redutor, e fica abaixo de zero no curso descendente,
+em que as hastes, ao descer, giram a manivela. `optimum_counterbalance` fornece o
+momento com o qual os dois cursos têm o mesmo pico:
+
+```python
+moment = optimum_counterbalance(unit_result, unit, structural_unbalance=unbalance)
+moment / units.IN_LBF                   # momento máximo dos contrapesos, in·lbf (cerca de 3.95e5)
+balanced = torque_analysis(
+    unit_result, unit, CrankCounterbalance(max_moment=moment), structural_unbalance=unbalance,
+)
+balanced.peak / units.IN_LBF            # o pico dos dois cursos, in·lbf (cerca de 1.82e5)
+balanced.peak / rating.torque_rating    # da capacidade do redutor (cerca de 80 %)
+```
+
+O fabricante da unidade informa o desbalanceio estrutural, com o seu sinal. As duas
+funções o recebem: um momento calculado sem ele não iguala os dois picos.
+
 ## Verificações de projeto
 
 As tensões nas hastes obtidas em uma simulação vão para o diagrama de Goodman modificado
-(hastes Grau D por padrão), e a sua carta é comparada com as capacidades nominais da
-designação API de uma unidade de bombeio. Aqui elas verificam `unit_result`, a simulação
-com a unidade de bombeio da nota *Movimento da haste polida*:
+(hastes Grau D por padrão), e a sua carta e o seu torque são comparados com as
+capacidades nominais da designação API de uma unidade de bombeio. Aqui as duas
+verificações são de `unit_result`, a simulação com a unidade de bombeio das seções
+acima:
 
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
@@ -275,16 +285,19 @@ rods_check.loading_percent[1]   # seção de baixo, % (cerca de 63.4)
 rods_check.in_compression    # (False, False): nenhuma seção entra em compressão efetiva
 rods_check.ok                # True: dentro da tensão admissível, e sem seção em compressão
 
-unit_check = check_pumping_unit("C-228D-213-86", unit_result)
+unit_check = check_pumping_unit(rating, unit_result, balanced)
+unit_check.torque_loading_percent      # pico do torque líquido, % de 228,000 in·lbf (cerca de 79.7)
 unit_check.structure_loading_percent   # pico de carga na haste polida, % de 21,300 lbf (cerca de 57.0)
 unit_check.critical_speed              # ciclos/min para este curso (cerca de 18.2)
+unit_check.ok                          # True
+check_pumping_unit(rating, unit_result, torque).ok   # False: o torque com 250,000 in·lbf
 ```
 
-Passe um resultado de `torque_analysis` como terceiro argumento para verificar também o
-torque no redutor. O resultado de `simulate` sabe para qual coluna de hastes, qual
-movimento e qual velocidade de bombeio ele foi calculado, de modo que nenhuma das duas
-funções os pede de novo; uma coluna ou uma velocidade que não seja a do resultado é
-recusada.
+`check_pumping_unit` também aceita a própria designação no lugar de `rating`. O torque
+pode ser omitido: `torque_loading_percent` fica então sem valor (NaN), e `ok` nada diz
+do redutor. O resultado de `simulate` sabe para qual coluna de hastes, qual movimento e
+qual velocidade de bombeio ele foi calculado, de modo que nenhuma das duas funções os
+pede de novo; uma coluna ou uma velocidade que não seja a do resultado é recusada.
 
 A verificação de Goodman usa a tensão real nas hastes. Já a compressão é avaliada pela
 carga *efetiva*, a carga real mais a pressão local do fluido multiplicada pela área da
@@ -314,6 +327,38 @@ pip = pump_intake_pressure(
 pip.intake_pressure       # Pa (cerca de 3.01e6)
 pip.gradient_correction   # fator médio de correção do gradiente de líquido (cerca de 0.76)
 ```
+
+## Da carta medida à carta de fundo
+
+`diagnose` faz o caminho inverso: a partir de uma carta de superfície, por exemplo uma
+carta medida, calcula a carta de fundo. Ele recebe a posição e a carga igualmente
+espaçadas no tempo ao longo de um ciclo. Aqui elas são as da carta simulada de
+`unit_result`:
+
+```python
+from rodlift.rodpump import diagnose
+
+pump_card = diagnose(
+    rods, unit_result.surface_position, unit_result.surface_load,
+    strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
+    wellhead_pressure=1.0e6,
+)
+pump_card.plunger_travel / IN           # percurso do pistão, in (cerca de 80.3)
+pump_card.pump_load                     # carga na haste de fundo ao longo do ciclo, N
+```
+
+Uma posição medida traz ruído, que este cálculo amplificaria: 2 mm de ruído em uma carta
+de 1.500 pontos põem na carta de fundo um erro de 20 a 40 % da carga de fluido. Por isso
+`diagnose` usa apenas os 20 primeiros harmônicos da posição (`position_harmonics`), que
+contêm por inteiro o movimento de uma unidade de bombeio de viga, e a carga completa,
+cujo ruído não é amplificado. Aumente esse número para um movimento com reversões
+bruscas, como o de uma unidade de curso longo.
+
+A carta tem de ser exatamente um ciclo, e o ponto que vem depois do último é o primeiro.
+`diagnose` trata a carta como periódica: uma carta cortada 2 % antes do fim do ciclo deu
+uma carga de fundo errada em 16 % da carga de fluido no seu pior ponto. Um
+`SimulationWarning` relata a carta cujo último ponto não leva de volta ao primeiro, por
+1 % de um ciclo ou mais, e a que contém mais de um ciclo.
 
 ## A leitura de uma carta de fundo
 
@@ -354,8 +399,7 @@ simulação de uma bomba que bate tem um valor negativo, que a função recusa: 
 uma simulação assim é a da mesma bomba com o espaçamento entre as válvulas que lhe
 falta, e é lida com 0.
 
-Uma carta que `diagnose` calculou é lida do mesmo modo. A de `unit_result`, da nota
-*Movimento da haste polida*:
+Uma carta que `diagnose` calculou é lida do mesmo modo. A da seção acima:
 
 ```python
 measured = read_pump_card(

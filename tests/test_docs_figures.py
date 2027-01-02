@@ -26,7 +26,7 @@ import pytest
 from rodlift import units
 from rodlift.inflow import LinearIPR
 from rodlift.nodal import NodalResult
-from rodlift.rodpump import RodPumpResult, RodStringLoading, TorqueAnalysis
+from rodlift.rodpump import RodPumpResult, RodStringLoading, TorqueAnalysis, UnitRating
 from rodlift.traverse import TraverseResult
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,6 +127,7 @@ def _variables() -> dict[str, Any]:
             minimum=-2.4e4,
             cyclic_load_factor=1.2,
         ),
+        "rating": UnitRating(torque_rating=1.25e4, structure_capacity=9.0e4, max_stroke=2.2),
         "rods_check": RodStringLoading(
             top_depth=np.array([0.0, 600.0]),
             max_stress=np.array([1.0e8, 5.2e7]),
@@ -276,6 +277,26 @@ def test_the_traverse_has_depth_downwards_and_the_torque_in_the_order_of_the_ang
     plt.close(figure)
 
 
+def test_the_torque_of_the_second_guide_has_the_rating_of_the_gearbox(
+    figures: ModuleType,
+) -> None:
+    variables, theme = _variables(), figures.THEMES[0]
+    for language, written in (
+        ("en", "rating of the gearbox: 12.5 kN·m"),
+        ("pt", "capacidade do redutor: 12,5 kN·m"),
+    ):
+        words = figures.WORDS[language]
+        without, figure = (
+            figures.FIGURES[name](variables, words, theme)
+            for name in ("torque", "simulation_torque")
+        )
+        rating = figure.axes[0].get_lines()[len(without.axes[0].get_lines()) :]
+        assert [list(line.get_ydata()) for line in rating] == [[12.5, 12.5]]
+        assert written in [text.get_text() for text in _texts(figure)]
+        figures.plt.close(without)
+        figures.plt.close(figure)
+
+
 def test_the_rod_loading_has_depth_downwards_and_a_limit_for_each_section(
     figures: ModuleType,
 ) -> None:
@@ -311,7 +332,8 @@ def test_a_figure_is_a_plot_of_the_package(figures: ModuleType) -> None:
 
     The call beside each figure is the one that a reader makes with the result of the
     page. The figure of the site has other colours, the names at the lines, and the lines
-    that a page adds: the published loads of the handbook, the zero of the torque.
+    that a page adds: the published loads of the handbook, the zero of the torque and the
+    rating of the gearbox.
     """
     plot, plt = figures.rodlift.plot, figures.plt
     variables, words, theme = _variables(), figures.WORDS["en"], figures.THEMES[0]
@@ -334,6 +356,9 @@ def test_a_figure_is_a_plot_of_the_package(figures: ModuleType) -> None:
         "cards": plot.cards(variables["result"], units={"force": "kN"}),
         "handbook": plot.cards(variables["example"], units={"length": "in", "force": "lbf"}),
         "torque": plot.torque(variables["torque"], units={"angle": "deg", "torque": "kN.m"}),
+        "simulation_torque": plot.torque(
+            variables["torque"], units={"angle": "deg", "torque": "kN.m"}
+        ),
         "rod_loading": plot.rod_loading(
             variables["result"], variables["rods_check"], units={"stress": "MPa"}
         ),
@@ -345,7 +370,7 @@ def test_a_figure_is_a_plot_of_the_package(figures: ModuleType) -> None:
             units={"liquid_rate": "m3/d", "pressure": "MPa"},
         ),
     }
-    assert set(calls) == {name for name in NAMES if not name.startswith("simulation_")}
+    assert set(calls) == set(NAMES) - {"simulation_cards"}  # the figure ``cards`` again
     for name, ax in calls.items():
         figure = figures.FIGURES[name](variables, words, theme)
         site = figure.axes[0]
@@ -503,6 +528,5 @@ def test_the_pages_ask_for_figures_that_exist_and_the_translations_for_the_same(
 
 def test_the_figures_of_the_pages_are_those_of_the_hook(figures: ModuleType) -> None:
     assert set(figures.FIGURES) == set(NAMES)
-    # The second guide of the rod pump draws the cards and the torque as the first does.
+    # The second guide of the rod pump draws the cards as the first does.
     assert figures.FIGURES["simulation_cards"] is figures.FIGURES["cards"]
-    assert figures.FIGURES["simulation_torque"] is figures.FIGURES["torque"]

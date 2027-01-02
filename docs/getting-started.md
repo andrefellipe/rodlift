@@ -476,8 +476,9 @@ warnings.simplefilter("error", RodliftWarning)
 
 ## Next steps
 
-- [Simulating a rod pump](rod-pump-simulation.md): the simulation and its checks in
-  detail.
+- [Simulating a rod pump](rod-pump-simulation.md): the simulation in detail, a pumping
+  unit by its dimensions, its torque and counterbalance, the checks of a design, and the
+  pump card from a measured one.
 - [Designing a rod-pumped well](well-design.md): the choice of a pump size and a pumping
   speed for one well, from the well test to a checked pump, rod string and pumping unit.
 - [A well as data](case.md): the well of this page read from a file of TOML or of JSON,
