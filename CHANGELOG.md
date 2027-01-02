@@ -422,6 +422,13 @@ All notable changes to this project are documented here. The format follows
   `warnings` has those texts now, and a fifth well, with the volume of a year in the
   place of a rate per day, shows one. *Getting started*, the theory of nodal analysis
   and *Scope and limitations* say where to read them.
+- **The page *Verification status* marks the methods that have no reference data**
+  (#555), with † in its tables. It said that every method is also checked against the
+  reference implementation, which is so for the fluid properties, the flow correlations,
+  the pressure traverses and the rod-pump simulator. The inflow relationships, nodal
+  analysis, the torque, the design checks, the diagnosis and the reading of a card, the
+  plunger slippage, the intake pressure from a fluid level and five smaller methods are
+  checked against their publications alone.
 
 ### Internal
 

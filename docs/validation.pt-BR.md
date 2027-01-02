@@ -5,14 +5,17 @@ comparados com poços medidos.
 
 ## Dados de referência
 
-Cada correlação é comparada com dados de referência gerados por uma implementação
-mantida à parte, em precisão simples, das mesmas equações publicadas. Essa implementação
-não é pública e não constitui evidência independente: ela foi corrigida junto com o
-rodlift sempre que uma conferência com uma publicação encontrou um erro. Os seus dados
-protegem contra regressões e erros de programação; que as equações são as publicadas é
-demonstrado pelos exemplos resolvidos abaixo e pelas conferências com as fontes na
-[página de verificação](verification.md). Os arquivos de dados
-ficam em [`tests/reference/`](https://github.com/andrefellipe/rodlift/tree/main/tests/reference)
+As propriedades dos fluidos, as correlações de escoamento, os perfis de pressão e o
+simulador do bombeio mecânico são comparados com dados de referência gerados por uma
+implementação mantida à parte, em precisão simples, das mesmas equações publicadas. Essa
+implementação não é pública e não constitui evidência independente: ela foi corrigida
+junto com o rodlift sempre que uma conferência com uma publicação encontrou um erro. Os
+seus dados protegem contra regressões e erros de programação; que as equações são as
+publicadas é demonstrado pelos exemplos resolvidos abaixo e pelas conferências com as
+fontes na [página de verificação](verification.md), que marca os métodos sem esses
+dados, como as relações de influxo e o torque na caixa de redução. Os arquivos de dados
+ficam em
+[`tests/reference/`](https://github.com/andrefellipe/rodlift/tree/main/tests/reference)
 (entradas e saídas em unidades de campo), e as tolerâncias de cada conjunto de dados, em
 `tests/reference/tolerances.toml`. Como a referência roda em precisão simples, espera-se
 uma concordância de algumas partes em 10⁵.
