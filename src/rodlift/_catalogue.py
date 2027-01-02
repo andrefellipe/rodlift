@@ -1,12 +1,17 @@
 """The methods that are chosen by a name: their kinds, where each is chosen, their sources.
 
 What ``rodlift methods`` writes, and what the tool of the same name of the MCP server
-will return (internal). A *kind* of method is one choice that a calculation leaves to its
-caller: the correlation of the pressure gradient, the method of the dead-oil viscosity,
-the model of the plunger slippage. Its names are those of the ``Literal`` alias of the
-public API, read here from the alias, so that a method cannot be listed that no function
-takes. The default of each place where a method is chosen is read from the function or
-from the class.
+will return (internal). A *kind* of method is a choice, which a calculation leaves to its
+caller, between methods for one quantity: the correlation of the pressure gradient, the
+method of the dead-oil viscosity, the model of the plunger slippage. Its names are those
+of the ``Literal`` alias of the public API, read here from the alias, so that a method
+cannot be listed that no function takes. The default of each place where a method is
+chosen is read from the function or from the class.
+
+An argument that takes one of a few names is not always of a kind. The ``criterion`` of
+:func:`rodlift.rodpump.optimum_counterbalance` says what a balanced unit is, and the
+torque is computed in one way for both. ``tests/test_catalogue.py`` has the list of such
+arguments, and fails where another public function or class takes a name and is not here.
 
 The inflow relationships are classes of the public API, and not names that a function
 takes: an object of the class has the reservoir of a well. The names of that kind are
@@ -233,7 +238,7 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
                 "beggs_brill": ("BeggsBrill1973",),
                 "chawla": ("Chawla1969", "Chawla1968"),
                 "eaton": ("Eaton1967", "BrillMukherjee1999", "BrillBeggs1991"),
-                "dukler": ("Dukler1964", "BrillBeggs1991"),
+                "dukler": ("Dukler1964b", "BrillBeggs1991"),
                 "minami_brill": ("MinamiBrill1987",),
             },
         ),
@@ -341,6 +346,7 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
             LiquidViscosityMethod,
             (
                 Use("rodlift.traverse.pressure_traverse", "liquid_viscosity_method"),
+                Use("rodlift.traverse.flow_state", "liquid_viscosity_method"),
                 Use("rodlift.pvt.liquid.liquid_viscosity", "method"),
             ),
             {
@@ -353,7 +359,9 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
             LiquidDensityMethod,
             (
                 Use("rodlift.traverse.pressure_traverse", "liquid_density_method"),
+                Use("rodlift.traverse.flow_state", "liquid_density_method"),
                 Use("rodlift.flow.oil_water.liquid_mixture_density", "method"),
+                Use("rodlift.flow.oil_water.in_situ_water_holdup", "method"),
             ),
             {
                 "no_slip": (),
@@ -516,11 +524,6 @@ CITATIONS: Final[Mapping[str, str]] = MappingProxyType(
             "Díaz Reina, C.A. and Pedraza Velandia, J.J. (2012). *Análisis de sensibilidades "
             "para correlaciones PVT: aplicación a aceites negros*. Undergraduate thesis, "
             "Universidad Industrial de Santander, eqs. 3.27-3.28, 3.52-3.53, 3.59."
-        ),
-        "Dukler1964": (
-            'Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional pressure drop in '
-            'two-phase flow: B. An approach through similarity analysis." *AIChE J.*, 10(1), '
-            "44-51."
         ),
         "Dukler1964b": (
             'Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional pressure drop in '

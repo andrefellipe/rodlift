@@ -393,6 +393,11 @@ All notable changes to this project are documented here. The format follows
   curves in closed form, with the rates at which each computes its outflow curve, and
   300 with the tubing curves of the 25 correlations, are the same to the last digit.
   Neither the command line nor the server takes a tolerance: this is the Python API.
+- **`rodlift methods` lists every place where a method is chosen** (#550), and so does
+  the tool of the server. Three were left out: the two methods of the liquid that
+  `rodlift.traverse.flow_state` takes, and that of
+  `rodlift.flow.oil_water.in_situ_water_holdup`. The paper of Dukler, Wicks & Cleveland
+  had two keys in the lists of references, and has one.
 
 ### Documentation
 

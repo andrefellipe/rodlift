@@ -31,7 +31,7 @@ References
    Brown, K.E. (1967). "The prediction of flow patterns, liquid holdup and pressure
    losses occurring during continuous two-phase flow in horizontal pipelines."
    *J. Pet. Technol.*, 19(6), 815-828.
-.. [Dukler1964] Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional
+.. [Dukler1964b] Dukler, A.E., Wicks, M. and Cleveland, R.G. (1964). "Frictional
    pressure drop in two-phase flow: B. An approach through similarity analysis."
    *AIChE J.*, 10(1), 44-51.
 .. [MinamiBrill1987] Minami, K. and Brill, J.P. (1987). "Liquid holdup in wet-gas
@@ -555,7 +555,7 @@ def eaton(state: FlowState) -> float:
 
 
 def dukler(state: FlowState) -> float:
-    """Liquid holdup after Dukler et al. [Dukler1964]_.
+    """Liquid holdup after Dukler et al. [Dukler1964b]_.
 
     ``H_L`` is read from the holdup chart used with Dukler's Case II method, as reproduced
     by Brill & Beggs (1991, Fig. 4.4, "after Baker et al."; the chart is not in the 1964
