@@ -28,9 +28,10 @@ class Parser(argparse.ArgumentParser):
         """Refuse the command line: the usage and one line, however long what was typed.
 
         Where the process has no standard error, only the exit status says it: argparse
-        would write the usage on the standard output then.
+        would write the usage on the standard output then. A closed file counts as none:
+        from Python 3.15 on argparse asks it for its colours, which raises an error.
         """
-        if sys.stderr is None:
+        if sys.stderr is None or getattr(sys.stderr, "closed", False):
             self.exit(2)
         super().error(one_line(message))
 

@@ -1097,9 +1097,14 @@ def test_a_refused_command_line_without_a_standard_error_writes_nothing(
     refused: tuple[str, ...], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """argparse would write the usage on the standard output, where a program reads a result."""
-    monkeypatch.setattr(sys, "stderr", None)
-    assert main(list(refused)) == REFUSED
-    assert capsys.readouterr().out == ""
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")  # with colours, for which argparse asks the stream
+    closed = io.StringIO()
+    closed.close()
+    for error in (None, closed):
+        monkeypatch.setattr(sys, "stderr", error)
+        assert main(list(refused)) == REFUSED
+        assert capsys.readouterr().out == ""
 
 
 def not_in_ascii(*_: object, **__: object) -> Answer:

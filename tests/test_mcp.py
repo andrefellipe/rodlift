@@ -866,6 +866,8 @@ def test_a_refused_command_line_writes_nothing_on_the_output_of_the_protocol(
     argv: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Whatever the standard error is: argparse would write the usage on the output without one."""
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm")  # with colours, for which argparse asks the stream
     closed = io.StringIO()
     closed.close()
     for error in (None, closed):
