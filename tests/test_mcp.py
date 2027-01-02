@@ -491,7 +491,7 @@ def test_a_defect_of_rodlift_is_an_error_without_the_text_of_the_exception(
     (record,) = [each for each in caplog.records if each.name == "rodlift.mcp"]
     assert record.levelno == logging.ERROR
     assert record.getMessage() == "the tool methods failed"
-    assert record.exc_info is not None
+    assert record.exc_info
     assert isinstance(record.exc_info[1], ZeroDivisionError)
     assert "private.json" in caplog.text  # the log has the error, and the result does not
 

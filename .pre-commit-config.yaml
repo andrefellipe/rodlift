@@ -13,7 +13,7 @@ repos:
         # The two sets of reference data that are larger.
         exclude: ^tests/reference/(rodpump/dynamometer|traverse/gradient_traverse)\.json$
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.6
+    rev: v0.17.8
     hooks:
       - id: ruff-check
         args: [--fix]
