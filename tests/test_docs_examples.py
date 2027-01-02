@@ -136,6 +136,11 @@ _CODE_OR_COMMENT = re.compile(
 _WRITTEN_NUMBER = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w.])")
 _PRINTS = "which prints"
 _CONSOLE = re.compile(r"^(?P<indent>[ \t]*)```console[ \t]*$")
+#: Any block of a page: its first line, with the language and the title, and its text.
+_ANY_BLOCK = re.compile(
+    r"^(?P<indent>[ \t]*)```(?P<first>\S[^\n]*)\n(?P<text>.*?)^(?P=indent)```[ \t]*$",
+    re.MULTILINE | re.DOTALL,
+)
 _PROMPT = "$ "
 _STATUS = "echo $?"
 _FORMATTED = " | python -m json.tool"
@@ -297,6 +302,20 @@ def _files(path: Path) -> dict[str, Block]:
         assert m["name"] not in files, f"{path}:{start + 1}: a second file {m['name']}"
         files[m["name"]] = Block(start + 1, textwrap.dedent("\n".join(body)) + "\n")
     return files
+
+
+def _other_blocks(path: Path) -> list[tuple[str, str]]:
+    """The blocks that are neither Python nor a file: what an example prints, a session at a
+    terminal, a query, a command. The first line of each, and its text."""
+    text = path.read_text(encoding="utf-8")
+    blocks = list(_ANY_BLOCK.finditer(text))
+    fences = re.findall(r"^[ \t]*```", text, re.MULTILINE)
+    assert len(fences) == 2 * len(blocks), f"{path}: the test cannot read a block"
+    return [
+        (block["first"], block["text"])
+        for block in blocks
+        if not any(kind.match(block[0].partition("\n")[0]) for kind in (_FENCE, _FILE))
+    ]
 
 
 @dataclass(frozen=True)
@@ -1108,10 +1127,9 @@ def test_translation_matches_the_english_page(page: Path) -> None:
         where = f"{page.relative_to(ROOT)}:{ours.line}"
         for mine, source in zip(_code_and_numbers(ours), _code_and_numbers(theirs), strict=True):
             assert mine == source, f"{where}: differs from {english.name}:{theirs.line}"
-    sessions = [(command.text, command.output) for command in _commands(page)]
-    assert sessions == [(command.text, command.output) for command in _commands(english)], (
-        "the sessions at a terminal differ from the English page"
-    )
+    blocks = zip(_other_blocks(page), _other_blocks(english), strict=True)
+    for ours_block, their_block in blocks:
+        assert ours_block == their_block, f"a block differs from that of {english.name}"
 
 
 @pytest.mark.parametrize("page", TRANSLATIONS, ids=lambda p: p.relative_to(ROOT).as_posix())
