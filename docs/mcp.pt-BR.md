@@ -117,10 +117,13 @@ rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
   `--port` dizem outro endereço.
 - **Ele atende pelos nomes que conhece.** Um pedido que chama o servidor por um nome que
   `--allow-host` não deu tem o status 421, exceto os nomes da máquina para si mesma.
-- **Nenhuma página da web pode chamá-lo.** Um navegador diz no cabeçalho `Origin` de que
-  página vem um pedido, e um pedido assim tem o status 403, a menos que `--allow-origin`
-  dê essa página. De outro modo, uma página que você visita poderia usar um servidor da
-  sua máquina.
+- **Nenhuma página da web pode chamá-lo**, exceto as que você nomeia. Um navegador diz
+  no cabeçalho `Origin` de que página vem um pedido, e um pedido assim tem o status 403,
+  a menos que `--allow-origin` dê essa página, como em `--allow-origin
+  https://wells.example.com`. De outro modo, uma página que você visita poderia usar um
+  servidor da sua máquina. Ao navegador de uma página que você nomeia, o servidor também
+  diz que ela pode chamá-lo e ler as suas respostas (CORS). Essa página também envia o
+  token, e quem a abre pode lê-lo.
 
 O Claude Code recebe o endereço e o token em uma linha de comando:
 

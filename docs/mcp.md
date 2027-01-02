@@ -117,9 +117,13 @@ rodlift-mcp: with the token of this run. RODLIFT_MCP_TOKEN sets one that stays.
   `--port` say another address.
 - **It answers to the names that it knows.** A request that calls the server by a name
   that `--allow-host` did not give has status 421, but for those of the machine to itself.
-- **No web page can call it.** A browser says in the header `Origin` which page a request
-  comes from, and such a request has status 403 unless `--allow-origin` gives that page.
-  A page that you visit could otherwise use a server on your machine.
+- **No web page can call it** but those that you name. A browser says in the header
+  `Origin` which page a request comes from, and such a request has status 403 unless
+  `--allow-origin` gives that page, as `--allow-origin https://wells.example.com`. A
+  page that you visit could otherwise use a server on your machine. To the browser of a
+  page that you name, the server also says that the page may call it and read its
+  answers (CORS). Such a page sends the token too, so whoever opens the page can read
+  it.
 
 Claude Code takes the address and the token on a command line:
 

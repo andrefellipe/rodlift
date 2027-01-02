@@ -423,6 +423,14 @@ All notable changes to this project are documented here. The format follows
   case. The name of a host has no case (RFC 9110, Section 4.2.3), and a dot can end it
   (RFC 3986, Section 3.2.2). The name of a web page, in the header `Origin`, is compared
   without its case too, with every version of the SDK.
+- **A web page that `--allow-origin` names can call the server over HTTP from a
+  browser** (#545). Before the call of a page of another origin, a browser asks whether
+  the page may send it, by a request `OPTIONS` without the token, and the server
+  answered it with status 405; nor did an answer say that the page may read it. So no
+  browser let the page through. The server now says both (CORS) to the browser of a page
+  that is named, and to no other. A page given with the port that its scheme has by
+  itself, such as `https://wells.example.com:443`, is taken as a browser names it,
+  without the port.
 
 ### Documentation
 

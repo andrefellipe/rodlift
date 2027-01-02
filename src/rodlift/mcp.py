@@ -123,6 +123,8 @@ _HOST_NAME: Final = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9_-]+(\.[a-z0-9_-]+)*)(:
 _ORIGIN: Final = re.compile(rf"[a-z][a-z0-9+.-]*://{_HOST_NAME.pattern}")
 _FINAL_DOT: Final = re.compile(rb"\.(?=(:[0-9]*)?\Z)")
 """The dot that can end the name of a host: that of the root of all names."""
+_OWN_PORT: Final = {"http": ":80", "https": ":443"}
+"""The port that each scheme of a web page has where none is given."""
 _ANY_NAME: Final = "*"
 """In the place of a name of the server: whatever name a request calls it by."""
 _NAME_OR_ANY: Final = re.compile(rf"\*|{_HOST_NAME.pattern}")
@@ -264,8 +266,10 @@ def application(
     allowed_origins
         The web pages that may call, such as ``"https://wells.example.com"``. A browser
         names the page in the header ``Origin``, and a request that has one which is not
-        among these is refused with status 403, as the protocol requires. None by default:
-        an assistant that is not a web page sends no such header.
+        among these is refused with status 403, as the protocol requires. To one that is,
+        the application gives the headers by which a browser lets a page of another origin
+        call it and read the answer (CORS). None by default: an assistant that is not a web
+        page sends no such header.
     token
         What a client must send in ``Authorization: Bearer …``; a request without it is
         refused with status 401. By default nothing is asked, and whatever runs the
@@ -285,7 +289,7 @@ def application(
         If the SDK is not installed. The message says how to install it.
     """
     hosts = _names("allowed_hosts", allowed_hosts, _NAME_OR_ANY, _A_HOST)
-    origins = _names("allowed_origins", allowed_origins, _ORIGIN, _AN_ORIGIN)
+    origins = _pages("allowed_origins", allowed_origins)
     if token is not None and not _TOKEN.fullmatch(token):
         raise InvalidInputError(f"token: {_WRONG_TOKEN}")
     built = server()
@@ -306,6 +310,20 @@ def application(
         ),
     )
     served.add_middleware(_Gate, token=token, any_name=_ANY_NAME in hosts)
+    if origins:
+        from starlette.middleware.cors import CORSMiddleware  # noqa: PLC0415 - of the SDK
+
+        # Around the gate: a browser asks with OPTIONS, and without the token, whether a page
+        # of another origin may send a request, and shows the page no answer, a refusal
+        # included, without the header that names it. A client of the protocol also sends GET
+        # and DELETE, and goes on without a stream or a session after the 405 of the gate.
+        # The headers are those that the page asks for: the protocol has added some before.
+        served.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["POST", "GET", "DELETE"],
+            allow_headers=["*"],
+        )
     return served
 
 
@@ -318,6 +336,17 @@ def _names(field: str, given: Sequence[str], form: re.Pattern[str], example: str
         if not form.fullmatch(name):
             raise InvalidInputError(f"{field}: must be as {example!r}, got {short(name)}")
     return names
+
+
+def _pages(field: str, given: Sequence[str]) -> list[str]:
+    """The web pages of ``given`` as a browser names them in the header ``Origin``.
+
+    It leaves out the port that the scheme has by itself (RFC 6454, 6.2).
+    """
+    return [
+        name.removesuffix(_OWN_PORT.get(name.partition(":")[0], ":"))
+        for name in _names(field, given, _ORIGIN, _AN_ORIGIN)
+    ]
 
 
 class _Gate:
@@ -544,7 +573,8 @@ def _parser() -> Parser:
     )  # fmt: skip
     http.add_argument(
         "--allow-origin", action="append", metavar="ORIGIN",
-        help="a web page that may call, such as https://wells.example.com; can repeat",
+        help="a web page that may call from a browser, such as https://wells.example.com; "
+        "can repeat",
     )  # fmt: skip
     http.add_argument(
         "--no-token", action="store_true",
@@ -627,7 +657,7 @@ def _start_http(program: str, asked: argparse.Namespace) -> int:
         # Under the names of the options, before the application checks them under its own.
         _names("--host", [_in_a_url(host)], _HOST_NAME, "127.0.0.1")
         _names("--allow-host", names, _NAME_OR_ANY, _A_HOST)
-        origins = _names("--allow-origin", asked.allow_origin or [], _ORIGIN, _AN_ORIGIN)
+        origins = _pages("--allow-origin", asked.allow_origin or [])
         app = application(allowed_hosts=names, allowed_origins=origins, token=token or made)
     except InvalidInputError as error:
         _say(f"{program}: error: {error}")
