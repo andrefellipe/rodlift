@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from rodlift import __version__
 from rodlift._data import bounded, short
+from rodlift._parser import Parser
 from rodlift._tools import ANNOTATIONS, INSTRUCTIONS, TOOLS, call, input_schema, output_schema
 from rodlift._tools import text_of as _text_of
 from rodlift.exceptions import InvalidInputError, RodliftError
@@ -483,11 +484,9 @@ def _port(text: str) -> int:
     return port
 
 
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+def _parser() -> Parser:
+    parser = Parser(
         prog="rodlift-mcp",
-        allow_abbrev=False,
-        formatter_class=argparse.RawDescriptionHelpFormatter,
         description=(
             "The server of rodlift for AI assistants, over the Model Context Protocol:\n"
             "the calculations of rodlift as tools that an assistant calls.\n"

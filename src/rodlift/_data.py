@@ -555,6 +555,11 @@ def bounded(message: str) -> str:
     return f"{message[:half]}{_LEFT_OUT}{message[-half:]}"
 
 
+def one_line(text: str) -> str:
+    """A text as one line of bounded length, for the standard error."""
+    return bounded(" ".join(text.split()))
+
+
 def refuse(path: str, message: str) -> InvalidInputError:
     """The error for the data at ``path``: its message starts with the place.
 

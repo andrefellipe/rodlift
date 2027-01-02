@@ -50,7 +50,7 @@ from mcp import Client, MCPError, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 
 import rodlift
-from rodlift import _cli, _tools
+from rodlift import _cli, _data, _tools
 from rodlift import mcp as rodlift_mcp
 from rodlift._calculations import Answer, fluid_properties
 from rodlift._tools import INSTRUCTIONS, MOST_VALUES, TOOLS, call, text_of
@@ -657,6 +657,30 @@ def test_a_command_line_that_is_not_the_one_of_the_command_is_refused(
     assert out == ""
     assert err.startswith("usage: rodlift-mcp [-h] [--version] [--http]")
     assert "\nrodlift-mcp: error: " in err
+
+
+@pytest.mark.parametrize("argv", [["--nothing"], ["serve"], ["--port", "8000"], ["--port", "x"]])
+def test_a_refused_command_line_writes_nothing_on_the_output_of_the_protocol(
+    argv: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Whatever the standard error is: argparse would write the usage on the output without one."""
+    closed = io.StringIO()
+    closed.close()
+    for error in (None, closed):
+        monkeypatch.setattr(sys, "stderr", error)
+        assert rodlift_mcp.main(argv) == 2
+        assert capsys.readouterr().out == ""
+
+
+def test_a_command_line_that_is_refused_is_said_in_a_line_of_bounded_length(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert rodlift_mcp.main([f"--{'x' * 5000}\n"]) == 2
+    usage, _, line = capsys.readouterr().err.rpartition("\nrodlift-mcp: error: ")
+    assert usage.startswith("usage: rodlift-mcp [-h]")
+    assert line.startswith("unrecognized arguments: --xxx")
+    assert len(line) <= _data._LONGEST_MESSAGE + 1  # the end of the line
+    assert line.count("\n") == 1
 
 
 def test_the_command_serves_until_its_input_ends_and_writes_nothing_of_its_own(

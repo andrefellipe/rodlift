@@ -1087,6 +1087,20 @@ def test_a_standard_error_that_takes_no_more_changes_no_exit_status(
     assert "error" not in out
 
 
+@pytest.mark.parametrize(
+    "refused",
+    [(), ("fluid",), ("fluid", "-", "--bogus"), ("case", "check"), ("mcp", "--bogus"), ("no",)],
+    ids=" ".join,
+)
+def test_a_refused_command_line_without_a_standard_error_writes_nothing(
+    refused: tuple[str, ...], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """argparse would write the usage on the standard output, where a program reads a result."""
+    monkeypatch.setattr(sys, "stderr", None)
+    assert main(list(refused)) == REFUSED
+    assert capsys.readouterr().out == ""
+
+
 def not_in_ascii(*_: object, **__: object) -> Answer:
     msg = "o que o programa não previu"
     raise LookupError(msg)

@@ -57,7 +57,7 @@ import warnings
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, Final, NamedTuple, NoReturn, TextIO
+from typing import Any, Final, NamedTuple, TextIO
 
 import numpy as np
 
@@ -82,7 +82,9 @@ from rodlift._calculations import (
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
-from rodlift._data import Given, bounded, listed, short
+from rodlift._data import Given, listed, short
+from rodlift._data import one_line as _line
+from rodlift._parser import Parser
 from rodlift._report import collect, distinct
 from rodlift._typing import FloatArray
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
@@ -1006,18 +1008,14 @@ def _case_schema_table(written: Mapping[str, Any]) -> list[str]:
 # --------------------------------------------------------------------------- #
 # The parser
 # --------------------------------------------------------------------------- #
-class _Parser(argparse.ArgumentParser):
-    """A parser whose words are whole, and that knows what a command was given.
+class _Parser(Parser):
+    """A parser that knows what a command was given.
 
-    An option is not found by the start of its name: ``--pres`` is not ``--pressure``,
-    so that an option added later cannot change what a command line means. The
-    arguments of a command are kept as they are added, and the commands of the program
-    by their names (``"case check"``), for :func:`reference`.
+    The arguments of a command are kept as they are added, and the commands of the
+    program by their names (``"case check"``), for :func:`reference`.
     """
 
     def __init__(self, **keywords: Any) -> None:
-        keywords.setdefault("allow_abbrev", False)
-        keywords.setdefault("formatter_class", argparse.RawDescriptionHelpFormatter)
         super().__init__(**keywords)
         self.arguments: list[argparse.Action] = []
         self.example = ""
@@ -1030,20 +1028,6 @@ class _Parser(argparse.ArgumentParser):
         options that do not go together.
         """
         self.arguments.append((within or self).add_argument(*names, **keywords))
-
-    def error(self, message: str) -> NoReturn:
-        """Refuse the command line: the usage and one line, however long what was typed."""
-        super().error(_line(message))
-
-    def _print_message(self, message: str, file: Any = None) -> None:
-        """Write the help, the version or a refusal, also to a stream that is a closed file.
-
-        argparse writes nothing to a standard stream that is not there or that takes no
-        more, and goes on. A closed file raises another error, which is taken in the
-        same way here: the status is still that of the command line.
-        """
-        with contextlib.suppress(ValueError):
-            super()._print_message(message, file)
 
 
 _CASE_HELP: Final = (
@@ -1863,11 +1847,6 @@ def reference() -> dict[str, dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 # The program
 # --------------------------------------------------------------------------- #
-def _line(text: str) -> str:
-    """A text as one line of bounded length, for the standard error."""
-    return bounded(" ".join(text.split()))
-
-
 def _write(stream: TextIO | None, text: str) -> None:
     """Write a line to a stream, whatever characters the encoding of the stream has."""
     if stream is None:  # a standard stream that is closed: Python writes nothing to it either

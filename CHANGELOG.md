@@ -393,6 +393,13 @@ All notable changes to this project are documented here. The format follows
   curves in closed form, with the rates at which each computes its outflow curve, and
   300 with the tubing curves of the 25 correlations, are the same to the last digit.
   Neither the command line nor the server takes a tolerance: this is the Python API.
+- **A command line that is refused writes nothing on the standard output, also without a
+  standard error** (#544). With the standard error closed (`2>&-`), `rodlift` and
+  `rodlift-mcp` wrote the usage of a wrong command line on the standard output, which
+  for the server belongs to the protocol. The exit status, 2, is now all that such a
+  process says. `rodlift-mcp` also takes what `rodlift` took already: a standard error
+  that is a closed file ended it with a `ValueError`, and a refusal repeated whatever
+  was typed, at any length.
 
 ### Documentation
 
