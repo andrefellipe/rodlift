@@ -1453,11 +1453,12 @@ each one has been checked.
   change the warning filters, which belong to the whole process: calculations in several
   threads keep their warnings apart.
 - A search that runs a calculation many times (`operating_point`,
-  `rod_pump_operating_point`) issues as warnings only what concerns the point it
-  returns. What the trial points reported is in the `diagnostics` of the result, each
-  distinct category and message once, and a number that was read at many points as the
-  range. A maximum rate of the inflow far above what the pipe carries, such as one in
-  m³/d, is one entry about the inflow.
+  `rod_pump_operating_point`) keeps what its points reported in the `diagnostics` of the
+  result, each distinct category and message once, and a number that was read at many
+  points as the range. `rod_pump_operating_point` also issues as warnings what concerns
+  the point that it returns. `operating_point` issues none of it: read its `diagnostics`
+  for a point with the status `"ok"` too. A maximum rate of the inflow far above what
+  the pipe carries, such as one in m³/d, is one entry about the inflow.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s

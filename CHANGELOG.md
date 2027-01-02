@@ -410,6 +410,13 @@ All notable changes to this project are documented here. The format follows
   pump. With the oil of its own fluid, 835 kg/m³, the same level gives 410 psi. In the
   same guide, 43 % of what the largest pump takes in is free gas, as its example
   computes, and not 45 % (#556).
+- **The table of wells keeps what the search of an operating point reports** (#549).
+  `operating_point` issues none of it as a warning: it is in the `diagnostics` of its
+  result, also where the returned point itself is outside the range of a method, and the
+  code of *A table of wells* and of *rodlift on Databricks* dropped it. Their column
+  `warnings` has those texts now, and a fifth well, with the volume of a year in the
+  place of a rate per day, shows one. *Getting started*, the theory of nodal analysis
+  and *Scope and limitations* say where to read them.
 
 ### Internal
 

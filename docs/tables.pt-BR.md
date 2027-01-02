@@ -17,19 +17,19 @@ import pandas as pd
 
 table = pd.DataFrame(
     {
-        "well": ["A-1", "A-2", "A-3", "A-4"],
-        "api": [30.0, 30.0, 30.0, 30.0],
-        "gas_sg": [0.70, 0.70, 0.50, 0.70],
-        "gor_scf_stb": [340.0, 340.0, 340.0, 340.0],
-        "water_cut": [0.10, 0.40, 0.10, 0.10],
-        "depth_ft": [4900.0, 4900.0, 4900.0, 4900.0],
-        "tubing_in": [2.441, 2.441, 2.441, 2.441],
-        "bottom_degf": [158.0, 158.0, 158.0, 158.0],
-        "surface_degf": [77.0, 77.0, 77.0, 77.0],
-        "wellhead_psia": [72.5, 72.5, 72.5, 72.5],
-        "reservoir_psia": [2175.0, 1305.0, 2175.0, 2175.0],
-        "test_bpd": [365.0, 126.0, 365.0, 365.0],
-        "test_psia": [1305.0, 725.0, 1305.0, 2300.0],
+        "well": ["A-1", "A-2", "A-3", "A-4", "A-5"],
+        "api": [30.0, 30.0, 30.0, 30.0, 30.0],
+        "gas_sg": [0.70, 0.70, 0.50, 0.70, 0.70],
+        "gor_scf_stb": [340.0, 340.0, 340.0, 340.0, 340.0],
+        "water_cut": [0.10, 0.40, 0.10, 0.10, 0.10],
+        "depth_ft": [4900.0, 4900.0, 4900.0, 4900.0, 4900.0],
+        "tubing_in": [2.441, 2.441, 2.441, 2.441, 2.441],
+        "bottom_degf": [158.0, 158.0, 158.0, 158.0, 158.0],
+        "surface_degf": [77.0, 77.0, 77.0, 77.0, 77.0],
+        "wellhead_psia": [72.5, 72.5, 72.5, 72.5, 72.5],
+        "reservoir_psia": [2175.0, 1305.0, 2175.0, 2175.0, 2175.0],
+        "test_bpd": [365.0, 126.0, 365.0, 365.0, 133225.0],
+        "test_psia": [1305.0, 725.0, 1305.0, 2300.0, 1305.0],
     }
 )
 ```
@@ -97,8 +97,8 @@ def flowing_point(well):
 ## Todos os poços, aconteça o que acontecer com um
 
 Na tabela de um campo, algumas linhas estão erradas. A função sobre a tabela dá a cada
-linha um status, e guarda em duas colunas o que o rodlift diz dela: os avisos do resultado,
-e o erro no lugar de um resultado.
+linha um status, e guarda em duas colunas o que o rodlift diz dela: os avisos, com o que
+a busca do ponto de operação informou, e o erro no lugar de um resultado.
 
 ```python
 import warnings
@@ -113,6 +113,7 @@ def flowing_points(wells):
     rows = []
     for well in wells.itertuples(index=False):
         row = dict.fromkeys(RESULTS) | {"well": well.well, "status": "error"}
+        searched = []
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always", RodliftWarning)
             try:
@@ -121,7 +122,9 @@ def flowing_points(wells):
                 row["error"] = str(error)
             else:
                 row |= {"status": point.status, "rate": point.rate, "pressure": point.pressure}
-        row["warnings"] = "\n".join(dict.fromkeys(str(each.message) for each in caught)) or None
+                searched = [each.message for each in point.diagnostics]
+        texts = [str(each.message) for each in caught] + searched
+        row["warnings"] = "\n".join(dict.fromkeys(texts)) or None
         rows.append(row)
     return pd.DataFrame(rows, columns=RESULTS)
 
@@ -141,11 +144,12 @@ print(in_field_units.to_string(index=False))
 que imprime
 
 ```text
-well  status  rate_bpd  pressure_psia
- A-1      ok     345.0         1362.0
- A-2 no_flow       0.0         1305.0
- A-3      ok     363.0         1311.0
- A-4   error       NaN            NaN
+well            status  rate_bpd  pressure_psia
+ A-1                ok     345.0         1362.0
+ A-2           no_flow       0.0         1305.0
+ A-3                ok     363.0         1311.0
+ A-4             error       NaN            NaN
+ A-5 outflow_undefined       NaN            NaN
 ```
 
 - **A-1** é surgente. **A-2** não é: em qualquer vazão, a coluna de produção pede mais
@@ -155,10 +159,14 @@ well  status  rate_bpd  pressure_psia
   provável que a sua densidade relativa tenha sido digitada errada.
 - **A-4** não tem resultado. A pressão do teste está acima da do reservatório, e a coluna
   `error` diz isso.
+- **A-5** tem um status e não tem vazão. O teste dele tem os 133.225 bbl de um ano
+  inteiro na coluna de uma vazão por dia. A busca parou onde o escoamento na coluna de
+  produção é crítico, e o último texto da sua coluna `warnings` pergunta pela unidade.
 
 ```python
 print(points["warnings"][2])
 print(points["error"][3])
+print(points["warnings"][4].splitlines()[-1])
 ```
 
 que imprime
@@ -166,6 +174,7 @@ que imprime
 ```text
 the hydrocarbon part of the gas has a specific gravity of 0.5, below that of methane (0.554), the lightest hydrocarbon: its pseudo-critical properties are extrapolated. gas_sg is the specific gravity of the whole gas, with its non-hydrocarbon components
 the test pressure must be at least 0 and below the reservoir pressure
+the maximum rate of the inflow, 0.4173 m³/s, is a liquid velocity of 138 m/s in the widest section of the pipe, and the search goes through the rates up to it; rodlift expects rates in m³/s (was the inflow given in m³/d or bbl/d?)
 ```
 
 Quatro coisas tornam isso seguro em uma tabela que ninguém leu linha por linha:
@@ -176,7 +185,9 @@ Quatro coisas tornam isso seguro em uma tabela que ninguém leu linha por linha:
   parar o trabalho. Um valor que falta é um erro do rodlift: `gor must be finite`.
 - **Os avisos são guardados, não silenciados.** O Python mostra um aviso uma vez para cada
   lugar do código, e assim uma tabela de mil poços imprimiria o primeiro e perderia os
-  outros.
+  outros. O que uma busca informa não é emitido: está em `diagnostics` do resultado, e
+  diz respeito também a um poço com o status `ok`, cuja própria vazão pode estar fora da
+  faixa de um método.
 - **Toda linha tem todas as colunas.** `dict.fromkeys` põe `None` onde uma linha não tem o
   que dizer. Sem isso, uma coluna de texto que nenhuma linha preenche guarda números (NaN),
   e o Spark a recusa.

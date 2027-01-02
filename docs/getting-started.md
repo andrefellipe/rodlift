@@ -211,6 +211,11 @@ NaN, and `last_rate` is where the search ended. `ok` is true for `"ok"` alone, a
 exception. [Results that did not succeed](scope.md#results-that-did-not-succeed) lists
 every status and what each result reports with it.
 
+What the search met on its way is in `flowing.diagnostics`: a rate that looks like one
+in m³/d, a traverse that stopped, a state outside the range of a method. None of it is
+issued as a warning. Read it where the status is not `"ok"`, and where it is: the rate
+of the well itself may be outside a range.
+
 ## 5. A rod pump
 
 A pump at the perforations, a rod string of two sections, and a conventional pumping

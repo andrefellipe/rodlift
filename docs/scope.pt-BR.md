@@ -1501,11 +1501,13 @@ mostra, método por método, como cada um foi conferido.
   biblioteca não altera os filtros de avisos, que pertencem ao processo inteiro:
   cálculos em várias threads mantêm seus avisos separados.
 - Uma busca que executa um cálculo muitas vezes (`operating_point`,
-  `rod_pump_operating_point`) emite como avisos apenas o que diz respeito ao ponto que
-  ela retorna. O que os pontos de tentativa informaram fica em `diagnostics` do
+  `rod_pump_operating_point`) guarda o que os seus pontos informaram em `diagnostics` do
   resultado, cada categoria e mensagem distintas uma só vez, e um número lido em muitos
-  pontos como a faixa deles. Uma vazão máxima do influxo muito acima da que o tubo
-  carrega, como uma em m³/d, é uma só entrada, sobre o influxo.
+  pontos como a faixa deles. `rod_pump_operating_point` também emite como avisos o que
+  diz respeito ao ponto que retorna. `operating_point` não emite nada disso: leia os
+  seus `diagnostics` também para um ponto com o status `"ok"`. Uma vazão máxima do
+  influxo muito acima da que o tubo carrega, como uma em m³/d, é uma só entrada, sobre o
+  influxo.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Um perfil de pressão também relata uma vazão de líquido que sozinha

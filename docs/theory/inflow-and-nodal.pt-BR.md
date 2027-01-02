@@ -140,6 +140,12 @@ abaixo da curva de influxo (`"outflow_undefined"`), uma das curvas salta
 vazão máxima (`"inflow_above_outflow"`), ou a curva de pressão requerida fica acima da
 curva de influxo em todas as vazões (`"no_flow"`).
 
+O que a curva de pressão requerida informou nas vazões da busca está em `diagnostics` do
+resultado, cada texto uma só vez: um perfil de pressão que parou, um estado fora da
+faixa de uma correlação, uma vazão máxima do influxo em que só o líquido escoaria a
+100 m/s ou mais. Eles dizem por que uma busca não encontrou um cruzamento. Nenhum deles
+é emitido como aviso, também onde dizem respeito à vazão retornada.
+
 A tolerância é de pelo menos $2.2 \times 10^{-16}$, a distância de 1 ao número seguinte
 em precisão dupla: duas vazões que um computador distingue estão a $1.1 \times 10^{-16}$
 a $2.2 \times 10^{-16}$ do seu tamanho uma da outra, e o intervalo de uma bisseção não

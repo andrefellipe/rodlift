@@ -134,6 +134,12 @@ says what was found: the outflow curve ends below the inflow curve
 is above the outflow curve at the maximum rate (`"inflow_above_outflow"`), or the
 outflow curve is above the inflow curve at every rate (`"no_flow"`).
 
+What the outflow curve reported at the rates of the search is in the `diagnostics` of
+the result, each text once: a traverse that stopped, a state outside the range of a
+correlation, a maximum rate of the inflow at which the liquid alone would flow at
+100 m/s or more. They say why a search found no crossing. None of them is issued as a
+warning, also where they concern the rate that is returned.
+
 The tolerance is at least $2.2 \times 10^{-16}$, the distance from 1 to the next number
 of double precision: two rates that a computer tells apart are $1.1 \times 10^{-16}$ to
 $2.2 \times 10^{-16}$ of their size from each other, and the interval of a bisection

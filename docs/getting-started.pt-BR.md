@@ -208,6 +208,11 @@ ser calculada até o cruzamento) e `"discontinuous"`; com as três últimas `rat
 que prefere uma exceção. [Resultados sem êxito](scope.md#resultados-sem-exito) lista
 todos os status e o que cada resultado informa com cada um.
 
+O que a busca encontrou no caminho está em `flowing.diagnostics`: uma vazão que parece
+estar em m³/d, um perfil de pressão que parou, um estado fora da faixa de um método.
+Nada disso é emitido como aviso. Leia-o onde o status não é `"ok"`, e onde é: a própria
+vazão do poço pode estar fora de uma faixa.
+
 ## 5. O bombeio mecânico
 
 Uma bomba nos canhoneados, uma coluna de hastes de duas seções e uma unidade de bombeio
