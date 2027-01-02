@@ -417,6 +417,12 @@ All notable changes to this project are documented here. The format follows
   words, which say that a number of the result can be meaningless and that the values
   given and their units are to be checked. Two calls at once have each their own. The
   Python API is as before: there the warning is that of NumPy.
+- **The server over HTTP answers to its name in capitals, or with the final dot**
+  (#546). A request with the header `Host: WELLS.EXAMPLE.COM`, `Localhost:8000` or
+  `wells.example.com.` had the status 421 where the server answers to that name in lower
+  case. The name of a host has no case (RFC 9110, Section 4.2.3), and a dot can end it
+  (RFC 3986, Section 3.2.2). The name of a web page, in the header `Origin`, is compared
+  without its case too, with every version of the SDK.
 
 ### Documentation
 

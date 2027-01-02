@@ -121,6 +121,8 @@ _THIS_MACHINE: Final = ("127.0.0.1", "localhost", "[::1]")
 """The names of the machine to itself, as the header ``Host`` of a request has them."""
 _HOST_NAME: Final = re.compile(r"(\[[0-9a-f:.]+\]|[a-z0-9_-]+(\.[a-z0-9_-]+)*)(:[0-9]{1,5})?")
 _ORIGIN: Final = re.compile(rf"[a-z][a-z0-9+.-]*://{_HOST_NAME.pattern}")
+_FINAL_DOT: Final = re.compile(rb"\.(?=(:[0-9]*)?\Z)")
+"""The dot that can end the name of a host: that of the root of all names."""
 _ANY_NAME: Final = "*"
 """In the place of a name of the server: whatever name a request calls it by."""
 _NAME_OR_ANY: Final = re.compile(rf"\*|{_HOST_NAME.pattern}")
@@ -254,11 +256,11 @@ def application(
     ----------
     allowed_hosts
         The names by which clients reach the server, such as ``"wells.example.com"``: with
-        any port, or with the one that is given. A request for another name in its header
-        ``Host`` is refused with status 421. The names of the machine to itself
-        (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken. ``"*"`` takes
-        every name: for a server that nobody reaches but through a gateway, where the
-        gateway calls it by a name that is not known beforehand.
+        any port, or with the one that is given, and in capitals or not. A request for
+        another name in its header ``Host`` is refused with status 421. The names of the
+        machine to itself (``127.0.0.1``, ``localhost`` and ``[::1]``) are always taken.
+        ``"*"`` takes every name: for a server that nobody reaches but through a gateway,
+        where the gateway calls it by a name that is not known beforehand.
     allowed_origins
         The web pages that may call, such as ``"https://wells.example.com"``. A browser
         names the page in the header ``Origin``, and a request that has one which is not
@@ -323,7 +325,8 @@ class _Gate:
 
     The oldest SDK that is supported checks the name of the server and the web page
     together, or neither. Where any name will do, the request goes on under a name that the
-    SDK knows, so that a web page is still refused.
+    SDK knows, so that a web page is still refused. And it compares the two as they came,
+    so they go on as its lists have them (:func:`_as_listed`).
 
     The SDK answers ``GET`` of a client of an older version of the protocol with a stream
     that this server, which has nothing to say by itself, would never write to or end.
@@ -343,10 +346,11 @@ class _Gate:
         elif self._token is not None and not self._has_the_token(scope["headers"]):
             await _refuse(send, 401, b"www-authenticate", b'Bearer realm="rodlift"')
         else:
+            headers = [_as_listed(*pair) for pair in scope["headers"]]
             if self._any_name:
-                others = [pair for pair in scope["headers"] if pair[0].lower() != b"host"]
-                scope = {**scope, "headers": [(b"host", b"localhost"), *others]}
-            await self._app(scope, receive, send)
+                others = [pair for pair in headers if pair[0].lower() != b"host"]
+                headers = [(b"host", b"localhost"), *others]
+            await self._app({**scope, "headers": headers}, receive, send)
 
     def _has_the_token(self, headers: Sequence[tuple[bytes, bytes]]) -> bool:
         given = [value for name, value in headers if name.lower() == b"authorization"]
@@ -355,6 +359,20 @@ class _Gate:
         scheme, _, token = given[0].partition(b" ")
         # In a time that does not tell how much of the token was right.
         return hmac.compare_digest(token.strip(b" "), self._token) and scheme.lower() == b"bearer"
+
+
+def _as_listed(name: bytes, value: bytes) -> tuple[bytes, bytes]:
+    """A header, where it names the server or a web page in the one form that is listed.
+
+    The name of a host has no case (RFC 9110, 4.2.3), and a dot can end it (RFC 3986,
+    3.2.2). A client sends what its user typed.
+    """
+    match name.lower():
+        case b"host":
+            return name, _FINAL_DOT.sub(b"", value.lower())
+        case b"origin":
+            return name, value.lower()
+    return name, value
 
 
 async def _refuse(send: _Send, status: int, name: bytes, value: bytes) -> None:

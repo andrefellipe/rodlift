@@ -190,6 +190,12 @@ def test_the_server_answers_at_one_path() -> None:
         ("wells.example.com", 200), ("wells.example.com:8443", 200), ("at.example.com:81", 200),
         ("at.example.com", 421), ("at.example.com:82", 421), ("example.com", 421),
         ("xwells.example.com", 421), ("wells.example.com.evil.example", 421), ("", 421),
+        # The same names, as a person can type them: no case, and the dot of the root.
+        ("WELLS.EXAMPLE.COM", 200), ("Wells.Example.com:8443", 200), ("LocalHost:8000", 200),
+        ("wells.example.com.", 200), ("Wells.example.com.:8443", 200), ("localhost.", 200),
+        ("AT.example.com.:81", 200), ("AT.example.com.:82", 421), ("AT.example.com.", 421),
+        ("wells.example.com..", 421), (".wells.example.com", 421), (".", 421), (".:80", 421),
+        ("wells.example.com.evil.example.", 421),
     ],
 )  # fmt: skip
 def test_the_name_of_the_server_is_one_that_is_allowed(host: str, status: int) -> None:
@@ -221,6 +227,7 @@ def test_any_name_is_not_taken_unless_it_is_asked_for() -> None:
         ("https://wells.example.com", 200), ("http://wells.example.com", 403),
         ("https://wells.example.com:444", 403), ("https://evil.example", 403),
         ("http://localhost:3000", 403), ("http://127.0.0.1:8000", 403), ("null", 403),
+        ("HTTPS://Wells.example.com", 200), ("https://wells.example.com.", 403),
     ],
 )  # fmt: skip
 def test_a_web_page_calls_only_if_it_is_allowed(origin: str, status: int) -> None:
