@@ -400,6 +400,10 @@ All notable changes to this project are documented here. The format follows
   behind the tables. It has fluid properties, traverses with two pressure-gradient
   correlations and nodal analysis, with gas lift and more that rodlift does not have, and
   no rod pump.
+- **The changelog page of the site has no heading "85)." in the middle of 0.6.0**
+  (#557). The first sentence of its section *Deprecated* wrapped at the number of an
+  issue, and the site takes a line that begins with `#` for a heading. The build now
+  finds such a line.
 
 ### Internal
 
@@ -2394,8 +2398,8 @@ The other changes say so when they meet old code:
 
 ### Deprecated
 
-Each of these still works, with a `DeprecationWarning`, and will be removed in 2.0 (#81,
-#85).
+Each of these still works, with a `DeprecationWarning`, and will be removed in 2.0
+(#81, #85).
 
 - **Fields and arguments by position, where their order says nothing** (#81). Pass them by
   name:

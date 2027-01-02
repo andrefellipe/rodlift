@@ -12,8 +12,8 @@ the items that follow into their own list.
 
 So each page is compared with its source. Every list item that is written must come out
 as one, at the level at which it is written, no wrapped line of a paragraph may begin
-with a list marker, and no item may begin in a line after other text. A difference is a
-warning, which fails ``mkdocs build --strict``.
+with a list marker or with ``#``, which makes it a heading, and no item may begin in a line
+after other text. A difference is a warning, which fails ``mkdocs build --strict``.
 ``CONTRIBUTING.md`` gives the forms that work.
 
 The comparison counts items, so it does not know a list inside an admonition or a block
@@ -66,6 +66,7 @@ log = logging.getLogger("mkdocs.hooks.checks")
 
 _ITEM = re.compile(r"(?P<indent> *)(?:[-*+]|\d+\.) ")
 _ITEM_AFTER_TEXT = re.compile(r"\S +[-*+] \*\*")
+_HEADING = re.compile(r"(?: {4})*#")
 _SNIPPET = re.compile(r'^--8<-- "(?P<path>[^"]+)"$', re.MULTILINE)
 _GENERATED = re.compile(r"^:::", re.MULTILINE)
 _LOADED = re.compile(r'<(?:link|script)\b[^>]*?\b(?:href|src)="(?P<address>https?://[^"]+)"[^>]*>')
@@ -167,6 +168,22 @@ def wrapped_markers(markdown: str) -> list[int]:
         if text_column == len(item["indent"]):
             found.append(number)
     return found
+
+
+def wrapped_headings(markdown: str) -> list[int]:
+    """Numbers of the lines that are a heading because a paragraph was wrapped there.
+
+    ``(#81,`` at the end of a line and ``#85).`` at the start of the next one end the
+    paragraph and make a heading of the rest: the renderer takes a line that begins with
+    ``#`` for one, with or without a space after it, where GitHub wants a space. A heading
+    that is meant has an empty line above it, or another heading.
+    """
+    lines = [line.removeprefix("> ") for line in _prose(markdown)]
+    return [
+        number
+        for number, (above, line) in enumerate(itertools.pairwise(lines), start=2)
+        if _HEADING.match(line) and above.strip() and not _HEADING.match(above)
+    ]
 
 
 def items_after_text(markdown: str) -> list[int]:
@@ -291,6 +308,12 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
         log.warning(
             "%s: line %d begins with a list marker in the column of the text above it: "
             "wrap the paragraph elsewhere, or indent the nested list by four spaces.",
+            name, number,
+        )  # fmt: skip
+    for number in wrapped_headings(source):
+        log.warning(
+            "%s: line %d begins with '#' right after a line of text, which makes it a heading: "
+            "wrap the paragraph elsewhere, or put an empty line before the heading.",
             name, number,
         )  # fmt: skip
     for number in items_after_text(source):
