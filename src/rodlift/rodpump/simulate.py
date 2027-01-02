@@ -207,11 +207,17 @@ class RodPumpResult(Result):
         :class:`~rodlift.exceptions.SimulationWarning` gives the distance. The first
         cycles of a run, which starts from rest, are not judged: they can reach lower
         than the periodic cycle does. ``"not_pumping"``
-        if no fluid goes through the valves in the last cycle, so that the pump
-        delivers nothing (``liquid_rate`` is 0; the cards are complete): a gas-locked
-        pump, whose chamber fluid is compressed and expanded without reaching the
-        discharge and the intake pressures, or a plunger travel taken up by the stretch
-        of the tubing; the warning emitted says which.
+        if no fluid comes in through the standing valve in the last cycle, or none
+        leaves through the travelling valve, so that the pump delivers nothing
+        (``liquid_rate`` is 0; the cards are complete). In a cycle that repeats, the
+        fluid between the valves is then compressed and expanded without reaching the
+        discharge and the intake pressures. A gas-locked pump is one, whose plunger has
+        most of the stroke and whose fluid, with its free gas, takes more of it; a pump
+        whose rods and tubing stretch under the fluid load by as much as the polished rod
+        travels is another, which does not pump a liquid either. The warning emitted
+        gives the travel of the plunger in its barrel and the travel that the fluid
+        between the valves takes to reach the intake pressure, and names neither a cause
+        nor a cure.
     pump_stroke
         Plunger stroke relative to the pump barrel in the last cycle (gross stroke), m.
         NaN for a tagging pump, and for a result built without it.
@@ -358,11 +364,11 @@ def discharge_pressure(
     a tubing that holds liquid, and the pressure at the pump falls from the one to the
     other between two rates of gas that differ by a few per cent. A pump that fills
     very little reaches that rule, the gas of its fillage being nearly all that it
-    sends up, and with a ``fillage`` below 1 a
+    sends up, and so does a pump that fills with a fluid of a very high gas-oil ratio,
+    whose own gas leaves as little liquid in what flows: a gas-liquid ratio of about a
+    thousand times the wellhead pressure in atmospheres. A
     :class:`~rodlift.exceptions.SimulationWarning` says so: the pressure holds only if
-    the gas does carry the liquid. A pump that fills, with a fluid whose own gas leaves
-    as little liquid in what flows, is computed by the same rule, and nothing is said
-    of it.
+    the gas does carry the liquid.
 
     Parameters
     ----------
@@ -389,12 +395,15 @@ def discharge_pressure(
         :func:`~rodlift.rodpump.simulate`). The rest is gas at the intake pressure, which
         goes up the tubing with the fluid: it is added to the gas of the fluid, with
         which the oil is in equilibrium at every pressure of the tubing. ``liquid_rate``
-        is the liquid that the pump delivers with that fillage. Water alone carries no
-        gas in the fluid model, and its traverse is the same at any fillage.
+        is the liquid that the pump delivers with that fillage. Water alone takes the
+        gas up as well.
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
-        measured slow wells (*Scope and limitations*).
+        measured slow wells. Its paper tests it in bubble and slug flow: where its map
+        has mist flow, as in a fast well or in one with much gas at a low pressure, its
+        pressure drop was too low in most of the measured wells that have it, and it
+        warns (*Scope and limitations*, *Mist flow of Aziz, Govier & Fogarasi*).
     roughness
         Absolute roughness of the tubing wall, m (default: commercial steel, 0.0457 mm,
         :data:`~rodlift.traverse.geometry.COMMERCIAL_STEEL_ROUGHNESS`, as for any pipe).
@@ -423,10 +432,9 @@ def discharge_pressure(
     Warns
     -----
     SimulationWarning
-        If ``fillage`` is below 1 and part of the tubing was computed as gas that
-        carries its liquid, no more than 0.1 % of the volume that flows there being
-        liquid: the message says over what length, and the largest velocity of the gas
-        there.
+        If part of the tubing was computed as gas that carries its liquid, no more than
+        0.1 % of the volume that flows there being liquid: the message says over what
+        length, and the largest velocity of the gas there.
     RodliftWarning
         Those of the traverse and of the fluid model, such as a
         :class:`~rodlift.exceptions.CorrelationRangeWarning`.
@@ -450,7 +458,7 @@ def discharge_pressure(
     ...     pump_temperature=340.0, surface_temperature=300.0,
     ... )
     >>> round(p / 1e6, 2)  # MPa
-    8.4
+    8.39
     """
     (
         liquid_rate, wellhead_pressure, pump_temperature, surface_temperature,
@@ -527,11 +535,10 @@ def discharge_pressure(
             )
         raise InvalidInputError(msg)
     # The rule of the traverse for nearly one phase (rodlift.flow.single_phase_gradient),
-    # to which the gas of a fillage brings a tubing. A pump that fills is computed by the
-    # same rule where its fluid has that much gas of its own, as it was before there was
-    # a fillage, and is not told of it here.
+    # to which the gas of a small fillage brings a tubing, and the gas of a fluid with a
+    # very high gas-oil ratio that of a pump that fills (#510).
     as_gas = np.array([regime is FlowRegime.GAS for regime in r.regime])
-    if fillage < 1.0 and as_gas.any():
+    if as_gas.any():
         report(
             f"the tubing above the pump was computed as gas over "
             f"{float(np.sum(np.diff(r.distance)[as_gas])):.4g} m of its {depth:.4g} m: no "
@@ -1678,16 +1685,23 @@ def _warn_about_result(
     free_gas: float,
     fillage: float,
     min_valve_spacing: float,
+    pump_stroke: float,
+    expansion: float,
+    took_in: bool,
     drift: float | None,
 ) -> None:
     """Warn about results that are not a normal, periodic pumping cycle.
 
     ``previous`` holds the surface loads of the cycle before the last; ``cycles`` is
-    ``(cycles simulated, largest number of cycles)``; ``free_gas`` is the gas fraction
-    of what the pump takes in at the intake and ``fillage`` the fillage of the pump
-    (both used for a pump that does not pump), ``min_valve_spacing`` the smallest valve
-    spacing of the last cycle, m, and ``drift`` the relative change of the last cycle of
-    a run that was to stop by itself and did not (``None`` otherwise).
+    ``(cycles simulated, largest number of cycles)``; ``min_valve_spacing`` is the
+    smallest valve spacing of the last cycle, m, and ``drift`` the relative change of the
+    last cycle of a run that was to stop by itself and did not (``None`` otherwise). The
+    others are used for a pump that does not pump: ``free_gas`` is the gas fraction of
+    what the pump takes in at the intake and ``fillage`` the fillage of the pump,
+    ``pump_stroke`` the stroke of the plunger in its barrel in the last cycle, m,
+    ``expansion`` the volume of the chamber fluid at the intake pressure over its volume
+    at the discharge pressure, and ``took_in`` whether fluid came in through the standing
+    valve in the last cycle.
     """
     cycle, n_cycles = cycles
     if status == "pump_tagging":
@@ -1701,34 +1715,54 @@ def _warn_about_result(
             SimulationWarning,
         )
     if status == "not_pumping":
-        if free_gas > 0.0:
-            # The gas of a pump that fills partly is not one that a separator vents. And
-            # a pump that fills more is a cure only if the pump that fills pumps: where
-            # the stretch of the tubing takes up its travel it does not, and this run
-            # does not say which it is.
-            gas = "free gas by volume at the intake"
-            cure = ", a higher intake pressure or a gas separator would let the pump work"
-            if fillage < 1.0:
-                gas = f"gas by volume at the intake, at a fillage of {fillage:.3g}"
-                cure = (
-                    " or a higher intake pressure would let the pump work, and a pump that "
-                    "fills more would if the pump that fills does pump, which this run "
-                    "does not say"
-                )
-            why = (
-                f"the fluid in the chamber ({100.0 * free_gas:.3g} % {gas}) is compressed "
-                "and expanded without reaching the discharge and the intake pressures (gas "
-                f"lock); a smaller dead space, a longer stroke{cure}"
+        # What the run shows, and neither a cause nor a cure (#509). A pump whose plunger
+        # has most of the stroke and whose fluid takes more of it (a gas lock), a pump
+        # whose rods and tubing stretch under the fluid load by as much as the polished
+        # rod travels, which does not pump a liquid either, and a pump with something of
+        # each all end here, and the status does not tell them apart. The two travels do.
+        # The fluid that fills the chamber at its shortest, at the discharge pressure,
+        # fills ``expansion`` times that length at the intake pressure: the standing valve
+        # opens where the plunger has travelled the difference, and what it travels
+        # beyond that is the effective stroke. The plunger of a cycle that repeats and
+        # takes in nothing travels no more than that.
+        again = "a run of more cycles says whether the pump pumps"
+        if took_in:
+            # Such a cycle leaves more fluid in the chamber than it found. None left on
+            # the way down, so what it found is less than fits between the valves at
+            # their closest, and it reaches the intake pressure in less travel than that
+            # fluid takes: the two travels do not say where the standing valve opened.
+            said = (
+                "fluid came in through its standing valve in the last cycle and none left "
+                f"through its travelling valve. That cycle is not one that repeats: {again}"
             )
         else:
-            why = (
-                "the travel of the plunger in the barrel is taken up by the stretch of the "
-                "tubing and the compressibility of the liquid"
+            gas = "no free gas"
+            if fillage < 1.0:  # not all of it is free gas of the fluid
+                gas = (
+                    f"{100.0 * free_gas:.3g} % gas by volume at the intake, at a fillage of "
+                    f"{fillage:.3g}"
+                )
+            elif free_gas > 0.0:
+                gas = f"{100.0 * free_gas:.3g} % free gas by volume at the intake"
+            needed = min_valve_spacing * (expansion - 1.0)
+            said = (
+                "no fluid came in through its standing valve in the last cycle. The plunger "
+                f"travels {pump_stroke:.3g} m in its barrel under a polished-rod stroke of "
+                f"{stroke_length:.3g} m, and the fluid between the valves ({gas}), "
+                f"{min_valve_spacing:.3g} m apart at their closest, takes {needed:.3g} m of "
+                "plunger travel to go from the discharge pressure to the intake pressure, "
+                "where the standing valve opens"
             )
-        report(
-            f"the pump does not pump: no fluid went through its valves in the last cycle; {why}",
-            SimulationWarning,
-        )
+            if pump_stroke > needed:
+                # The valve stayed closed over more travel than that: the chamber held more
+                # fluid than fits between the valves at their closest, and gave it out on
+                # the way down. A run of a few given cycles can have such a cycle: it
+                # starts from rest, with the chamber at the discharge pressure.
+                said += (
+                    ". The chamber held more fluid than that on the way up: the cycle is "
+                    f"not one that repeats, and {again}"
+                )
+        report(f"the pump does not pump: {said}", SimulationWarning)
     if np.ptp(card[2]) < 0.01 * stroke_length:
         report(
             "the plunger hardly moves (stroke below 1 % of the polished-rod stroke): the "
@@ -1923,9 +1957,16 @@ def simulate(
         ``(1 − fillage)/fillage`` volumes), and at most 1, the default, for a pump that
         fills with that fluid. The rest is gas at the intake pressure and the pump
         temperature, which the pump draws from the annulus: gas of the gravity of the
-        free gas of the intake, besides the gas of the fluid. With a fluid that has no
-        free gas at the intake, the fillage is the part of the barrel that is full of
-        liquid at the top of the stroke, as in the sample case of Takacs (2015,
+        free gas of the intake, besides the gas of the fluid. Where the fluid has no
+        free gas at the intake, it is gas of the gravity of the first gas that is free
+        at a lower pressure, so that a run does not jump where the intake pressure
+        passes the pressure of the first free gas: the lightest gas that the fluid
+        model has (a gravity of 0.56 for a gas without non-hydrocarbon components), or
+        all the gas of the fluid where the gas in solution is not heavier than all of
+        it (a heavy oil, a heavy gas, much gas in solution). For a fluid without gas,
+        of a GOR of 0 or water alone, it is gas of its ``gas_sg``. With a fluid that
+        has no free gas at the intake, the fillage is the part of the barrel that is
+        full of liquid at the top of the stroke, as in the sample case of Takacs (2015,
         p. 481); with free gas the liquid is a smaller part, the ``liquid_fraction`` of
         the result. The fillage that is read from a pump card, the net stroke over the
         gross stroke, is another number: the gas that is left when the travelling valve
@@ -2009,10 +2050,10 @@ def simulate(
     SimulationWarning
         If the intake pressure is not below the discharge pressure; if the plunger
         reaches the standing valve or the pump does not pump (see ``status``); if the
-        plunger hardly moves; if the polished-rod load becomes negative; or if, with a
-        ``fillage`` below 1, the discharge pressure was computed with part of the
-        tubing taken as gas that carries its liquid, as for a pump that fills very
-        little (see :func:`discharge_pressure`).
+        plunger hardly moves; if the polished-rod load becomes negative; or if the
+        discharge pressure was computed with part of the tubing taken as gas that
+        carries its liquid, as for a pump that fills very little or a fluid with a very
+        high gas-oil ratio (see :func:`discharge_pressure`).
     CorrelationRangeWarning
         From the fluid-property correlations, for example when the fitted
         compressibility of a cool, heavy oil is negative (the oil is then compressed as
@@ -2178,6 +2219,9 @@ def simulate(
         free_gas=free_gas,
         fillage=fillage,
         min_valve_spacing=float(run.min_valve_spacing),
+        pump_stroke=respaced[0],
+        expansion=at_intake,
+        took_in=bool(run.admitted * at_intake > _NO_FLOW * motion.stroke_length),
         drift=None if run.settled else float(run.change),
     )
     # The angles that _run_cycles gave to the motion, one for each point of the cards.

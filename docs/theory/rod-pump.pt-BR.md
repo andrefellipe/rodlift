@@ -133,10 +133,19 @@ de um dos seus intervalos, é de 0,002 % para o fluido mediano e de 0,022 % para
 **O que isso dá.** Com gás livre, parte do curso descendente comprime o fluido antes que
 a válvula de passeio abra, e parte do curso ascendente expande o que ficou entre as
 válvulas antes que a válvula de pé abra: a bomba só admite fluido ao longo do seu curso
-*efetivo*. Se o fluido pode ser comprimido e expandido ao longo de todo o curso sem
-alcançar nenhuma das duas pressões, nenhuma válvula abre: a bomba está bloqueada por gás
-(`"not_pumping"`). A vazão de líquido do resultado é o líquido do fluido que entra pela
-válvula de pé em um ciclo, dividido pelo período, e o curso efetivo é esse fluido
+*efetivo*. Com as válvulas a uma distância $s_{\min}$ no ponto em que mais se aproximam
+(`min_valve_spacing`), o fluido que fica entre elas ocupa $s_{\min}\,v(p_i)/v(p_d)$ à
+pressão de sucção. A válvula de pé abre onde o pistão percorreu
+$s_{\min}\,[v(p_i)/v(p_d) - 1]$ na camisa, e o que ele percorre além disso, em um ciclo
+em que sobe uma só vez, é o curso efetivo. Se o fluido pode ser comprimido e expandido ao
+longo de todo o curso sem alcançar nenhuma das duas pressões, nenhuma válvula abre
+(`"not_pumping"`): o pistão percorre menos do que isso. Onde ele tem quase todo o curso
+da haste polida e o fluido, com o seu gás livre, leva mais, a bomba está bloqueada por
+gás. Onde as hastes e a coluna de produção se alongam, sob a carga de fluido, tanto
+quanto a haste polida percorre, o pistão fica com pouco do curso, e a bomba também não
+bombeia um líquido. O aviso de uma simulação assim dá os dois percursos, e não nomeia
+nenhuma das duas causas. A vazão de líquido do resultado é o líquido do fluido que entra
+pela válvula de pé em um ciclo, dividido pelo período, e o curso efetivo é esse fluido
 como um comprimento da câmara na pressão de sucção. Em alguns poços rápidos o
 pistão sobe, volta um pouco e sobe de novo dentro de um curso da haste polida, e a
 bomba admite fluido a cada subida: o curso efetivo pode então passar o curso do
@@ -150,8 +159,16 @@ abertura da válvula de passeio: uma pancada de fluido (Takacs 2015, Seç. 6.4.2
 `simulate` recebe isso como o enchimento $\phi$ da bomba (`fillage`): do volume que a
 bomba admite, na pressão de sucção, a parte que é o fluido do poço. O resto é gás nessa
 pressão e na temperatura da bomba, com a densidade relativa do gás livre do fluido ali.
-Ele é comprimido e expandido com o fluido, pela mesma lei dos gases, e o volume do que
-está entre as válvulas é
+Onde o fluido não tem gás livre na sucção, o gás tem a densidade relativa do primeiro
+gás que fica livre em uma pressão menor, o limite por baixo da
+[densidade relativa do gás livre](fluid-properties.md#a-densidade-relativa-do-gas-livre-e-do-gas-dissolvido)
+do modelo de fluido: $\gamma_{min}$, a do seu gás mais leve, onde a densidade relativa
+do gás dissolvido de Katz fica acima da de todo o gás, e $\gamma_g$, a de todo o gás,
+onde não fica. O modelo de fluido informa $\gamma_g$ onde nenhum gás está livre: com
+essa densidade relativa a câmara teria um salto onde a pressão de sucção passa pela
+pressão do primeiro gás livre. Um fluido sem gás, de RGO 0 ou só água, não tem gás para
+liberar: o gás tem a sua `gas_sg`. Ele é comprimido e expandido com o fluido, pela mesma
+lei dos gases, e o volume do que está entre as válvulas é
 
 $$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
 
@@ -192,8 +209,9 @@ ainda está na camisa quando a válvula de passeio abre o torna maior.
 
 O gás do enchimento sai da bomba com o fluido. Onde `simulate` calcula a pressão de
 descarga, a coluna de produção também tem esse gás, somado ao gás do fluido para cada
-volume do seu óleo. A água sozinha é a exceção: o modelo de fluido não tem gás sem óleo,
-e o perfil de pressão na coluna de produção é o mesmo com qualquer enchimento.
+volume do seu óleo. A água sozinha não tem óleo pelo qual contar o gás. O fluido da
+coluna de produção recebe então um traço de óleo, um centésimo de milésimo do seu
+líquido, que carrega o gás e não muda mais nada.
 
 Um enchimento muito pequeno deixa quase nenhum líquido no que sobe pela coluna de
 produção, e ali o perfil de pressão tem uma regra própria: um escoamento com 0,1 % de
@@ -211,6 +229,16 @@ gás, e de 1,14 MPa com 0,0013, com toda ela, onde o gás se move a 0,27 m/s. Os
 verificado ([Escopo](../scope.md#escoamento-multifasico-e-perfis-de-pressao), *Gás com
 traços de líquido*): `simulate` e `discharge_pressure` dão o comprimento calculado assim
 em um `SimulationWarning`.
+
+Uma bomba que enche chega à mesma regra onde o seu fluido tem ele mesmo tanto gás. Mil
+volumes de gás para um de líquido na cabeça do poço são uma razão gás-líquido de cerca
+de mil vezes a pressão na cabeça do poço em atmosferas: 2.900 m³/m³ para um óleo sem
+água sob 0,3 MPa, e 9.900 m³/m³ sob 1 MPa. Em um poço de 1.500 m com 2 MPa na sucção e
+0,3 MPa na cabeça do poço, cuja bomba admite todo o gás do seu fluido, a pressão de
+descarga é de 8,1 MPa com uma razão gás-óleo de 2.800 m³/m³, de 4,5 MPa com 3.000, com
+os 560 m superiores calculados como gás, e de 0,35 MPa com 3.500, com toda a coluna de
+produção, onde o gás se move a 1,3 m/s. O aviso é o mesmo, e também o que ele diz da
+pressão.
 
 ### A carga de fluido no tempo
 
@@ -464,7 +492,23 @@ Os livros deixam as linhas de carga e a abertura da válvula ao olho: as linhas 
 1. **As linhas de carga.** A linha superior é a mediana das cargas no último décimo da
    subida do pistão, e a linha inferior a mediana no último décimo da descida. Uma carga
    conta só do seu lado do meio das cargas da carta, e pela distância que o pistão
-   percorre no seu ponto.
+   percorre no seu ponto. Esse meio é o meio da faixa de todas as cargas, a não ser que
+   algumas cargas muito além de uma linha, como uma amostra de uma célula de carga ou o
+   golpe de um pistão que bate, o ponham onde ele não separa as cargas das duas linhas.
+   A função procura isso onde os dois décimos são planos e afastados, com as medianas
+   diferindo em mais de oito vezes as suas duas dispersões somadas (a dispersão de um
+   décimo é a distância mediana das suas cargas à mediana delas), e o meio da faixa
+   está a menos de um oitavo dessa diferença de uma das duas medianas, ou além dela. Ali
+   ela lê as linhas também com o meio da faixa sem as suas duas pontas: sem as cargas
+   mais altas da carta que contam, pelas mesmas distâncias, por menos da metade do
+   décimo da subida, e sem as mais baixas que contam por menos da metade do décimo da
+   descida. Onde uma linha é então outra, essas linhas são a leitura, e a função relata
+   isso: as cargas que ficaram de fora podem ser, afinal, uma linha, a de uma válvula
+   que abre no último vigésimo de um curso, e a carga de fluido é então pequena demais.
+   Onde os dois décimos não são planos e afastados, uma linha ocupa pouco do seu
+   décimo, como a de uma válvula de passeio que abre no último décimo da descida, e a
+   faixa de todas as cargas é o que a separa das cargas anteriores: ali uma só carga
+   muito além de uma linha ainda pode decidir a leitura.
 2. **A abertura da válvula.** A posição, na descida, em que a carga chega pela primeira
    vez à linha inferior, a menos de 2 % da carga de fluido (um argumento). A pressão na
    camisa ali é $p_d$ menos essa parte de $F_f/A_p$, e a lei dos gases é escrita com ela
@@ -547,9 +591,9 @@ não diz: acima de tudo, o que vale a pressão de sucção de uma carta diagnost
 - **Uma bomba que enche parcialmente tem o seu gás misturado ao seu fluido**, na
   quantidade que `fillage` dá. Não há um nível de líquido na camisa nem o impacto do
   pistão sobre ele, nem uma bomba com a sucção obstruída, nem um enchimento que muda de
-  um ciclo para o outro. Acima de uma bomba que enche muito pouco, a coluna de produção
-  é calculada como gás que carrega o seu líquido, quer um gás tão lento o carregue ou
-  não.
+  um ciclo para o outro. Acima de uma bomba que enche muito pouco, e acima de uma que
+  enche com um fluido que é quase só gás, a coluna de produção é calculada como gás que
+  carrega o seu líquido, quer um gás tão lento o carregue ou não.
 
 [Escopo e limitações](../scope.md) diz o que cada um desses pontos significa na prática.
 

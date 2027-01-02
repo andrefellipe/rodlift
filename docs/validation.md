@@ -52,6 +52,10 @@ nor the seed. They say which state of the reference produced a file, and that it
 were drawn and not chosen. The files are not edited by hand: a maintainer regenerates
 them, and `tests/test_reference_provenance.py` checks that each has these fields.
 
+The comparisons are tested themselves. `tests/test_reference_comparisons.py` gives each of
+them the results of rodlift with one thing wrong, a result that ends early or a number
+that is off by twice its tolerance, and the comparison has to fail.
+
 ## Published worked examples
 
 Worked examples from the books and papers that reproduce the methods are part of the
@@ -132,7 +136,8 @@ table, the reasons, and the methods that are not compared, with why.
 
 Property-based tests (Hypothesis) check, among others, that
 
-- bubble-point pressure is the exact inverse of solution GOR for every correlation;
+- bubble-point pressure is the exact inverse of solution GOR for every correlation, down
+  to standard pressure, the lowest bubble point;
 - solution GOR increases with pressure and the saturated oil FVF is never below 1;
 - above the bubble point the oil FVF falls at exactly the reported compressibility,
   −d ln B_o/dp = c_o, and is the same whether the oil is compressed from its bubble
@@ -205,6 +210,41 @@ is not fitted to the oils that the paper measured. These numbers are those of th
 release 0.1.0 of the study, archived on Zenodo as
 [10.5281/zenodo.25386603](https://doi.org/10.5281/zenodo.25386603).
 
-What it found for the methods for wells, and for the errors that the first paper prints
-under the name of Hagedorn & Brown, is under *The default method for wells* in
-[Scope and limitations](scope.md#multiphase-flow-and-traverses).
+The 27 wells of Chierici et al. that flow up tubing produce 7 to 1,092 m³/d of oil, and
+the ten methods for wells do not rank the same in the slow ones and in the others. The
+error of the computed pressure drop, on average and in absolute value, in %, from the
+results of each well in that release (`results/chierici.csv`, with the smaller inside
+diameters):
+
+| Method | 15 wells with less than 150 m³/d of oil | 12 wells with 150 m³/d or more | the 7 of the 12 with mist flow | the 5 of the 12 without |
+|---|---|---|---|---|
+| `aziz_govier_fogarasi` | −0.6 / 3.7 | −8.7 / 11.2 | −16.3 / 16.3 | +2.0 / 4.1 |
+| `chierici` | −1.1 / 4.0 | +7.4 / 9.3 | +11.4 / 13.1 | +1.8 / 4.1 |
+| `hasan_kabir` | −1.4 / 4.1 | +13.9 / 19.8 | +22.7 / 31.0 | +1.5 / 4.1 |
+| `duns_ros` | −2.5 / 4.3 | +6.5 / 8.9 | +10.0 / 13.1 | +1.6 / 3.0 |
+| `mukherjee_brill` | −4.4 / 5.4 | +2.3 / 7.9 | +4.9 / 10.9 | −1.3 / 3.8 |
+| `beggs_brill` | −3.9 / 5.5 | +5.1 / 10.1 | +9.5 / 14.4 | −0.9 / 4.0 |
+| `orkiszewski_modified` | −5.2 / 7.0 | +0.8 / 9.0 | +3.1 / 11.8 | −2.4 / 5.1 |
+| `orkiszewski` | −5.4 / 7.3 | −5.6 / 12.6 | −1.9 / 13.9 | −10.9 / 10.9 |
+| `hagedorn_brown_modified` | −7.8 / 9.6 | +0.9 / 8.6 | +3.2 / 11.3 | −2.3 / 4.9 |
+| `hagedorn_brown` | −26.9 / 26.9 | −7.7 / 14.8 | −2.8 / 14.9 | −14.6 / 14.6 |
+
+The wells with mist flow are the seven in which `aziz_govier_fogarasi` has that flow
+pattern on its map, and warns of it since 1.2.0 (wells 9, 11, 12, 13, 19, 20 and 21);
+`mukherjee_brill` stops in one of the 15 slow wells, outside its domain. In the set of
+Aziz et al., 40 of the 44 wells that the paper does not question produce less than
+80 m³/d of oil, and the four others 175 to 294 m³/d: there `aziz_govier_fogarasi` is off
+by −0.5 % on average and by 11.2 % in absolute value, the fourth of the ten (8.3 to
+19.0 %).
+
+What the study found for the methods for wells, and for the errors that the first paper
+prints under the name of Hagedorn & Brown, is under *The default method for wells* in
+[Scope and limitations](scope.md#multiphase-flow-and-traverses), and what the table
+above says of the default, under *Mist flow of Aziz, Govier & Fogarasi* there.
+
+Two of the ten methods have other numbers since 1.2.0, for what is there under *Annular
+flow of Hasan & Kabir* and *A viscous liquid in Mukherjee & Brill*. `hasan_kabir` is at
++6.1 / 11.6 in the 12 faster wells and at +9.3 / 16.9 in the 7 with mist flow, and in
+the four faster wells of Aziz et al., where it was the farthest of the ten, it is off by
+13.1 % in absolute value. `mukherjee_brill` stops in six of the 15 slow wells, is at
+−6.8 / 6.8 in the nine others, and stops in one of the four as well.

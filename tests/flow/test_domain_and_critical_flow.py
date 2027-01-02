@@ -82,7 +82,10 @@ def test_pressure_gradient_flags_flow_beyond_critical(method: CorrelationName) -
     assert g.acceleration / g.total == pytest.approx(EK_MAX, rel=1e-12)
     # Ordinary conditions are not flagged.
     normal = FlowState(vsl=1.0, vsg=2.0, **BASE)
-    assert not pressure_gradient(normal, method=method).critical_flow
+    with warnings.catch_warnings():
+        # Hasan & Kabir have annular flow there, with a thick film, which the method says.
+        warnings.filterwarnings("ignore", "Hasan & Kabir: annular flow", CorrelationRangeWarning)
+        assert not pressure_gradient(normal, method=method).critical_flow
 
 
 def test_correlations_without_a_kinetic_term_are_never_flagged() -> None:
@@ -229,10 +232,15 @@ def test_mukherjee_brill_viscous_oil_is_a_domain_error() -> None:
         vsl=0.15, vsg=0.02, rho_l=990.0, rho_g=25.0, mu_l=60.0, mu_g=1.1e-5, sigma=0.03,
         diameter=0.1, pressure=3e6, inclination=0.0,
     )  # fmt: skip
-    with pytest.raises(CorrelationDomainError, match="viscosity number N_L"):
+    with pytest.raises(CorrelationDomainError, match=r"transition cannot be evaluated: .* N_L"):
         pressure_gradient(viscous, method="mukherjee_brill")
-    # A moderately viscous oil is still evaluated.
-    g = pressure_gradient(dataclasses.replace(viscous, mu_l=0.5), method="mukherjee_brill")
+    # With 0.5 Pa·s N_L is 2.2: the transitions have their values, and the holdup equation
+    # has none in a level pipe from an N_L of 0.403 (issue #527; a pipe full of liquid
+    # before, whatever the gas rate).
+    with pytest.raises(CorrelationDomainError, match="holdup equation has no holdup"):
+        pressure_gradient(dataclasses.replace(viscous, mu_l=0.5), method="mukherjee_brill")
+    # A moderately viscous oil is still evaluated: 20 mPa·s, an N_L of 0.09.
+    g = pressure_gradient(dataclasses.replace(viscous, mu_l=0.02), method="mukherjee_brill")
     assert math.isfinite(g.total)
 
 

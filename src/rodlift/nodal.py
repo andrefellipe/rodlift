@@ -32,6 +32,7 @@ References
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field, replace
 from typing import Final, Literal, TypeAlias, get_args, overload
@@ -127,7 +128,9 @@ class NodalResult(Result):
           computed, and ``last_rate`` is NaN;
         * ``"discontinuous"``: one curve jumps past the other at ``last_rate`` (for
           example at a flow-regime boundary of the outflow curve), so they pass each
-          other without meeting.
+          other without meeting. Also curves that pass each other between two rates
+          next to each other among the smallest numbers that a float holds, and differ
+          at one of them by more than the tolerance allows (:func:`operating_point`).
     last_rate
         Rate at which the search ended, m³/s: ``rate`` when the curves meet or the well
         does not flow, and what ``status`` says otherwise. The pressure of the inflow
@@ -144,7 +147,10 @@ class NodalResult(Result):
         :class:`~rodlift.exceptions.UnitsWarning` about the inflow. And, where
         the curves meet but the inflow curve is above the outflow curve again at the
         maximum inflow rate, a :class:`~rodlift.exceptions.RodliftWarning` that names
-        that second stable state. None of it is issued as a warning.
+        that second stable state. And, where the bisection ended at two rates next to
+        each other among the smallest numbers that a float holds, a
+        :class:`~rodlift.exceptions.ConvergenceWarning` that names them. None of it is
+        issued as a warning.
 
     Notes
     -----
@@ -205,7 +211,12 @@ def tubing_outflow(
     method
         Pressure-gradient correlation (see :func:`rodlift.flow.available_correlations`).
         Default ``"aziz_govier_fogarasi"``, the closest of the methods for wells to
-        measured slow wells (*Scope and limitations*).
+        measured slow wells. Its paper tests it in bubble and slug flow: where its map
+        has mist flow, as in a fast well or in one with much gas at a low pressure, its
+        pressure drop was too low in most of the measured wells that have it, and it
+        reports a :class:`~rodlift.exceptions.CorrelationRangeWarning`, which
+        :func:`operating_point` keeps in its ``diagnostics`` (*Scope and limitations*,
+        *Mist flow of Aziz, Govier & Fogarasi*).
     segments
         Number of segments of each traverse, as in
         :func:`~rodlift.traverse.pressure_traverse`: at least the number of sections of
@@ -292,6 +303,10 @@ _LOW_RATE_HALVINGS = 20  # below the first scanned rate, down to about 1e-6 of i
 # logarithmic slope is a few reservoir pressures at most (5 for Vogel's curve at its
 # maximum rate, twice the node pressure for a friction-dominated outflow curve).
 _AGREEMENT_FACTOR = 100.0
+_SMALLEST_TOLERANCE: Final = sys.float_info.epsilon
+"""The distance from 1 to the next float, 2.2e-16. Two rates that a float tells apart are
+1.1e-16 to 2.2e-16 of their size from each other, and a bracket of the bisection cannot
+close below that: with a smaller tolerance the search did not end (issue #534)."""
 _OPERATING_POINT_NUMBERS = (
     "wellhead_pressure", "pump_temperature", "surface_temperature", "damping_viscosity",
     "pressure_below_pump", "minimum_intake_pressure", "tolerance",
@@ -327,6 +342,14 @@ def operating_point(
     :class:`NodalResult`): the outflow curve ending (NaN) below the inflow curve, or a
     jump of one of the curves.
 
+    The smallest numbers that a float holds are 5e-324 apart. The tolerance of a rate
+    below about ``2.5e-324 / tolerance`` (2.5e-318 m³/s by default) is less than half of
+    that, which a float holds as zero, and a bisection among such rates ends at two of
+    them that are next to each other. A :class:`~rodlift.exceptions.ConvergenceWarning`
+    among the ``diagnostics`` names the two, and the status follows from the same rule:
+    ``"ok"`` if the curves agree at both that closely, and ``"discontinuous"`` if they do
+    not, no rate that a float holds being one at which they meet.
+
     Parameters
     ----------
     inflow
@@ -336,8 +359,11 @@ def operating_point(
     points
         Number of rates scanned.
     tolerance
-        Relative tolerance on the rate (positive); it also sets how closely the curves
-        must agree in pressure for the status ``"ok"``.
+        Relative tolerance on the rate, at least 2.2e-16 (``sys.float_info.epsilon``):
+        two rates that a float tells apart are 1.1e-16 to 2.2e-16 of their size from
+        each other. It also sets how closely the curves must agree in pressure for the
+        status ``"ok"``. Whatever the tolerance, the outflow curve is computed at the
+        ``points`` rates of the scan and at no more than 75 others.
 
     Returns
     -------
@@ -355,7 +381,8 @@ def operating_point(
     InvalidInputError
         If ``inflow`` lacks ``rate``, ``pressure``, ``max_rate`` or
         ``reservoir_pressure``; if ``outflow`` cannot be called; if ``points`` is not an
-        integer of at least 2; or if ``tolerance`` is not positive and finite. Also what
+        integer of at least 2; or if ``tolerance`` is not a finite number of at least
+        ``sys.float_info.epsilon``. Also what
         ``outflow`` raises at a rate of the search: a curve of :func:`tubing_outflow`
         with an unknown ``method``, for example.
 
@@ -384,6 +411,14 @@ def operating_point(
         )
         raise InvalidInputError(msg)
     tolerance = require_number("tolerance", tolerance, positive=True)
+    if tolerance < _SMALLEST_TOLERANCE:
+        msg = (
+            f"tolerance must be at least {_SMALLEST_TOLERANCE!r} (sys.float_info.epsilon), "
+            f"got {tolerance!r}: two rates that double precision tells apart are 1.1e-16 to "
+            "2.2e-16 of their size from each other, and the search cannot enclose a rate "
+            "more closely than that"
+        )
+        raise InvalidInputError(msg)
     require_count("points", points, minimum=2)
     # What the outflow curve reports at the rates of the search is kept, not warned.
     with collect() as said:
@@ -443,6 +478,9 @@ def _intersection(
         # Bisection with inflow above outflow at lo_q and below at hi_q.
         while hi_q - lo_q > tolerance * hi_q:
             mid = 0.5 * (lo_q + hi_q)
+            if mid in (lo_q, hi_q):  # no rate between them, near the smallest that there are
+                report(_neighbours(lo_q, hi_q, tolerance), ConvergenceWarning)
+                break
             mid_gap = gap(mid)
             if mid_gap < 0.0:
                 hi_q, hi_gap = mid, mid_gap
@@ -499,6 +537,16 @@ def _second_state(below: float, above: float, max_rate: float) -> str:
     )
 
 
+def _neighbours(below: float, above: float, tolerance: float) -> str:
+    """What is said of a bisection that ends at two rates with no float between them."""
+    return (
+        f"operating_point: the bisection ends at {below!r} and {above!r} m³/s, two rates "
+        "next to each other among the smallest numbers that double precision holds: they "
+        f"are further apart than the tolerance ({tolerance:g} of the rate), and there is "
+        "no rate between them"
+    )
+
+
 def _no_intersection(status: NodalStatus, last_rate: float) -> NodalResult:
     """The result of a search that found no rate at which the curves meet."""
     return NodalResult(rate=math.nan, pressure=math.nan, status=status, last_rate=last_rate)
@@ -549,8 +597,8 @@ class RodPumpOperatingPoint(Result):
           one that those statuses describe, and the status still says that the pump
           tags there;
         * ``"not_pumping"``: no fluid goes through the valves of the pump (a gas-locked
-          pump, or a plunger travel taken up by the stretch of the tubing; see
-          :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
+          pump, or a plunger whose travel the stretch of the rods and of the tubing takes
+          up; see :class:`~rodlift.rodpump.RodPumpResult`) at any intake pressure up to the
           static pressure of the reservoir, where the point is returned: the well does
           not produce;
         * ``"not_converged"``: no intake pressure was found at which delivery and
@@ -780,7 +828,12 @@ surface_temperature, damping_viscosity, points_per_cycle
         the slippage of :func:`~rodlift.rodpump.plunger_slippage` is subtracted from the
         volume that the pump takes in over its effective stroke.
     slippage_method
-        Slippage method (default ``"patterson_2007"``).
+        Slippage method (default ``"patterson_2007"``). A method that takes the pumping
+        speed is given that of the motion. ``"laminar"`` is also given the stroke of the
+        plunger in its barrel at each intake pressure tried (``pump_stroke`` of the
+        simulation; ``respaced_pump_stroke`` for a pump that tags), so that its slippage
+        has the drag of the moving plunger. Its plunger is on the axis of the barrel
+        (an ``eccentricity`` of 0).
     slippage_viscosity
         Viscosity of the leaking liquid at pump conditions, Pa·s (default:
         ``damping_viscosity``).
@@ -899,6 +952,9 @@ surface_temperature, damping_viscosity, points_per_cycle
             )
             slip = 0.0
             if plunger_clearance is not None and plunger_length is not None:
+                # The laminar method takes the stroke of the plunger too, for the drag
+                # of its motion: the stroke in the barrel of the simulated pump.
+                laminar = slippage_method == "laminar"
                 slip = float(
                     plunger_slippage(
                         plunger_diameter=pump.plunger_diameter,
@@ -908,6 +964,7 @@ surface_temperature, damping_viscosity, points_per_cycle
                         viscosity=viscosity,
                         method=slippage_method,
                         strokes_per_minute=motion.strokes_per_minute,
+                        stroke_length=result.respaced_pump_stroke if laminar else None,
                     )
                 )
             # Volume taken in per unit time over the effective stroke, at the intake.

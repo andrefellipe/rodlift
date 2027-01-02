@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import numpy as np
@@ -155,6 +156,9 @@ def test_gas_separation_efficiency_is_a_fraction(efficiency: float) -> None:
         ("pressure", (0.0, 5e6, 1e7), "PVTTable.pressure must be positive"),
         ("bubble_point", math.nan, "PVTTable.bubble_point must be finite"),
         ("bubble_point", -1.0, "PVTTable.bubble_point must be positive"),
+        ("temperature", math.nan, "PVTTable.temperature must be finite"),
+        ("temperature", 0.0, "PVTTable.temperature must be positive"),
+        ("temperature", "370 K", "PVTTable.temperature must be one number"),
     ],
 )
 def test_pvt_table_checks_its_values(column: str, values: Any, message: str) -> None:
@@ -231,6 +235,19 @@ def test_a_water_is_not_lighter_than_pure_water(water_sg: float) -> None:
     for call in calls:
         with pytest.raises(InvalidInputError, match=rf"got {water_sg}: .* give an oil"):
             call()
+
+
+def test_a_water_of_infinite_gravity_is_refused() -> None:
+    """Its solids were NaN, with a warning of NumPy (#533)."""
+    for passed in (math.inf, np.array([1.07, math.inf])):
+        calls: tuple[Callable[[], object], ...] = (
+            partial(water.salinity_ppm, passed),
+            partial(water.water_viscosity, 350.0, passed),
+            partial(water.water_gas_solubility, 1e7, 350.0, passed),
+        )
+        for call in calls:
+            with pytest.raises(InvalidInputError, match=r"^water_sg must be finite, got inf$"):
+                call()
 
 
 def test_pure_water_and_a_missing_gravity_are_taken() -> None:

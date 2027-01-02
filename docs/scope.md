@@ -28,6 +28,21 @@ each one has been checked.
   between zero and the producing GOR; a table whose Rs at the bubble point differs from
   the producing GOR by more than 1 % is reported with a `RodliftWarning` when the fluid
   is created.
+- **A laboratory table is the oil at one temperature**, that of its sample, and a well
+  has many: an oil that cools shrinks and holds more gas. With the temperature of the
+  sample, `PVTTable(..., temperature=...)`, the chosen correlations of Rs and Bo say
+  what changes between it and another one: the oil holds what the table holds at the
+  pressure where the correlation has the same Rs at the temperature of the table, the
+  bubble point and the rows above it move with it, and Bo changes as that of the
+  correlation does. This is worth what the correlation is worth for the oil at hand: for
+  one light oil of 140 °F taken to 200 °F the gas in solution is 1 to 9 % off on
+  average, by the correlation, where the table as it is has 16 % too much ([Modelling
+  choices](verification.md#modelling-choices)). A table without a temperature is used as
+  it is at every one, as until version 1.1. `pressure_traverse` reports it with a
+  `RodliftWarning` where the temperature changes by more than 10 K along the pipe; 10 K
+  below its sample an oil is about 1 % denser than the table says. `BlackOil` does not
+  report it, since it is given one state at a time. One table has one temperature:
+  rodlift does not interpolate between the tables of several.
 - **Oil with little or no gas.** The oil-compressibility correlations were fitted to
   oils with gas, above a lowest pressure. An oil whose bubble point is near atmospheric
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS
@@ -45,6 +60,22 @@ each one has been checked.
   up to 20 MPa and 21 % up to 40 MPa: at such pressures it is that much too large for
   an oil with little gas. A measured compressibility can be given as rows of a
   `PVTTable` above its bubble point.
+- **Viscosity of an oil with little or no gas.** Gas in solution makes an oil less
+  viscous, so above the bubble point the viscosity of the oil is not taken above the one
+  that it has without its gas, which grows with the pressure by the exponential law of
+  Kouzel (1965). The correlations were fitted to oils with gas. The default one, Vazquez
+  and Beggs', is a power of pressure over bubble point: alone it makes a 25 °API oil
+  without gas 3.9 times as viscous at 20 MPa and 330 K as at atmospheric pressure
+  (48.4 mPa·s for 12.4), and with the limit it has 18.0 mPa·s. No warning says where the
+  limit acts. It is a limit and no more: with 5 m³/m³ of gas the same oil still has the
+  18.0 mPa·s that it has without any, where Beal's correlation, which is linear in the
+  pressure, gives 12.1 (`Correlations(undersaturated_oil_viscosity="beal")`). Kouzel's
+  law was fitted to oils of 1.22 to 134 mPa·s. It gives oils of 800 to 1,300 mPa·s 13 to
+  14 % too much at 10 MPa, and for one of 5,000 mPa·s it is above the default
+  correlation, which is itself 18 % too high there. The function
+  `oil.undersaturated_oil_viscosity` is the correlation alone, and gives a
+  `CorrelationRangeWarning` for Vazquez and Beggs' above a bubble point below 126 psig
+  (0.97 MPa), the lowest pressure of their data.
 - **Dead-oil viscosity of a cold oil.** The default correlation, Beggs and Robinson's,
   was fitted between 70 and 295 °F (21 to 146 °C). Below that it rises steeply: at
   60 °F a 30 °API oil has nine times the viscosity that Beal's or Glasø's correlation
@@ -114,9 +145,11 @@ each one has been checked.
 - **Water.** The water volume factor is Gould's equation, a function of pressure and
   temperature only (not of the salinity or of the gas in solution); cold water under
   pressure has a factor below 1. The water density includes the gas dissolved in the
-  water, which is taken from the free gas. A fluid can be water alone
-  (`water_cut = 1`): it then produces no gas, because the gas-oil ratio counts the gas
-  of the oil.
+  water, which is taken from the free gas. A fluid can be water alone (`water_cut = 1`):
+  it then produces no gas, because the gas-oil ratio counts the gas of the oil. From a
+  water cut of 0.99999 the oil is taken as a trace: nothing is said of the ranges of its
+  correlations, and a pump is taken to have no free gas of the fluid at its intake and
+  none to separate.
 - **Brine.** `water_sg` is the specific gravity of the water relative to pure water at
   60 °F, and its dissolved solids are found from how much heavier than pure water it
   is, with one constant fitted to the chart of brine density of McCain (Brill & Beggs
@@ -212,7 +245,9 @@ each one has been checked.
       gas. `aziz_govier_fogarasi` is off by −2.5 % on average and by 8.4 % in absolute
       value (the paper gives 8.9 % for its method in these wells),
       `hagedorn_brown_modified` by −15.4 % and 18.3 %, `hagedorn_brown` by −40.2 % and
-      41.2 %, and the seven others by 8.5 to 10.6 % in absolute value. The paper also
+      41.2 %, and six others by 8.5 to 10.4 % in absolute value; `mukherjee_brill` has
+      no value in one of the wells and is off by 10.3 % in the 43 others (*A viscous
+      liquid in Mukherjee & Brill*, below). The paper also
       prints errors of Hagedorn & Brown, in the 35 of these wells that are Espanol's:
       20.5 % in absolute value, where `hagedorn_brown_modified` is at 19.9 % and
       `hagedorn_brown` at 44.6 %. It takes them from Espanol, Holmes & Brown (1969,
@@ -236,7 +271,11 @@ each one has been checked.
       gravity of 0.65, where `chierici` is closer by 0.02 point, and of 0.90, where
       `beggs_brill` is closer by 0.02 point; `hagedorn_brown_modified` stays the
       farthest but for `hagedorn_brown` (15.7 to 20.2 %). These are the wells on which
-      the authors tested their method.
+      the authors tested their method. In the four of the 44 that produce more (wells
+      24, 27, 45 and 47, with 175 to 294 m³/d of oil) `aziz_govier_fogarasi` is the
+      fourth of the nine that have a value in all four (`mukherjee_brill` has none in
+      well 24), −0.5 % on average and 11.2 % in absolute value, where `orkiszewski` is
+      at 8.3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tables 1 and 2), the pressure drop of 27 wells
       that flow up tubing (four more flow up the annulus and are left out), from 2,150
       to 3,300 m, with 7 to 1,092 m³/d of oil. The fluid is the `BlackOil` of the API
@@ -244,16 +283,25 @@ each one has been checked.
       their bubble points, formation volume factors and viscosities. The tubing is given
       by its nominal size: 2⅞ in was taken as 2.441 in inside, and 3½ and 5 in at two
       inside diameters each, which move the means below by 0.8 point at most. Over the
-      27 wells, `duns_ros`, `chierici` and `mukherjee_brill` are the closest, by 6.3 to
-      6.6 % in absolute value (`mukherjee_brill` stops in one well, outside its domain),
-      `aziz_govier_fogarasi` is at 7.1 % and `hagedorn_brown_modified` at 9.2 %. In the
+      27 wells, `duns_ros` and `chierici` are the closest, by 6.3 and 6.4 % in absolute
+      value, `aziz_govier_fogarasi` is at 7.1 % and `hagedorn_brown_modified` at 9.2 %;
+      `mukherjee_brill` has no value in six of the eight wells with oils of 8 to
+      13 °API, and is at 7.4 % in the 21 others (*A viscous liquid in Mukherjee &
+      Brill*, below). In the
       15 wells with less than 150 m³/d of oil `aziz_govier_fogarasi` is the closest,
       −0.6 % on average and 3.7 % in absolute value, against −7.8 % and 9.6 % for
       `hagedorn_brown_modified`; in the 8 of them with an oil of 20 °API or more,
-      −1.3 % and 3.7 % against −14.4 % and 14.7 %.
+      −1.3 % and 3.7 % against −14.4 % and 14.7 %. In the 12 wells with 150 m³/d or
+      more it is the seventh (the eighth with the larger inside diameters), −8.7 % on
+      average and 11.2 % in absolute value, where `mukherjee_brill`,
+      `hagedorn_brown_modified` and `duns_ros` are at 7.9 to 8.9 %.
 
     `chierici` and `hasan_kabir` come close behind `aziz_govier_fogarasi` in the slow
-    wells of both sets. Before 1.0.0 the default was `hagedorn_brown_modified`, which
+    wells of both sets. In a faster well, and in one with much gas and little pressure
+    at the wellhead, the default may have mist flow on its map, which its paper does
+    not test: its pressure was low in most of the measured wells that have it, and it
+    says so with a warning (*Mist flow of Aziz, Govier & Fogarasi*, below). Before
+    1.0.0 the default was `hagedorn_brown_modified`, which
     in a slow, gassy well can give half the pressure of the other methods: 3.19 MPa at
     the bottom of 1,200 m of 62 mm tubing with 20 m³/d of a 35 °API oil and 60 m³/m³ of
     gas, at 0.5 MPa at the wellhead, against 6.87 to 9.20 MPa for seven other methods
@@ -264,6 +312,82 @@ each one has been checked.
     name one with `method=` or `tubing_correlation=`. The comparison, with all 25
     methods, is a study that anyone can run again:
     [Measured wells](validation.md#measured-wells).
+
+- **Mist flow of Aziz, Govier & Fogarasi.** The paper of `aziz_govier_fogarasi` sets
+  out to develop a method for "the single phase, the bubble and the slug flow patterns"
+  and leaves the others to another paper (Aziz, Govier & Fogarasi 1972, p. 38), and the
+  table of its test wells gives the share of the depth of each well in those three
+  patterns. In annular-mist flow the method computes as Duns & Ros do, which Brill &
+  Mukherjee (1999, p. 40) say the authors recommended: no slip between the phases, and
+  the friction of the gas alone on a wall that the liquid film roughens, whatever the
+  share of the liquid. It is a model of a flow in which "the liquid is transported
+  mainly as small droplets" (*Gas with traces of liquid*, below), but the flow pattern
+  is that of the paper's own map, which can have mist flow with far less gas than the
+  map of Duns & Ros has. An oil of 800 kg/m³ that flows at 3 m/s in 62 mm tubing, with
+  a gas of 50 kg/m³ and a surface tension of 20 mN/m, is in mist flow from 1.8 m/s of
+  gas on this map, and from 123 m/s on theirs. At 1.9 m/s of gas, with three fifths of
+  the volume that flows still liquid, the friction is 130 Pa/m: a ninth of the
+  1,187 Pa/m of the liquid flowing alone, where the slug flow at 1.7 m/s has
+  2,004 Pa/m, and the gradient is 37 % below that of the slug flow. Where the liquid is
+  as fast as that (`N_y` of 4 or more: 0.94 m/s for this oil, 1.22 m/s for water) the
+  map has no transition between slug and mist flow, and mist flow begins at
+  `N_x = 26.5` whatever the liquid rate.
+
+    The measured wells of *The default method for wells* show what comes of it. The
+    method has mist flow in 7 of the 27 wells of Chierici et al. (wells 9, 11, 12, 13,
+    19, 20 and 21, with 350 to 1,092 m³/d of oil; well 9 has none with the larger inside
+    diameter of its tubing), and its pressure drop is low in every one of them: by 5.7
+    to 34.8 %, and by 16.3 % on average, which puts it and `hasan_kabir` (16.9 %) at the
+    end of the ten methods there, where `mukherjee_brill`, the closest, is off by 10.9 %
+    in absolute value. (In wells 9 and 19 the nine other methods are low as well, and in
+    well 13 they are 33 to 49 % high.) In the 20 wells without mist flow it is the
+    closest of the ten, 0.0 % on average and 3.8 % in absolute value, and in the 5 of
+    them with 150 m³/d or more it is off by +2.0 % and 4.1 %: the rate alone does not
+    make it low. Of the wells of Aziz et al., it has mist flow in three of the four
+    faster ones (27, 45 and 47), where it is off by −21.1, −2.3 and +0.3 %. The paper's
+    table has no mist flow in them: the program printed with the paper computes with the
+    surface tension of water, and with it wells 45 and 47 are in slug flow in rodlift as
+    well ([Modelling choices](verification.md#modelling-choices)).
+
+    So `aziz_govier_fogarasi` gives a `CorrelationRangeWarning` in mist flow, with the
+    share of the liquid in the volume that flows (the no-slip liquid fraction; a
+    traverse gives the lowest and the highest of its mist flow). In those ten wells it
+    was 0.26 to 0.82, and it is 0.61 in the example above: the smaller it is, the closer
+    the flow is to the one that the model describes. The warning does not come in the
+    transition between slug and mist flow, where the gradient is between those of the
+    two: three of the measured wells have it, one of Chierici et al. and two of Aziz et
+    al., and of the ten methods `aziz_govier_fogarasi` is the closest in the first, the
+    second and the fifth in the others.
+
+    In the well of the example of `tubing_outflow` (2,000 m of 62 mm tubing, a 32 °API
+    oil with 30 % of water and 80 m³/m³ of gas, 1.5 MPa at the wellhead) the method
+    gives 15.50 MPa at the bottom at 100 m³/d, and the warning comes from 260 m³/d.
+    What it is worth depends on how much of the tubing is in mist flow. At 300 m³/d it
+    is the upper 210 m, and the 14.93 MPa of the method are among the results of
+    `duns_ros`, `chierici`, `hagedorn_brown_modified`, `beggs_brill` and
+    `mukherjee_brill` (14.36 to 16.01 MPa). At 600 m³/d it is the upper 810 m, with
+    0.23 to 0.53 of the volume there as liquid, and the method gives 14.47 MPa where
+    the five give 17.43 to 18.80 MPa: less than at 100 m³/d. With a straight-line
+    inflow from 22 MPa that gives 600 m³/d at 16 MPa, the operating point is at
+    703.9 m³/d, and at 461.9 to 531.6 m³/d with the five others.
+
+    A well does not have to be fast for it: gas at a low pressure is fast on its own.
+    The same fluid pumped from 1,200 m up the annulus of 2⅞ in tubing and 7/8 in rods,
+    at 1.0 MPa at the wellhead, is warned from 174 m³/d, and at 300 m³/d the discharge
+    pressure is 6.90 MPa, against 9.02 to 9.99 MPa for the five other methods. With
+    150 m³/m³ of gas and 0.3 MPa at the wellhead it is warned from 48 m³/d, and at
+    100 m³/d, with the liquid at less than half a metre per second, the discharge
+    pressure is 2.34 MPa, against 3.94 to 6.15 MPa. A discharge pressure that is too
+    low is a fluid load on the rods that is too light.
+
+    Where the warning comes, compare the result with that of another method (`method=`
+    or `tubing_correlation=`) or with a measured pressure; a `pressure_traverse` gives
+    the flow regime of each segment, `ANNULAR` in mist flow. `operating_point` keeps
+    the warning in its `diagnostics`; the curve of `tubing_outflow`, called on its own,
+    does not warn. Brill & Mukherjee (1999, p. 40) report that Al-Najjar & Al-Soof had
+    better results with the method of Aziz et al. on the flow-pattern map of Duns &
+    Ros. That paper was not read for rodlift, which does not have that form of the
+    method.
 
 - **Beggs & Brill in a steep descent.** In a descending pipe the holdup of `beggs_brill`
   and `beggs_brill_palmer` is that of the horizontal pipe times an inclination factor
@@ -313,6 +437,37 @@ each one has been checked.
     `beggs_brill_palmer` before relying on it. What the paper prints, and what it leaves
     open, is in the entry of *Modelling choices* named above.
 
+- **A viscous liquid in Mukherjee & Brill.** The holdup of the method is
+  `exp[(C₁ + C₂ sin θ + C₃ sin² θ + C₄ N_L²) N_gv^C₅ / N_Lv^C₆]` (Mukherjee & Brill 1985,
+  Eq. 10), and `C₄` is positive: the bracket rises with the square of the liquid
+  viscosity number `N_L`, and where it reaches zero the equation gives a pipe full of
+  liquid, whatever the rates of the gas and of the liquid, and beyond it more than
+  full. That is at an `N_L` of 0.397 in a vertical pipe and 0.403 in a level one (0.384
+  at the least, at 33° from the horizontal), and in a descending pipe at 0.15 to 0.22
+  in stratified flow and 0.18 to 0.23 in the other flow patterns. From there the
+  equation has no holdup, and `mukherjee_brill` raises `CorrelationDomainError`. For an
+  oil of 900 kg/m³ with a surface tension of 30 mN/m, an `N_L` of 0.397 is 89 mPa·s.
+
+    The liquids of the tests of the paper were a kerosene and a lube oil, of 2 and 29 cp
+    at 60 °F, the one temperature at which the paper gives their properties: an `N_L`
+    of 0.010 and 0.117. With a larger `N_L` than 0.117 (26 mPa·s for the oil above) the
+    method emits a `CorrelationRangeWarning` with the `N_L` of the flow, and the more
+    viscous the liquid, the further its holdup is above that of the other methods. With
+    the liquid at 0.1 m/s and gas of 20 kg/m³ at 2 m/s up a tubing of 62 mm, so that
+    5 % of what flows is liquid, the oil above at 2.2, 26, 45, 67 and 87 mPa·s (an `N_L`
+    of 0.01, 0.117, 0.20, 0.30 and 0.39) has a holdup of 0.23, 0.26, 0.34, 0.53 and
+    0.95 and a gradient of 2.4, 2.8, 3.6, 4.9 and 8.5 kPa/m, where the highest of the
+    nine other methods for wells, `beggs_brill`, has 3.1 to 3.2 kPa/m.
+
+    In the measured wells of the study (*The default method for wells*, above) the
+    method has no value in six of the eight wells of Chierici et al. with oils of 8 to
+    13 °API, and in one of the 44 of Aziz et al. Up to 1.1 it took a pipe full of
+    liquid where its equation ends, and the releases 0.1.0 and 0.2.0 of the study, which
+    run rodlift 1.0.0, have it so: off by 1.1 to 5.3 % of the measured pressure drop in
+    five of those six wells, and 26 % above the measured pressure in the well of Aziz
+    et al. The nine other methods for wells have a value in every well of the two sets:
+    for a liquid that `mukherjee_brill` refuses or warns of, take one of them.
+
 - **No critical-flow model.** In the correlations that include the acceleration term,
   the gradient is divided by `1 − E_k`, which vanishes at critical (choked) flow; the
   kinetic-energy group `E_k` is capped at 0.95. A gradient computed at the cap is not a
@@ -323,8 +478,9 @@ each one has been checked.
 - **Outside a correlation's domain** the correlation raises `CorrelationDomainError`
   instead of returning a number, and a traverse stops there with status
   `"out_of_correlation_domain"`: the Guzhov friction chart, accelerated flow for Olujić,
-  Mukherjee & Brill for very viscous liquids (a liquid viscosity number above about
-  80) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
+  Mukherjee & Brill for a viscous liquid (a liquid viscosity number from 0.15 to 0.40,
+  by the inclination and the flow pattern: *A viscous liquid in Mukherjee & Brill*,
+  above) or a vanishing liquid rate downhill, and the methods built on a bubble-rise
   velocity (Aziz, Govier & Fogarasi; Hasan & Kabir; Griffith, Lau, Hon & Pearson;
   Orkiszewski's slug flow) when the fluid model returns a gas that is not lighter than
   the liquid. A traverse stops with the same status where the fluid model itself gives
@@ -362,48 +518,52 @@ each one has been checked.
   meets the friction of the liquid alone. For a steel pipe, prefer it.
 - **Steps at flow-pattern boundaries.** A method that tells flow patterns apart is one
   set of equations in each pattern, and the sets were not made to meet: at a boundary
-  the gradient changes at once. The test suite walks every method along six lines of
+  the gradient changes at once. The test suite walks every method along seven lines of
   constant velocity (the liquid at 0.03, 0.3 and 3 m/s with the gas from 10⁻⁵ to
-  50 m/s, and the gas at 0.1, 1 and 10 m/s with the liquid from 10⁻⁵ to 10 m/s) with
-  an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level line
-  of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method in
-  the pipes of its range of inclinations. The 13 methods with more than one pattern
-  cross a boundary 178 times. At 72 of them the total gradient changes by less than
-  1 % of the larger of its two values, at 49 by more than 10 %, and at 15 by more than
+  50 m/s, and the gas at 0.1, 1, 3 and 10 m/s with the liquid from 10⁻⁵ to 10 m/s)
+  with an oil of 850 kg/m³ and 2 mPa·s in a vertical well of 62 mm at 5 MPa, a level
+  line of 150 mm and a line of 100 mm that descends at 30°, both at 2 MPa, each method
+  in the pipes of its range of inclinations. The 13 methods with more than one pattern
+  cross a boundary 204 times. At 85 of them the total gradient changes by less than
+  1 % of the larger of its two values, at 54 by more than 10 %, and at 18 by more than
   half (in the descent, where friction and weight have opposite signs, as a fraction
   of the sum of their magnitudes). The largest step of each method:
-    - 7.5 % in `duns_ros`, 11 % in `olujic`, 16 % in `guzhov`, `orkiszewski` and
+    - 7.5 % in `duns_ros`, 11 % in `olujic`, 16 % in `orkiszewski` and
       `orkiszewski_modified`, and 19 % in `chierici`;
     - 28 % in `beggs_brill_palmer` and 38 % in `beggs_brill`, both in the well, and
       39 % in `aziz_govier_fogarasi`, from slug to annular-mist flow with the liquid at
-      3 m/s;
+      3 m/s (*Mist flow of Aziz, Govier & Fogarasi*, above);
     - 68 % in `pearson`, from slug to annular flow, and 77 % in
       `hagedorn_brown_modified`, where the bubble flow of Griffith takes over from the
       charts;
     - 79 % in `hasan_kabir`, from churn to annular flow, whose weight term is that of
-      the gas core with its droplets and leaves out the film;
+      the gas core with its droplets and leaves out the film (*Annular flow of Hasan &
+      Kabir*, below);
     - in `mukherjee_brill`, 21 % in the well, 69 % in the level line and all of the
-      gradient in the descent (*Stratified flow of Mukherjee & Brill*, above).
+      gradient in the descent (*Stratified flow of Mukherjee & Brill*, above);
+    - in `guzhov`, 99.5 % of the friction, from stratified to slug flow in a line of gas
+      with 0.27 % of liquid (*`guzhov` in a line of wet gas*, below), and up to 16 %
+      with more liquid.
 
     Inside one pattern, and in the methods with a single one, the gradient has steps of
-    its own: 45 of 1 % or more on the same lines (smaller ones are not looked for). At
-    27 of them a Reynolds number passes a limit. The friction factor of the mixture, of
+    its own: 50 of 1 % or more on the same lines (smaller ones are not looked for). At
+    31 of them a Reynolds number passes a limit. The friction factor of the mixture, of
     a layer or of one phase goes from laminar to turbulent at 2,000, 2,100 or 2,300,
     which is 35 to 42 % of the friction of a slow flow in the level line in ten
     methods, or a phase of `lockhart_martinelli` changes its class at 1,000, with up to
-    36 %. The other 18 are where two pieces of a chart or of an equation meet: all of
+    36 %. The other 19 are where two pieces of a chart or of an equation meet: all of
     the friction where Eaton's chart begins (*Eaton's friction chart with little gas*,
     below), half of it in `yocum` at a Froude number squared of 4, 8 % in `orkiszewski`
     at a mixture velocity of 10 ft/s, and 1 to 4 % in the annular flow of
     `aziz_govier_fogarasi` and of `hasan_kabir` and in `dukler_hughmark`.
-    `orkiszewski_modified` has no step at 10 ft/s; it has one of 49 % where its slug
-    density meets the no-slip density and its friction becomes that of the mixture
+    `orkiszewski_modified` has no step at 10 ft/s; it has steps of 2 to 49 % where its
+    slug density meets the no-slip density and its friction becomes that of the mixture
     without slip (Brill & Mukherjee 1999, Eqs. 4.83 and 4.84).
 
     A traverse that crosses one of these has a different gradient on its two sides,
     and a small change of a rate can move the crossing along the pipe. Position and
-    size of every step, and of the 220 places where single-phase flow takes over on
-    those lines (116 of them with more than 10 %; see the next entries), are in
+    size of every step, and of the 251 places where single-phase flow takes over on
+    those lines (141 of them with more than 10 %; see the next entries), are in
     [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
     which a test compares with the code, so that a change of a method that moves one
     is seen.
@@ -527,6 +687,20 @@ each one has been checked.
       liquid. A gas well that is slow enough to load up with liquid is computed as if
       it lifted all of it, and its bottomhole pressure comes out too low. rodlift is
       not made for gas wells.
+- **`guzhov` in a line of wet gas.** The friction of its stratified flow has the no-slip
+  liquid fraction as a factor (Brill & Beggs 1991, Eqs. 4.14 and 4.15): it vanishes with
+  the liquid, where that of the gas alone should be left. A gas with less than 0.42 % of
+  liquid can be in that flow, at a Froude number of 4 or more, and the method then says
+  so, with a `CorrelationRangeWarning` that gives the liquid fraction and the friction as
+  a multiple of that of the gas alone. In a level line of 150 mm at 2 MPa with the gas at
+  3 m/s, 0.11 to 0.27 % of liquid has a friction of 0.05 to 0.13 Pa/m, where the gas
+  alone has 7.4 Pa/m and the median of eleven other methods is 13 to 14 Pa/m. With 0.3 %
+  of liquid the flow is slug flow, with 29 Pa/m and no warning. Over 10 km of that line,
+  6 m³/d of a condensate with 12,000 m³/m³ of gas make a pressure drop of 0.6 kPa, and
+  12 m³/d one of 690 kPa, where `beggs_brill_palmer`, `oliemans` and
+  `lockhart_martinelli` give 60 to 92 kPa and 218 to 360 kPa. From a comparison with the
+  friction factors of 296 measured flows, Brill & Beggs (1991, pp. 4-33 to 4-35)
+  conclude that the method "should not be used for gas pipelines".
 - **Rates that go to zero.** No method is a model of a pipe at rest, where gas and
   liquid part, and a flow with both velocities zero is refused. A well that produces
   little comes close to it. As both rates go to zero at a fixed ratio (no-slip liquid
@@ -576,11 +750,10 @@ each one has been checked.
       numbers of 0.002 to 0.49, outside abscissas of the holdup chart of 2.3×10⁻⁶ to
       5.2×10⁻³, and above an abscissa of the secondary correction of 0.089.
     - *Extended in a straight line.* Dukler's holdup chart (`dukler`): below a
-      Reynolds number of 100, above 10⁷, where its curve of an infinite Reynolds
-      number is read, and below a no-slip liquid fraction of 0.001. Thom's friction
-      multiplier in the Griffith, Lau, Hon & Pearson method (`pearson`): with a liquid
-      less than 5.3 or more than 794 times as dense as the gas. Yocum's friction chart
-      (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
+      Reynolds number of 100 and below a no-slip liquid fraction of 0.001. Thom's
+      friction multiplier in the Griffith, Lau, Hon & Pearson method (`pearson`): with a
+      liquid less than 5.3 or more than 794 times as dense as the gas. Yocum's friction
+      chart (`yocum`): below a Froude number squared, `v_m²/(g d)`, of 0.02.
 
     The holdup curve of Lockhart & Martinelli (`lockhart_martinelli`, `oliemans`) is not
     one of them. It ends at a Martinelli parameter of 10 with a holdup of 0.57, and its
@@ -690,6 +863,54 @@ each one has been checked.
   of 850 kg/m³ in tubing of 62 mm by a factor of 1.26 with `orkiszewski` and 1.93 with
   `chierici` at 20 mPa·s, and of 119 and 353 at 50 mPa·s. Where they warn, use one of
   the three methods named.
+- **Annular flow of Hasan & Kabir.** The method has annular flow where the gas is faster
+  than `3.1 [σ g (ρ_L − ρ_g)/ρ_g²]^¼` (Hasan & Kabir 1988, Eq. 13), whatever the rate of
+  the liquid: "about 50 ft/sec [15 m/s]" for air and water at standard conditions, and
+  1.5 m/s under a gas of 50 kg/m³, with an oil of 800 kg/m³ and a surface tension of
+  20 mN/m. Its equations of that pattern are those of the gas core with its droplets, in
+  a pipe that the core fills: the film "is typically less than 5% of the tube diameter,
+  thus introducing little error even if it is neglected in calculating tube diameter"
+  (p. 269). At the pressure of a well, a flow that is mostly liquid has a gas that fast.
+  `hasan_kabir` asks the two criteria of bubbly flow first (a void fraction of bubbly
+  flow below 0.25, or below 0.52 in a liquid fast enough to break the bubbles up) and
+  has annular flow where neither is met: with that oil at 3 m/s in tubing of 62 mm, the
+  flow is one of dispersed bubbles up to 5.2 m/s of that gas. The Appendix of the paper
+  lists the criteria without an order. Up to 1.1 that of annular flow was asked first,
+  and a well of 3,000 m of that tubing with 600 m³/d of a 38 °API oil, 250 m³/m³ of gas
+  and 8 MPa at the wellhead had 37.0 MPa at the bottom. It has 30.1 MPa now, where eight
+  of the nine other methods for wells have 26.9 to 29.7 MPa and `aziz_govier_fogarasi`
+  has 21.3 MPa.
+
+    The flows that stay annular can still have much liquid. The friction factor of the
+    film in the paper, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 and 39), makes the film
+    a quarter of the holdup: where the holdup is above 0.2 the film is thicker than the
+    5 % of the paper, and the method emits a `CorrelationRangeWarning` with the
+    thickness. For two given fluids that is one no-slip holdup, whatever the gas
+    velocity: 0.12 with the oil and the gas above. The gradient is then far from that of
+    the other methods, on either side. With the oil above at 2 m/s and the gas at 5 m/s,
+    a film of 0.080 of the diameter, it is 15.8 kPa/m, 87 % of it friction, where the
+    nine other methods for wells have 3.0 to 6.2 kPa/m. With the oil at 1 m/s and the
+    gas at 1.54 m/s, a film of 0.094, it is 2.4 kPa/m where they have 3.7 to 4.9 kPa/m:
+    the weight is that of the core, without the film. In this second flow the holdup,
+    0.377, is also below the no-slip holdup, 0.394, with which the liquid would rise
+    faster than the gas: in a rising pipe the method emits a second
+    `CorrelationRangeWarning` there. In the well above, the last 16 m below the wellhead
+    are annular, with a film of 0.084 to 0.086 of the diameter and a gradient of 22 to
+    23 kPa/m, three times the 7.6 kPa/m of the dispersed bubbles just below them.
+
+    In the measured wells of the study (*The default method for wells*, above) the order
+    of the criteria moves the pressure of `hasan_kabir` in three of the 44 wells of Aziz
+    et al. and in nine of the 27 of Chierici et al. Of the wells that move, nine come
+    closer to the measured pressure and three go further from it. Over the 27 the method
+    is off by 7.4 % in absolute value, where it was off by 11.1 %; in the 12 of them
+    with 150 m³/d of oil or more, where the nine are, it is 6.1 % high on average, where
+    it was 13.9 % high, and 49 % high at the most, in the well of 1,092 m³/d, where it
+    was 76 % high. Over the 44 it is off by 8.6 % in absolute value, where it was off by
+    9.1 %. The releases 0.1.0 and 0.2.0 of the study, which run rodlift 1.0.0, have the
+    numbers of before. With the new order the method gives the first warning in five of
+    the 27 wells, the one of 1,092 m³/d among them, and in one of the 44, and the second
+    in three of the 27.
+
 - **Eaton's friction chart with little gas.** The chart has no limit of liquid alone.
   On its straight line, from an abscissa of about 4,000 to 7×10⁴, the friction factor
   falls from 7 to 0.07, where a Moody factor is 0.02 to 0.03. Brill & Beggs (1991)
@@ -713,6 +934,16 @@ each one has been checked.
   diameter, they give 18 Pa/m in a line of 32 in. with gas at 10 m/s and 40 kg/m³ and
   0.3 % of liquid, two thirds of the friction of the gas alone; the curve of 17 in.
   gives 35 Pa/m.
+- **Dukler's holdup with a light gas.** With a gas of about 1 kg/m³, as near the
+  atmospheric pressure, the holdup of `dukler` can fall as the liquid rate rises. In a
+  level pipe of 100 mm with water, and a gas of 1.2 kg/m³ at 8 m/s, it goes from 0.022
+  at 0.05 m/s of liquid to 0.016 at 0.077 m/s, and rises from there on. That is in the
+  holdup chart: more liquid takes the flow to a curve of a higher Reynolds number, whose
+  holdup is lower, and with a light gas this outweighs the rise along each curve. The
+  friction rises all along, and with a gas of 3 kg/m³ the holdup does too. Up to 1.1 the
+  chart was read in another way between its curves: the holdup of this flow stepped down
+  by 24 % at 0.0767 m/s, and that of a large line at high pressure could be below the
+  no-slip holdup ([Modelling choices](verification.md#modelling-choices)).
 - **Temperatures** come from the temperatures of the surroundings at the two ends of
   the pipe. The fluid is at the temperature of the surroundings, or follows it with
   the Shiu & Beggs relaxation distance of each section; there is no coupled energy
@@ -887,10 +1118,51 @@ each one has been checked.
       or leaks badly, a standing valve that leaks or leaks badly, a worn-out pump, the
       delayed closing of the travelling valve, or a hole in the barrel or a plunger that
       pulls out of it. Such a card is read as one of the three conditions all the same.
+    - *Loads far beyond a load line.* One sample of a load cell that is not as the
+      others, or the blow of a plunger that tags, can lie more than a fluid load beyond
+      a load line. Where the loads of the last tenth of the rise and those of the last
+      tenth of the fall are flat and apart, as on the card of a pump whose valves open
+      before the last tenth of a stroke, such loads neither make a line nor move one.
+      The function reads the lines without the highest loads of the card that count
+      for less than half of the last tenth of the rise, and without the lowest that
+      count for less than half of the last tenth of the fall, by the distance that the
+      plunger travels at their points, and reports it with a `SimulationWarning` that
+      gives the range of the loads and the range that was read. On the cards of the
+      twenty runs of a test with anchored tubing (water, and oil with gas; fillages of
+      1 to 0.3), one load or three, 1.1 to 30 fluid loads beyond a line next to the
+      end of its stroke, or one in the middle of the rise, left the reading as it was,
+      to the last digit. Four things remain. Loads that count for half of a tenth or
+      more are loads as the others: the function does not tell a plunger that rests on
+      its tag that long, or one sample in the middle of the stroke of a card of few
+      points (0.63 of the tenth of the rise on a card of 40 points), from a load line,
+      and reads it as one or refuses the card. Tubing that is not anchored stretches
+      under the load of each point, so that a load far beyond a line also moves its
+      point in the barrel: on the twenty runs of the test with such tubing, which
+      stretches by 0.34 to 0.49 of a tenth of the stroke under one fluid load, the
+      reading was as it was with loads 1.1 and 1.5 fluid loads beyond a line, and the
+      card was refused, as one without a load line, with 3. And where the two tenths
+      are not flat and apart, a line is held over little of its tenth, and the range
+      of all the loads is what tells it from the loads before it: there one load far
+      beyond a line can still be read as the line. Such is the card of a travelling
+      valve that opens within the last tenth of the fall, which is reported as it
+      comes: on that of a run whose valve opens 0.04 of the stroke above the bottom,
+      one load 1.1 fluid loads above the upper line gave a fluid load 1.6 times that
+      of the run, and the warning of a fluid load that leaves no intake pressure with
+      it. Last, the loads that were left out may be a load line after all. On a card
+      drawn with a load of 6 kN that comes off to 3 kN at the top of the stroke, and to
+      none 0.017 of the stroke above its bottom, over a third of the last tenth of the
+      fall, the function took the 3 kN for the lower line, a fluid load of half, where
+      the middle of the range of all the loads gives the whole, and with 5.7 kN in the
+      place of the 3 kN a fluid load of 0.3 kN: it cannot tell those last loads from
+      the blow of a plunger that tags, and its warning says that the fluid load is too
+      small if they are a line. The cards of four runs of a test whose valve opens
+      0.014 to 0.057 of the stroke above its bottom, as `simulate` gives them and as
+      `diagnose` computes them, were not read so: the load before the opening is that
+      of a compression, and not flat.
     - *What is reported, and what is refused.* A card without area gets a
       `SimulationWarning`: that of a pump whose valves do not open, and that of a pump
-      that delivers next to nothing, such as a run of a test that delivered 10 litres a
-      day and whose card had 0.0006 of the rectangle of its ranges of position and load
+      that delivers next to nothing, such as a run of a test that delivered 9 litres a
+      day and whose card had 0.0005 of the rectangle of its ranges of position and load
       (the limit is 0.001). What is read from the loads of such a card may not be a
       fluid load. That warning is for the card of a simulation, and is not to be
       expected from that of a diagnosis, where the work that is left in the card follows
@@ -978,18 +1250,33 @@ each one has been checked.
   valves. A pump that fills partly (`fillage`) takes in gas at the intake pressure
   besides the fluid of the well, mixed with it as its free gas is: its travelling valve
   opens late in the downstroke, as in a fluid pound (Takacs 2015, Sec. 6.4.2.3.1). That
-  gas goes up the tubing with the fluid, except with water alone, for which the fluid
-  model has no gas. With a fillage so small that somewhere in the tubing no more than
-  0.1 % of the volume that flows is liquid, that part of the tubing is computed as gas
+  gas goes up the tubing with the fluid. With water alone, which has no oil to count the
+  gas by, a trace of oil carries it, a hundred-thousandth of the liquid. With a fillage
+  so small that somewhere in the tubing no more than 0.1 % of the volume that flows is
+  liquid, that part of the tubing is computed as gas
   with traces of liquid ([Multiphase flow and traverses](#multiphase-flow-and-traverses)),
   with no check that the gas carries the liquid, and the discharge pressure falls
   towards that of a column of gas: in a well of 1,500 m with 1.5 MPa at the intake and
   1 MPa at the wellhead, from 11.9 MPa at a fillage of 0.0014 to 1.14 MPa at 0.0013. A
-  `SimulationWarning` gives the length computed so. (A pump that fills, with a fluid
-  that has that much gas of its own, is computed by the same rule, and is not told of
-  it.) The fillage is an input, as the intake pressure is, and it is that of what the
+  pump that fills is computed by the same rule where its fluid has that much gas of its
+  own, a gas-liquid ratio of about a thousand times the wellhead pressure in
+  atmospheres: in a well of 1,500 m with 2 MPa at the intake and 0.3 MPa at the
+  wellhead, whose pump takes in all the gas of its fluid, the discharge pressure is
+  8.1 MPa at a gas-oil ratio of 2,800 m³/m³, 4.5 MPa at 3,000 and 0.35 MPa at 3,500.
+  For the one and for the other, a `SimulationWarning` gives the length computed so.
+  The fillage is an input, as the intake pressure is, and it is that of what the
   pump takes in: not the net stroke over the gross stroke of a pump card (the `fillage`
-  that `read_pump_card` gives).
+  that `read_pump_card` gives). The gravity of the gas of the fillage is not an input:
+  it is that of the free gas of the fluid at the intake. Where none is free there, it is
+  that of the first gas that is free at a lower pressure, so that a run is the same on
+  the two sides of the pressure of the first free gas: the lightest gas of the fluid
+  model, or all the gas of the fluid where Katz's gravity of the dissolved gas is not
+  above that of all the gas (a heavy oil, a heavy gas, much gas in solution). A fluid
+  without gas, of a GOR of 0 or water alone, has gas of its `gas_sg` in the barrel, which
+  is then the gravity of the gas of the annulus. A fluid with gas, however little, has
+  the gas that it gives up first: a run with a GOR of 0 and one with a trace of gas can
+  so differ, by as much as the z-factors of the two gases do at the pressures of the
+  pump.
   Not modelled: a level of the liquid in the barrel and the impact of the plunger on it,
   a pump whose intake is choked, and a fluid level that falls from stroke to stroke. A
   plunger that reaches the standing valve in
@@ -1179,14 +1466,17 @@ each one has been checked.
   attention emit `SimulationWarning`, and so do the diagnosis of a surface card that
   is not one whole cycle or not in the order of time, and the reading of a pump card
   that needs attention (`read_pump_card`: a card without area, a fluid load that leaves
-  no intake pressure, a valve that opens where the lower load line is read, a load that
+  no intake pressure, a valve that opens where the lower load line is read, loads far
+  beyond a load line that were left out of the reading of the lines, a load that
   comes back after the point read as the opening of the valve, a card that the gas law
   cannot give, a gas whose z-factor is not found, a stroke that comes out longer in the
   barrel than the travel of the plunger). The functions of one correlation
-  in `rodlift.pvt` check their state as the fluid model does: a pressure outside 5 kPa
-  to 1 GPa or a temperature outside 200 to 700 K is reported, and a pressure, a
-  temperature or an oil or gas gravity that is not positive is refused. NaN, a value
-  that is not known, is taken and gives NaN. When the fluid model, a traverse or a
+  in `rodlift.pvt` check what they are given. A pressure outside 5 kPa to 1 GPa or a
+  temperature outside 200 to 700 K is reported, as by the fluid model. A pressure, a
+  temperature, an oil or gas gravity, a z-factor or a viscosity that is not positive is
+  refused, and so are a negative solution GOR, an infinite value, shapes that do not go
+  together and a `separator` that is not a `Separator`. NaN, a value that is not known,
+  is taken and gives NaN. When the fluid model, a traverse or a
   rod-pump calculation evaluates them, the state is checked once, by the calculation.
 - In the rod pump a value that is not known has no place. The state at the pump intake
   (`free_gas_fraction`, `surface_liquid_rate`, `pump_fluid`, `pump_intake_pressure`,
@@ -1555,7 +1845,10 @@ lists in its `__all__`. A name that is not there is private, also when it has no
 underscore, and can change in any release. The command-line program is public as the
 names are: its commands, their arguments, the keys of the JSON that they write and the
 exit statuses, which the [reference of the program](api/cli.md) lists. A command or an
-argument is renamed or removed as a function or an argument is. The
+argument is renamed or removed as a function or an argument is. A key of the JSON that
+is given another name is written under both names, with one number, until the major
+version that removes the old one: no warning reaches the program that reads it, and the
+changelog says it under *Deprecated*. The
 [server for AI assistants](mcp.md) is public in the same way: the names of its tools,
 their arguments, the keys of an answer and the statuses, which the
 [reference of the tools](api/mcp.md) lists. The words that a model reads of a tool, its
@@ -1568,8 +1861,8 @@ silently: the old name keeps working for at least one release and emits a
 *Deprecated* in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
 name. What was deprecated up to 0.5.0 was removed in 1.0, and
-[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 deprecated
-keeps working in every 1.x release and is removed in 2.0. Python shows a
+[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 and 1.2.0
+deprecated keeps working in every 1.x release and is removed in 2.0. Python shows a
 `DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
 turns each of them into an error, which finds them all. Results may change in any release
 when a bug is fixed or an equation is corrected; such changes are listed under *Fixed*.

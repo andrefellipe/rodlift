@@ -7,6 +7,7 @@ of its viscosity correlation, and the gas-oil surface tension at high pressure.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import re
 import warnings
@@ -110,6 +111,73 @@ def test_gas_gravities_are_those_of_the_produced_gas_where_none_is_free(
     assert 0.56 <= float(below.free_gas_sg) < 0.7 < float(below.dissolved_gas_sg)
 
 
+@pytest.mark.parametrize(
+    ("fluid", "first"),
+    [
+        (BlackOil(api=30.0, gas_sg=0.7, gor=90.0), 0.56),
+        (GASSY, 0.56),
+        (SOUR, 0.56 * 0.9 + 0.967 * 0.02 + 1.52 * 0.05 + 1.18 * 0.03),
+        # Katz's gravity of the gas in solution in an oil of 12 °API is 0.49 at most.
+        (BlackOil(api=12.0, gas_sg=0.7, gor=90.0), 0.7),
+        # A gas as light as methane is not split.
+        (BlackOil(api=30.0, gas_sg=0.56, gor=90.0), 0.56),
+    ],
+)
+def test_first_free_gas_is_the_lightest_where_the_gas_in_solution_is_heavier_than_all(
+    fluid: BlackOil, first: float
+) -> None:
+    """The limit of the gravity of the free gas as the free gas goes to none (#523).
+
+    Where Katz's gravity of the gas in solution is above that of all the gas, the first
+    free gas is the lightest that the fluid can hold, and where it is not, it has the
+    gravity of all the gas. :meth:`BlackOil.properties` reports the gravity of all the
+    gas where none is free: the pump chamber asks for the gas that is free next.
+    """
+    gor, fw = fluid.gor, fluid.water_cut
+    assert fluid._first_free_gas_sg(gor) == pytest.approx(first, rel=1e-15)
+    katz = float(oil.dissolved_gas_sg_katz(fluid.api, gor))
+    assert (katz > fluid.gas_sg) == (first < fluid.gas_sg) or fluid.gas_sg == 0.56
+    # A share of the gas free, and the oil with the rest: the balance of the fluid model.
+    for share in (1e-3, 1e-6, 1e-9):
+        rs = np.array([gor * (1.0 - share / (1.0 - fw))])
+        free, _ = fluid._gas_gravities(rs, np.array([0.0]))
+        assert float(free[0]) == pytest.approx(first, abs=1e-6)
+    # And through the properties, a millionth below the pressure of the first free gas.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        low, high = 1.0e5, 2.0 * float(fluid.bubble_point(350.0))
+        while high > low * (1.0 + 1e-12):
+            middle = math.sqrt(low * high)
+            there = fluid.properties(middle, 350.0)
+            gas = (1.0 - fw) * (gor - float(there.rs)) - fw * float(there.rw)
+            low, high = (middle, high) if gas > 1e-9 * gor else (low, middle)
+        below = fluid.properties(low * (1.0 - 1e-6), 350.0)
+        above = fluid.properties(low * (1.0 + 1e-6), 350.0)
+    assert float(below.free_gas_sg) == pytest.approx(first, abs=1e-9)
+    assert fluid._first_free_gas_sg(float(below.rs)) == pytest.approx(first, rel=1e-15)
+    assert float(above.free_gas_sg) == fluid.gas_sg
+
+
+def test_first_free_gas_has_the_gravity_of_all_the_gas_where_katz_gives_that_gravity() -> None:
+    """Katz's gravity equal to that of all the gas: the gas in solution is not heavier.
+
+    An oil of 30 °API without gas in solution has a gravity of (30 + 12.5)/50 = 0.85 on
+    the fit of Katz's chart. With the water holding all the gas but a millionth of it,
+    the balance of the fluid model gives the free gas that gravity, and not the lightest.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.85, gor=90.0, water_cut=0.5)
+    assert float(oil.dissolved_gas_sg_katz(30.0, 0.0)) == 0.85
+    assert fluid._first_free_gas_sg(0.0) == 0.85
+    free, dissolved = fluid._gas_gravities(np.array([0.0]), np.array([90.0 * (1.0 - 1e-6)]))
+    assert float(free[0]) == pytest.approx(0.85, abs=1e-8)
+    assert float(dissolved[0]) == 0.85
+    # A gas lighter by a thousandth, and the first free gas is the lightest.
+    lighter = BlackOil(api=30.0, gas_sg=0.849, gor=90.0, water_cut=0.5)
+    assert lighter._first_free_gas_sg(0.0) == 0.56
+    free, _ = lighter._gas_gravities(np.array([0.0]), np.array([90.0 * (1.0 - 1e-6)]))
+    assert float(free[0]) == pytest.approx(0.56, abs=1e-8)
+
+
 _FLUIDS = st.builds(
     quiet_fluid,
     api=st.floats(15.0, 50.0),
@@ -164,6 +232,41 @@ def test_fluid_in_situ_weighs_what_was_produced(
         + AIR_DENSITY_STANDARD * fluid.gas_sg * total
     )
     assert in_situ == pytest.approx(produced, rel=1e-9)
+
+
+@settings(max_examples=200, deadline=None)
+@given(fluid=_FLUIDS, part=st.floats(0.0, 1.0), share=st.floats(1e-9, 1e-4))
+def test_first_free_gas_of_any_fluid_is_the_limit_of_its_free_gas(
+    fluid: BlackOil, part: float, share: float
+) -> None:
+    """With a small share of the gas free, whatever the oil and the water hold (#523).
+
+    The free gas then has one of two gravities, within what the rounding of the balance
+    leaves of so little gas: the lightest where Katz's gravity of the gas in solution is
+    above that of all the gas, and that of all the gas where it is below. Within 0.001
+    of it the free gas goes from the one to the other, and the fluid is left out.
+    """
+    fw = fluid.water_cut
+    fo = 1.0 - fw
+    total = fo * fluid.gor
+    # Without water the oil holds all the gas that is not free; with water, a part of it.
+    rs = fluid.gor * (1.0 - share) * (part if fw > 0.0 else 1.0)
+    rw = (total * (1.0 - share) - rs * fo) / fw if fw > 0.0 else 0.0
+    katz = float(oil.dissolved_gas_sg_katz(fluid.api, rs))
+    assume(abs(katz - fluid.gas_sg) > 1e-3)
+    lightest = min(
+        0.56 * (1.0 - fluid.y_n2 - fluid.y_co2 - fluid.y_h2s) + inert_sg(fluid), fluid.gas_sg
+    )
+    first = fluid._first_free_gas_sg(rs)
+    assert first == pytest.approx(lightest if katz > fluid.gas_sg else fluid.gas_sg, rel=1e-14)
+    free, dissolved = fluid._gas_gravities(np.array([rs]), np.array([rw]))
+    assert float(free[0]) == pytest.approx(first, abs=1e-6)
+    # Next to none of the gas is free: the gas in solution is all but all the gas.
+    assert float(dissolved[0]) == pytest.approx(fluid.gas_sg, abs=1e-4)
+    # Where none is free the fluid model reports the gravity of all the gas for both.
+    none = fluid._gas_gravities(np.array([rs]), np.array([rw + total * share / max(fw, 1e-300)]))
+    if fw > 0.0:
+        assert (float(none[0][0]), float(none[1][0])) == (fluid.gas_sg, fluid.gas_sg)
 
 
 def test_gas_with_hydrocarbons_lighter_than_methane_is_reported_once() -> None:
@@ -395,6 +498,22 @@ def test_water_alone_is_a_fluid() -> None:
     exact = wet.properties(np.array([1e5, 1e6, 2e7]), 320.0)
     for name in ("rw", "bw", "water_density", "water_viscosity"):
         np.testing.assert_array_equal(getattr(almost, name), getattr(exact, name), err_msg=name)
+
+
+@pytest.mark.parametrize("pressure", [3.0e6, np.array([3.0e6, 5.0e6])])
+def test_a_trace_of_oil_says_nothing_of_its_ranges(pressure: Any) -> None:
+    """From a water cut of 0.99999 (#524), for one state and for several: an oil of 8 °API
+    is out of the range of its viscosity. The properties of the oil are there all the same."""
+    limit = 1.0 - 1e-5
+    below = BlackOil(api=8.0, gas_sg=0.7, gor=5.0, water_cut=math.nextafter(limit, 0.0))
+    with pytest.warns(CorrelationRangeWarning, match="not valid below 10 °API"):
+        said = below.properties(pressure, 340.0)
+    for water_cut in (limit, 1.0):
+        trace = dataclasses.replace(below, water_cut=water_cut)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            silent = trace.properties(pressure, 340.0)
+        np.testing.assert_array_equal(silent.oil_viscosity, said.oil_viscosity)
 
 
 # --------------------------------------------------------------------------- #

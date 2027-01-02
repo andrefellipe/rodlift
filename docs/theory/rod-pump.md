@@ -130,13 +130,22 @@ table, at the middle of one of its intervals, is 0.002 % for the median fluid an
 **What this gives.** With free gas, part of the downstroke compresses the fluid before
 the travelling valve opens, and part of the upstroke expands what was left between the
 valves before the standing valve opens: the pump takes in fluid over its *effective*
-stroke only. If the fluid can be compressed and expanded over the whole stroke without
-reaching either pressure, no valve opens: the pump is gas-locked (`"not_pumping"`). The
-liquid rate of the result is the liquid of the fluid that comes in through the standing
-valve in a cycle, over the period, and the effective stroke is that fluid as a length of
-the chamber at the intake pressure. In some fast wells the plunger rises, falls back and
-rises again within one stroke of the polished rod, and the pump takes in fluid on each
-rise: the effective stroke can then pass the plunger stroke, by a few percent.
+stroke only. With the valves $s_{\min}$ apart at their closest (`min_valve_spacing`),
+the fluid left between them fills $s_{\min}\,v(p_i)/v(p_d)$ at the intake pressure. The
+standing valve opens where the plunger has travelled $s_{\min}\,[v(p_i)/v(p_d) - 1]$ in
+its barrel, and what it travels beyond that, in a cycle in which it rises once, is the
+effective stroke. If the fluid can be compressed and expanded over the whole stroke
+without reaching either pressure, no valve opens (`"not_pumping"`): the plunger travels
+less than that. Where it has most of the stroke of the polished rod and the fluid, with
+its free gas, takes more, the pump is gas-locked. Where the rods and the tubing stretch
+under the fluid load by as much as the polished rod travels, the plunger has little of
+the stroke, and the pump does not pump a liquid either. The warning of such a run gives
+the two travels, and names neither cause. The liquid rate of the result is the liquid of
+the fluid that comes in through the standing valve in a cycle, over the period, and the
+effective stroke is that fluid as a length of the chamber at the intake pressure. In
+some fast wells the plunger rises, falls back and rises again within one stroke of the
+polished rod, and the pump takes in fluid on each rise: the effective stroke can then
+pass the plunger stroke, by a few percent.
 
 ### The pump that fills partly
 
@@ -146,8 +155,16 @@ the opening of the travelling valve: a fluid pound (Takacs 2015, Sec. 6.4.2.3.1)
 `simulate` takes it as the `fillage` $\phi$ of the pump: of the volume that the pump
 takes in, at the intake pressure, the part that is the fluid of the well. The rest is
 gas at that pressure and at the temperature of the pump, with the gravity of the free
-gas of the fluid there. It is compressed and expanded with the fluid, by the same gas
-law, and the volume of what is between the valves is
+gas of the fluid there. Where the fluid has no free gas at the intake, the gas has the
+gravity of the first gas that is free at a lower pressure, the limit from below of the
+[free-gas gravity](fluid-properties.md#the-gravity-of-the-free-and-of-the-dissolved-gas)
+of the fluid model: $\gamma_{min}$, that of its lightest gas, where Katz's gravity of
+the dissolved gas is above that of all the gas, and $\gamma_g$, that of all the gas,
+where it is not. The fluid model reports $\gamma_g$ where no gas is free: with that
+gravity the chamber would jump where the intake pressure passes the pressure of the
+first free gas. A fluid without gas, of a GOR of 0 or water alone, has no gas to give
+up: the gas has its `gas_sg`. It is compressed and expanded with the fluid, by the same
+gas law, and the volume of what is between the valves is
 
 $$v_\phi(p) = v(p) + \frac{1 - \phi}{\phi}\,v(p_i)\,\frac{B_g(p)}{B_g(p_i)} ,$$
 
@@ -188,8 +205,9 @@ the gas still in the barrel when the travelling valve opens makes it larger.
 
 The gas of the fillage leaves the pump with the fluid. Where `simulate` computes the
 discharge pressure, the tubing has that gas too, added to the gas of the fluid for every
-volume of its oil. Water alone is the exception: the fluid model has no gas without oil,
-and the traverse of the tubing is the same at any fillage.
+volume of its oil. Water alone has no oil to count the gas by. The fluid of the tubing
+is then given a trace of oil, a hundred-thousandth of its liquid, which carries the gas
+and changes nothing else.
 
 A very small fillage leaves next to no liquid in what flows up the tubing, and there the
 traverse has a rule of its own: a flow with 0.1 % of liquid or less by volume is
@@ -206,6 +224,16 @@ when the pump fills, 11.9 MPa at a fillage of 0.0014, 7.0 MPa at 0.00134, with t
 not checked ([Scope](../scope.md#multiphase-flow-and-traverses), *Gas with traces of
 liquid*): `simulate` and `discharge_pressure` give the length computed so in a
 `SimulationWarning`.
+
+A pump that fills comes to the same rule where its fluid has that much gas of its own. A
+thousand volumes of gas to one of liquid at the wellhead is a gas-liquid ratio of about a
+thousand times the wellhead pressure in atmospheres: 2,900 m³/m³ for an oil without
+water under 0.3 MPa, and 9,900 m³/m³ under 1 MPa. In a well of 1,500 m with 2 MPa at the
+intake and 0.3 MPa at the wellhead, whose pump takes in all the gas of its fluid, the
+discharge pressure is 8.1 MPa at a gas-oil ratio of 2,800 m³/m³, 4.5 MPa at 3,000, with
+the upper 560 m computed as gas, and 0.35 MPa at 3,500, with all of the tubing, where
+the gas moves at 1.3 m/s. The warning is the same, and so is what it says of the
+pressure.
 
 ### The fluid load in time
 
@@ -453,7 +481,24 @@ The books leave the load lines and the opening of the valve to the eye: the line
 1. **The load lines.** The upper line is the median of the loads over the last tenth of
    the plunger's rise, and the lower line the median over the last tenth of its fall. A
    load counts only on its side of the middle of the loads of the card, and by the
-   distance that the plunger travels at its point.
+   distance that the plunger travels at its point. That middle is the middle of the
+   range of all the loads, unless a few loads far beyond a line, as one sample of a load
+   cell or the blow of a plunger that tags, put it where it does not tell the loads of
+   the two lines from each other. The function looks for that where the two tenths are
+   flat and apart, their medians differing by more than eight times their two spreads
+   together (the spread of a tenth is the median distance of its loads from their
+   median), and the middle of the range is within an eighth of that difference of one
+   of the two medians, or beyond it. There it reads the lines also with the middle of
+   the range without its two ends: without the highest loads of the card that count,
+   by the same distances, for less than half of the tenth of the rise, and without the
+   lowest that count for less than half of the tenth of the fall. Where a line is then
+   another, those lines are the reading, and the function reports it: the loads that
+   were left out may be a line after all, that of a valve that opens within the last
+   twentieth of a stroke, and the fluid load is then too small. Where the two
+   tenths are not flat and apart, a line is held over little of its tenth, as that of a
+   travelling valve that opens within the last tenth of the fall, and the range of all
+   the loads is what tells it from the loads before it: there one load far beyond a
+   line can still decide the reading.
 2. **The opening of the valve.** The position on the way down at which the load has first
    come down to the lower line, within 2 % of the fluid load (an argument). The pressure
    in the barrel there is $p_d$ less that part of $F_f/A_p$, and the gas law is written
@@ -535,8 +580,9 @@ reading does not tell: above all, what the intake pressure of a diagnosed card i
 - **A pump that fills partly holds its gas mixed with its fluid**, in the amount that
   `fillage` gives. There is no level of the liquid in the barrel and no impact of the
   plunger on it, no pump whose intake is choked, and no fillage that changes from one
-  stroke to the next. Above a pump that fills very little, the tubing is computed as gas
-  that carries its liquid, whether a gas that slow would carry it or not.
+  stroke to the next. Above a pump that fills very little, and above one that fills
+  with a fluid that is nearly all gas, the tubing is computed as gas that carries its
+  liquid, whether a gas that slow would carry it or not.
 
 [Scope and limitations](../scope.md) says what each of these means in practice.
 

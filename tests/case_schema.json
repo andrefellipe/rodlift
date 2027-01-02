@@ -589,6 +589,18 @@
     "bubble_point": {
      "description": "Saturation pressure of the sample, Pa.",
      "$ref": "#/$defs/pressure"
+    },
+    "temperature": {
+     "description": "Temperature of the sample, K, or None to use the table as it is at every temperature.",
+     "anyOf": [
+      {
+       "$ref": "#/$defs/temperature"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
     }
    },
    "additionalProperties": false,

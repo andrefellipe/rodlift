@@ -37,13 +37,7 @@ from rodlift import units
 from rodlift._kinds import declare
 from rodlift._report import report
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, ValueT_co, as_array, to_output
-from rodlift._validate import (
-    require_count,
-    require_gravity,
-    require_number,
-    require_pressure,
-    require_temperature,
-)
+from rodlift._validate import require_arguments, require_count, require_number, require_shapes
 from rodlift.exceptions import ConvergenceWarning, CorrelationRangeWarning, InvalidInputError
 
 __all__ = [
@@ -229,9 +223,10 @@ def pseudo_critical_properties(
     Raises
     ------
     InvalidInputError
-        If ``gas_sg`` is not positive; if a mole fraction is negative or they sum to 1
-        or more; or if the non-hydrocarbon components alone weigh as much as the gas or
-        more (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``).
+        If ``gas_sg`` is not positive and finite; if a mole fraction is negative or they
+        sum to 1 or more; if the shapes do not go together; or if the non-hydrocarbon
+        components alone weigh as much as the gas or more
+        (``0.967 y_n2 + 1.52 y_co2 + 1.18 y_h2s >= gas_sg``).
 
     Warns
     -----
@@ -249,7 +244,7 @@ def pseudo_critical_properties(
     >>> round(pc.pressure / 1e6, 3), round(pc.temperature, 1)
     (4.613, 216.3)
     """
-    require_gravity("gas_sg", gas_sg)
+    require_arguments(gas_sg=gas_sg, y_n2=y_n2, y_co2=y_co2, y_h2s=y_h2s)
     sg = as_array(gas_sg, "gas_sg")
     n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
@@ -423,6 +418,12 @@ def z_factor_dranchuk_abou_kassem(
     float or ndarray
         Compressibility factor z. NaN where ``ppr`` or ``tpr`` is NaN.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``ppr`` or ``tpr`` is not positive and finite, or if their shapes do not go
+        together.
+
     Warns
     -----
     CorrelationRangeWarning
@@ -434,13 +435,14 @@ def z_factor_dranchuk_abou_kassem(
     ConvergenceWarning
         If no root is found.
     """
+    require_shapes(ppr=ppr, tpr=tpr)
     pr, tr = np.broadcast_arrays(as_array(ppr, "ppr"), as_array(tpr, "tpr"))
     tolerance = require_number("tolerance", tolerance, finite=False)
     max_iterations = require_count("max_iterations", max_iterations, minimum=0)
     pr = pr.astype(np.float64, copy=True)
     tr = tr.astype(np.float64, copy=True)
-    if np.any(pr <= 0) or np.any(tr <= 0):
-        msg = "pseudo-reduced pressure and temperature must be positive"
+    if np.any((pr <= 0) | (tr <= 0) | (pr == math.inf) | (tr == math.inf)):
+        msg = "pseudo-reduced pressure and temperature must be positive and finite"
         raise InvalidInputError(msg)
     # No lower limit on Ppr: every term of the equation beyond z = 1 carries a power of
     # the reduced density, so z -> 1 smoothly as the pressure falls (ideal gas). A state
@@ -579,7 +581,7 @@ def z_factor(
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``temperature`` is not positive; and as
+        If ``pressure`` or ``temperature`` is not positive and finite; and as
         :func:`pseudo_critical_properties`.
 
     Warns
@@ -599,9 +601,14 @@ def z_factor(
     >>> round(gas.z_factor(10e6, 350.0, 0.7, y_co2=0.05), 3)
     0.877
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("gas_sg", gas_sg)
+    require_arguments(
+        pressure=pressure,
+        temperature=temperature,
+        gas_sg=gas_sg,
+        y_n2=y_n2,
+        y_co2=y_co2,
+        y_h2s=y_h2s,
+    )
     sg = as_array(gas_sg, "gas_sg")
     n2, co2, h2s = as_array(y_n2, "y_n2"), as_array(y_co2, "y_co2"), as_array(y_h2s, "y_h2s")
     _check_composition(sg, n2, co2, h2s)
@@ -650,7 +657,8 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``temperature`` is not positive.
+        If ``pressure``, ``temperature`` or ``z`` is not positive and finite, or if their
+        shapes do not go together.
 
     Warns
     -----
@@ -664,8 +672,7 @@ def gas_fvf(pressure: ArrayLike, temperature: ArrayLike, z: ArrayLike) -> FloatO
     >>> round(gas.gas_fvf(10e6, 350.0, 0.9), 5)
     0.01106
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
+    require_arguments(pressure=pressure, temperature=temperature, z=z)
     return _gas_fvf(pressure, temperature, z)
 
 
@@ -720,7 +727,8 @@ def gas_density(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature`` or ``gas_sg`` is not positive.
+        If ``pressure``, ``temperature``, ``gas_sg`` or ``z`` is not positive and finite,
+        or if their shapes do not go together.
 
     Warns
     -----
@@ -734,9 +742,7 @@ def gas_density(
     >>> round(gas.gas_density(10e6, 350.0, 0.7, 0.9), 2)
     77.43
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("gas_sg", gas_sg)
+    require_arguments(pressure=pressure, temperature=temperature, gas_sg=gas_sg, z=z)
     return _gas_density(pressure, temperature, gas_sg, z)
 
 
@@ -801,7 +807,8 @@ def gas_viscosity_lee(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature`` or ``gas_sg`` is not positive.
+        If ``pressure``, ``temperature``, ``gas_sg`` or ``z`` is not positive and finite,
+        or if their shapes do not go together.
 
     Warns
     -----
@@ -809,9 +816,7 @@ def gas_viscosity_lee(
         If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
         700 K: a value in other units than Pa and K.
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("gas_sg", gas_sg)
+    require_arguments(pressure=pressure, temperature=temperature, gas_sg=gas_sg, z=z)
     return _gas_viscosity_lee(pressure, temperature, gas_sg, z)
 
 

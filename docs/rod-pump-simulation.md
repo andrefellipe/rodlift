@@ -66,8 +66,22 @@ gas law and none of it dissolves, for lack of time (Takacs 2015).
 
 With more free gas, or more room between the valves at the bottom of the stroke
 (`dead_space`), the fluid in the pump can be compressed and expanded without opening
-either valve. The run then has the `status` `"not_pumping"` instead of `"ok"`, a rate of
-zero and a warning that names the gas lock.
+either valve: a gas lock. The run then has the `status` `"not_pumping"` instead of
+`"ok"`, a rate of zero and a warning with two travels: what the plunger travels in its
+barrel, and the travel that the fluid between the valves takes to go from the discharge
+pressure to the intake pressure, where the standing valve opens. A pump whose rods and
+tubing stretch under the fluid load by as much as the polished rod travels ends the same
+way, and it does not pump a liquid either. The warning names neither cause, and no cure.
+Where the plunger has most of the stroke and its fluid takes more, the pump is
+gas-locked; where it has little of the stroke, the stretch has taken the rest; and a
+pump can have something of each. The travel that the fluid takes is in proportion to the
+smallest distance between the valves, which the warning gives, and it is smaller with
+less free gas in the pump and at a higher intake pressure.
+
+The last cycle of a run of a few given `cycles`, which starts from rest, need not be one
+that repeats: its plunger can travel more than its fluid takes and the pump take nothing
+in, or the pump can take fluid in and give none out. The warning then says that the
+cycle is not one that repeats.
 
 A pump can also take in gas that the fluid did not bring. Where the well supplies less
 than the plunger displaces, the barrel fills partly with the fluid of the well, and the
@@ -199,7 +213,7 @@ displacement.
         strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
         wellhead_pressure=1.0e6,
     )
-    pump_card.pump_stroke / IN              # travel of the plunger, in
+    pump_card.plunger_travel / IN           # travel of the plunger, in
     pump_card.pump_load                     # load on the bottom rod over the cycle, N
     ```
 

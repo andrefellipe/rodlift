@@ -47,7 +47,19 @@ p. 478). The rules below are those of this module, and are not in the books:
   load counts only on its side of the middle of the card's range of loads, and by the
   distance that the plunger travels at its point. At the end of each stroke the load has
   settled; before it, the load of a simulated card still rings, and a pump that fills
-  partly spends much of the fall on the compression of its gas.
+  partly spends much of the fall on the compression of its gas. A few loads far beyond a
+  line, as one of a load cell or the blow of a plunger that tags, do not make that
+  middle. Where the two tenths are flat and apart (their medians differ by more than eight
+  times their two spreads together, the spread of a tenth being the median distance of
+  its loads from their median) and the middle of the range is within an eighth of that
+  difference of one of the two medians, or beyond it, the lines are read with the range
+  without the highest loads of the card that are held over less than half of the way of
+  the tenth of the rise, and without the lowest that are held over less than half of the
+  way of the tenth of the fall. Where a line is then another, that reading is the one
+  returned, and the function reports it. Where the two tenths are not flat and apart, a
+  line is held over little of its tenth, as that of a travelling valve that opens within
+  the last tenth of the fall, and the whole range is what tells it from the other loads:
+  there one load far beyond a line can still decide the reading.
 * **The opening of the travelling valve.** The position, on the way down, at which the
   load has first come down to the lower line within a small part of the fluid load
   (``opening_load_fraction``, 2 % by default), on the straight line between two points
@@ -135,17 +147,33 @@ PumpCondition: TypeAlias = Literal["full_pump", "gas_interference", "fluid_pound
 """What a pump card says of its pump: the values of :attr:`PumpCardReading.condition`."""
 _Places: TypeAlias = NDArray[np.intp]
 """Points of a card by their index, or the place of each point in an order."""
+_Chosen: TypeAlias = NDArray[np.bool_]
+"""Points of a card by whether each of them is one: those of a tenth of a stroke."""
 
 _MIN_CARD_POINTS: Final = 8
 _LINE_PART: Final = 0.10
 """Part of the plunger's rise, and of its fall, at whose end a load line is read."""
+_APART: Final = 8.0
+"""The last tenth of the rise and that of the fall are flat and apart where their medians
+differ by more than this many times their two spreads together, the spread of a tenth
+being the median distance of its loads from their median. Half of the way of each tenth,
+or more, is then held by loads within one part in this many of that difference of its
+median: a middle of the loads that is farther than that from both medians has those loads
+on its two sides.
+
+The number leaves alone the cards of a pump with gas, whose last tenth of the fall is the
+end of a compression and not a line. The tests of this module draw such cards from the gas
+law, and take them from runs of the simulator that do not pump: none is read without the
+ends of the range of its loads. With 6 some would be: a run of 60 points a cycle whose
+tenths are 6.0 times their spreads apart, and the middle of whose loads is 0.15 of the way
+from the lower median to the upper one (issue #522)."""
 _P_ATM: Final = units.P_STANDARD
 _NO_AREA: Final = 1.0e-3
 """Part of the rectangle of its ranges of position and load below which a card is read as
 one without area. A pump whose valves do not open has such a card: that of the gas-locked
 run of the tests of this module has a millionth of the rectangle. So has a pump that
-delivers next to nothing: a run of the simulator that delivers 10 litres a day, of a pump
-of 1.25 in at 2,500 m, has 0.0006 of it. The forty runs that those tests read with their
+delivers next to nothing: a run of the simulator that delivers 9 litres a day, of a pump
+of 1.25 in at 2,500 m, has 0.0005 of it. The forty runs that those tests read with their
 data, whose ``fillage`` is 0.3 or more, have 0.18 or more."""
 _ROUNDING: Final = 8.0 * float(np.finfo(float).eps)
 """A stroke in the barrel of this part of the largest position, or less, is the rounding of
@@ -176,7 +204,7 @@ class PumpCardReading(Result):
         so that tubing that stretches does not lower it.
     plunger_travel
         Travel of the plunger relative to the casing, m: the difference of the two extreme
-        positions as they were given, which is ``pump_stroke`` of a diagnosis, and the
+        positions as they were given, which is ``plunger_travel`` of a diagnosis, and the
         gross stroke of Gibbs's Eq. 3.42. Equal to ``gross_stroke`` with anchored tubing,
         and where no tubing was given.
     tubing_stretch
@@ -406,6 +434,38 @@ def _weighted_median(values: FloatArray, weights: FloatArray) -> float:
     return float(values[order][int(np.searchsorted(reached, 0.5 * reached[-1]))])
 
 
+def _range_that_is_held(
+    load: FloatArray, weight: FloatArray, *, below: float, above: float
+) -> tuple[float, float]:
+    """The range of the loads without those at its two ends that hold too little weight.
+
+    Its lower end is the lowest load such that the loads at it or below it hold the
+    weight ``below`` or more, and its upper end the highest load such that the loads at
+    it or above it hold the weight ``above`` or more.
+    """
+    order = np.argsort(load, kind="stable")
+    ordered, held = load[order], weight[order]
+    low = ordered[int(np.searchsorted(np.cumsum(held), below))]
+    high = ordered[::-1][int(np.searchsorted(np.cumsum(held[::-1]), above))]
+    return float(low), float(high)
+
+
+def _lines_about(
+    middle: float, load: FloatArray, weight: FloatArray, rising: _Chosen, falling: _Chosen
+) -> tuple[float | None, float | None]:
+    """The upper and the lower load line for one middle of the loads.
+
+    Each is the median of the loads of its tenth that are on its side of the middle, by
+    their weights; None where no load of the tenth is there.
+    """
+    rise = rising & (load > middle)
+    fall = falling & (load < middle)
+    return (
+        _weighted_median(load[rise], weight[rise]) if rise.any() else None,
+        _weighted_median(load[fall], weight[fall]) if fall.any() else None,
+    )
+
+
 def _load_lines(position: FloatArray, load: FloatArray, top: int) -> tuple[float, float]:
     """The upper and the lower load line of a card that begins at the bottom of its stroke.
 
@@ -413,26 +473,82 @@ def _load_lines(position: FloatArray, load: FloatArray, top: int) -> tuple[float
     upper line, down for the lower one. A load counts only on its side of the middle of
     the range of the loads, and by the distance that the plunger travels at its point,
     half of the way from the point before and half of the way to the next one.
+
+    The range is that of all the loads of the card, unless a few of them put its middle
+    where it does not part the two tenths. Where the two are flat and apart (``_APART``)
+    and that middle is not farther than one part in ``_APART`` of the difference of their
+    medians from both, the lines are read also with the range without the highest loads
+    of the card that hold less than half of the way of the tenth of the rise, and without
+    the lowest that hold less than half of the way of the tenth of the fall. Where a line
+    is then another, those lines are the ones returned, and that is reported.
+
+    So, of a card whose loads are all between those of its two tenths, the two apart by
+    more than ``_APART`` times their two ranges together, the loads can be changed at
+    points that hold, together, less than half of the way of either tenth, wherever they
+    are and to whatever: each line is still a load between the lowest and the highest of
+    its tenth that were not changed. Where the two tenths are not flat and apart, a line
+    is held over little of its tenth, and the lowest loads of the fall, or the highest of
+    the rise, are that line: nothing tells them from loads that are not as the others.
     """
     index = np.arange(position.size)
     step = np.abs(np.diff(position, append=position[:1]))
     weight = 0.5 * (step + np.roll(step, 1))
     height = (position - position[0]) / (position[top] - position[0])
-    middle = 0.5 * (float(np.min(load)) + float(np.max(load)))
-    rise = (index <= top) & (height > 1.0 - _LINE_PART) & (load > middle)
-    fall = ((index >= top) | (index == 0)) & (height < _LINE_PART) & (load < middle)
-    for found, line, side, stroke in (
-        (rise, "upper", "above", "rise"),
-        (fall, "lower", "below", "fall"),
-    ):
-        if not found.any():
-            msg = (
-                f"the {line} load line cannot be read: over the last tenth of the plunger's "
-                f"{stroke} no value of pump_load is {side} the middle of its range, "
-                f"{middle:.4g} N"
+    rising = (index <= top) & (height > 1.0 - _LINE_PART)
+    falling = ((index >= top) | (index == 0)) & (height < _LINE_PART)
+    lowest, highest = float(np.min(load)), float(np.max(load))
+    low, high = lowest, highest
+    middle = of_all = 0.5 * (lowest + highest)
+    lines = _lines_about(middle, load, weight, rising, falling)
+    above = _weighted_median(load[rising], weight[rising])
+    below = _weighted_median(load[falling], weight[falling])
+    apart = above - below
+    spread = _weighted_median(np.abs(load[rising] - above), weight[rising]) + _weighted_median(
+        np.abs(load[falling] - below), weight[falling]
+    )
+    if apart > _APART * spread and not below + apart / _APART < of_all < above - apart / _APART:
+        low, high = _range_that_is_held(
+            load,
+            weight,
+            below=0.5 * float(np.sum(weight[falling])),
+            above=0.5 * float(np.sum(weight[rising])),
+        )
+        held = 0.5 * (low + high)
+        others = _lines_about(held, load, weight, rising, falling)
+        if others != lines:
+            lines, middle = others, held
+    left_out = middle != of_all
+    upper, lower = lines
+    if upper is None or lower is None:
+        line, side, stroke = (
+            ("upper", "above", "rise") if upper is None else ("lower", "below", "fall")
+        )
+        msg = (
+            f"the {line} load line cannot be read: over the last tenth of the plunger's "
+            f"{stroke} no value of pump_load is {side} the middle of its range, "
+            f"{middle:.4g} N"
+        )
+        if left_out:
+            msg += (
+                f": the range of {low:.4g} to {high:.4g} N, without the loads at its ends "
+                "that are held over less than half of the way of a tenth"
             )
-            raise InvalidInputError(msg)
-    return _weighted_median(load[rise], weight[rise]), _weighted_median(load[fall], weight[fall])
+        raise InvalidInputError(msg)
+    if left_out:
+        report(
+            f"the loads of the card go from {lowest:.4g} to {highest:.4g} N, while those of "
+            f"the last tenth of the plunger's rise are about {above:.4g} N and those of the "
+            f"last tenth of its fall about {below:.4g} N: the middle of that range, "
+            f"{of_all:.4g} N, does not tell the ones from the others, and the load lines were "
+            f"read with the middle of the range of {low:.4g} to {high:.4g} N, which leaves "
+            "out, at each end, the loads that are held over less than half of the way of a "
+            "tenth. A load that is not as the others, as one of a load cell or the blow of a "
+            "plunger that tags, is not a load line. If the loads that were left out are a "
+            "load line after all, that of a valve that opens within the last twentieth of a "
+            "stroke, the fluid load of this reading is too small",
+            SimulationWarning,
+        )
+    return upper, lower
 
 
 def _valve_opening(
@@ -702,15 +818,20 @@ def read_pump_card(
         where the valve opens than at the intake, as with next to no fluid load: the gas
         and the liquid stroke are NaN. The card has next to no area: neither valve opens
         (a gas lock), or the pump delivers next to nothing, and its loads may not be a
-        fluid load. The travelling valve opens within the last tenth of the fall, where
-        the lower load line is read: a pump that takes in next to nothing, and a line
-        that may be too high. A load of the fall is above the middle of the two load
-        lines again after the point that was read as the opening of the valve: that point
-        may be one load that is not as the others, and the net stroke too long. With
-        tubing that is not anchored, the stroke in the barrel comes out longer than the
-        travel of the plunger by more than the points of the card are apart at the two
-        ends of the travel: the card is not one of tubing that stretches, or it was
-        referred to the barrel already.
+        fluid load. A few loads far beyond a load line, as one of a load cell or the blow
+        of a plunger that tags, put the middle of the loads where it does not tell the
+        loads of the two lines from each other: the lines were read with the range of the
+        loads without those at its ends that are held over less than half of the way of a
+        tenth, and if these are a load line, of a valve that opens within the last
+        twentieth of a stroke, the fluid load is too small. The travelling valve opens
+        within the last tenth of the fall, where the lower load line is read: a pump that
+        takes in next to nothing, and a line that may be too high. A load of the fall is
+        above the middle of the two load lines again after the point that was read as the
+        opening of the valve: that point may be one load that is not as the others, and
+        the net stroke too long. With tubing that is not anchored, the stroke in the
+        barrel comes out longer than the travel of the plunger by more than the points of
+        the card are apart at the two ends of the travel: the card is not one of tubing
+        that stretches, or it was referred to the barrel already.
     UnitsWarning
         ``discharge_pressure`` or ``pump_temperature`` looks like a value in another
         unit.

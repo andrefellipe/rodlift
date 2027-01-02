@@ -221,6 +221,11 @@ def test_several_numbers_are_a_list_or_one_column_with_its_unit() -> None:
     assert PVTTable.from_dict({"pressure": {"value": [10, 50, 100], "unit": "bar"}, **rest}) == (
         PVTTable.from_dict({"pressure": ["10 bar", "50 bar", "100 bar"], **rest})
     )
+    # The temperature of the sample is a temperature, with its unit or in K, and may be left out.
+    assert expected.temperature is None
+    for temperature in ("97 degC", 370.15, {"value": 206.6, "unit": "°F"}):
+        read = PVTTable.from_dict({"pressure": [1, 2, 3], "temperature": temperature, **rest})
+        assert read.temperature == pytest.approx(370.15, rel=1e-15)
 
 
 def test_a_field_of_one_number_or_several_takes_both() -> None:

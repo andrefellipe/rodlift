@@ -63,6 +63,7 @@ import numpy as np
 
 from rodlift import __version__, units
 from rodlift._calculations import (
+    FORMER_KEYS,
     Answer,
     Units,
     case_check,
@@ -882,7 +883,8 @@ def _table(written: Mapping[str, Any]) -> list[str]:
     operating point or the check of the rod string, is a block under its name, two
     spaces further in. Columns of one length, as a profile or the cards of a pump, come
     after them under their own name, a line for each of their points. One that went to a
-    file is named in a last line.
+    file is named in a last line. A key of the result under its former name is left out
+    (``FORMER_KEYS``): it is there for a program, which reads the JSON.
     """
     rows: list[tuple[str, str | None]] = []  # a label, and its text: none for a block
     tables: dict[str, Mapping[str, Any]] = {}
@@ -897,9 +899,13 @@ def _table(written: Mapping[str, Any]) -> list[str]:
                 rows.append((indent + name, None))
                 add(value, indent + "  ")
 
+    former = FORMER_KEYS.get(written["command"], {})
     for part in ("inputs", "result", "methods"):
         rows.append((part, None))
-        add(written[part] or {}, "  ")
+        shown = written[part] or {}
+        if part == "result":
+            shown = {name: value for name, value in shown.items() if name not in former}
+        add(shown, "  ")
         if rows[-1] == (part, None):  # nothing under it
             rows.pop()
     width = max((len(label) for label, text in rows if text is not None), default=0)

@@ -65,7 +65,9 @@ from rodlift.traverse.march import _check_rate, _temperature_profile
 
 __all__ = [
     "FIELD_UNITS",
+    "FORMER_KEYS",
     "Answer",
+    "Former",
     "Quantity",
     "Units",
     "case_check",
@@ -115,6 +117,34 @@ FIELD_UNITS: Final[Mapping[str, str]] = MappingProxyType(
     }
 )
 """The unit of each kind of quantity in oilfield units: a name of ``units.UNITS_BY_KIND``."""
+
+
+class Former(NamedTuple):
+    """What a key of a result is called now, since which release, and which removes the old key."""
+
+    now: str
+    since: str
+    removal: str
+
+
+FORMER_KEYS: Final[Mapping[str, Mapping[str, Former]]] = MappingProxyType(
+    {
+        "diagnose": MappingProxyType(
+            {"pump_stroke": Former("plunger_travel", since="1.2.0", removal="2.0")}
+        )
+    }
+)
+"""The keys of the result of a command that were given another name, by the command.
+
+The keys of an answer are public, and a program reads them. One that is given another
+name is written under both, with one number, from the release that renames it to the
+major version that removes the old key. The table of the command leaves the old key
+out, a table being for a person, and the schema of the tool says that it is deprecated.
+
+``pump_stroke`` of a diagnosis is the travel of the plunger relative to the ground, and
+not the stroke in the barrel that the key of that name is in the result of a simulation
+(#511). It is ``plunger_travel``, the name that the result of the library has for it.
+"""
 
 _SYSTEMS: Final = ("si", "field")
 _NO_UNIT: Final = "1"
@@ -329,13 +359,19 @@ def _quantities(result: Result) -> dict[str, Any]:
 
 
 def _fluid_methods(fluid: BlackOil) -> dict[str, str]:
-    """The method of each property of the oil: a correlation, or the table of the fluid."""
+    """The method of each property of the oil: a correlation, or the table of the fluid.
+
+    A table that has a temperature is moved from it with the correlations, whose names
+    follow.
+    """
     used = {
         each.name: str(getattr(fluid.correlations, each.name))
         for each in dataclasses.fields(fluid.correlations)
     }
     if fluid.pvt_table is not None:  # which is used instead of the Rs and Bo correlations
-        used["solution_gor"] = used["oil_fvf"] = "pvt_table"
+        for name in ("solution_gor", "oil_fvf"):
+            moved_by = "" if fluid.pvt_table.temperature is None else f", {used[name]}"
+            used[name] = f"pvt_table{moved_by}"
     return used
 
 
@@ -1698,13 +1734,14 @@ def rod_pump_diagnose(
     Returns
     -------
     Answer
-        The result has ``pump_stroke``, the travel of the plunger; ``peak_pump_load``
-        and ``minimum_pump_load``, the largest and the smallest load on the bottom rod
-        in the cycle; ``damping_coefficient``, the one used; ``polished_rod_power`` and
-        ``pump_power``; and ``points``, how many points the card has. With
-        ``card_points``, ``card`` has the position of the plunger and the load on the
-        bottom rod at that many of them, evenly by their order, the first and the last
-        among them.
+        The result has ``plunger_travel``, the travel of the plunger relative to the
+        ground; ``peak_pump_load`` and ``minimum_pump_load``, the largest and the
+        smallest load on the bottom rod in the cycle; ``damping_coefficient``, the one
+        used; ``polished_rod_power`` and ``pump_power``; and ``points``, how many points
+        the card has. With ``card_points``, ``card`` has the position of the plunger and
+        the load on the bottom rod at that many of them, evenly by their order, the
+        first and the last among them. The travel is also under ``pump_stroke``, its
+        name up to rodlift 1.1 (``FORMER_KEYS``).
 
     Raises
     ------
@@ -1737,8 +1774,10 @@ def rod_pump_diagnose(
             method=cast("Any", chosen_method),  # a name of its kind
             **given,
         )
+    travel = Quantity(float(found.plunger_travel), "length")
     result: dict[str, Any] = {
-        "pump_stroke": Quantity(float(found.pump_stroke), "length"),
+        "plunger_travel": travel,
+        "pump_stroke": travel,  # its former name: FORMER_KEYS
         "peak_pump_load": Quantity(float(np.max(found.pump_load)), "force"),
         "minimum_pump_load": Quantity(float(np.min(found.pump_load)), "force"),
         "damping_coefficient": Quantity(float(found.damping_coefficient), "damping_coefficient"),

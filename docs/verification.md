@@ -39,13 +39,13 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | `duns_ros` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991) and Maurer Engineering (1994, F5–F7 and the low-Reynolds f1 curve "after Ros"); worked examples |
 | `orkiszewski` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples; Griffith & Wallis (1961) original for the bubble-rise chart |
 | `orkiszewski_modified` | ✅ | Brill & Mukherjee (1999), Eqs. 4.80–4.84, where it is published |
-| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples |
+| `aziz_govier_fogarasi` | ✅ | Aziz, Govier & Fogarasi (1972) and their program listing (flow map, bubble and slug flow as one of the paper's two published slug options, transition); Brill & Mukherjee (1999), Brill & Beggs (1991) worked examples. The paper develops and tests single-phase, bubble and slug flow: mist flow is that of Duns & Ros on the paper's own map, and the method warns in it ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*) |
 | `chierici` | ✅ | Chierici, Ciucci & Sclocchi (1974): all equations (the bubble/slug boundary, slip velocity, acceleration, mist film and transition were corrected to it); Brill & Mukherjee (1999) worked example |
 | `beggs_brill`, `beggs_brill_palmer` | 📗 | Brill & Mukherjee (1999), Brill & Beggs (1991); worked examples |
-| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices* |
-| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum |
+| `mukherjee_brill` | ✅ | Mukherjee & Brill (1985) on the page: the four flow-pattern transitions (Eqs. 6–9), the holdup equation and its 18 coefficients (Eq. 10, Table 1), the friction of bubble, slug and annular flow (Eq. 14, Table 2) and stratified flow (Eqs. 17–27). The order of the transitions is the flow chart of Brill & Mukherjee (1999), Fig. 4.19, and their Example 4.8 is reproduced. In stratified flow the paper leaves a choice, and prints a wall shear that is not that of its own Eq. 2; with little liquid in a descending pipe the result is not physical: see *Mukherjee & Brill, stratified flow* under *Modelling choices*. The one limit of the holdup, the no-slip holdup in uphill and level flow, is that of the program of the method, printed in Brill & Beggs (1991), Appendix A.1 |
+| `hasan_kabir` | ✅ | Hasan & Kabir (1988), vertical and deviated-well papers, and the 1989 erratum. The Appendix gives the criteria of the flow patterns without an order: the two of bubbly flow are asked before that of annular flow (*Modelling choices*, below) |
 | `pearson` | ✅ | Griffith, Lau, Hon & Pearson (1973), MIT report; its worked example |
-| `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991); worked example |
+| `dukler`, `dukler_eaton`, `dukler_hughmark` | ✅ / 📗 | Case II friction against Dukler, Wicks & Cleveland (1964) (Eqs. 27–31, 35); the holdup chart of `dukler` is not in that paper and is checked against its reproduction in Brill & Beggs (1991), which does not say how to read between its curves (*Modelling choices*); worked example |
 | `dukler_minami` | ✅ | Case II friction as above; the general holdup of Minami & Brill (1987), checked against the paper (`minami_brill`, below) |
 | `yocum` | ✅ | Yocum (1973): chart re-digitised from Fig. 7, and the Reynolds-number-controlled region above N_f² = 4 (Eqs. 8A, 9); Brill & Beggs (1991) worked example |
 | `eaton`, `oliemans` | 📗 | Brill & Beggs (1991); worked examples. Eaton's friction chart against Fig. 4.1: its first point, the straight line to 7×10⁴ and the end of a curve |
@@ -78,7 +78,7 @@ form are compared with that package as well ([Public cross-checks](#public-cross
 | Dead-oil viscosity: `egbogah_ng_pour_point` | 📗 | One reproduction of all constants (one constant corrected to it) |
 | Dead-oil viscosity: `singh` | 📗 | Puttagunta et al. (1992) apud Miadonye & D'Orsay (2014) and Santos et al. (2021): equation and all three constants, for a point at 100 °F. A point at another temperature is rodlift's own use of the equation (it warns): the curve through the point, the lower of the two for a point measured above 100 °F, and the points that are on no curve, which are refused |
 | Live-oil viscosity: `chew_connally`, `beggs_robinson` | 📗 | Brill & Beggs (1991), Example 2.6 (Chew & Connally: 1.02 cp for the 1.01 of the example, at the 530 scf/STBO that Examples 2.1 and 2.4 carry on); Brill & Mukherjee (1999), Example B.1 (Beggs & Robinson: 0.97 cp) |
-| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); Brill & Mukherjee (1999), Eq. B-42 (Vazquez & Beggs), evaluated as printed beside rodlift (equal) |
+| Undersaturated viscosity: `beal`, `vazquez_beggs` | 📗 | Brill & Beggs (1991); Brill & Mukherjee (1999), Eq. B-42 (Vazquez & Beggs), evaluated as printed beside rodlift (equal). The limit that `BlackOil` has for them: Kouzel (1965) apud Fotias et al. (2022), and the viscosities that Motahhari (2013) measured for oils without gas (see "Oil viscosity not above that of the gas-free oil" under Modelling choices) |
 | Oil density vs temperature | ✅ | ASTM D1250-80 / API MPMS 11.1 |
 | Gas: Lee et al. viscosity, pseudo-criticals, Wichert & Aziz | 📗 | Brill & Beggs (1991), Examples 2.5 and 2.7: the correction of Wichert & Aziz as the example writes it (ε = 23.8 for 10 % CO₂ and 10 % H₂S), Standing's curves within 0.5 % of what the example reads from the chart (663 psia and 422 °R), Lee et al. (0.0177 cp). For the sour gas of the example rodlift has z = 0.795, and the example 0.788 and 0.791: it corrects the pseudo-critical pressure that it reads for a gas of that gravity, and rodlift the one that it mixes from the hydrocarbons and the two other gases. Brill & Mukherjee (1999): Example B.1 (669 psia and 389 °R; 0.016 cp); the critical properties of N₂, CO₂ and H₂S of Table B-1 (those of rodlift, which has 493.1 psia for the 493 of the table) and the correction of Eqs. B-66 to B-68, in a gas with 20 % of each (within 0.05 %: rodlift has the gravities of the three gases to three figures) |
 | Gas: Dranchuk & Abou-Kassem z-factor | 📗 | Dranchuk & Abou-Kassem (1975) apud Londono et al. (2002) and Mahmud et al. (2018): all 11 constants |
@@ -134,14 +134,14 @@ Two of these are equations with the same name and other numbers:
 | Laminar friction in an annulus (`annulus_friction_geometry`, used by `single_phase_gradient` through `PipeSection.inner_string_eccentricity`) | ✅ | Brill & Mukherjee (1999), Section 2.5.1: Eq. 2.50 for a concentric annulus, Eqs. 2.52–2.55 for an eccentric one, with three corrections to the printed equations (`coth` for `cosh` and `1/(η₀ − ηᵢ)` in Eq. 2.53, `2e` for `2Ke` in Eq. 2.55), each given with its evidence in the function. Snyder & Goldstein (1965), Eq. 4c, for the third. A numerical solution of the flow agrees within 2 parts in 10⁴ for diameter ratios of 0.1 to 5/6 and eccentricities of 0.1 to 0.95; Fig. 2.6 of the monograph and Fig. 8 of the paper within the reading of the curves, except the paper's curve for a ratio of 5/6 beyond an eccentricity of about 0.7 |
 | Temperatures along the sections of a well (surroundings linear in vertical depth; Ramey's solution in each section) | ✅ | Shiu & Beggs (1980), Eqs. 2 and 4; Brill & Mukherjee (1999), Eqs. 2.104 and 2.113; the heat balance of each section checked numerically |
 | Flanigan hilly-terrain factor | 📗 | Brill & Beggs (1991) |
-| Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6, which give no damping (with a damping factor of 0.1: plunger stroke and displacement within 2 %, peak load within 4 %; the differences with three factors are under [*The examples solved by API RP 11L*](#the-examples-solved-by-api-rp-11l)). The numerical scheme is checked separately (`tests/rodpump/test_rodpump_grid.py`): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs & Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (`tests/rodpump/test_pump_chamber.py`): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). A pump that fills partly (`fillage`, `tests/rodpump/test_pump_fillage.py`) is checked on the sample case of Takacs (2015), Sec. 6.4.2.3.1 (p. 481 and Fig. 6.33): a plunger of 2 in, half full of a liquid that does not compress, under a gas of gravity 0.6. For its five intake pressures, 10 to 400 psi, the plunger is within 0.3 in of where Eq. 6.44 has it in the 144 in of its stroke, at every pressure of the gas, with the deviation factor that the handbook gives (Papay's, its Eq. 2.28, checked on its Example 2.7); the travelling valve opens at 88.4 in at 400 psi, where the handbook reads 87.5 in and its equation gives 88.7 in, and 0.4 in above the liquid at 10 psi ("about 0.5 in"); and in a whole run the load on the plunger is that of Eq. 6.45 (3,770 and 4,995 lb) and leaves the rods where the volume law says. The gas of the fillage is gas at the intake by the public `z_factor` and `gas_fvf`, a fillage of 1 changes no bit of a run, the liquid delivered is the fillage's part of the liquid of the volume taken in for any fluid and pump (a property test), and the tubing has that gas as more gas of the fluid. A tubing that its traverse computed as gas says so, with the length: in the well of the tests the discharge pressure is 11.9 MPa at a fillage of 0.0014 and 1.14 MPa at 0.0013, where all of the tubing is computed so. The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/\|cos kL\| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed |
+| Rod-pump simulator (damped wave equation, plunger and valve model) | 📗 | Takacs (2015), *Sucker-Rod Pumping Handbook*: predictive Example 4.12 (peak load within 1 %; minimum load, polished-rod and hydraulic power and pump stroke within 3–5 %) and API RP 11L Examples 4.5–4.6, which give no damping (with a damping factor of 0.1: plunger stroke and displacement within 2 %, peak load within 4 %; the differences with three factors are under [*The examples solved by API RP 11L*](#the-examples-solved-by-api-rp-11l)). The numerical scheme is checked separately (`tests/rodpump/test_rodpump_grid.py`): by grid convergence on seven wells, with rod sections as short as 20 m and with up to 77 % of free gas at the pump intake (at the default grid the peak and minimum polished-rod loads are within 0.4 % and 1 % of their values at four times the points, the plunger stroke within 0.007 %, and the error of the whole card falls in proportion to the time step); and against the analytical solution of the diagnostic model, Gibbs & Neely's Fourier series, which returns the simulated pump card from the simulated surface card within 0.06 % of the fluid load (RMS) and 0.001 % of the plunger stroke. The pump chamber has its own tests (`tests/rodpump/test_pump_chamber.py`): the volume of its fluid against Takacs (2015), Eq. 6.44 (the free gas admitted follows the gas law, and none of it dissolves while the valves are closed) and against the fluid's own properties at the intake; the mass in the chamber is constant while both valves are closed; the liquid rate is the liquid that comes in through the standing valve; and a pump whose chamber cannot be compressed to the discharge pressure delivers nothing (the comparison of Takacs' Sec. 3.2.6.3.1, there for gas alone). A pump that fills partly (`fillage`, `tests/rodpump/test_pump_fillage.py`) is checked on the sample case of Takacs (2015), Sec. 6.4.2.3.1 (p. 481 and Fig. 6.33): a plunger of 2 in, half full of a liquid that does not compress, under a gas of gravity 0.6. For its five intake pressures, 10 to 400 psi, the plunger is within 0.3 in of where Eq. 6.44 has it in the 144 in of its stroke, at every pressure of the gas, with the deviation factor that the handbook gives (Papay's, its Eq. 2.28, checked on its Example 2.7); the travelling valve opens at 88.4 in at 400 psi, where the handbook reads 87.5 in and its equation gives 88.7 in, and 0.4 in above the liquid at 10 psi ("about 0.5 in"); and in a whole run the load on the plunger is that of Eq. 6.45 (3,770 and 4,995 lb) and leaves the rods where the volume law says. The gas of the fillage is gas at the intake by the public `z_factor` and `gas_fvf`, of the gravity of the free gas there and, where none is free, of the first gas that is free at a lower pressure: the limit of the fluid model's free-gas gravity as the free gas goes to none, held on five fluids and by a property test, and read from the fluid model a millionth below the pressure of the first free gas of ten fluids (with water, which holds part of the gas, with non-hydrocarbon components and with a PVT table). On the two sides of that pressure the chamber and the GOR that goes up the tubing are the same within a part in 100,000 for nine of those fluids and within a part in 10,000 for any fluid (a property test), and the surface card of a run within 0.01 % of the range of its loads. A fillage of 1 changes no bit of a run, the liquid delivered is the fillage's part of the liquid of the volume taken in for any fluid and pump (a property test), and the tubing has that gas as more gas of the fluid. A tubing that its traverse computed as gas says so, with the length: in the well of the tests the discharge pressure is 11.9 MPa at a fillage of 0.0014 and 1.14 MPa at 0.0013, where all of the tubing is computed so. The travel of the plunger below its position at rest is checked on an unloaded string in harmonic motion, against the analytical solution of the damped wave equation, (S/2)(1/\|cos kL\| − 1) at each end of the stroke (within 0.006 %; Coberly's formula, Takacs' Eq. 4.14, is its leading term), and a run whose plunger passes the standing valve has the cards of the same pump with the valves further apart by the distance passed |
 | Gibbs wave-equation damping; rod–fluid damping | 📗 / ✅ | Gibbs' coefficient c = π v_s ν/(2L) as Takacs (2015), Eq. 4.52. The rod–fluid term against Lea (1991), Appendix A, on the page: its two factors are the shear stress of Eq. A-12 with the pressure term of Eq. A-9, exactly; the mean velocity of the fluid on each stroke is that of Eqs. A-7a and A-7b; and for the example of the paper the drag on the rods vanishes on the upstroke at a plunger of 2.34 in. ("almost zero" at 2.33 in., p. 422). The coefficients of its Appendix B (Eq. B-5) are not reproduced: they add the couplings, the pressure on the plunger and the plunger in its barrel, with data that the paper does not print |
 | Pumping-unit kinematics (`PumpingUnit`): position, torque factor, top/bottom crank angles, velocity, acceleration | ✅ | API Spec 11E (1994), Appendices B–D; Svinos (1983), SPE 12201; Takacs (2015) Examples 3.16 and 3.17 (every column of Exhibit 3.7 within half a unit of the last printed digit) and Example 4.12 end to end (peak load within 0.5 %). Takacs' reproduction of Svinos needs sign corrections for Class III units, and its acceleration-from-torque-factor formula is incomplete; rodlift checks both against the exact derivatives of the position |
 | Diagnostic analysis (`diagnose`, `estimate_damping`) | ✅ | Gibbs & Neely (1966) Eqs. 1–8 (Fourier method, written as a transfer of harmonic amplitudes); Everitt & Jennings (1992) Eq. 3 (finite differences, stability limit Eq. 9) and the energy balance of their Eq. 10 / Fig. 12. Exact damped-wave solutions; a string at rest; rigid-rod limit; energy conservation without damping; round trips through `simulate` for uniform and tapered strings (both methods agree to 0.2 % of the fluid load; the residual is the predictive model's time step and shrinks with it); the load envelope in the form of that of `simulate` (two points at a change of diameter, the top rod at the surface): in 5,334 random wells of one to four sections, with tapers and sinker bars, simulated and then diagnosed with either method, the stress loading of each section agreed with that of the simulated envelope within 1.2 points. The effective load at the pump end, zero while the travelling valve is open, comes out below zero by the error of the diagnosed card: at most 2.4 % of the fluid load in the wells that lift more than 100 kPa, on cards with a time step of 5 ms or less (10 % at 10 ms). The compression check of a diagnosed card allows for 3 % of the fluid load: of the 4,865 wells whose simulated envelope has no compression, one diagnosed card is in compression, that of a pump that lifts 7 kPa against a fluid load of 23 N; of the 735 sections in compression in the simulated envelopes, 220 are not reported on the diagnosed card, all but five of them shallower than 3 % of the fluid load (a property test checks random wells); the warning for a surface card that is not one whole cycle, measured on the cards of five simulated wells and on six computed motions (three beam units, a harmonic motion, one of two harmonics and a long-stroke unit): none of 229,824 whole cards of 8 to 5,000 points was reported, and three of 1,216,000 whole cards of 24 to 3,000 points with 0.1 to 10 mm of noise in the position; every one of 2,088,895 cards of a beam unit or of a harmonic motion, of 50 points or more, that had lost its last 3 to 30 % was reported (property tests draw more of each kind), and the Notes of `diagnose` say what the check does not see; damping recovered within 3 %; Everitt & Jennings Case 1 (pump stroke and fluid load read off their Fig. 4). The published cards are figures only. Refinements over the printed scheme (periodic time series, central damping difference, second-order end formulas) are documented in the module |
-| Reading a pump card (`read_pump_card`) | ✅ | Gibbs (2012) Eqs. 4.4, 4.18a, 4.19 and 4.20 with the numbers of his Example 4.5, read on the pages (pp. 167-170): 94.1 in, 56.9 in and 1,986 lb on a 1.5 in pump under 2,050 psi give 926 psi and, with his deviation factors of 0.795 and 0.685, a gas stroke of 23.7 in and a liquid stroke of 33.2 in. The two pressures are gauge pressures, with which the book writes Eq. 4.19 (its Eq. 4.3, on the same page, adds 14.65 psi to the 2,050), and the function takes absolute ones: a card of those strokes and that load, read under 2,050 + 14.65 psi, gives the 926 psi above the 14.65 and, with the deviation factors of rodlift (0.788 and 0.652), 22.6 and 34.3 in. Takacs (2015), the sample case of Sec. 6.4.2.3.1 (pp. 481-484), on cards made from his Eqs. 6.44 and 6.45 with the deviation factors of rodlift: the fluid loads of 3,770, 4,398, 4,869 and 4,995 lb at 400, 200, 50 and 10 psi, and the largest, 5,027 lb; the liquid at 72 in of the stroke of 144 in, wherever on the compression the valve is read; the valve of the card of 400 psi at 88.4 in, where the handbook reads 87.5 in; gas interference at 400 psi (a fluid load of 0.75 of the largest) and a fluid pound at 10 psi (0.994). Cards of `simulate` at fillages of 1 to 0.3, with water and with oil and gas, tubing anchored and not: the intake pressure of the run to nine digits and its plunger stroke to twelve, the lower load line on the buoyancy line, the stretch of the tubing (Takacs Eq. 6.36; Gibbs Eq. 3.42), and the liquid of the run within 0.8 % (water) and 1.6 % (oil and gas) with the distance between the valves of the run, the chamber of the reading being then that of the simulator; the two liquid strokes, with that distance and without it, differ by the gas that stays between the valves, to the rounding. The limit of a fluid pound as an intake pressure: the class changes at 2 % of the discharge pressure, a pumped-off well of 300 m reads as gas interference and a pump with the free gas of its own fluid alone, at 0.2 MPa under 11 MPa, as a fluid pound. Through `diagnose`, by either method: within 0.02 % where the run has next to no damping of the rods in the fluid; with it, a fluid load 0.6 to 1.1 % too large and an intake pressure 0.06 to 0.11 MPa too low; and 1.7 % and 0.15 MPa for each 0.01 between the damping factors of the run and of the diagnosis; a card diagnosed with four times the damping of its run is refused as one that gives work to the rods. Properties: the same reading to the last bit wherever the card begins, also where the plunger comes to its lowest position several times; loads, discharge pressure and stiffness of the tubing doubled; twice the points within a step of the card; any two lists of numbers are read or refused; the card of tubing that stretches is not reported as longer in the barrel than the travel of the plunger, and is shorter wherever that stretch is more than its points are apart at the two ends of the travel; and the gas law of one mixture between the valves, with any distance between them. The limits that the texts state, each from both sides: a pump read as full from a fillage of 0.95, a card without area below 0.001 of its rectangle, a load that comes back looked for down to the last tenth of the fall and against the middle of the two load lines, and a stroke reported as longer than the travel from what the points of the card are apart at its two ends (on a card of straight lines, from the depth at which the tubing stretches that much; on a card with one point at each end, the same from whichever of its points the card is given; and on a card of forty points, which lacks the report from three of the ten points at which the count of its points can begin). The load lines, the opening of the valve at the first load of the fall on the lower line, the chamber as one mixture between its valves, the strokes and the fillage of tubing that is not anchored as those of the card referred to the barrel (the difference of the two extreme positions as given is `plunger_travel`, the gross stroke of Gibbs's Eq. 3.42) and the limits of the conditions are rules of rodlift, not of the books ([Scope and limitations](scope.md)) |
-| Plunger slippage (`plunger_slippage`, `plunger_clearance`) | ✅ | Patterson & Williams (1998) p. 187, Patterson et al. (2000) and (2007) Eq. 1, checked on the page; Takacs (2015) Example 4.13, Table 4.2 (catalogue, 2000 and 2007 columns within the printed digits); the 2007 test-well data of their Table 1 (within the paper's stated error band, −20 % to +12 % for the 2 in pump); the 2007 equation reduces to the 2000 one at 6.6 strokes/min. Laminar theory: the exact concentric-annulus solution, Tao & Donovan's eccentricity factor (2.5 when fully eccentric) and Rowlan, McCoy & Lea's (2012) constants 83,745 and 0.11655 (within 0.03 %); the 1978 catalogue formula (1.006×10⁶, apud Takacs Eq. 4.85) is the concentric case. Takacs' Table 4.2 prints the modified Robinson–Reekstin column about 3.9 times below his own Eq. 4.86; rodlift follows the equation, which is Patterson & Williams'. Slippage in the delivered rate (`rod_pump_operating_point`): the leaked liquid fills part of the barrel in place of fluid from the well, Takacs (2015) Eq. 4.91 and Example 4.14 (88 % with the leak, 96 % without, exactly) |
+| Reading a pump card (`read_pump_card`) | ✅ | Gibbs (2012) Eqs. 4.4, 4.18a, 4.19 and 4.20 with the numbers of his Example 4.5, read on the pages (pp. 167-170): 94.1 in, 56.9 in and 1,986 lb on a 1.5 in pump under 2,050 psi give 926 psi and, with his deviation factors of 0.795 and 0.685, a gas stroke of 23.7 in and a liquid stroke of 33.2 in. The two pressures are gauge pressures, with which the book writes Eq. 4.19 (its Eq. 4.3, on the same page, adds 14.65 psi to the 2,050), and the function takes absolute ones: a card of those strokes and that load, read under 2,050 + 14.65 psi, gives the 926 psi above the 14.65 and, with the deviation factors of rodlift (0.788 and 0.652), 22.6 and 34.3 in. Takacs (2015), the sample case of Sec. 6.4.2.3.1 (pp. 481-484), on cards made from his Eqs. 6.44 and 6.45 with the deviation factors of rodlift: the fluid loads of 3,770, 4,398, 4,869 and 4,995 lb at 400, 200, 50 and 10 psi, and the largest, 5,027 lb; the liquid at 72 in of the stroke of 144 in, wherever on the compression the valve is read; the valve of the card of 400 psi at 88.4 in, where the handbook reads 87.5 in; gas interference at 400 psi (a fluid load of 0.75 of the largest) and a fluid pound at 10 psi (0.994). Cards of `simulate` at fillages of 1 to 0.3, with water and with oil and gas, tubing anchored and not: the intake pressure of the run to nine digits and its plunger stroke to twelve, the lower load line on the buoyancy line, the stretch of the tubing (Takacs Eq. 6.36; Gibbs Eq. 3.42), and the liquid of the run within 0.8 % (water) and 1.6 % (oil and gas) with the distance between the valves of the run, the chamber of the reading being then that of the simulator; the two liquid strokes, with that distance and without it, differ by the gas that stays between the valves, to the rounding. The limit of a fluid pound as an intake pressure: the class changes at 2 % of the discharge pressure, a pumped-off well of 300 m reads as gas interference and a pump with the free gas of its own fluid alone, at 0.2 MPa under 11 MPa, as a fluid pound. Through `diagnose`, by either method: within 0.02 % where the run has next to no damping of the rods in the fluid; with it, a fluid load 0.6 to 1.1 % too large and an intake pressure 0.06 to 0.11 MPa too low; and 1.7 % and 0.15 MPa for each 0.01 between the damping factors of the run and of the diagnosis; a card diagnosed with four times the damping of its run is refused as one that gives work to the rods. Properties: the same reading to the last bit wherever the card begins, also where the plunger comes to its lowest position several times; loads, discharge pressure and stiffness of the tubing doubled; twice the points within a step of the card; any two lists of numbers are read or refused; the card of tubing that stretches is not reported as longer in the barrel than the travel of the plunger, and is shorter wherever that stretch is more than its points are apart at the two ends of the travel; and the gas law of one mixture between the valves, with any distance between them. Loads far beyond a load line: a full pump drawn by hand, with one load and with three, 1.05 to 1.1 fluid loads beyond a line within its last tenth or in the middle of the rise, and the forty cards of `simulate`, with loads 1.1 to 30 fluid loads beyond a line, are read as the card without them, to the last bit, and the reading says what it left out (with tubing that is not anchored up to 1.5 fluid loads, the card being refused with 3); on a card whose two tenths are more than eight times their ranges apart, the points that hold less than half of either tenth take any loads, and each line stays between the loads of its tenth that were not changed; the lines are those that the middle of all the loads gives wherever the reading does not say otherwise; and no card that the gas law draws, with any space between the valves and a valve that opens anywhere or not at all, is read without the ends of the range of its loads, nor are three runs of `simulate` that do not pump, nor the cards of four runs whose valve opens next to the last twentieth of the fall, as simulated and as `diagnose` computes them. What the rule cannot tell is held too: a card whose load comes off in two steps, the second over a third of the last tenth of the fall, is read with the first step as its lower line, and the reading says that its fluid load is too small if the loads that it left out are a line. The limits that the texts state, each from both sides: a pump read as full from a fillage of 0.95, a card without area below 0.001 of its rectangle, a load that comes back looked for down to the last tenth of the fall and against the middle of the two load lines, loads far beyond a line left out from less than half of the way of a tenth, from tenths more than eight times their spreads apart and from a middle of all the loads within an eighth of the way of a median, and a stroke reported as longer than the travel from what the points of the card are apart at its two ends (on a card of straight lines, from the depth at which the tubing stretches that much; on a card with one point at each end, the same from whichever of its points the card is given; and on a card of forty points, which lacks the report from three of the ten points at which the count of its points can begin). The load lines, the opening of the valve at the first load of the fall on the lower line, the chamber as one mixture between its valves, the strokes and the fillage of tubing that is not anchored as those of the card referred to the barrel (the difference of the two extreme positions as given is `plunger_travel`, the gross stroke of Gibbs's Eq. 3.42) and the limits of the conditions are rules of rodlift, not of the books ([Scope and limitations](scope.md)) |
+| Plunger slippage (`plunger_slippage`, `plunger_clearance`) | ✅ | Patterson & Williams (1998) p. 187, Patterson et al. (2000) and (2007) Eq. 1, checked on the page; Takacs (2015) Example 4.13, Table 4.2 (catalogue, 2000 and 2007 columns within the printed digits); the 2007 test-well data of their Table 1 (within the paper's stated error band, −20 % to +12 % for the 2 in pump); the 2007 equation reduces to the 2000 one at 6.6 strokes/min. Laminar theory: the exact concentric-annulus solution, Tao & Donovan's eccentricity factor (2.5 when fully eccentric) and Rowlan, McCoy & Lea's (2012) constants 83,745 and 0.11655 (within 0.03 %); the 1978 catalogue formula (1.006×10⁶, apud Takacs Eq. 4.85) is the concentric case. Takacs' Table 4.2 prints the modified Robinson–Reekstin column about 3.9 times below his own Eq. 4.86; rodlift follows the equation, which is Patterson & Williams'. Slippage in the delivered rate (`rod_pump_operating_point`): the leaked liquid fills part of the barrel in place of fluid from the well, Takacs (2015) Eq. 4.91 and Example 4.14 (88 % with the leak, 96 % without, exactly); the slippage of an operating point by the laminar method is that of Rowlan, McCoy & Lea's equation with the stroke of the plunger of the simulation (within 0.05 %) |
 | Inflow performance (`rodlift.inflow`) | ✅ | Vogel (1968) Eq. 1 and his example (162 and 146 B/D); Standing (1970) Eq. 1 and his flow-efficiency curves (FE = 0.6 example, the FE = 0.7 and 1.3 tables within the chart reading); Fetkovich (1973) Eq. 4 and Table 1 (well 3 within 1.5 %); Wiggins (1994) Eqs. 1–2; Takacs (2015) Examples 2.13–2.15 (productivity index, Vogel, and Brown's composite curve, every printed value within rounding up to the maximum oil rate; beyond it the slope is that of the curve where it ends, 8.40 psi/bpd where Eq. 2.59 takes a secant and prints 8.22, and the pressure at 820 bpd is 252 psi where the book prints 256); Takacs' Cases Two and Three solved by iteration; the composite curve reduces to the generalized Vogel curve without water and to a straight line with water only; Darcy's radial productivity index matches the field constant 0.00708. Brown's (1984) composite method apud Takacs |
-| Nodal analysis (`rodlift.nodal`) | ✅ | Procedure of Mach, Proaño & Brown (1979), Brown & Lea (1985), and for rod pumps Schmidt & Doty (1989) (node at the pump intake). Exact intersection of straight-line curves; highest crossing of an outflow curve that first falls and then rises; the maximum rate for a well whose inflow curve is above its outflow curve from a low rate up to that rate, at any number of rates scanned (a property test); a rod-pump operating point reproduced by an independent simulation at its intake pressure; a pumped-off well at the fillage at which its pump delivers what the reservoir supplies at the lowest intake pressure, within the tolerance asked, in real runs and, with a stand-in for the simulator, for any behaviour of the pump (a property test: at most 31 simulations, and no fillage where the delivery jumps past the supply, where the well would flow through the pump, where the simulator refuses the fillages next below those that deliver more, or where a pump that does not pump meets a reservoir that supplies next to nothing). Stock-tank liquid of a displaced volume with free gas (`surface_liquid_rate`, `free_gas_fraction`): Takacs (2015) Eq. 4.92 and Example 4.15 (58.9 % with the example's own fluid properties; 60.3 % with rodlift's, whose solution gas at 314.7 psia is 39.6 scf/STB against the example's 34.5 at 300 psi) |
+| Nodal analysis (`rodlift.nodal`) | ✅ | Procedure of Mach, Proaño & Brown (1979), Brown & Lea (1985), and for rod pumps Schmidt & Doty (1989) (node at the pump intake). Exact intersection of straight-line curves; highest crossing of an outflow curve that first falls and then rises; the maximum rate for a well whose inflow curve is above its outflow curve from a low rate up to that rate, at any number of rates scanned (a property test); the search at any size of its rates and with any tolerance that it takes, down to the distance between two floats (a property test: the outflow curve at no more than 75 rates beyond the scan, and `"ok"` only where the curves agree as the tolerance asks), and the same search, digit for digit, with the rates 2⁹⁰⁰ times larger or smaller; a rod-pump operating point reproduced by an independent simulation at its intake pressure; a pumped-off well at the fillage at which its pump delivers what the reservoir supplies at the lowest intake pressure, within the tolerance asked, in real runs and, with a stand-in for the simulator, for any behaviour of the pump (a property test: at most 31 simulations, and no fillage where the delivery jumps past the supply, where the well would flow through the pump, where the simulator refuses the fillages next below those that deliver more, or where a pump that does not pump meets a reservoir that supplies next to nothing). Stock-tank liquid of a displaced volume with free gas (`surface_liquid_rate`, `free_gas_fraction`): Takacs (2015) Eq. 4.92 and Example 4.15 (58.9 % with the example's own fluid properties; 60.3 % with rodlift's, whose solution gas at 314.7 psia is 39.6 scf/STB against the example's 34.5 at 300 psi) |
 | Gearbox torque and counterbalance (`gearbox_torque`, `torque_analysis`, `permissible_load`, `max_moment_from_cbe`, `optimum_counterbalance`) | ✅ | API Spec 11E (1994), Appendices B–E; Gibbs (1975), Eqs. 1 and 10 and Tables 1–2 (torque factors of a second unit and the complete torque analysis, every row within table rounding); Takacs (2015) Eq. 4.99, Example 4.18 articulating inertia (Fig. 4.29), air counterbalance as in API Appendix D. The phase-angle term is `sin(θ + τ)` as API's worked numbers require (its Eq. E-11 and Takacs' copy print `sin(θ − τ)`). Permissible-load envelope (Gault) apud Takacs (2015) |
 | Modified Goodman diagram (`goodman_allowable_stress`, `rod_string_loading`) | ✅ | API RP 11BR (8th ed., 1989), Section 4: formula 2 and Fig. 4.1, checked on the page, and the example of paragraph 4.4 (30,938 psi, and its load on four sizes of rod). The high-strength and premium-connection variants (Eqs. 3.22–3.23), the grade strengths (§3.5.2.3) and Brown's service factors (Table 3.14) are as Takacs (2015) gives them; his Eq. 3.21 is the formula of the API; Example 3.8 (36,000 psi; slimhole derating fails the section) and every taper of Exhibits 3.3–3.6 (allowable stress within 1 psi, actual service factor of Eq. 3.43 and Neely's modified stress within the printed digits); line intercepts and apexes exactly |
 | Pumping-unit ratings (`parse_unit_designation`, `critical_pumping_speed`, `reducer_rating_speed`, `check_pumping_unit`) | ✅ / 📗 | API Spec 11E (1994) Table 2 designations and §4.4.3 rating speeds (the 1824 size, printed there as 1,842,000 in-lb, follows the standard's size tables); Takacs (2015) §3.7.4 and Example 3.15; critical speed Eq. 5.4 with its three constants (from a manufacturer's catalogue, apud Takacs), consistent with Byrd's Table 5.5 (same N·√S law, C = 0.735–0.755); Example 4.12 end to end (peak polished-rod load at 86 % of the 21,300 lbf structure rating, the balanced conventional unit torque-overloaded as Takacs finds) |
@@ -176,7 +176,7 @@ apart from them ([below](#a-package-under-the-gpl)), and so is one that is not o
 | z-factor of Dranchuk & Abou-Kassem, at a pseudo-reduced temperature above 1.022 (neftpy: above 1.05, below which it holds the temperature at 1.05) and up to 3, and a pseudo-reduced pressure from 0.01 to 30 | `z_factor_dranchuk_abou_kassem` | neftpy: `unf_zfactor_DAK` (bisection in z); petropt: `dranchuk_z_factor` (Newton's method in the density) | 10⁻⁹ |
 | Gas density at a given z-factor | `gas_density` | neftpy: `unf_rho_gas_z_kgm3` | 10⁻⁹, at the same molar mass (below) |
 | Gas viscosity of Lee, Gonzalez & Eakin | `gas_viscosity_lee` | neftpy: `unf_mu_gas_Lee_z_cP` | 10⁻⁸, at the same molar mass |
-| Bubble point of Glasø, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
+| Bubble point of Glasø, with standard pressure where it is less, and the solution gas-oil ratio as its inverse | `bubble_point_pressure`, `solution_gor` | neftpy: `unf_pb_Glaso_MPaa` | 10⁻¹⁰ and 10⁻⁹ |
 | Bubble point of Standing, above 14.7 psia | `bubble_point_pressure` | petropt: `standing_bubble_point` | 10⁻¹⁰ |
 | Solution gas-oil ratio of Standing | `solution_gor` | petropt: `standing_bubble_point`, which gives back the pressure, and `standing_rs` | 10⁻¹⁰, and 1.5 × 10⁻⁴: a rounded exponent (below) |
 | Oil formation volume factor of Standing and of Glasø | `saturated_oil_fvf` | neftpy: `unf_bo_saturated_Standing_m3m3`, `unf_bo_saturated_Glaso_m3m3` | 10⁻¹² |
@@ -372,7 +372,7 @@ the flow correlations (`rodlift.flow.correlations`) was changed, one at a time, 
 and then by 1 %, and the tests were run on each change
 ([`tests/mutation.py`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation.py)).
 The constants are the numbers of the equations and the points of the digitised charts,
-3,178 in all. For each of them the run says what notices the change:
+3,192 in all. For each of them the run says what notices the change:
 
 - **a test** that anyone can check against its source: a published example, an identity
   or a limit, a property, a comparison with another package
@@ -391,55 +391,74 @@ a look at a number.
 
 | Module | Constants | Held by a test | By the reference data only | By no test at 1 % | By no test at 10 % |
 |---|---:|---:|---:|---:|---:|
-| `pvt/black_oil.py` | 31 | 23 | 0 | 0 | 8 |
+| `pvt/black_oil.py` | 34 | 26 | 0 | 0 | 8 |
 | `pvt/gas.py` | 77 | 74 | 1 | 1 | 1 |
 | `pvt/liquid.py` | 91 | 48 | 39 | 2 | 2 |
-| `pvt/oil.py` | 692 | 361 | 180 | 54 | 97 |
-| `pvt/water.py` | 140 | 69 | 67 | 0 | 4 |
-| **Fluid properties** | 1,031 | 575 | 287 | 57 | 112 |
+| `pvt/oil.py` | 695 | 367 | 177 | 54 | 97 |
+| `pvt/water.py` | 139 | 69 | 66 | 0 | 4 |
+| **Fluid properties** | 1,036 | 584 | 283 | 57 | 112 |
 | `flow/correlations/__init__.py` | 11 | 11 | 0 | 0 | 0 |
 | `flow/correlations/_common.py` | 26 | 11 | 13 | 1 | 1 |
-| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 12 | 21 | 0 | 9 |
+| `flow/correlations/aziz_govier_fogarasi.py` | 42 | 24 | 10 | 0 | 8 |
 | `flow/correlations/beggs_brill.py` | 75 | 64 | 7 | 1 | 3 |
 | `flow/correlations/chierici.py` | 34 | 6 | 21 | 0 | 7 |
 | `flow/correlations/dukler.py` | 16 | 16 | 0 | 0 | 0 |
 | `flow/correlations/duns_ros.py` | 619 | 10 | 396 | 41 | 172 |
 | `flow/correlations/eaton.py` | 84 | 26 | 56 | 1 | 1 |
-| `flow/correlations/guzhov.py` | 88 | 13 | 70 | 0 | 5 |
+| `flow/correlations/guzhov.py` | 89 | 26 | 58 | 0 | 5 |
 | `flow/correlations/hagedorn_brown.py` | 172 | 92 | 79 | 1 | 0 |
-| `flow/correlations/hasan_kabir.py` | 58 | 28 | 23 | 7 | 0 |
+| `flow/correlations/hasan_kabir.py` | 62 | 51 | 11 | 0 | 0 |
 | `flow/correlations/lockhart_martinelli.py` | 32 | 12 | 16 | 4 | 0 |
-| `flow/correlations/mukherjee_brill.py` | 84 | 79 | 0 | 0 | 5 |
+| `flow/correlations/mukherjee_brill.py` | 88 | 85 | 0 | 0 | 3 |
 | `flow/correlations/oliemans.py` | 5 | 5 | 0 | 0 | 0 |
 | `flow/correlations/olujic.py` | 67 | 10 | 48 | 1 | 8 |
 | `flow/correlations/orkiszewski.py` | 211 | 103 | 60 | 3 | 45 |
 | `flow/correlations/pearson.py` | 252 | 26 | 145 | 10 | 71 |
 | `flow/correlations/poettmann_carpenter.py` | 200 | 13 | 165 | 7 | 15 |
 | `flow/correlations/yocum.py` | 71 | 15 | 13 | 1 | 42 |
-| **Flow correlations** | 2,147 | 552 | 1,133 | 78 | 384 |
-| **All** | 3,178 | 1,127 | 1,420 | 135 | 496 |
+| **Flow correlations** | 2,156 | 606 | 1,098 | 71 | 381 |
+| **All** | 3,192 | 1,190 | 1,381 | 128 | 493 |
 
 More than a third of the constants are held by a test: more than half of those of the
 fluid properties and about a quarter of those of the flow correlations. Of all the
-constants, 45 % are held by the reference data only. Two constants in three (2,046) are
+constants, 43 % are held by the reference data only. Two constants in three (2,046) are
 in tables of eight numbers or more, which are the digitised charts and the tables of
-coefficients, and there the tests look least: fewer than one in six is held (310), and
+coefficients, and there the tests look least: fewer than one in six is held (321), and
 542 can be changed at one of the two sizes without a test failing. A test reads a chart
 at a few points, and a point away from them moves unseen. Most of the constants that no
 test notices are in the method of Duns & Ros, which is mostly charts (213 of the 619
 numbers of its module), in Trube's charts of oil compressibility (129), in the S columns
 of Griffith et al. (`pearson`, 58) and in the C₂ chart of Griffith & Wallis
-(`orkiszewski`, 45). Of the other 1,132 constants, which are the numbers of the
-equations, 817 are held.
+(`orkiszewski`, 45). Of the other 1,146 constants, which are the numbers of the
+equations, 869 are held.
 
 Among the tests of the first kind, 44 compare with a number that was taken from a run of
 the library and not from a source, such as the pressure at the end of a traverse or the
-number of simulations of a search. One of them is the first test to fail for 232 of the
-1,127 held constants. For those the table may say too much: the run stops at the first
-test that fails, and does not say whether another test would have held the constant.
+number of simulations of a search. In the runs of December one of them was the first
+test to fail for 232 of the 1,127 constants that were held then. For those the table may
+say too much: the run stops at the first test that fails, and does not say whether
+another test would have held the constant.
 
 The table is that of runs of the tool on 25 and 26 December 2026, between versions 1.1.0
-and 1.2.0, which tried every change. The list of the constants that are not held is
+and 1.2.0, which tried every change. Seven rows are those of later runs, of
+1 January 2027, made with the changes that moved them:
+
+- `aziz_govier_fogarasi`, whose flow-pattern map got tests of its own: 24 of its 42
+  constants are held, where 12 were;
+- `mukherjee_brill`, which got its limit for a viscous liquid: 85 of its 88 constants
+  are held, where 79 of 84 were;
+- `hasan_kabir`, whose flow-pattern map got tests of its own: 51 of its 62 constants are
+  held, where 28 of 58 were;
+- `guzhov`, whose stratified flow got tests of its own: 26 of its 89 constants are held,
+  where 13 of 88 were;
+- `pvt/oil.py`, which got a law for the viscosity of an oil without gas: 367 of its 695
+  constants are held, where 361 of 692 were;
+- `pvt/black_oil.py`, where a table got the temperature of its sample, and water alone
+  the gas of a partly filled pump: 26 of its 34 constants are held, where 23 of 31 were;
+- `pvt/water.py`, from which the check of the specific gravity moved: 69 of its 139
+  constants are held, where 69 of 140 were.
+
+The list of the constants that are not held is
 [`tests/mutation_record.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/mutation_record.json).
 A constant in it is not known to be wrong: nothing that is public would show it if it
 were. The run is repeated every week, and fails when a constant is held less well than
@@ -487,7 +506,7 @@ of the monograph, and Examples 2.1 and 2.3 to 2.7 of Brill & Beggs
 | Mukherjee & Brill on the pages of the paper: the transitions (Eqs. 6–9), the holdup equation and the 18 coefficients of Table 1 (Eq. 10), bubble and slug flow (Eq. 14), annular flow (Table 2 and the six steps below it), stratified flow (Eqs. 17–27), the elevation and the acceleration (Eq. 1). The paper writes Colebrook's equation with 1.74 and 18.7 (Eq. 4): the friction factor of rodlift within 0.2 % | Mukherjee & Brill (1985) |
 | Taitel–Barnea–Dukler / Barnea flow-pattern transitions (bubble existence, bubble/slug, dispersed bubble, annular) | Brill & Mukherjee (1999), Eqs. 4.158–4.165 |
 | Downward-flow pattern maps: smooth/wavy liquid Froude number 1.5, h_L/D = 0.35 for annular flow, droplet-atomisation stratified/annular boundary and turbulent-breakup dispersed-bubble line on slopes; falling-film annular flow, maximum-packing line with the bubble rise velocity and bubble flow in wide pipes in vertical downflow; near-horizontal model down to −10° | Barnea, Shoham & Taitel (1982), *Chem. Eng. Sci.* 37(5), both papers (inclined, Eqs. 1–6; vertical, Eqs. 1–21) |
-| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
+| Hasan & Kabir model: flow-pattern transitions, rise velocities, distribution parameters, friction terms, entrainment and annular-flow equations; deviated wells (bubble/slug boundary × cos θ, Taylor-bubble velocity × √cos θ (1 + sin θ)^1.2); the film of annular flow, a quarter of the holdup by the film friction factor (Eqs. 38 and 39), against the thickness that the text gives for it (p. 269) | Hasan & Kabir (1988), vertical-well Appendix and deviated-well Table 2, and the authors' 1989 erratum |
 | Rod–fluid annulus damping model | Lea (1991), *SPE Production Engineering* 6(4), Appendix A: Eqs. A-4, A-7, A-9 and A-12 (`tests/rodpump/test_rod_fluid_damping.py`) |
 | Gibbs damping coefficient c = π a ν/(2L) with L the total rod length | Takacs (2015), Eq. 4.52; Gibbs' patent description |
 | Rod weight with couplings (factor 1.0868 on the steel body weight) | Takacs (2015), Table 3.9 and Eq. 3.10 (9 % added at 487.5 lb/ft³): the same weight per length within 0.2 % |
@@ -709,8 +728,17 @@ documentation. Notable cases:
   annular flow is "interpolated" from the eight rows of the paper's Table 2: rodlift
   interpolates on the logarithm of the holdup ratio, the axis of the paper's Fig. 4,
   and takes 1.00, the value at both ends of the table, beyond them. The holdup
-  equation has no limits in the paper: rodlift takes at most 1 and, in uphill and
-  horizontal flow, at least the no-slip holdup. The friction factor is the Moody
+  equation has no limits in the paper. In uphill and horizontal flow rodlift takes at
+  least the no-slip holdup, which is the one limit of the program of the method that
+  Brill & Beggs (1991, Appendix A.1) print. The program has no upper limit: where the
+  equation gives a pipe full of liquid, or more than full, it computes on. The
+  equation does so from a liquid viscosity number that the rates do not change, and
+  rodlift has no value there. The paper gives the properties of its two liquids at
+  60 °F, and its tests ran from 18 to 132 °F, so the largest viscosity number of its
+  data is not in it: rodlift warns above that of the lube oil at 60 °F, 0.117 ([Scope
+  and limitations](scope.md), *A viscous liquid in Mukherjee & Brill*). The paper of
+  1983 on the holdup correlations, which the paper of 1985 cites for them, was not read.
+  The friction factor is the Moody
   factor of single-phase flow in this package, which is laminar up to a Reynolds
   number of 2100 where the paper has 2000 (Eq. 3).
 - **Charts that end before single-phase flow.** The Lockhart & Martinelli chart covers
@@ -804,7 +832,22 @@ documentation. Notable cases:
 - **Hasan & Kabir in downward flow** is outside the model: slip uses its horizontal limit
   and the warning of a method outside its inclinations is issued.
 - **Hasan & Kabir churn boundary** uses the Hewitt & Roberts curve given in the paper's
-  Appendix at all pressures; the paper suggests Porteous' method below 10 atm.
+  Appendix at all pressures; the paper suggests Porteous' method below 10 atm. The text
+  of the paper ends the curve at `ρ_L v_sL² = 3,300 lbm/(ft·s²)` (Eq. 9), beyond which
+  "the existing flow pattern is either dispersed bubbly or annular" (p. 265); the
+  Appendix gives it without that end, and rodlift follows the Appendix, so that a
+  faster liquid that is neither bubbly nor annular by their criteria is slug or churn
+  flow.
+- **Hasan & Kabir: the order of the flow-pattern criteria.** The Appendix of the paper
+  gives one criterion for each pattern and no order among them, and so does the
+  deviated-well paper (its Eqs. 4 to 7). That of annular flow is a gas velocity alone
+  (Eq. 13), which a dense gas reaches in a flow that is bubbly by the criteria of bubbly
+  flow. rodlift asks the two criteria of bubbly flow first, then that of annular flow,
+  then the curve between slug and churn flow. The paper has the transition to annular
+  flow "from churn or slug flow" and writes Eq. 13 for a void fraction that "approaches
+  unity" (p. 266), where its bubbly flow has one below 0.25, or below 0.52 with
+  dispersed bubbles. Up to 1.1 the criterion of annular flow was asked first
+  ([Scope and limitations](scope.md), *Annular flow of Hasan & Kabir*).
 - **Chew & Connally above Rs = 1600 scf/STB** (the end of the authors' table): A and b
   are extrapolated along the last tabulated segment, as Brill & Beggs (1991) allow "with
   caution", held constant above 2500 scf/STB, and a warning is issued.
@@ -910,6 +953,71 @@ documentation. Notable cases:
   a compressibility that falls by 12 % up to 20 MPa and by 21 % up to 40 MPa at 323 K:
   at such pressures c_dead is that much too large for an oil with little gas. The pump
   chamber compresses its oil the same way.
+- **Oil viscosity not above that of the gas-free oil**: gas in solution makes an oil
+  less viscous, and both correlations for the undersaturated oil go above the gas-free
+  oil outside their data. Those of Vazquez & Beggs are of oils with 90.3 scf/STB of gas
+  and more, at 141 to 9,515 psia (Brill & Mukherjee 1999, Sec. B.3.5.3), and their μ_ob
+  (p/p_b)^m multiplies the viscosity of any oil without gas by 1.8 at 10 MPa and by 3.9
+  at 20 MPa. Above the bubble point the viscosity is now min[μ, max(μ_dead, μ_ob)], with
+  μ the value of the correlation, μ_ob the viscosity at the bubble point and μ_dead =
+  μ_od exp[α (p − p_atm)] that of the same oil without its gas, where α = 5.50318·10⁻⁵ +
+  3.77163·10⁻⁵ μ_od^0.278 per psi and μ_od, in cP, is the dead-oil viscosity. This is
+  the law of Kouzel (1965), from data of 1.22 to 134 cP and 423 to 6,015 psi, as Fotias,
+  Georgakopoulos & Gaganis (2022, *Energies* 15(24), 9320, Tables 1 and 5) reproduce it;
+  the paper itself was not obtained. Its two coefficients are 0.0239 and 0.01638 in base
+  10 and per 1,000 psi, which speaks for the print. The maximum is there because the
+  correlations for the gas in solution give a very thin oil more than its dead oil has.
+  Measured viscosities support the law (Motahhari 2013, PhD thesis, University of
+  Calgary, Tables E.4 to E.6). Of two heavy oils without gas, nine isotherms start at
+  8.6 to 187 mPa·s at 0.1 MPa: their 36 values from 2.5 to 10 MPa are 2.4 % off on
+  average and 10 % at most, where the correlation of Vazquez & Beggs alone is 24 % off
+  on average and 41 to 56 % too high at 10 MPa. The others lie outside the data of the
+  law: from 800 to 5,000 mPa·s the result is 13 to 18 % too high at 10 MPa, and a
+  condensate of 0.35 mPa·s is within 4 %. A join like that of the compressibility was
+  tried and not taken: with a weight that grows linearly with the bubble point, up to 1
+  at 141 psia, the viscosity at a given pressure rises with the gas content, up to 2.5
+  times that of the oil without gas. The limit has no parameter of its own, is
+  continuous in the pressure and in the gas content, and does not act on an oil with
+  50 m³/m³ of gas or more up to 50 MPa (60,000 random oils of 12 to 45 °API). It is not
+  a correlation for an oil with a little gas, for which the default one can still give
+  as much as the gas-free oil has.
+- **A laboratory table away from its temperature**: a `PVTTable` is the oil at the
+  temperature of its sample, and until 1.1.0 it was used as it is at every one. Where it
+  has its `temperature`, T_t, the chosen correlations say how the oil at T differs from
+  it. They are asked for differences and ratios between the two temperatures and not for
+  values, so that any table is given back at T_t, to the last bit, and a table made from
+  the correlations is the correlations at every temperature. R_s is that of the table at
+  p + p_c(R, T_t) − p_c(R, T), with p_c(R, T) the bubble point of the correlation for R
+  and R the value that it has at p and T; the bubble point of the table moves by the
+  same difference at its own R, and not below atmospheric pressure. McCain (1990, pp.
+  322-323) brings a table of correlations to a measured bubble point in this way, by one
+  difference of pressure for every row. B_o is that of the table times the ratio of the
+  correlation's at T and at T_t for the same R_s. The rows above the bubble point stay
+  as far above it, and their compressibility is multiplied by the ratio of those of the
+  gas-free oil at T and at T_t (API MPMS Chapter 11.2.1). Two sets of measurements
+  support this. Sage (1931, Figs. 10 and 11) dissolved the gas of a well in its oil, of
+  60.8 °API, at 140 and at 200 °F. The table of 140 °F has 16.3 % too much gas at 200 °F
+  as it is, on average from 454 to 1,928 psig; with its temperature it is 1.0 % too much
+  with Standing's correlation, 4.8 % with Lasater's and 7.1 % with Glasø's, and 5.1 %
+  too little with Vazquez & Beggs' and 8.5 % with Kartoatmodjo & Schmidt's. The
+  correlations themselves give this oil 35 to 111 % too much gas at 140 °F. Motahhari
+  (2013, PhD thesis, University of Calgary, Tables E.4 and E.6) measured the densities
+  of a heavy oil and of a condensate without gas from 25 to 175 °C. At 5 MPa the volumes
+  of the table of 100 °C are up to 5.1 % off for the heavy oil as they are, and 12.8 %
+  for the condensate; with the temperature they are nearer at each temperature with each
+  of the four correlations, and up to 1.9 and 6.8 % off with the default one,
+  Standing's, up to 3.8 and 8.8 % with the least accurate. The compression from the
+  first pressure to 10 MPa is up to 0.38 and 3.20 % of the volume off as it is, and up
+  to 0.07 and 1.25 % with the temperature. The ratio of the chosen compressibility
+  correlation's values, each at its bubble point, was tried for the rows and not taken:
+  for oils with 5 to 20 m³/m³ of gas Vazquez & Beggs' value at 25 °C is 5 to 24 % of
+  that at 100 °C, while four oils with at most 1.9 % of gas by mass had, at 19 to 25 °C,
+  61 to 84 % of their compressibility at 100 °C (the same thesis, with Tables E.19 and
+  E.20, between 5 and 10 MPa). A table without a temperature is still used as it is.
+  `pressure_traverse` reports it where the temperature changes by more than 10 K along
+  the pipe: 10 K below its temperature it gives 4.4 % too little gas in solution at the
+  same pressure, a bubble point 3.9 % too high and a density of the oil 0.9 % too low
+  (the medians of 297 oils drawn at random, with the default correlations).
 - **Trube's compressibility chart** (Trube 1957, Fig. 1) is held as a table of its nine
   lines, for pseudo-reduced temperatures of 0.40 to 1.10, traced on the paper's chart
   and read at 15 pseudo-reduced pressures from 1 to 40, where the chart starts and
@@ -930,11 +1038,48 @@ documentation. Notable cases:
   he has 0.79 and 520), and 8 % above and 9 % below in Example 2 (at his pseudo-reduced
   temperature and pressure, since that example starts from a measured gradient of the
   reservoir liquid).
+- **Dukler's holdup chart, between its curves.** Brill & Beggs (1991, Fig. 4.4) give the
+  chart with curves for ten Reynolds numbers, from 100 to 200,000, and one for an
+  infinite Reynolds number, and do not say how to read between them. rodlift reads it in
+  the logarithm of the Reynolds number between two of the ten, which are 2 to 5 times
+  apart, and in its inverse from 200,000 on, so that the last curve is met at infinity.
+  The chart bears this out: each of the nine curves that have a neighbour on both sides,
+  left out and read from the two at the ten liquid fractions of the table below 1, comes
+  out 5 % off on average and 15 % at most. Up to 1.1 the chart was read in the Reynolds
+  number itself, with the last curve at 10⁷: 20 % off on average and 102 % at most, and
+  a holdup below the no-slip one beyond 10⁷. In the worked example of the book the
+  Reynolds number is 7.4 million, and the holdup is read from the curve of an infinite
+  one, 0.02 (p. 4-15): rodlift has 0.0209, and had 0.0232.
+- **Dukler's holdup, one solution.** The Reynolds number of the chart depends on the
+  holdup, which the book finds by trial and error, "Agreement within 5% is considered
+  close enough" (p. 4-13). rodlift solves the equation. With the reading above it has
+  one solution unless the gas is lighter than 1.2×10⁻⁴ of the liquid. More than one
+  takes a slope `-d ln H/d ln Re` above 1, and the chart has that only between the
+  curves of 100,000 and 200,000, at liquid fractions of 0.003 to 0.01, where it is 1.03
+  at most. With the reading of before there was more than one in some flows near the
+  atmospheric pressure, and the holdup stepped from one to another.
 - **Dukler friction factor** in laminar flow uses 16/Re; the paper gives only the
   turbulent smooth-pipe equation.
 - **Aziz, Govier & Fogarasi slug flow** uses the paper's Eqs. 9–10 and 24 (also the form
   reproduced by Brill & Mukherjee), not its alternative slug-unit form (Eqs. 22, 24a)
   that the authors' program uses.
+- **Aziz, Govier & Fogarasi surface tension**: the two groups of the flow-pattern map,
+  the rise velocities of bubble and slug flow and the film of mist flow take the surface
+  tension of the liquid and its gas at the flowing conditions, as the paper defines σ
+  (p. 39) and as Example 4.5 of Brill & Mukherjee (1999) computes. The program printed
+  with the paper does not: it reads one surface tension for each well, and the
+  subroutines of the density and of the friction (`DENS1`, `FRIC1`) set `SIGMA = 0.162`
+  before they use it, in lbm/s², which is 73.5 mN/m, the surface tension of water. As a
+  subroutine is given the variable itself and not a copy of it, the subroutine of the
+  map (`REGM1`) has the value of the data at the first point of a well at most. Both
+  groups of the map have σ to the power −¼: an oil and its gas at 2 mN/m are 2.5 times
+  further along both axes than with the surface tension of water, and mist flow comes
+  with less than half the gas. rodlift has mist flow in wells 27, 45 and 47 of the
+  paper's Table 1, which has none. In a computation made for this page, with 73.5 mN/m
+  in the whole method, wells 45 and 47 were in slug flow over their whole depth, as the
+  table has them. Well 27 kept mist flow at its top, and had free gas down to its
+  bottom, where the table has single-phase flow over 60 % of the depth: the reason was
+  not found ([Scope and limitations](scope.md), *Mist flow of Aziz, Govier & Fogarasi*).
 - **Diagnostic damping**: Everitt & Jennings' closed-form damping coefficient (their
   Eq. 10, also in Takacs 2015) divides by √2·π where an energy balance of a string in
   simple harmonic motion gives π²/2, so it is about 11 % high; `estimate_damping` uses the
@@ -1040,6 +1185,32 @@ documentation. Notable cases:
   tagging runs of one to six cycles and in none of 1,179 that ended by themselves. It did
   not happen with no gas (1,647 tagging runs), nor in a pump of that well that does not
   tag (32,896 runs).
+- **A pump that does not pump**: the status `"not_pumping"` is that of a last cycle in
+  which no fluid comes in through the standing valve, or none leaves through the
+  travelling valve. A gas-locked pump ends there, and so does a pump whose rods and
+  tubing stretch under the fluid load by as much as the polished rod travels, which does
+  not pump a liquid either; a pump can have something of each, and the status does not
+  tell them apart. The warning therefore names neither a cause nor a cure. It gives the
+  travel of the plunger in its barrel, and the travel that the fluid left between the
+  valves at their closest takes to go from the discharge pressure to the intake
+  pressure, where the standing valve opens: `min_valve_spacing` times the ratio of the
+  volumes of that fluid at the two pressures, less one (*The fluid between the valves*
+  in [Rod string and pump](theory/rod-pump.md)). In a cycle that repeats, a plunger that
+  travels less than that takes in nothing, and what a plunger that rises once travels
+  beyond it is the effective stroke. The tests hold both for any fluid, dead space,
+  fillage and stroke in the well of the tests, within the tolerance at which a run ends;
+  and between two dead spaces 0.02 mm apart, of which one pumps and the other does not,
+  the two travels differ by less than 0.1 mm. A cycle that does not repeat can differ,
+  as in a run of a few given `cycles`, which starts from rest with the chamber at the
+  discharge pressure. Its plunger can travel more than that and take nothing in, where
+  the chamber held more fluid on the way up than fits between the valves at their
+  closest, and gave it out on the way down; or the pump can take fluid in and give none
+  out. The warning says of either that the cycle is not one that repeats. In 4,000
+  pumps drawn at random on the rods of the tests, at 4 to 16 strokes/min, the run that
+  ends by itself did not pump in 1,818, each with a plunger that travelled less than its
+  fluid takes. Of their 16,000 runs of one to four cycles from rest, 7,354 did not pump:
+  in 73 of these (58 after one cycle) the plunger travelled more than its fluid takes,
+  and in none did fluid come in. A run in which it does is in the tests.
 - **Loads** are counted from atmospheric pressure: the fluid pressure on the lower end
   of the rods, on the shoulders at the changes of rod diameter and on the polished rod
   is gauge, which is what a load cell at the surface reads.

@@ -489,8 +489,8 @@ that of `loading_percent`, has one number for each section of the rods, from the
 `rodlift diagnose` takes the surface card that a dynamometer measured, from a CSV file,
 with the pumping speed and the pressure in the tubing at the pump when it was measured.
 The file of the cards of `rodlift pump` is a card: here the simulated card stands for a
-measured one, as in *Getting started*, and the pump card that comes back has the stroke
-of the simulation:
+measured one, as in *Getting started*, and the plunger of the pump card that comes back
+travels the stroke of the simulation, the tubing of this well being anchored:
 
 ```console
 $ rodlift diagnose well.toml cards.csv --strokes-per-minute "8 spm" --discharge-pressure "11.7738 MPa" --wellhead-pressure "0.5 MPa" --units force=kN
@@ -498,7 +498,7 @@ inputs
   discharge_pressure   1.17738e+07 Pa
   wellhead_pressure    500000 Pa
 result
-  pump_stroke          2.11731 m
+  plunger_travel       2.11731 m
   peak_pump_load       7.77523 kN
   minimum_pump_load    -3.47738 kN
   damping_coefficient  0.268772 1/s
@@ -508,6 +508,10 @@ result
 methods
   pump_card            finite_difference
 ```
+
+With `--json` the travel is under `pump_stroke` as well, its name up to rodlift 1.1, for
+a program that reads that key: rodlift 2.0 writes `plunger_travel` alone. The table
+leaves the old name out.
 
 `rodlift unit` gives the stroke and the motion of the pumping unit of the case, from its
 dimensions. The stroke is 3 % longer than the nominal 86 in of the designation, as

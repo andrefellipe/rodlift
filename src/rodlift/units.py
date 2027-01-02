@@ -69,7 +69,7 @@ import numpy as np
 
 from rodlift._echo import short
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, to_output
-from rodlift._validate import require_gravity
+from rodlift._validate import require_positive
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -991,9 +991,9 @@ def sg_to_api(sg: ArrayLike) -> FloatOrArray:
     Raises
     ------
     InvalidInputError
-        If a specific gravity is not positive.
+        If a specific gravity is not positive and finite.
     """
-    require_gravity("sg", sg)
+    require_positive("sg", sg)
     return to_output(141.5 / as_array(sg, "sg") - 131.5)
 
 

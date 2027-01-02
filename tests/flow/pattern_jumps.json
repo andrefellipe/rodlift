@@ -19,6 +19,9 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 406.81, "total": 0.96, "friction": 0.96, "elevation": 0.0, "holdup": 0.0}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 456.4, "total": 0.9, "friction": 0.9, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 1010.5, "total": 0.7023, "friction": 0.7025, "elevation": 0.0, "holdup": 0.0}
     ]
@@ -41,6 +44,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 406.81, "total": 0.9572, "friction": 0.9572, "elevation": 0.0, "holdup": 0.0}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 456.4, "total": 0.8818, "friction": 0.8818, "elevation": 0.0, "holdup": 0.0}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 1010.5, "total": 0.6535, "friction": 0.6537, "elevation": 0.0, "holdup": 0.0}
@@ -65,6 +71,9 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 406.81, "total": 0.9179, "friction": 0.9179, "elevation": 0.0, "holdup": 0.0}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 456.4, "total": 0.699, "friction": 0.699, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 1010.5, "total": 0.6376, "friction": 0.6379, "elevation": 0.0, "holdup": 0.0}
     ]
@@ -87,6 +96,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 406.81, "total": 0.4792, "friction": -0.004, "elevation": 0.4832, "holdup": 0.0475}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 456.4, "total": 0.4344, "friction": -0.0335, "elevation": 0.4678, "holdup": 0.0475}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 1010.5, "total": 0.0763, "friction": -0.2696, "elevation": 0.3451, "holdup": 0.0475}
@@ -118,6 +130,9 @@
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 406.81, "total": 0.4792, "friction": -0.004, "elevation": 0.4832, "holdup": 0.0475},
      {"at": 6.69231, "from": "unknown", "to": "bubble", "gradient": 14205.0, "total": 0.0752, "friction": 0.0781, "elevation": -0.0019, "holdup": -0.0037}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 456.4, "total": 0.4344, "friction": -0.0335, "elevation": 0.4678, "holdup": 0.0475}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 1010.5, "total": 0.0756, "friction": -0.2698, "elevation": 0.3453, "holdup": 0.0475}
     ]
@@ -146,6 +161,11 @@
      {"at": 0.001001, "from": "gas", "to": "stratified", "gradient": 406.81, "total": 0.5644, "friction": 0.0001, "elevation": 0.5643, "holdup": 0.0664},
      {"at": 0.184474, "from": "stratified", "to": "slug", "gradient": 5152.7, "total": -0.3842, "friction": 0.0012, "elevation": -0.3853, "holdup": -0.2499},
      {"at": 1.98347, "from": "slug", "to": "bubble", "gradient": 6812.9, "total": 0.0518, "friction": -0.0011, "elevation": 0.0529, "holdup": 0.0479}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 456.4, "total": 0.4962, "friction": -0.0076, "elevation": 0.5037, "holdup": 0.0574},
+     {"at": 0.166401, "from": "stratified", "to": "slug", "gradient": 3220.5, "total": -0.3759, "friction": 0.0057, "elevation": -0.3812, "holdup": -0.1545},
+     {"at": 2.35613, "from": "slug", "to": "bubble", "gradient": 6677.1, "total": 0.0134, "friction": -0.0015, "elevation": 0.0148, "holdup": 0.0126}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "stratified", "gradient": 1010.5, "total": 0.1861, "friction": -0.1276, "elevation": 0.3128, "holdup": 0.0489},
@@ -178,6 +198,11 @@
      {"at": 0.273352, "from": "stratified", "to": "slug", "gradient": 20.09, "total": 0.2967, "friction": 0.2967, "elevation": 0.0, "holdup": -0.0907},
      {"at": 2.84322, "from": "slug", "to": "bubble", "gradient": 675.13, "total": -0.0002, "friction": -0.0003, "elevation": 0.0, "holdup": 0.0366}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 8.1798, "total": 0.0798, "friction": 0.0796, "elevation": 0.0, "holdup": 0.0284},
+     {"at": 0.284928, "from": "stratified", "to": "slug", "gradient": 69.477, "total": 0.021, "friction": 0.0211, "elevation": 0.0, "holdup": -0.0314},
+     {"at": 3.46769, "from": "slug", "to": "bubble", "gradient": 1289.0, "total": -0.0089, "friction": -0.0091, "elevation": 0.0, "holdup": 0.0329}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "stratified", "gradient": 86.615, "total": 0.0185, "friction": 0.0175, "elevation": 0.0, "holdup": 0.0229},
      {"at": 0.144755, "from": "stratified", "to": "slug", "gradient": 165.25, "total": 0.0158, "friction": 0.0159, "elevation": 0.0, "holdup": -0.0056},
@@ -208,6 +233,11 @@
      {"at": 0.001001, "from": "gas", "to": "stratified", "gradient": -80.898, "total": 0.0466, "friction": -0.0019, "elevation": 0.0486, "holdup": -0.001},
      {"at": 0.229097, "from": "stratified", "to": "slug", "gradient": -51.937, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 2.409, "from": "slug", "to": "bubble", "gradient": -1676.1, "total": -0.0441, "friction": -0.003, "elevation": -0.041, "holdup": 0.0356}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": -69.141, "total": 0.0149, "friction": -0.0277, "elevation": 0.0426, "holdup": -0.001},
+     {"at": 0.225366, "from": "stratified", "to": "slug", "gradient": -33.503, "total": 0.0379, "friction": -0.0022, "elevation": 0.04, "holdup": -0.0043},
+     {"at": 2.91577, "from": "slug", "to": "bubble", "gradient": -347.7, "total": -0.0268, "friction": -0.0045, "elevation": -0.0222, "holdup": 0.0205}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "stratified", "gradient": 59.3, "total": 0.1751, "friction": 0.1905, "elevation": -0.0156, "holdup": 0.0011},
@@ -246,6 +276,12 @@
      {"at": 0.138351, "from": "transition", "to": "slug", "gradient": 2680.3, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 1.67309, "from": "slug", "to": "bubble", "gradient": 6380.7, "total": 0.0221, "friction": -0.0008, "elevation": 0.0228, "holdup": 0.0188}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 456.4, "total": 0.489, "friction": 0.0176, "elevation": 0.4714, "holdup": 0.053},
+     {"at": 0.0596455, "from": "stratified", "to": "transition", "gradient": 2120.6, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 0.094817, "from": "transition", "to": "slug", "gradient": 1573.1, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 2.92979, "from": "slug", "to": "bubble", "gradient": 8139.5, "total": 0.0082, "friction": -0.0022, "elevation": 0.0103, "holdup": 0.0107}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "bubble", "gradient": 1010.5, "total": 0.3674, "friction": 0.3077, "elevation": 0.0592, "holdup": 0.0119}
     ]
@@ -278,6 +314,12 @@
      {"at": 0.0698924, "from": "stratified", "to": "transition", "gradient": 7.0535, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 0.245764, "from": "transition", "to": "slug", "gradient": 27.252, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 2.13258, "from": "slug", "to": "bubble", "gradient": 490.58, "total": -0.029, "friction": -0.0291, "elevation": 0.0, "holdup": 0.0776}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 8.1798, "total": 0.2589, "friction": 0.2588, "elevation": 0.0, "holdup": 0.0284},
+     {"at": 0.0854505, "from": "stratified", "to": "transition", "gradient": 30.735, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 0.17264, "from": "transition", "to": "slug", "gradient": 52.907, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 3.60243, "from": "slug", "to": "bubble", "gradient": 1658.3, "total": -0.0087, "friction": -0.009, "elevation": 0.0, "holdup": 0.0326}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "bubble", "gradient": 86.615, "total": 0.4147, "friction": 0.4138, "elevation": 0.0, "holdup": 0.0137},
@@ -314,6 +356,12 @@
      {"at": 0.059192, "from": "stratified", "to": "transition", "gradient": -70.663, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 0.189164, "from": "transition", "to": "slug", "gradient": -55.154, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
      {"at": 1.90373, "from": "slug", "to": "bubble", "gradient": -724.52, "total": -0.0814, "friction": -0.0142, "elevation": -0.0672, "holdup": 0.0407}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": -69.141, "total": 0.0439, "friction": 0.0013, "elevation": 0.0426, "holdup": -0.001},
+     {"at": 0.0724483, "from": "stratified", "to": "transition", "gradient": -46.85, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 0.131216, "from": "transition", "to": "slug", "gradient": -39.942, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
+     {"at": 3.27163, "from": "slug", "to": "bubble", "gradient": 1217.0, "total": -0.0233, "friction": -0.0097, "elevation": -0.0136, "holdup": 0.014}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "bubble", "gradient": 59.3, "total": 0.1682, "friction": 0.1664, "elevation": 0.0017, "holdup": -0.0001},
@@ -353,6 +401,10 @@
      {"at": 2.048, "from": "slug", "to": "slug", "gradient": 5975.6, "total": 0.0841, "friction": 0.012, "elevation": 0.072, "holdup": 0.0592},
      {"at": 6.69231, "from": "slug", "to": "bubble", "gradient": 13996.0, "total": 0.0887, "friction": 0.0752, "elevation": 0.0135, "holdup": 0.0261}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.5595, "friction": 0.0438, "elevation": 0.5158, "holdup": 0.0673},
+     {"at": 0.048, "from": "slug", "to": "slug", "gradient": 1150.2, "total": 0.0122, "friction": 0.0017, "elevation": 0.0104, "holdup": 0.0015}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "transition", "gradient": 1010.5, "total": 0.1345, "friction": 0.1256, "elevation": 0.009, "holdup": 0.0055},
      {"at": 0.0968046, "from": "transition", "to": "slug", "gradient": 1049.3, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
@@ -389,6 +441,10 @@
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 406.81, "total": 0.6333, "friction": 0.0099, "elevation": 0.6234, "holdup": 0.0871},
      {"at": 6.69231, "from": "slug", "to": "bubble", "gradient": 14388.0, "total": 0.0632, "friction": 0.0614, "elevation": 0.0018, "holdup": 0.0035}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.5595, "friction": 0.0438, "elevation": 0.5158, "holdup": 0.0673},
+     {"at": 1.04833, "from": "slug", "to": "slug", "gradient": 3079.9, "total": 0.0187, "friction": 0.0187, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "transition", "gradient": 1010.5, "total": 0.1273, "friction": 0.1215, "elevation": 0.0059, "holdup": 0.005},
      {"at": 0.0968046, "from": "transition", "to": "slug", "gradient": 1017.2, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
@@ -421,6 +477,10 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 406.81, "total": 0.8153, "friction": -0.0029, "elevation": 0.8182, "holdup": 0.2269},
      {"at": 0.921183, "from": "slug", "to": "bubble", "gradient": 5050.3, "total": -0.0053, "friction": 0.0, "elevation": -0.0053, "holdup": -0.0034}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.7103, "friction": -0.0342, "elevation": 0.7445, "holdup": 0.1477},
+     {"at": 3.297, "from": "slug", "to": "bubble", "gradient": 7923.0, "total": 0.0262, "friction": 0.0, "elevation": 0.0262, "holdup": 0.0268}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "transition", "gradient": 1010.5, "total": 0.1973, "friction": 0.0354, "elevation": 0.1621, "holdup": 0.0298},
@@ -456,6 +516,9 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 406.81, "total": 0.8646, "friction": 0.0169, "elevation": 0.8477, "holdup": 0.3206},
      {"at": 4.55556, "from": "slug", "to": "bubble", "gradient": 10907.0, "total": 0.0291, "friction": 0.0501, "elevation": -0.021, "holdup": -0.0297}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.817, "friction": 0.1, "elevation": 0.717, "holdup": 0.2251}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "transition", "gradient": 1010.5, "total": 0.4995, "friction": 0.2837, "elevation": 0.2154, "holdup": 0.0589},
@@ -494,6 +557,10 @@
      {"at": 0.001001, "from": "gas", "to": "transition", "gradient": 406.81, "total": 0.8552, "friction": 0.0187, "elevation": 0.8365, "holdup": 0.2959},
      {"at": 0.289977, "from": "transition", "to": "slug", "gradient": 4075.1, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "transition", "gradient": 456.4, "total": 0.6943, "friction": 0.1238, "elevation": 0.5705, "holdup": 0.1072},
+     {"at": 0.107455, "from": "transition", "to": "annular", "gradient": 850.77, "total": 0.0001, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 1010.5, "total": 0.2949, "friction": 0.2947, "elevation": 0.0, "holdup": 0.0}
     ]
@@ -520,6 +587,9 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 406.81, "total": 0.8445, "friction": 0.0033, "elevation": 0.8412, "holdup": 0.277}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.7699, "friction": 0.0275, "elevation": 0.7424, "holdup": 0.1854}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 1010.5, "total": 0.2641, "friction": 0.2605, "elevation": 0.0041, "holdup": 0.0007},
      {"at": 1.20846, "from": "annular", "to": "slug", "gradient": 4433.1, "total": 0.106, "friction": 0.0, "elevation": 0.106, "holdup": 0.0662}
@@ -544,6 +614,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 1.0019, "total": 0.6063, "friction": 0.6063, "elevation": 0.0, "holdup": 0.1303}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 8.1798, "total": 0.5551, "friction": 0.5551, "elevation": 0.0, "holdup": 0.1303}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 86.615, "total": 0.4605, "friction": 0.461, "elevation": 0.0, "holdup": 0.001},
@@ -576,6 +649,10 @@
      {"at": 0.001001, "from": "gas", "to": "slug", "gradient": 406.81, "total": 0.261, "friction": 0.0044, "elevation": 0.2566, "holdup": 0.0178},
      {"at": 1.57584, "from": "slug", "to": "bubble", "gradient": 5981.8, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "slug", "gradient": 456.4, "total": 0.1161, "friction": 0.0148, "elevation": 0.1013, "holdup": 0.0066},
+     {"at": 4.72753, "from": "slug", "to": "bubble", "gradient": 10411.0, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 1010.5, "total": 0.1513, "friction": 0.1431, "elevation": 0.0081, "holdup": 0.0012},
      {"at": 0.123676, "from": "annular", "to": "slug", "gradient": 1632.7, "total": 0.2141, "friction": 0.2138, "elevation": 0.0, "holdup": 0.0}
@@ -607,6 +684,11 @@
      {"at": 0.001001, "from": "gas", "to": "stratified", "gradient": 1.0019, "total": 0.7965, "friction": 0.7965, "elevation": 0.0, "holdup": 0.0159},
      {"at": 0.0194078, "from": "stratified", "to": "stratified", "gradient": 5.148, "total": 0.136, "friction": 0.136, "elevation": 0.0, "holdup": 0.0},
      {"at": 0.177277, "from": "stratified", "to": "slug", "gradient": 34.244, "total": -0.0471, "friction": -0.0473, "elevation": 0.0, "holdup": 0.0}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 8.1798, "total": 0.8142, "friction": 0.8143, "elevation": 0.0, "holdup": 0.0056},
+     {"at": 0.0111329, "from": "stratified", "to": "stratified", "gradient": 34.615, "total": 0.111, "friction": 0.111, "elevation": 0.0, "holdup": 0.0},
+     {"at": 0.0896055, "from": "stratified", "to": "slug", "gradient": 67.196, "total": 0.144, "friction": 0.1434, "elevation": 0.0, "holdup": 0.0}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 86.615, "total": 0.2277, "friction": 0.2275, "elevation": 0.0, "holdup": 0.0009},
@@ -641,6 +723,12 @@
      {"at": 0.00710147, "from": "above 1e8 Pa/m", "to": "stratified"},
      {"at": 2.51711, "from": "stratified", "to": "bubble", "gradient": 2215.2, "total": -0.6459, "friction": -0.5776, "elevation": -0.0681, "holdup": 0.1065}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "above 1e8 Pa/m"},
+     {"at": 0.00874351, "from": "above 1e8 Pa/m", "to": "stratified"},
+     {"at": 1.27229, "from": "stratified", "to": "slug", "gradient": 753.05, "total": -0.4862, "friction": -0.4533, "elevation": -0.0323, "holdup": 0.0289},
+     {"at": 5.87986, "from": "slug", "to": "bubble", "gradient": 1034.0, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 59.3, "total": 0.0201, "friction": 0.0023, "elevation": 0.0178, "holdup": -0.001},
      {"at": 0.123676, "from": "annular", "to": "stratified", "gradient": 134.04, "total": 0.858, "friction": 0.8594, "elevation": -0.0014, "holdup": 0.0011},
@@ -666,8 +754,7 @@
     "liquid at 3 m/s": [
      {"at": 0.003003, "from": "liquid", "to": "bubble", "gradient": 9684.4, "total": -0.0005, "friction": 0.0002, "elevation": -0.0006, "holdup": -0.0008},
      {"at": 1.35733, "from": "bubble", "to": "dispersed", "gradient": 8425.6, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0},
-     {"at": 1.84, "from": "dispersed", "to": "annular", "gradient": 8259.3, "total": -0.4355, "friction": 0.1665, "elevation": -0.6021, "holdup": -0.182},
-     {"at": 3.54598, "from": "annular", "to": "annular", "gradient": 15600.0, "total": 0.0423, "friction": 0.0353, "elevation": 0.0068, "holdup": 0.0}
+     {"at": 5.25117, "from": "dispersed", "to": "annular", "gradient": 8878.0, "total": 0.6287, "friction": 0.7157, "elevation": -0.0901, "holdup": -0.0924}
     ],
     "gas at 0.1 m/s": [
      {"at": 0.0001001, "from": "gas", "to": "churn", "gradient": 400.3, "total": 0.9358, "friction": 0.0004, "elevation": 0.9354, "holdup": 0.7343},
@@ -678,8 +765,14 @@
      {"at": 1.21873, "from": "churn", "to": "slug", "gradient": 6008.1, "total": 0.0192, "friction": 0.0017, "elevation": 0.0175, "holdup": 0.0135},
      {"at": 2.16706, "from": "slug", "to": "bubble", "gradient": 7506.3, "total": -0.0027, "friction": 0.0015, "elevation": -0.0043, "holdup": -0.004}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "annular", "gradient": 456.4, "total": -0.0055, "friction": 0.0088, "elevation": -0.0143, "holdup": 0.0092},
+     {"at": 1.64352, "from": "annular", "to": "dispersed", "gradient": 6109.9, "total": -0.0577, "friction": -0.5646, "elevation": 0.5075, "holdup": 0.0975},
+     {"at": 6.82907, "from": "dispersed", "to": "bubble", "gradient": 16247.0, "total": 0.0, "friction": 0.0, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
-     {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 1010.5, "total": -0.1123, "friction": -0.1098, "elevation": -0.0023, "holdup": 0.0092}
+     {"at": 0.01001, "from": "gas", "to": "annular", "gradient": 1010.5, "total": -0.1123, "friction": -0.1098, "elevation": -0.0023, "holdup": 0.0092},
+     {"at": 5.86147, "from": "annular", "to": "dispersed", "gradient": 88236.0, "total": -0.7635, "friction": -0.7656, "elevation": 0.017, "holdup": 0.0893}
     ]
    }
   },
@@ -687,8 +780,8 @@
    "line": {
     "liquid at 0.03 m/s": [
      {"at": 3.003e-05, "from": "liquid", "to": "unknown", "gradient": 0.085333, "total": 0.0008, "friction": 0.0008, "elevation": 0.0, "holdup": -0.0004},
-     {"at": 0.0146385, "from": "unknown", "to": "unknown", "gradient": 0.11505, "total": 0.4154, "friction": 0.4154, "elevation": 0.0, "holdup": 0.0},
-     {"at": 29.97, "from": "unknown", "to": "gas", "gradient": 886.9, "total": -0.1313, "friction": -0.1379, "elevation": 0.0, "holdup": -0.0004}
+     {"at": 0.0145313, "from": "unknown", "to": "unknown", "gradient": 0.11485, "total": 0.4154, "friction": 0.4154, "elevation": 0.0, "holdup": 0.0},
+     {"at": 29.97, "from": "unknown", "to": "gas", "gradient": 896.74, "total": -0.1409, "friction": -0.1474, "elevation": 0.0, "holdup": 0.0}
     ],
     "liquid at 0.3 m/s": [
      {"at": 0.0003003, "from": "liquid", "to": "unknown", "gradient": 6.8378, "total": 0.0052, "friction": 0.0052, "elevation": 0.0, "holdup": -0.0005}
@@ -697,13 +790,16 @@
      {"at": 0.003003, "from": "liquid", "to": "unknown", "gradient": 455.26, "total": -0.1133, "friction": -0.1133, "elevation": 0.0, "holdup": -0.0009}
     ],
     "gas at 0.1 m/s": [
-     {"at": 0.0001001, "from": "gas", "to": "unknown", "gradient": 0.01502, "total": 0.4904, "friction": 0.4904, "elevation": 0.0, "holdup": 0.0119}
+     {"at": 0.0001001, "from": "gas", "to": "unknown", "gradient": 0.01502, "total": 0.4902, "friction": 0.4902, "elevation": 0.0, "holdup": 0.0113}
     ],
     "gas at 1 m/s": [
-     {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4199, "friction": 0.4199, "elevation": 0.0, "holdup": 0.0014}
+     {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4204, "friction": 0.4204, "elevation": 0.0, "holdup": 0.0013}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.3558, "friction": 0.3558, "elevation": 0.0, "holdup": 0.0003}
     ],
     "gas at 10 m/s": [
-     {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2423, "friction": 0.243, "elevation": 0.0, "holdup": 0.0007}
+     {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2532, "friction": 0.2539, "elevation": 0.0, "holdup": 0.0001}
     ]
    }
   },
@@ -725,6 +821,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4181, "friction": 0.4181, "elevation": 0.0, "holdup": 0.0161}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.3416, "friction": 0.3416, "elevation": 0.0, "holdup": 0.0081}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2313, "friction": 0.2319, "elevation": 0.0, "holdup": 0.0081}
@@ -752,6 +851,9 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4855, "friction": 0.4855, "elevation": 0.0, "holdup": 0.16}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.3991, "friction": 0.3991, "elevation": 0.0, "holdup": 0.1177}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2696, "friction": 0.2702, "elevation": 0.0, "holdup": 0.0708}
     ]
@@ -776,6 +878,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.4364, "friction": 0.4364, "elevation": 0.0, "holdup": 0.0571}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.3543, "friction": 0.3543, "elevation": 0.0, "holdup": 0.0357}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.2368, "friction": 0.2374, "elevation": 0.0, "holdup": 0.0197}
@@ -803,6 +908,9 @@
     ],
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.9704, "friction": 0.9704, "elevation": 0.0, "holdup": 0.0161}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.854, "friction": 0.8541, "elevation": 0.0, "holdup": 0.0081}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.4279, "friction": 0.4283, "elevation": 0.0, "holdup": 0.0081}
@@ -835,6 +943,11 @@
      {"at": 0.0156863, "from": "unknown", "to": "unknown", "gradient": 3.1965, "total": 0.3585, "friction": 0.3585, "elevation": 0.0, "holdup": 0.0},
      {"at": 0.0329412, "from": "unknown", "to": "unknown", "gradient": 6.3765, "total": 0.1595, "friction": 0.1595, "elevation": 0.0, "holdup": 0.0201}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.4089, "friction": 0.4089, "elevation": 0.0, "holdup": 0.0223},
+     {"at": 0.0156863, "from": "unknown", "to": "unknown", "gradient": 16.53, "total": 0.295, "friction": 0.295, "elevation": 0.0, "holdup": 0.0},
+     {"at": 0.0329412, "from": "unknown", "to": "unknown", "gradient": 27.829, "total": 0.1145, "friction": 0.1145, "elevation": 0.0, "holdup": 0.0114}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.3549, "friction": 0.3554, "elevation": 0.0, "holdup": 0.0136},
      {"at": 0.0156863, "from": "unknown", "to": "unknown", "gradient": 138.73, "total": 0.152, "friction": 0.152, "elevation": 0.0, "holdup": 0.0},
@@ -861,6 +974,10 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": -0.0437, "friction": -0.0437, "elevation": 0.0, "holdup": 0.0001},
      {"at": 0.748577, "from": "unknown", "to": "bubble", "gradient": 71.684, "total": -0.1112, "friction": -0.1112, "elevation": 0.0, "holdup": 0.0}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": -0.0628, "friction": -0.0627, "elevation": 0.0, "holdup": 0.0001},
+     {"at": 0.772386, "from": "unknown", "to": "bubble", "gradient": 132.52, "total": 0.0195, "friction": 0.0195, "elevation": 0.0, "holdup": 0.0}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.0143, "friction": 0.0151, "elevation": 0.0, "holdup": 0.0001},
@@ -895,6 +1012,10 @@
      {"at": 0.001001, "from": "gas", "to": "outside the domain"},
      {"at": 0.22399, "from": "outside the domain", "to": "slug"}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "stratified", "gradient": 8.1798, "total": -0.9939, "friction": -0.9938, "elevation": 0.0, "holdup": 0.1933},
+     {"at": 0.00808227, "from": "stratified", "to": "slug", "gradient": 0.1445, "total": 0.9954, "friction": 0.9954, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "slug", "gradient": 86.615, "total": 0.7379, "friction": 0.7382, "elevation": 0.0, "holdup": 0.1898}
     ]
@@ -922,6 +1043,9 @@
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.7817, "friction": 0.7817, "elevation": 0.0, "holdup": 0.0},
      {"at": 1.42569, "from": "unknown", "to": "unknown", "gradient": 187.64, "total": 0.0431, "friction": 0.0431, "elevation": 0.0, "holdup": 0.0}
     ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.6043, "friction": 0.6043, "elevation": 0.0, "holdup": 0.0}
+    ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.4791, "friction": 0.4796, "elevation": 0.0, "holdup": 0.0}
     ]
@@ -948,6 +1072,10 @@
     "gas at 1 m/s": [
      {"at": 0.001001, "from": "gas", "to": "unknown", "gradient": 1.0019, "total": 0.0964, "friction": 0.0964, "elevation": 0.0, "holdup": 0.0337},
      {"at": 0.0329412, "from": "unknown", "to": "unknown", "gradient": 3.6865, "total": 0.0427, "friction": 0.0427, "elevation": 0.0, "holdup": 0.0201}
+    ],
+    "gas at 3 m/s": [
+     {"at": 0.003003, "from": "gas", "to": "unknown", "gradient": 8.1798, "total": 0.0635, "friction": 0.0636, "elevation": 0.0, "holdup": 0.0223},
+     {"at": 0.0329412, "from": "unknown", "to": "unknown", "gradient": 14.443, "total": 0.0261, "friction": 0.0261, "elevation": 0.0, "holdup": 0.0114}
     ],
     "gas at 10 m/s": [
      {"at": 0.01001, "from": "gas", "to": "unknown", "gradient": 86.615, "total": 0.0368, "friction": 0.0376, "elevation": 0.0, "holdup": 0.0136},

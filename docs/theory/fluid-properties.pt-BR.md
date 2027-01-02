@@ -145,7 +145,9 @@ $R_p$, e $B_o$ é o valor da correlação nesse $R_s$. As escolhas são as de
 | Viscosidade acima do ponto de bolha | Vazquez e Beggs, Beal |
 
 Dados de laboratório substituem as correlações de $R_s$ e $B_o$ quando uma
-[`PVTTable`](../api/black_oil.md) é informada: os dois são então interpolados na tabela.
+[`PVTTable`](../api/black_oil.md) é informada: os dois são então interpolados na tabela,
+na temperatura da sua amostra como em outras
+([abaixo](#uma-tabela-de-laboratorio-em-outra-temperatura)).
 
 ### Óleo subsaturado
 
@@ -176,12 +178,64 @@ $$c_o = (1 - w)\,c_{dead} + w\,\max(c,\,c_{dead}), \qquad
 
 A integral é exata ao atravessar a pressão na qual $c$ cai até $c_{dead}$.
 
+### Uma tabela de laboratório em outra temperatura
+
+Uma tabela é o óleo em uma temperatura, a da sua amostra, e o óleo de um poço passa por
+muitas: ao esfriar, ele encolhe e dissolve mais gás. Quando a tabela tem a sua
+temperatura $T_t$ (`PVTTable(..., temperature=...)`), as correlações escolhidas dizem o
+que muda entre $T_t$ e a temperatura $T$ do estado, e a tabela diz o resto. No que
+segue, o índice $t$ marca um valor da tabela e $c$ um de uma correlação.
+
+O gás em solução é o da tabela na pressão $p'$ em que a correlação tem o mesmo $R_s$ em
+$T_t$, e o ponto de bolha se desloca do mesmo modo:
+
+$$R_s(p, T) = R_{s,t}(p') , \quad R_{s,c}(p', T_t) = R_{s,c}(p, T) ; \qquad
+  R_{s,c}(p_b, T) = R_{s,c}(p_{b,t}, T_t) .$$
+
+As linhas acima do ponto de bolha continuam à mesma distância dele,
+$p' = p_{b,t} + p - p_b$. O fator volume é o da tabela vezes a razão entre os da
+correlação nas duas temperaturas, para o mesmo gás em solução:
+
+$$B_o(p, T) = B_{o,t}(p')\,\frac{B_{o,c}(R_s, T)}{B_{o,c}(R_s, T_t)}
+  \left(\frac{B_{o,t}(p')}{B_{ob,t}}\right)^{k - 1} , \qquad
+  k = \frac{c_{dead}(T)}{c_{dead}(T_t)} .$$
+
+O último fator é 1 até o ponto de bolha. Acima dele as linhas têm a compressão medida em
+$T_t$, e o expoente torna a compressibilidade delas $k$ vezes maior: um óleo mais quente
+é mais comprimido. Além da última linha segue a integral da seção acima, em $T$.
+
+Em $T_t$ o óleo é a tabela, e uma tabela feita a partir das correlações as reproduz em
+toda temperatura. Pergunta-se às correlações como um óleo muda com a temperatura, e não
+como ele é: isso elas podem responder mesmo para um óleo a que não se ajustam. O gás que
+um óleo de 60,8 °API retém a 140 e a 200 °F é um exemplo (Sage 1931): cada uma das cinco
+correlações de $R_s$ dá a 140 °F pelo menos 35 % a mais em média, e cada uma leva a
+tabela de 140 °F a menos de 9 % do gás a 200 °F em média, enquanto a tabela como está
+tem 16 % a mais.
+
+Uma tabela sem temperatura é usada como está em todas elas. Em um poço isso torna o óleo
+leve demais e pobre demais em gás onde ele está mais frio que a sua amostra;
+[`pressure_traverse`](../api/traverse.md) sinaliza isso quando a temperatura muda mais
+de 10 K ao longo do tubo.
+
 ### Viscosidade
 
 A viscosidade é construída em três etapas, cada uma com a sua própria escolha de
 correlação: a viscosidade do óleo morto na temperatura, $\mu_{od}(T)$; o efeito do gás
 em solução, $\mu_{os}(\mu_{od}, R_s)$; e, acima do ponto de bolha, o efeito da pressão,
 $\mu_o(\mu_{os}, p, p_b)$.
+
+O gás em solução torna o óleo menos viscoso. Por isso, acima do ponto de bolha, $\mu_o$
+não fica acima da viscosidade que o mesmo óleo tem sem o seu gás nessa pressão,
+
+$$\mu_{dead} = \mu_{od}\, e^{\alpha (p - p_{atm})} , \qquad
+\alpha = 5.50318\times10^{-5} + 3.77163\times10^{-5}\, \mu_{od}^{0.278} ,$$
+
+com $\mu_{od}$ em cP, as pressões em psi e $p_{atm}$ = 14,696 psia: a lei de Kouzel
+(1965), como Fotias et al. (2022) a reproduzem. As correlações de $\mu_o$ foram
+ajustadas a óleos com gás, e a de Vazquez e Beggs, uma potência de $p/p_b$, cresce sem
+limite quando o gás tende a zero e $p_b$ à pressão atmosférica. Onde a correlação para o
+gás em solução dá mais que $\mu_{od}$, como faz para um óleo muito pouco viscoso, o
+limite é $\mu_{os}$.
 
 ### Massa específica
 
@@ -223,7 +277,11 @@ $$\gamma_{gd} \le \frac{G\,\gamma_g - \gamma_{min}\,G_f}{G_d} ,$$
 de modo que as três condições valem juntas e a massa do gás é a do gás produzido em
 qualquer pressão. Esse limite tende a $\gamma_g$ quando $R_s \to R_p$: a massa específica
 do óleo é contínua no ponto de bolha. Onde não há gás livre, as duas densidades relativas
-são $\gamma_g$.
+são $\gamma_g$. Quando o gás livre tende a nenhum, a sua densidade relativa é
+$\gamma_{min}$ onde a da carta fica acima de $\gamma_g$, e $\gamma_g$ onde não fica: a
+densidade relativa do gás de
+[uma bomba que enche parcialmente](rod-pump.md#a-bomba-que-enche-parcialmente), onde
+nenhum gás está livre na sua sucção.
 
 ## Água
 
@@ -315,6 +373,9 @@ free = total - dissolved
   relations for natural-gas-water mixtures." *Drilling and Production Practice*, API.
 - Dranchuk, P.M. and Abou-Kassem, J.H. (1975). "Calculation of Z factors for natural
   gases using equations of state." *J. Can. Pet. Technol.*, 14(3), 34-36.
+- Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to optimally
+  select undersaturated oil viscosity correlations for reservoir flow simulations."
+  *Energies*, 15(24), 9320.
 - Gould, T.L. (1974). "Vertical two-phase steam-water flow in geothermal wells."
   *J. Pet. Technol.*, 26(8), 833-842.
 - Hough, E.W., Rzasa, M.J. and Wood, B.B. (1951). "Interfacial tensions at reservoir
@@ -324,8 +385,12 @@ free = total - dissolved
   Production Practice*, API.
 - Kay, W.B. (1936). "Density of hydrocarbon gases and vapors at high temperature and
   pressure." *Ind. Eng. Chem.*, 28(9), 1014-1019.
+- Kouzel, B. (1965). "How pressure affects liquid viscosity." *Hydrocarbon Processing*,
+  March 1965 (como reproduzido em Fotias et al. 2022).
 - Lee, A.L., Gonzalez, M.H. and Eakin, B.E. (1966). "The viscosity of natural gases."
   *J. Pet. Technol.*, 18(8), 997-1000.
+- Sage, B.H. (1931). "The determination of the solubility of natural gases in crude
+  oils." Master's thesis, California Institute of Technology.
 - Standing, M.B. (1977). *Volumetric and Phase Behavior of Oil Field Hydrocarbon
   Systems*. SPE, Dallas.
 - Trube, A.S. (1957). "Compressibility of undersaturated hydrocarbon reservoir fluids."

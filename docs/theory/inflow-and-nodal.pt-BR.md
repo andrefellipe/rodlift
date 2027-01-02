@@ -140,6 +140,17 @@ abaixo da curva de influxo (`"outflow_undefined"`), uma das curvas salta
 vazão máxima (`"inflow_above_outflow"`), ou a curva de pressão requerida fica acima da
 curva de influxo em todas as vazões (`"no_flow"`).
 
+A tolerância é de pelo menos $2{,}2 \times 10^{-16}$, a distância de 1 ao número seguinte
+em precisão dupla: duas vazões que um computador distingue estão a $1{,}1 \times 10^{-16}$
+a $2{,}2 \times 10^{-16}$ do seu tamanho uma da outra, e o intervalo de uma bisseção não
+se fecha abaixo disso. Assim a busca tem um limite de trabalho: a curva de pressão
+requerida é calculada nas vazões do passo 1 e em no máximo 75 outras, as 20 do passo 4 e
+os passos de uma bisseção. Os menores números da precisão dupla ficam a uma distância
+fixa um do outro, $5 \times 10^{-324}$, e a tolerância de uma vazão abaixo de
+$2{,}5 \times 10^{-318}$ m³/s (por padrão) é menos da metade disso, o que um computador
+guarda como zero: ali a bisseção termina em duas vazões vizinhas, um diagnóstico do
+resultado as cita, e o status segue a mesma regra.
+
 ### Um poço com bombeio mecânico
 
 O nó é a sucção da bomba, como em Schmidt e Doty (1989). A uma pressão de sucção $p$:
@@ -165,6 +176,12 @@ $$q = q_{pump}\,\max\!\left(1 - \frac{q_{slip}}{V},\; 0\right) .$$
 
 Com gás livre na sucção, um volume de escorregamento toma o lugar desse volume de gás e
 líquido juntos, de modo que o líquido entregue cai menos do que o escorregamento.
+
+O escorregamento de cada simulação é o do método escolhido
+([`plunger_slippage`](../api/rodpump.md)) sob a diferença de pressão no seu pistão, a
+pressão de descarga menos a pressão de sucção tentada. Um método que usa a velocidade de
+bombeio recebe a do movimento. O laminar recebe também o curso do pistão na camisa nessa
+simulação, para o arrasto do pistão em movimento.
 
 **Um poço em pump-off.** Uma bomba que poderia elevar mais do que o reservatório fornece
 na menor pressão de sucção permitida não tem esse equilíbrio. O poço produz então o que

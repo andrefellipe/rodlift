@@ -5,7 +5,8 @@ deprecated it to the last one before 1.0. Now it fails as an unknown name or arg
 does, with no warning first: an argument or a field by its old name raises
 ``TypeError``, a removed function or attribute ``AttributeError``, and a method by its
 old spelling or a status that is no longer returned ``InvalidInputError``. What 0.6.0
-deprecated still works until 2.0, and ``test_renames_0_6.py`` tests it.
+deprecated still works until 2.0, and ``test_renames_0_6.py`` tests it. So does what 1.2.0
+deprecated, which the last test of this file holds (#511).
 """
 
 # These tests call the removed forms on purpose.
@@ -15,15 +16,18 @@ from __future__ import annotations
 
 import importlib
 import math
+import re
 import warnings
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, get_args
 
+import numpy as np
 import pytest
 
 import rodlift
+from rodlift._deprecate import message
 from rodlift._status import MEANINGS
 from rodlift.exceptions import InvalidInputError, RodliftError, RodliftWarning, SimulationWarning
 from rodlift.flow.oil_water import in_situ_water_holdup
@@ -40,6 +44,7 @@ from rodlift.rodpump import (
     RodString,
     SurfaceMotion,
     Tubing,
+    diagnose,
     simulate,
 )
 from rodlift.traverse import PipeSection, Rates, flow_state, shiu_beggs_relaxation_distance
@@ -261,3 +266,34 @@ def test_results_holding_arrays_compare_by_identity() -> None:
         simulate, *WELL, intake_pressure=1.5e6,
         damping_viscosity=0.01, cycles=2, **CONDITIONS,
     )  # fmt: skip
+
+
+# --------------------------------------------------------------------------- #
+# What 1.2.0 deprecates works until 2.0
+# --------------------------------------------------------------------------- #
+def test_the_travel_of_a_diagnosis_still_answers_to_pump_stroke() -> None:
+    """``DiagnosticResult.pump_stroke`` is ``plunger_travel`` since 1.2.0 (#511).
+
+    The old name is that of the stroke in the barrel in a simulation result, which a
+    diagnosis does not have. It gives the travel until 2.0, with a warning at the line
+    that reads it, and the new name gives none.
+    """
+    angle = 2.0 * math.pi * np.arange(96) / 96
+    card = diagnose(
+        RODS,
+        1.0 - np.cos(angle),
+        30e3 + 8e3 * np.sin(angle),
+        strokes_per_minute=8.0,
+        discharge_pressure=8.0e6,
+    )
+    text = message(
+        "DiagnosticResult.pump_stroke", "use plunger_travel", since="1.2.0", removal="2.0"
+    )
+    with pytest.warns(DeprecationWarning, match=re.escape(text)) as record:
+        stroke = card.pump_stroke
+    assert [each.filename for each in record] == [__file__]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        travel = card.plunger_travel
+    assert stroke == travel == float(np.ptp(card.pump_position))
+    assert travel == pytest.approx(2.0, rel=0.1)  # near the stroke of the polished rod

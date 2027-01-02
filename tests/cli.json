@@ -1493,6 +1493,7 @@
       "pump_card": "text"
      },
      "result": {
+      "plunger_travel": "quantity in m",
       "pump_stroke": "quantity in m",
       "peak_pump_load": "quantity in N",
       "minimum_pump_load": "quantity in N",
@@ -1515,6 +1516,7 @@
       "pump_card": "text"
      },
      "result": {
+      "plunger_travel": "quantity in m",
       "pump_stroke": "quantity in m",
       "peak_pump_load": "quantity in N",
       "minimum_pump_load": "quantity in N",
@@ -1542,6 +1544,7 @@
       "pump_card": "text"
      },
      "result": {
+      "plunger_travel": "quantity in m",
       "pump_stroke": "quantity in m",
       "peak_pump_load": "quantity in N",
       "minimum_pump_load": "quantity in N",

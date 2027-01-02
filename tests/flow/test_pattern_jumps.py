@@ -3,7 +3,7 @@
 A method with a flow-pattern map is one set of equations in each pattern, and the sets
 were not made to meet at the boundaries: the gradient jumps there. A method without a
 map has pieces of its own (a laminar and a turbulent friction factor, the segments of a
-digitised chart). This module walks every method along six lines of the plane of the two
+digitised chart). This module walks every method along seven lines of the plane of the two
 superficial velocities, in each pipe of ``PIPES`` that is inside its range of
 inclinations, finds every jump, and compares its position and its size with
 ``pattern_jumps.json``. Nothing here says that a jump is right or wrong. The file records
@@ -101,6 +101,7 @@ LINES: dict[str, tuple[str, float]] = {
     "liquid at 3 m/s": ("vsl", 3.0),
     "gas at 0.1 m/s": ("vsg", 0.1),
     "gas at 1 m/s": ("vsg", 1.0),
+    "gas at 3 m/s": ("vsg", 3.0),
     "gas at 10 m/s": ("vsg", 10.0),
 }
 """The superficial velocity that a line holds, and its value (m/s)."""
@@ -443,19 +444,19 @@ def test_numbers_of_jumps_that_scope_quotes(
     stored: dict[str, dict[str, dict[str, list[Row]]]],
 ) -> None:
     every = [row for lines in stored.values() for line in lines.values() for row in line.values()]
-    assert sum(len(lines) for pipes in stored.values() for lines in pipes.values()) == 192
-    assert sum(len(rows) for rows in every) == 456
+    assert sum(len(lines) for pipes in stored.values() for lines in pipes.values()) == 224
+    assert sum(len(rows) for rows in every) == 520
     sized = [row for _, _, _, row in _sized(stored)]
-    assert len(sized) == 456 - 13  # the others have a side on which there is no number
+    assert len(sized) == 520 - 15  # the others have a side on which there is no number
     between = [abs(row["total"]) for row in sized if _between_patterns(row)]
-    assert len(between) == 178
-    assert sum(size < 0.01 for size in between) == 72
-    assert sum(size > 0.1 for size in between) == 49
-    assert sum(size > 0.5 for size in between) == 15
-    assert sum(row["from"] == row["to"] for row in sized) == 45
+    assert len(between) == 204
+    assert sum(size < 0.01 for size in between) == 85
+    assert sum(size > 0.1 for size in between) == 54
+    assert sum(size > 0.5 for size in between) == 18
+    assert sum(row["from"] == row["to"] for row in sized) == 50
     handovers = [abs(r["total"]) for r in sized if {r["from"], r["to"]} & _SINGLE_PHASE]
-    assert len(handovers) == 220
-    assert sum(size > 0.1 for size in handovers) == 116
+    assert len(handovers) == 251
+    assert sum(size > 0.1 for size in handovers) == 141
 
 
 LARGEST_BETWEEN_PATTERNS = {
@@ -471,7 +472,7 @@ LARGEST_BETWEEN_PATTERNS = {
     "mukherjee_brill": 0.998,
     "hasan_kabir": 0.794,
     "olujic": 0.111,
-    "guzhov": 0.159,
+    "guzhov": 0.995,
 }
 """The largest step of each method between two of its flow patterns, as a fraction of
 the larger gradient."""
@@ -498,14 +499,14 @@ INSIDE_A_PATTERN = {
     # the liquid layer of `mukherjee_brill`, of one phase in `oliemans`).
     "beggs_brill": 1,
     "beggs_brill_palmer": 1,
-    "mukherjee_brill": 3,
+    "mukherjee_brill": 4,
     "dukler": 1,
     "dukler_eaton": 1,
     "dukler_minami": 2,
     "guzhov": 1,
-    "oliemans": 5,
+    "oliemans": 6,
     # A phase passes a Reynolds number of 1,000, where its class changes, or of 2,100.
-    "lockhart_martinelli": 10,
+    "lockhart_martinelli": 12,
     # One at the laminar limit, and the others where two pieces of a chart or of an
     # equation meet: the fit of Hughmark's curve, Eaton's friction chart, the two
     # liquid-distribution coefficients of Orkiszewski at 10 ft/s, the no-slip density of
@@ -513,10 +514,10 @@ INSIDE_A_PATTERN = {
     # of Hasan & Kabir, Yocum's chart at a Froude number squared of 4.
     "dukler_hughmark": 3,
     "eaton": 4,
-    "orkiszewski": 2,
-    "orkiszewski_modified": 2,
+    "orkiszewski": 3,
+    "orkiszewski_modified": 3,
     "aziz_govier_fogarasi": 3,
-    "hasan_kabir": 2,
+    "hasan_kabir": 1,
     "yocum": 4,
 }
 """Jumps of 1 % or more inside one flow pattern, by method, and where they are."""
@@ -544,7 +545,7 @@ def test_jumps_inside_a_pattern_are_where_scope_says(
             "lockhart_martinelli",
         )
     )
-    assert at_a_reynolds_number + 2 == 27  # and one each in `dukler_hughmark` and `eaton`
+    assert at_a_reynolds_number + 2 == 31  # and one each in `dukler_hughmark` and `eaton`
 
     line_pipe = PIPES["line"]
     for name, pipe, line, row in inside:
@@ -554,7 +555,12 @@ def test_jumps_inside_a_pattern_are_where_scope_says(
         elif name == "orkiszewski":
             assert velocity == pytest.approx(10.0 * 0.3048, rel=1e-4)
         elif name == "orkiszewski_modified":
-            assert velocity > 10.0
+            # Where the slug density meets the no-slip density, and none at 10 ft/s.
+            held, at = LINES[line]
+            vsl, vsg = (at, row["at"]) if held == "vsl" else (row["at"], at)
+            assert velocity > 4.0
+            slip = _gradient("orkiszewski_modified", pipe, vsl, vsg).holdup
+            assert slip == pytest.approx(vsl / velocity, rel=1e-4)
         elif name == "hasan_kabir":
             # The two pieces of the entrainment meet at a critical gas velocity of 4.
             well = PIPES["well"]

@@ -4,6 +4,7 @@ Lockhart-Martinelli and Oliemans pressure-loss methods."""
 from __future__ import annotations
 
 import dataclasses
+import itertools
 import math
 import warnings
 from collections.abc import Callable
@@ -15,7 +16,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units as u
-from rodlift._interp import interp2
+from rodlift._interp import interp1, interp2
 from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError, RodliftWarning
 from rodlift.flow import (
     CorrelationName,
@@ -266,20 +267,228 @@ def test_minami_brill_holdup_rises_as_the_gas_falls(
         assert hu.eaton(_state(vsl=20.0, vsg=1e-3)) == pytest.approx(0.9682)
 
 
-def test_dukler_holdup_is_a_fixed_point_of_the_chart() -> None:
-    s = _state(0.2, 6.0)
-    f = to_field(s)
-    h = hu.dukler(s)
-    rho_k = f.rho_l * f.lam**2 / h + f.rho_g * (1 - f.lam) ** 2 / (1 - h)
-    re = RE_FIELD * rho_k * f.vm * f.d / f.mu_ns
-    chart = 10 ** float(interp2(re, math.log10(f.lam), hu._DK_RE, hu._DK_LOG_LAM, hu._DK_LOG_HL))
-    assert h == pytest.approx(chart, abs=1e-10)
+# The holdup chart of Dukler's method, [BrillBeggs1991] Fig. 4.4: some of its points.
+DUKLER_CHART: dict[float, dict[float, float]] = {  # no-slip fraction: Reynolds number, holdup
+    0.003: {5e3: 0.073, 1e4: 0.053, 2.5e4: 0.033, 5e4: 0.019, 1e5: 0.011, 2e5: 0.0054},
+    0.01: {1e2: 0.57, 5e2: 0.355, 1e3: 0.28, 2.5e3: 0.21, 1e5: 0.034, 2e5: 0.017},
+    0.05: {1e3: 0.4, 2.5e3: 0.32, 5e3: 0.3, 1e4: 0.265, 2.5e4: 0.21, 5e4: 0.16},
+}
+DUKLER_LAST_CURVE = {0.003: 0.0031, 0.01: 0.01, 0.05: 0.052}  # an infinite Reynolds number
 
 
-def test_dukler_chart_nodes() -> None:
-    # Table nodes reproduce exactly (Re = 1e4, lambda = 0.01 -> 0.13).
-    v = interp2(1.0e4, math.log10(0.01), hu._DK_RE, hu._DK_LOG_LAM, hu._DK_LOG_HL)
-    assert 10 ** float(v) == pytest.approx(0.13, rel=1e-12)
+def _dukler_slip_density(rho_l: float, rho_g: float, fraction: float, holdup: float) -> float:
+    """The density of the Reynolds number of the chart."""
+    return rho_l * fraction**2 / holdup + rho_g * (1.0 - fraction) ** 2 / (1.0 - holdup)
+
+
+def _dukler_flow(reynolds: float, fraction: float, holdup: float) -> FlowState:
+    """A flow that has this Reynolds number where its holdup is this one."""
+    velocity, d, rho_l, rho_g = 5.0, 0.1, 850.0, 18.0
+    mu = d * velocity * _dukler_slip_density(rho_l, rho_g, fraction, holdup) / reynolds
+    return _state(
+        velocity * fraction, velocity * (1.0 - fraction), rho_l=rho_l, rho_g=rho_g, diameter=d,
+        mu_l=mu, mu_g=mu,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("fraction", DUKLER_CHART)
+def test_dukler_holdup_is_that_of_the_chart_on_its_curves(fraction: float) -> None:
+    for reynolds, holdup in DUKLER_CHART[fraction].items():
+        found = hu.dukler(_dukler_flow(reynolds, fraction, holdup))
+        assert found == pytest.approx(holdup, rel=1e-6), reynolds
+
+
+@pytest.mark.parametrize("fraction", DUKLER_CHART)
+def test_dukler_chart_is_read_in_the_logarithm_of_the_reynolds_number(fraction: float) -> None:
+    """Half way between two curves on a logarithmic scale the holdup is their geometric
+    mean. From the curve of 200,000 to that of infinity the scale is the inverse of the
+    Reynolds number, on which 400,000 is half way."""
+    points = list(DUKLER_CHART[fraction].items())
+    for (re0, h0), (re1, h1) in itertools.pairwise(points):
+        if (re0, re1) == (2.5e3, 1e5):
+            continue  # not neighbours on the chart
+        holdup = math.sqrt(h0 * h1)
+        found = hu.dukler(_dukler_flow(math.sqrt(re0 * re1), fraction, holdup))
+        assert found == pytest.approx(holdup, rel=1e-6), (re0, re1)
+    if 2e5 in DUKLER_CHART[fraction]:
+        holdup = math.sqrt(DUKLER_CHART[fraction][2e5] * DUKLER_LAST_CURVE[fraction])
+        found = hu.dukler(_dukler_flow(4e5, fraction, holdup))
+        assert found == pytest.approx(holdup, rel=1e-6)
+
+
+def _dukler_reading(reynolds: float, fraction: float) -> float:
+    """The chart as the method says that it reads it, written again, for a flow on it."""
+    log_fraction = math.log10(fraction)
+    curves = [np.interp(log_fraction, hu._DK_LOG_LAM, curve) for curve in hu._DK_LOG_HL]
+    if reynolds >= 2e5:
+        return float(10.0 ** (curves[-1] + (curves[-2] - curves[-1]) * 2e5 / reynolds))
+    return float(10.0 ** np.interp(math.log(reynolds), np.log(hu._DK_RE), curves[:-1]))
+
+
+def _log_uniform(lo: float, hi: float) -> st.SearchStrategy[float]:
+    return st.floats(math.log(lo), math.log(hi)).map(math.exp)
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    fraction=_log_uniform(0.001, 0.999),
+    velocity=_log_uniform(0.05, 50.0),
+    rho_g=_log_uniform(0.2, 300.0),
+    mu_l=_log_uniform(2e-4, 0.5),
+    d=_log_uniform(0.025, 1.2),
+)
+def test_dukler_holdup_solves_its_equation_and_no_other_does(
+    fraction: float, velocity: float, rho_g: float, mu_l: float, d: float
+) -> None:
+    """The chart at the Reynolds number of the holdup gives the holdup back, and there is
+    one holdup for which it does, with any gas heavier than 1.2e-4 of the liquid."""
+    s = _state(velocity * fraction, velocity * (1.0 - fraction), rho_g=rho_g, mu_l=mu_l, diameter=d)
+
+    lam = s.no_slip_holdup
+    mu = lam * s.mu_l + (1.0 - lam) * s.mu_g
+
+    def excess(holdup: float) -> float:
+        reynolds = d * s.vm * _dukler_slip_density(s.rho_l, s.rho_g, lam, holdup) / mu
+        if reynolds < 100.0:
+            return math.nan  # off the chart
+        return math.log(_dukler_reading(reynolds, lam) / holdup)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", CorrelationRangeWarning)
+        holdup = hu.dukler(s)
+    found = excess(holdup)
+    assert math.isnan(found) or found == pytest.approx(0.0, abs=2e-6)
+    tried = [excess(h) for h in np.geomspace(lam, 1.0, 201)[:-1]]
+    signs = [value > 0.0 for value in tried if not math.isnan(value) and value != 0.0]
+    assert signs == sorted(signs, reverse=True)  # above zero, then below it
+
+
+@pytest.mark.parametrize("vsg", [1e-15, 2e-16, 1e-16, 1e-300])
+def test_dukler_holdup_of_a_pipe_without_gas_to_round_off(vsg: float) -> None:
+    """The holdup rounds to 1 before the no-slip one does, and the density of the gas over
+    its holdup has no value there."""
+    assert hu.dukler(_state(1.0, vsg)) == pytest.approx(1.0, abs=1e-14)
+    assert hu.dukler(_state(1.0, 2e-16)) == 1.0
+
+
+def test_dukler_chart_nowhere_rises_with_the_reynolds_number() -> None:
+    """So that the holdup is between those of an infinite Reynolds number and of a fluid at
+    rest, also where the chart is extended."""
+    reynolds = [0.0, *np.geomspace(1.0, 1e12, 241), math.inf]
+    for fraction in np.geomspace(1e-9, 1.0, 181):
+        curves = [float(interp1(math.log10(fraction), hu._DK_LOG_LAM, c)) for c in hu._DK_LOG_HL]
+        read = [hu._dukler_chart(float(re), curves) for re in reynolds]
+        assert np.max(np.diff(read)) <= 1e-12, fraction
+
+
+def _dukler_slopes(fraction: float) -> list[tuple[float, float]]:
+    """-d ln H / d ln Re between two curves and the next, and the lower of the holdups."""
+    re = [*hu._DK_RE[:-1]]
+    h = [_dukler_reading(x, fraction) for x in hu._DK_RE]
+    return [
+        (math.log(h[i] / h[i + 1]) / math.log(hu._DK_RE[i + 1] / x), h[i + 1])
+        for i, x in enumerate(re)
+    ]
+
+
+def test_dukler_chart_has_one_holdup_for_a_flow_unless_its_gas_is_very_light() -> None:
+    """The density of the Reynolds number has a term of the liquid, ∝ 1/H, and one of the
+    gas. Two holdups can solve the equation where the slope of the chart is above the
+    inverse of the share of the liquid's term, which takes a slope above 1. The chart has
+    one between its curves of 100,000 and 200,000 only, and there by 3 %: a gas of 1.2e-4
+    of the density of the liquid is enough to keep the share below."""
+    steepest, density_ratio = 0.0, 0.0
+    for fraction in np.geomspace(0.001, 0.99, 1001):
+        slopes = _dukler_slopes(float(fraction))
+        assert max(slope for slope, _ in slopes[:-1]) < 0.901
+        slope, lowest = slopes[-1]
+        steepest = max(steepest, slope)
+        limit = (slope - 1.0) * fraction**2 * (1.0 - lowest) / (lowest * (1.0 - fraction) ** 2)
+        density_ratio = max(density_ratio, limit)
+        # From 200,000 to infinity the slope falls from this one to zero.
+        assert math.log(lowest / _dukler_reading(math.inf, float(fraction))) < 0.65
+    assert steepest == pytest.approx(1.032, abs=0.001)
+    assert density_ratio == pytest.approx(1.22e-4, rel=0.01)
+
+
+def test_dukler_gives_one_of_three_holdups_for_a_gas_that_is_lighter_still() -> None:
+    velocity, fraction, d = 14.411, 0.007, 0.1  # a gas of 0.0085 kg/m³
+    s = _state(
+        velocity * fraction, velocity * (1.0 - fraction), 101325.0, rho_g=0.0085, mu_l=1e-3,
+        mu_g=1.8e-5, diameter=d,
+    )  # fmt: skip
+    mu = fraction * s.mu_l + (1.0 - fraction) * s.mu_g
+
+    def excess(holdup: float) -> float:
+        rho_k = _dukler_slip_density(s.rho_l, s.rho_g, fraction, holdup)
+        return math.log(_dukler_reading(d * velocity * rho_k / mu, fraction) / holdup)
+
+    signs = [excess(h) > 0.0 for h in (0.0110, 0.0140, 0.0200, 0.0300)]
+    assert signs == [True, False, True, False]  # three changes of sign
+    assert excess(hu.dukler(s)) == pytest.approx(0.0, abs=1e-5)
+
+
+@pytest.mark.parametrize(
+    ("rho_g", "largest", "rises"), [(0.8, 0.020, False), (1.2, 0.010, False), (3.0, 0.005, True),
+                                    (20.0, 0.006, True)]
+)  # fmt: skip
+def test_dukler_has_no_step_along_the_liquid_rate(
+    rho_g: float, largest: float, rises: bool
+) -> None:
+    """Water with a gas at 8 m/s in a level pipe of 100 mm (#530), the liquid rates 0.5 %
+    apart. Read in the Reynolds number itself, the chart had three holdups for some of these
+    flows, and the one returned stepped by 24 % with 1.2 kg/m³.
+
+    With a light gas the holdup falls over a part of the rates, which is in the chart: more
+    liquid takes the flow to a curve of a higher Reynolds number."""
+    states = [
+        _state(
+            float(vsl), 8.0, 101325.0, rho_l=998.0, rho_g=rho_g, mu_l=1e-3, mu_g=1.8e-5,
+            sigma=0.072, diameter=0.1, roughness=4.6e-5,
+        )
+        for vsl in np.geomspace(0.02, 0.5, 651)
+    ]  # fmt: skip
+    holdup = np.diff(np.log([hu.dukler(s) for s in states]))
+    assert np.max(np.abs(holdup)) < largest
+    assert bool(np.all(holdup > 0.0)) is rises
+    friction = np.diff(np.log([pressure_gradient(s, method="dukler").friction for s in states]))
+    assert 0.0 < np.min(friction) < np.max(friction) < 0.022
+
+
+@pytest.mark.stored_output
+def test_dukler_holdup_with_a_light_gas_is_that_of_the_scope_page() -> None:
+    """docs/scope.md, *Dukler's holdup with a light gas*."""
+    fluid = {"rho_l": 998.0, "rho_g": 1.2, "mu_l": 1e-3, "mu_g": 1.8e-5, "sigma": 0.072}
+    found = [
+        hu.dukler(_state(vsl, 8.0, 101325.0, diameter=0.1, **fluid)) for vsl in (0.05, 0.077, 0.1)
+    ]
+    assert found == pytest.approx([0.0223, 0.0162, 0.0185], abs=6e-5)
+
+
+def test_dukler_curves_are_where_the_reading_of_the_chart_puts_them() -> None:
+    """The evidence for the reading (docs/verification.md, *Modelling choices*).
+
+    Each of the nine curves that have two neighbours is left out and read from them, at the
+    ten fractions of the chart below 1. Until 1.1 rodlift read the chart in the Reynolds
+    number itself, with the curve of an infinite one at 10⁷."""
+    curves = np.log(hu._DK_HL[:, :-1])
+    re = np.array(hu._DK_RE)
+
+    def left_out(scale: np.ndarray, last: float) -> np.ndarray:
+        off = []
+        for i in range(1, len(re)):
+            t = (scale[i] - scale[i - 1]) / (scale[i + 1] - scale[i - 1]) if i < 9 else last
+            read = curves[i - 1] + t * (curves[i + 1] - curves[i - 1])
+            off.append(np.abs(np.expm1(read - curves[i])))
+        return np.array(off)
+
+    now = left_out(np.log(re), last=0.5)  # 1/Re: 200,000 is half way from 100,000 to infinity
+    before = left_out(re, last=(re[9] - re[8]) / (1e7 - re[8]))
+    assert np.mean(now) == pytest.approx(0.0505, abs=5e-4)
+    assert np.max(now) == pytest.approx(0.148, abs=1e-3)
+    assert np.mean(before) == pytest.approx(0.203, abs=1e-3)
+    assert np.max(before) == pytest.approx(1.02, abs=0.01)
+    assert np.all(np.mean(now, axis=1) < np.mean(before, axis=1))
 
 
 def test_lockhart_martinelli_holdup_curve() -> None:
@@ -630,10 +839,6 @@ def test_lockhart_martinelli_tends_to_a_phase_alone(vsl: float, vsg: float, liqu
     dp_l, dp_g = _alone(s)
     assert r.friction == pytest.approx(dp_l if liquid else dp_g, rel=1e-3)
     assert r.friction > (dp_l if liquid else dp_g)
-
-
-def _log_uniform(lo: float, hi: float) -> st.SearchStrategy[float]:
-    return st.floats(math.log(lo), math.log(hi)).map(math.exp)
 
 
 @settings(max_examples=300, deadline=None)

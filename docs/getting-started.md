@@ -165,7 +165,10 @@ is named: of ten methods, it was the closest to the measured pressures of the sl
 of two published sets. `pressure_traverse`, which also serves pipelines, takes
 `beggs_brill`. [Scope and limitations](scope.md) gives the comparison under *The default
 method for wells*, and its advice: where measured pressures exist, compare the methods
-with them.
+with them. In a faster well, and in one with much gas at a low pressure, the default may
+have mist flow on its map, which its paper does not test: there its pressure was low in
+most of the measured wells, and it warns (*Mist flow of Aziz, Govier & Fogarasi*, on the
+same page).
 
 ## 4. Years later
 
@@ -356,7 +359,7 @@ card = diagnose(
     strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
     wellhead_pressure=WELLHEAD_PRESSURE,
 )
-card.pump_stroke                # travel of the plunger, m (about 2.12)
+card.plunger_travel             # travel of the plunger, m (about 2.12)
 card.pump_load                  # load on the bottom rod over the cycle, N
 
 fluid_load = np.ptp(result.pump_load)                       # N
@@ -437,8 +440,9 @@ rodlift warns instead of failing silently. All warnings derive from
   pressure outside 5 kPa to 1 GPa, a temperature outside 200 to 700 K, in a traverse a
   liquid rate that would flow at 100 m/s or more or, in a surface card, loads that do
   not carry the rods or a stroke that takes more than the acceleration of gravity. The
-  functions of one correlation check it as the fluid model does, and refuse a pressure,
-  a temperature or a gravity that is not positive with `InvalidInputError`.
+  functions of one correlation check it as the fluid model does, and refuse a number
+  that is not possible, such as a negative pressure or a viscosity of zero, with
+  `InvalidInputError`.
 - `SimulationWarning` — the result of a rod-pump run needs attention (e.g. a plunger
   that reaches the standing valve, or one that hardly moves); see the result's `status`.
   `diagnose` issues it for a surface card that is not one whole cycle or not in the

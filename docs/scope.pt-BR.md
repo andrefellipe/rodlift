@@ -30,6 +30,20 @@ mostra, método por método, como cada um foi conferido.
   Rs fica sempre entre zero e a RGO de produção; uma tabela cujo Rs no ponto de bolha
   difere da RGO de produção em mais de 1 % é sinalizada com um `RodliftWarning` quando
   o fluido é criado.
+- **Uma tabela de laboratório é o óleo em uma temperatura**, a da sua amostra, e um poço
+  tem muitas: um óleo que esfria encolhe e retém mais gás. Com a temperatura da amostra,
+  `PVTTable(..., temperature=...)`, as correlações escolhidas de Rs e Bo dizem o que
+  muda entre ela e outra: o óleo retém o que a tabela retém na pressão em que a
+  correlação tem o mesmo Rs na temperatura da tabela, o ponto de bolha e as linhas acima
+  dele se deslocam junto, e Bo muda como o da correlação. Isso vale o que a correlação
+  vale para o óleo em questão: para um óleo leve levado de 140 °F a 200 °F, o gás em
+  solução fica errado em 1 a 9 % em média, conforme a correlação, e a tabela como está
+  tem 16 % a mais ([Modelling choices](verification.md#modelling-choices)). Uma tabela
+  sem temperatura é usada como está em todas elas, como até a versão 1.1.
+  `pressure_traverse` sinaliza isso com um `RodliftWarning` quando a temperatura muda
+  mais de 10 K ao longo do tubo; 10 K abaixo da sua amostra, um óleo é cerca de 1 % mais
+  denso do que a tabela diz. `BlackOil` não sinaliza, pois recebe um estado de cada vez.
+  Uma tabela tem uma temperatura: o rodlift não interpola entre as tabelas de várias.
 - **Óleo com pouco ou nenhum gás.** As correlações de compressibilidade do óleo foram
   ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
@@ -48,6 +62,22 @@ mostra, método por método, como cada um foi conferido.
   nessas pressões ele é grande demais, nessa proporção, para um óleo com pouco gás.
   Uma compressibilidade medida pode ser dada como linhas de uma `PVTTable` acima do
   ponto de bolha.
+- **Viscosidade de um óleo com pouco ou nenhum gás.** O gás em solução torna o óleo
+  menos viscoso; por isso, acima do ponto de bolha, a viscosidade do óleo não fica acima
+  da que ele tem sem o seu gás, que cresce com a pressão pela lei exponencial de Kouzel
+  (1965). As correlações foram ajustadas a óleos com gás. A padrão, a de Vazquez e
+  Beggs, é uma potência da pressão sobre o ponto de bolha: sozinha, ela torna um óleo de
+  25 °API sem gás 3,9 vezes mais viscoso a 20 MPa e 330 K do que à pressão atmosférica
+  (48,4 mPa·s em vez de 12,4), e com o limite ele tem 18,0 mPa·s. Nenhum aviso diz onde
+  o limite atua. Ele é um limite e nada mais: com 5 m³/m³ de gás, o mesmo óleo ainda tem
+  os 18,0 mPa·s que tem sem gás nenhum, enquanto a correlação de Beal, linear na
+  pressão, dá 12,1 (`Correlations(undersaturated_oil_viscosity="beal")`). A lei de
+  Kouzel foi ajustada a óleos de 1,22 a 134 mPa·s. Ela dá a óleos de 800 a 1.300 mPa·s
+  de 13 a 14 % a mais a 10 MPa, e para um de 5.000 mPa·s fica acima da correlação
+  padrão, que já é 18 % alta demais ali. A função `oil.undersaturated_oil_viscosity` é a
+  correlação sozinha, e emite um `CorrelationRangeWarning` para a de Vazquez e Beggs
+  acima de um ponto de bolha abaixo de 126 psig (0,97 MPa), a menor pressão dos dados
+  deles.
 - **Viscosidade do óleo morto de um óleo frio.** A correlação padrão, a de Beggs e
   Robinson, foi ajustada entre 70 e 295 °F (21 a 146 °C). Abaixo disso ela cresce muito
   depressa: a 60 °F, um óleo de 30 °API tem nove vezes a viscosidade dada pela
@@ -118,8 +148,11 @@ mostra, método por método, como cada um foi conferido.
 - **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
   pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
-  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`):
-  nesse caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo.
+  nela, que é retirado do gás livre. Um fluido pode ser só água (`water_cut = 1`): nesse
+  caso ele não produz gás, porque a razão gás-óleo conta o gás do óleo. A partir de um
+  corte de água de 0,99999 o óleo é tratado como um traço: nada é dito das faixas das
+  suas correlações, e supõe-se que a bomba não tem gás livre do fluido na sucção nem gás
+  a separar.
 - **Água salgada.** `water_sg` é a densidade relativa da água em relação à água pura a
   60 °F, e os seus sólidos dissolvidos são obtidos de quanto ela é mais pesada que a
   água pura, com uma constante ajustada ao gráfico de massa específica da água salgada
@@ -218,8 +251,10 @@ mostra, método por método, como cada um foi conferido.
       menos de 80 m³/d de óleo, de 1.190 a 3.800 m, com 30 a 500 m³/m³ de gás. O
       `aziz_govier_fogarasi` erra em −2,5 % na média e em 8,4 % em valor absoluto (o
       artigo dá 8,9 % para o seu método nesses poços), o `hagedorn_brown_modified` em
-      −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e os outros sete em
-      8,5 a 10,6 % em valor absoluto. O artigo também traz erros de Hagedorn & Brown,
+      −15,4 % e 18,3 %, o `hagedorn_brown` em −40,2 % e 41,2 %, e outros seis em
+      8,5 a 10,4 % em valor absoluto; o `mukherjee_brill` não tem valor em um dos poços
+      e erra em 10,3 % nos outros 43 (*Um líquido viscoso em Mukherjee & Brill*,
+      abaixo). O artigo também traz erros de Hagedorn & Brown,
       nos 35 desses poços que são de Espanol: 20,5 % em valor absoluto, onde o
       `hagedorn_brown_modified` fica em 19,9 % e o `hagedorn_brown` em 44,6 %. Ele os
       toma de Espanol, Holmes & Brown (1969, artigo SPE 2553,
@@ -244,7 +279,11 @@ mostra, método por método, como cada um foi conferido.
       a densidade de 0,65, em que o `chierici` fica mais perto por 0,02 ponto, e com a
       de 0,90, em que o `beggs_brill` fica mais perto por 0,02 ponto; o
       `hagedorn_brown_modified` continua o mais distante depois do `hagedorn_brown`
-      (15,7 a 20,2 %). São os poços em que os autores testaram o seu método.
+      (15,7 a 20,2 %). São os poços em que os autores testaram o seu método. Nos
+      quatro dos 44 que produzem mais (poços 24, 27, 45 e 47, com 175 a 294 m³/d de
+      óleo), o `aziz_govier_fogarasi` é o quarto dos nove que têm valor nos quatro (o
+      `mukherjee_brill` não tem no poço 24), −0,5 % na média e 11,2 % em valor absoluto,
+      onde o `orkiszewski` fica em 8,3 %.
     - Chierici, Ciucci & Sclocchi (1974, Tabelas 1 e 2), a queda de pressão de 27 poços
       que produzem pela coluna (outros quatro produzem pelo anular e ficam de fora), de
       2.150 a 3.300 m, com 7 a 1.092 m³/d de óleo. O fluido é o `BlackOil` do grau API,
@@ -252,16 +291,24 @@ mostra, método por método, como cada um foi conferido.
       sem ajuste aos seus pontos de bolha, fatores volume-formação e viscosidades. A
       coluna é dada pelo diâmetro nominal: a de 2⅞ pol. foi tomada com 2,441 pol. de
       diâmetro interno, e as de 3½ e 5 pol. com dois diâmetros internos cada, o que muda
-      as médias abaixo em no máximo 0,8 ponto. Nos 27 poços, `duns_ros`, `chierici` e
-      `mukherjee_brill` são os mais próximos, com 6,3 a 6,6 % em valor absoluto (o
-      `mukherjee_brill` para em um poço, fora do seu domínio), o `aziz_govier_fogarasi`
-      fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %. Nos 15 poços com menos de
+      as médias abaixo em no máximo 0,8 ponto. Nos 27 poços, `duns_ros` e `chierici`
+      são os mais próximos, com 6,3 e 6,4 % em valor absoluto, o `aziz_govier_fogarasi`
+      fica em 7,1 % e o `hagedorn_brown_modified` em 9,2 %; o `mukherjee_brill` não tem
+      valor em seis dos oito poços com óleos de 8 a 13 °API, e fica em 7,4 % nos outros
+      21 (*Um líquido viscoso em Mukherjee & Brill*, abaixo). Nos 15 poços com menos de
       150 m³/d de óleo, o `aziz_govier_fogarasi` é o mais próximo, −0,6 % na média e
       3,7 % em valor absoluto, contra −7,8 % e 9,6 % do `hagedorn_brown_modified`; nos
-      8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %.
+      8 deles com óleo de 20 °API ou mais, −1,3 % e 3,7 % contra −14,4 % e 14,7 %. Nos
+      12 poços com 150 m³/d ou mais ele é o sétimo (o oitavo com os maiores diâmetros
+      internos), −8,7 % na média e 11,2 % em valor absoluto, onde `mukherjee_brill`,
+      `hagedorn_brown_modified` e `duns_ros` ficam em 7,9 a 8,9 %.
 
     O `chierici` e o `hasan_kabir` vêm logo atrás do `aziz_govier_fogarasi` nos poços
-    lentos dos dois conjuntos. Antes da 1.0.0 o padrão era o `hagedorn_brown_modified`,
+    lentos dos dois conjuntos. Em um poço mais rápido, e em um com muito gás e pouca
+    pressão na cabeça do poço, o padrão pode ter escoamento em névoa no seu mapa, que o
+    seu artigo não testa: a sua pressão ficou baixa na maioria dos poços medidos que o
+    têm, e ele o diz com um aviso (*O escoamento em névoa de Aziz, Govier & Fogarasi*,
+    abaixo). Antes da 1.0.0 o padrão era o `hagedorn_brown_modified`,
     que em um poço lento e com gás pode dar metade da pressão dos outros métodos:
     3,19 MPa no fundo de 1.200 m de coluna de 62 mm com 20 m³/d de um óleo de 35 °API e
     60 m³/m³ de gás, a 0,5 MPa na cabeça do poço, contra 6,87 a 9,20 MPa de sete outros
@@ -272,6 +319,82 @@ mostra, método por método, como cada um foi conferido.
     com elas, e indique um com `method=` ou `tubing_correlation=`. A comparação, com os
     25 métodos, é um estudo que qualquer pessoa pode rodar de novo:
     [Poços medidos](validation.md#pocos-medidos).
+
+- **O escoamento em névoa de Aziz, Govier & Fogarasi.** O artigo do
+  `aziz_govier_fogarasi` propõe-se a desenvolver um método para os padrões de
+  escoamento monofásico, em bolhas e em golfadas, e deixa os demais para outro artigo
+  (Aziz, Govier & Fogarasi 1972, p. 38), e a tabela dos seus poços de teste dá a parcela
+  da profundidade de cada poço nesses três padrões. No escoamento anular-névoa o método
+  calcula como Duns & Ros, o que, segundo Brill & Mukherjee (1999, p. 40), os autores
+  recomendaram: sem escorregamento entre as fases, e com o atrito do gás sozinho em uma
+  parede que o filme de líquido torna rugosa, qualquer que seja a parcela do líquido. É
+  um modelo de um escoamento em que o líquido é transportado principalmente como
+  pequenas gotas (*Gás com traços de líquido*, abaixo), mas o padrão de escoamento é o
+  do mapa do próprio artigo, que pode ter névoa com muito menos gás que o mapa de Duns
+  & Ros. Um óleo de 800 kg/m³ que escoa a 3 m/s em uma coluna de 62 mm, com um gás de
+  50 kg/m³ e uma tensão superficial de 20 mN/m, está em névoa a partir de 1,8 m/s de gás
+  neste mapa, e de 123 m/s no deles. A 1,9 m/s de gás, com três quintos do volume que
+  escoa ainda líquidos, o atrito é de 130 Pa/m: um nono dos 1.187 Pa/m do líquido
+  escoando sozinho, onde o escoamento em golfadas a 1,7 m/s tem 2.004 Pa/m, e o
+  gradiente fica 37 % abaixo do das golfadas. Onde o líquido é rápido assim (`N_y` de 4
+  ou mais: 0,94 m/s para esse óleo, 1,22 m/s para a água), o mapa não tem transição
+  entre golfadas e névoa, e a névoa começa em `N_x = 26.5` qualquer que seja a vazão de
+  líquido.
+
+    Os poços medidos de *O método padrão para poços* mostram o resultado. O método tem
+    escoamento em névoa em 7 dos 27 poços de Chierici et al. (poços 9, 11, 12, 13, 19,
+    20 e 21, com 350 a 1.092 m³/d de óleo; o poço 9 não o tem com o maior diâmetro
+    interno da sua coluna), e a sua queda de pressão fica baixa em todos eles: em 5,7 a
+    34,8 %, e em 16,3 % na média, o que o deixa, com o `hasan_kabir` (16,9 %), no fim
+    dos dez métodos ali, onde o `mukherjee_brill`, o mais próximo, erra em 10,9 % em
+    valor absoluto. (Nos poços 9 e 19 os outros nove métodos também ficam baixos, e no
+    poço 13 eles ficam 33 a 49 % acima.) Nos 20 poços sem névoa ele é o mais próximo dos
+    dez, 0,0 % na média e 3,8 % em valor absoluto, e nos 5 deles com 150 m³/d ou mais
+    ele erra em +2,0 % e 4,1 %: a vazão sozinha não o deixa baixo. Dos poços de Aziz et
+    al., ele tem névoa em três dos quatro mais rápidos (27, 45 e 47), onde erra em
+    −21,1, −2,3 e +0,3 %. A tabela do artigo não tem névoa neles: o programa impresso
+    com o artigo calcula com a tensão superficial da água, e com ela os poços 45 e 47
+    ficam em golfadas também no rodlift
+    ([Modelling choices](verification.md#modelling-choices)).
+
+    Por isso o `aziz_govier_fogarasi` emite um `CorrelationRangeWarning` no escoamento
+    em névoa, com a parcela do líquido no volume que escoa (a fração de líquido sem
+    escorregamento; um perfil de pressão dá a menor e a maior da sua névoa). Nesses dez
+    poços ela ficou entre 0,26 e 0,82, e é de 0,61 no exemplo acima: quanto menor, mais
+    perto o escoamento está daquele que o modelo descreve. O aviso não vem na transição
+    entre golfadas e névoa, em que o gradiente fica entre os dos dois padrões: três dos
+    poços medidos a têm, um de Chierici et al. e dois de Aziz et al., e dos dez métodos
+    o `aziz_govier_fogarasi` é o mais próximo no primeiro, o segundo e o quinto nos
+    outros.
+
+    No poço do exemplo de `tubing_outflow` (2.000 m de coluna de 62 mm, um óleo de
+    32 °API com 30 % de água e 80 m³/m³ de gás, 1,5 MPa na cabeça do poço) o método dá
+    15,50 MPa no fundo a 100 m³/d, e o aviso vem a partir de 260 m³/d. O quanto ele
+    pesa depende de quanto da coluna está em névoa. A 300 m³/d são os 210 m de cima, e
+    os 14,93 MPa do método ficam entre os resultados de `duns_ros`, `chierici`,
+    `hagedorn_brown_modified`, `beggs_brill` e `mukherjee_brill` (14,36 a 16,01 MPa). A
+    600 m³/d são os 810 m de cima, com 0,23 a 0,53 do volume ali como líquido, e o
+    método dá 14,47 MPa onde os cinco dão 17,43 a 18,80 MPa: menos que a 100 m³/d. Com
+    uma curva de influxo reta a partir de 22 MPa que dá 600 m³/d a 16 MPa, o ponto de
+    operação fica em 703,9 m³/d, e em 461,9 a 531,6 m³/d com os outros cinco.
+
+    Um poço não precisa ser rápido para isso: o gás a baixa pressão já é rápido
+    sozinho. O mesmo fluido bombeado de 1.200 m pelo anular entre uma coluna de 2⅞ pol.
+    e hastes de 7/8 pol., a 1,0 MPa na cabeça do poço, recebe o aviso a partir de
+    174 m³/d, e a 300 m³/d a pressão de descarga é de 6,90 MPa, contra 9,02 a 9,99 MPa
+    dos outros cinco métodos. Com 150 m³/m³ de gás e 0,3 MPa na cabeça do poço ele o
+    recebe a partir de 48 m³/d, e a 100 m³/d, com o líquido a menos de meio metro por
+    segundo, a pressão de descarga é de 2,34 MPa, contra 3,94 a 6,15 MPa. Uma pressão
+    de descarga baixa demais é uma carga de fluido leve demais nas hastes.
+
+    Onde o aviso vier, compare o resultado com o de outro método (`method=` ou
+    `tubing_correlation=`) ou com uma pressão medida; um `pressure_traverse` dá o regime
+    de escoamento de cada segmento, `ANNULAR` na névoa. `operating_point` guarda o
+    aviso nos seus `diagnostics`; a curva de `tubing_outflow`, chamada sozinha, não
+    avisa. Brill & Mukherjee (1999, p. 40) relatam que Al-Najjar & Al-Soof tiveram
+    resultados melhores com o método de Aziz et al. no mapa de padrões de escoamento
+    de Duns & Ros. Esse artigo não foi lido para o rodlift, que não tem essa forma do
+    método.
 
 - **Beggs & Brill em uma descida íngreme.** Em um tubo descendente, o holdup de
   `beggs_brill` e de `beggs_brill_palmer` é o do tubo horizontal multiplicado por um
@@ -323,6 +446,38 @@ mostra, método por método, como cada um foi conferido.
     `beggs_brill_palmer` antes de confiar nele. O que o artigo traz impresso, e o que
     ele deixa em aberto, está na entrada de *Modelling choices* citada acima.
 
+- **Um líquido viscoso em Mukherjee & Brill.** O holdup do método é
+  `exp[(C₁ + C₂ sin θ + C₃ sin² θ + C₄ N_L²) N_gv^C₅ / N_Lv^C₆]` (Mukherjee & Brill 1985,
+  Eq. 10), e `C₄` é positivo: o colchete cresce com o quadrado do número de viscosidade
+  do líquido `N_L`, e onde ele chega a zero a equação dá um tubo cheio de líquido,
+  quaisquer que sejam as vazões do gás e do líquido, e além desse ponto mais do que
+  cheio. Isso ocorre com um `N_L` de 0,397 em um tubo vertical e de 0,403 em um
+  horizontal (0,384 no mínimo, a 33° da horizontal), e em um tubo descendente com 0,15
+  a 0,22 no escoamento estratificado e 0,18 a 0,23 nos outros padrões de escoamento. A
+  partir daí a equação não tem holdup, e o `mukherjee_brill` levanta
+  `CorrelationDomainError`. Para um óleo de 900 kg/m³ com tensão superficial de
+  30 mN/m, um `N_L` de 0,397 corresponde a 89 mPa·s.
+
+    Os líquidos dos ensaios do artigo foram um querosene e um óleo lubrificante, de 2 e
+    29 cp a 60 °F, a única temperatura em que o artigo dá as propriedades deles: um
+    `N_L` de 0,010 e de 0,117. Com um `N_L` maior que 0,117 (26 mPa·s para o óleo
+    acima) o método emite um `CorrelationRangeWarning` com o `N_L` do escoamento, e
+    quanto mais viscoso o líquido, mais o seu holdup fica acima do dos outros métodos.
+    Com o líquido a 0,1 m/s e gás de 20 kg/m³ a 2 m/s subindo por uma coluna de 62 mm,
+    de modo que 5 % do que escoa é líquido, o óleo acima com 2,2, 26, 45, 67 e
+    87 mPa·s (um `N_L` de 0,01, 0,117, 0,20, 0,30 e 0,39) tem um holdup de 0,23, 0,26,
+    0,34, 0,53 e 0,95 e um gradiente de 2,4, 2,8, 3,6, 4,9 e 8,5 kPa/m, onde o mais alto
+    dos outros nove métodos para poços, o `beggs_brill`, tem de 3,1 a 3,2 kPa/m.
+
+    Nos poços medidos do estudo (*O método padrão para poços*, acima), o método não tem
+    valor em seis dos oito poços de Chierici et al. com óleos de 8 a 13 °API, e em um
+    dos 44 de Aziz et al. Até a versão 1.1 ele tomava um tubo cheio de líquido onde a
+    sua equação termina, e as versões 0.1.0 e 0.2.0 do estudo, que rodam o rodlift
+    1.0.0, o têm assim: com erro de 1,1 a 5,3 % da queda de pressão medida em cinco
+    desses seis poços, e 26 % acima da pressão medida no poço de Aziz et al. Os outros
+    nove métodos para poços têm valor em todos os poços dos dois conjuntos: para um
+    líquido que o `mukherjee_brill` recusa ou sobre o qual avisa, use um deles.
+
 - **Não há modelo de escoamento crítico.** Nas correlações que incluem o termo de
   aceleração, o gradiente é dividido por `1 − E_k`, que se anula no escoamento crítico
   (blocado); o grupo de energia cinética `E_k` é limitado a 0,95. Um gradiente calculado
@@ -334,8 +489,10 @@ mostra, método por método, como cada um foi conferido.
 - **Fora do domínio de uma correlação**, ela levanta `CorrelationDomainError` em vez de
   devolver um número, e o perfil de pressão é interrompido ali com o status
   `"out_of_correlation_domain"`: a carta de atrito de Guzhov, o escoamento acelerado em
-  Olujić, Mukherjee & Brill com líquidos muito viscosos (número de viscosidade do
-  líquido acima de cerca de 80) ou com vazão de líquido quase nula em trecho descendente, e
+  Olujić, Mukherjee & Brill com um líquido viscoso (número de viscosidade do líquido a
+  partir de 0,15 a 0,40, conforme a inclinação e o padrão de escoamento: *Um líquido
+  viscoso em Mukherjee & Brill*, acima) ou com vazão de líquido quase nula em trecho
+  descendente, e
   os métodos baseados em uma velocidade de ascensão de bolhas (Aziz, Govier & Fogarasi;
   Hasan & Kabir; Griffith, Lau, Hon & Pearson; o escoamento em golfadas de Orkiszewski)
   quando o modelo de fluido devolve um gás que não é mais leve que o líquido. O perfil é
@@ -376,46 +533,51 @@ mostra, método por método, como cada um foi conferido.
 - **Degraus nas fronteiras entre padrões de escoamento.** Um método que distingue
   padrões de escoamento é um conjunto de equações em cada padrão, e os conjuntos não
   foram feitos para coincidir: em uma fronteira o gradiente muda de uma vez. A suíte de
-  testes percorre cada método ao longo de seis linhas de velocidade constante (o líquido
-  a 0,03, 0,3 e 3 m/s com o gás de 10⁻⁵ a 50 m/s, e o gás a 0,1, 1 e 10 m/s com o
+  testes percorre cada método ao longo de sete linhas de velocidade constante (o líquido
+  a 0,03, 0,3 e 3 m/s com o gás de 10⁻⁵ a 50 m/s, e o gás a 0,1, 1, 3 e 10 m/s com o
   líquido de 10⁻⁵ a 10 m/s) com um óleo de 850 kg/m³ e 2 mPa·s em um poço vertical de
   62 mm a 5 MPa, em uma linha horizontal de 150 mm e em uma linha de 100 mm que desce a
   30°, as duas a 2 MPa, cada método nos tubos da sua faixa de inclinações. Os 13 métodos
-  com mais de um padrão cruzam uma fronteira 178 vezes. Em 72 delas o gradiente total
-  muda menos de 1 % do maior dos seus dois valores, em 49 mais de 10 %, e em 15 mais da
+  com mais de um padrão cruzam uma fronteira 204 vezes. Em 85 delas o gradiente total
+  muda menos de 1 % do maior dos seus dois valores, em 54 mais de 10 %, e em 18 mais da
   metade (na descida, onde o atrito e o peso têm sinais opostos, como fração da soma dos
   seus módulos). O maior degrau de cada método:
-    - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `guzhov`, no `orkiszewski` e no
+    - 7,5 % no `duns_ros`, 11 % no `olujic`, 16 % no `orkiszewski` e no
       `orkiszewski_modified`, e 19 % no `chierici`;
     - 28 % no `beggs_brill_palmer` e 38 % no `beggs_brill`, os dois no poço, e 39 % no
-      `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s;
+      `aziz_govier_fogarasi`, de golfadas para anular-névoa com o líquido a 3 m/s
+      (*O escoamento em névoa de Aziz, Govier & Fogarasi*, acima);
     - 68 % no `pearson`, de golfadas para anular, e 77 % no `hagedorn_brown_modified`,
       onde o escoamento em bolhas de Griffith assume no lugar das cartas;
     - 79 % no `hasan_kabir`, do regime agitado (churn) para o anular, cujo termo de peso
-      é o do núcleo de gás com as suas gotas e deixa o filme de fora;
+      é o do núcleo de gás com as suas gotas e deixa o filme de fora (*Escoamento anular
+      de Hasan & Kabir*, abaixo);
     - no `mukherjee_brill`, 21 % no poço, 69 % na linha horizontal e todo o gradiente na
-      descida (*Escoamento estratificado de Mukherjee & Brill*, acima).
+      descida (*Escoamento estratificado de Mukherjee & Brill*, acima);
+    - no `guzhov`, 99,5 % do atrito, de estratificado para golfadas em uma linha de gás
+      com 0,27 % de líquido (*O `guzhov` em uma linha de gás úmido*, abaixo), e até 16 %
+      com mais líquido.
 
     Dentro de um mesmo padrão, e nos métodos com um só, o gradiente tem degraus
-    próprios: 45 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 27
+    próprios: 50 de 1 % ou mais nas mesmas linhas (os menores não são procurados). Em 31
     deles um número de Reynolds passa por um limite. O fator de atrito da mistura, de
     uma camada ou de uma fase passa de laminar a turbulento em 2.000, 2.100 ou 2.300, o
     que dá de 35 a 42 % do atrito de um escoamento lento na linha horizontal em dez
     métodos, ou uma fase do `lockhart_martinelli` muda de classe em 1.000, com até 36 %.
-    Os outros 18 ficam onde dois trechos de uma carta ou de uma equação se encontram:
+    Os outros 19 ficam onde dois trechos de uma carta ou de uma equação se encontram:
     todo o atrito onde a carta de Eaton começa (*A carta de atrito de Eaton com pouco
     gás*, abaixo), metade dele no `yocum` com um número de Froude ao quadrado de 4, 8 %
     no `orkiszewski` com uma velocidade da mistura de 10 ft/s, e de 1 a 4 % no
     escoamento anular do `aziz_govier_fogarasi` e do `hasan_kabir` e no
-    `dukler_hughmark`. O `orkiszewski_modified` não tem degrau em 10 ft/s; tem um de
-    49 % onde a sua massa específica de golfadas encontra a massa específica sem
+    `dukler_hughmark`. O `orkiszewski_modified` não tem degrau em 10 ft/s; tem degraus de
+    2 a 49 % onde a sua massa específica de golfadas encontra a massa específica sem
     escorregamento e o seu atrito passa a ser o da mistura sem escorregamento (Brill &
     Mukherjee 1999, Eqs. 4.83 e 4.84).
 
     Um perfil de pressão que cruza um deles tem um gradiente diferente de cada lado, e
     uma pequena mudança de uma vazão pode deslocar o cruzamento ao longo do tubo. A
-    posição e o tamanho de cada degrau, e dos 220 pontos em que o escoamento monofásico
-    assume nessas linhas (116 deles com mais de 10 %; veja os itens seguintes), estão em
+    posição e o tamanho de cada degrau, e dos 251 pontos em que o escoamento monofásico
+    assume nessas linhas (141 deles com mais de 10 %; veja os itens seguintes), estão em
     [`tests/flow/pattern_jumps.json`](https://github.com/andrefellipe/rodlift/blob/main/tests/flow/pattern_jumps.json),
     que um teste compara com o código, de modo que uma mudança de um método que desloque
     um deles é vista.
@@ -541,6 +703,20 @@ mostra, método por método, como cada um foi conferido.
       o líquido. Um poço de gás lento o bastante para acumular líquido é calculado como
       se elevasse todo ele, e a pressão de fundo calculada fica baixa demais. O rodlift
       não foi feito para poços de gás.
+- **O `guzhov` em uma linha de gás úmido.** O atrito do seu escoamento estratificado tem
+  a fração de líquido sem escorregamento como fator (Brill & Beggs 1991, Eqs. 4.14 e
+  4.15): some junto com o líquido, onde deveria restar o do gás sozinho. Um gás com
+  menos de 0,42 % de líquido pode estar nesse escoamento, com um número de Froude de 4
+  ou mais, e então o método avisa, com um `CorrelationRangeWarning` que dá a fração de
+  líquido e o atrito como múltiplo do atrito do gás sozinho. Em uma linha horizontal de
+  150 mm a 2 MPa com o gás a 3 m/s, de 0,11 a 0,27 % de líquido dão um atrito de 0,05 a
+  0,13 Pa/m, onde o gás sozinho tem 7,4 Pa/m e a mediana de onze outros métodos vai de
+  13 a 14 Pa/m. Com 0,3 % de líquido o escoamento é em golfadas, com 29 Pa/m e sem
+  aviso. Em 10 km dessa linha, 6 m³/d de um condensado com 12.000 m³/m³ de gás causam
+  uma queda de pressão de 0,6 kPa, e 12 m³/d uma de 690 kPa, onde
+  `beggs_brill_palmer`, `oliemans` e `lockhart_martinelli` dão de 60 a 92 kPa e de 218 a
+  360 kPa. De uma comparação com os fatores de atrito de 296 escoamentos medidos, Brill
+  & Beggs (1991, pp. 4-33 a 4-35) concluem que o método não deve ser usado em gasodutos.
 - **Vazões que tendem a zero.** Nenhum método é um modelo de um tubo em repouso, onde
   gás e líquido se separam, e um escoamento com as duas velocidades nulas é recusado. Um
   poço que produz pouco chega perto disso. Quando as duas vazões tendem a zero em uma
@@ -593,8 +769,7 @@ mostra, método por método, como cada um foi conferido.
       carta de holdup de 2,3×10⁻⁶ a 5,2×10⁻³, e acima de uma abscissa da correção
       secundária de 0,089.
     - *Prolongado em linha reta.* A carta de holdup de Dukler (`dukler`): abaixo de um
-      número de Reynolds de 100, acima de 10⁷, onde é lida a sua curva de número de
-      Reynolds infinito, e abaixo de uma fração de líquido sem escorregamento de
+      número de Reynolds de 100 e abaixo de uma fração de líquido sem escorregamento de
       0,001. O multiplicador de atrito de Thom no método de Griffith, Lau, Hon &
       Pearson (`pearson`): com um líquido menos de 5,3 ou mais de 794 vezes mais denso
       que o gás. A carta de atrito de Yocum (`yocum`): abaixo de um número de Froude
@@ -709,6 +884,53 @@ mostra, método por método, como cada um foi conferido.
   que a velocidade de ascensão dá um degrau ali: num óleo de 850 kg/m³ em coluna de
   62 mm, um fator de 1,26 no `orkiszewski` e de 1,93 no `chierici` a 20 mPa·s, e de 119
   e 353 a 50 mPa·s. Onde eles avisam, use um dos três métodos citados.
+- **Escoamento anular de Hasan & Kabir.** O método tem escoamento anular onde o gás é
+  mais rápido que `3.1 [σ g (ρ_L − ρ_g)/ρ_g²]^¼` (Hasan & Kabir 1988, Eq. 13), qualquer
+  que seja a vazão do líquido: "cerca de 50 ft/s [15 m/s]" para ar e água nas condições
+  padrão, e 1,5 m/s sob um gás de 50 kg/m³, com um óleo de 800 kg/m³ e tensão
+  superficial de 20 mN/m. As suas equações desse padrão são as do núcleo de gás com as
+  suas gotas, em um tubo que o núcleo preenche: o filme "é tipicamente menor que 5 % do
+  diâmetro do tubo, o que introduz pouco erro mesmo quando ele é desprezado no cálculo
+  do diâmetro do tubo" (p. 269). Na pressão de um poço, um escoamento que é quase todo
+  líquido tem um gás com essa velocidade. O `hasan_kabir` pergunta primeiro pelos dois
+  critérios do escoamento em bolhas (uma fração de gás do escoamento em bolhas abaixo de
+  0,25, ou abaixo de 0,52 em um líquido rápido o bastante para quebrar as bolhas) e tem
+  escoamento anular onde nenhum dos dois é atendido: com esse óleo a 3 m/s em coluna de
+  62 mm, o escoamento é de bolhas dispersas até 5,2 m/s desse gás. O Apêndice do artigo
+  lista os critérios sem uma ordem. Até a versão 1.1 o do escoamento anular era
+  perguntado primeiro, e um poço de 3.000 m dessa coluna com 600 m³/d de um óleo de
+  38 °API, 250 m³/m³ de gás e 8 MPa na cabeça do poço tinha 37,0 MPa no fundo. Ele tem
+  30,1 MPa agora, onde oito dos nove outros métodos para poços têm 26,9 a 29,7 MPa e o
+  `aziz_govier_fogarasi` tem 21,3 MPa.
+
+    Os escoamentos que continuam anulares ainda podem ter muito líquido. O fator de
+    atrito do filme no artigo, `1 + 300 δ/d = 1 + 75 (1 − f_g)` (Eqs. 38 e 39), faz do
+    filme um quarto do holdup: onde o holdup passa de 0,2 o filme é mais espesso que os
+    5 % do artigo, e o método emite um `CorrelationRangeWarning` com a espessura. Para
+    dois fluidos dados isso é um só holdup sem escorregamento, qualquer que seja a
+    velocidade do gás: 0,12 com o óleo e o gás acima. O gradiente fica então longe do
+    dos outros métodos, para um lado ou para o outro. Com o óleo acima a 2 m/s e o gás a
+    5 m/s, um filme de 0,080 do diâmetro, ele é de 15,8 kPa/m, 87 % dele de atrito, onde
+    os nove outros métodos para poços têm 3,0 a 6,2 kPa/m. Com o óleo a 1 m/s e o gás a
+    1,54 m/s, um filme de 0,094, ele é de 2,4 kPa/m onde eles têm 3,7 a 4,9 kPa/m: o
+    peso é o do núcleo, sem o filme. Nesse segundo escoamento o holdup, 0,377, também
+    fica abaixo do holdup sem escorregamento, 0,394, com o qual o líquido subiria mais
+    rápido que o gás: em um tubo ascendente o método emite ali um segundo
+    `CorrelationRangeWarning`. No poço acima, os últimos 16 m abaixo da cabeça do poço
+    são anulares, com um filme de 0,084 a 0,086 do diâmetro e um gradiente de 22 a
+    23 kPa/m, três vezes os 7,6 kPa/m das bolhas dispersas logo abaixo deles.
+
+    Nos poços medidos do estudo (*O método padrão para poços*, acima) a ordem dos
+    critérios muda a pressão do `hasan_kabir` em três dos 44 poços de Aziz et al. e em
+    nove dos 27 de Chierici et al. Dos poços que mudam, nove ficam mais perto da pressão
+    medida e três mais longe dela. Nos 27 o método erra 7,4 % em valor absoluto, onde
+    errava 11,1 %; nos 12 deles com 150 m³/d de óleo ou mais, onde estão os nove, ele
+    fica 6,1 % acima na média, onde ficava 13,9 % acima, e no máximo 49 % acima, no poço
+    de 1.092 m³/d, onde ficava 76 % acima. Nos 44 ele erra 8,6 % em valor absoluto, onde
+    errava 9,1 %. As versões 0.1.0 e 0.2.0 do estudo, que rodam o rodlift 1.0.0, têm os
+    números de antes. Com a nova ordem o método dá o primeiro aviso em cinco dos 27
+    poços, o de 1.092 m³/d entre eles, e em um dos 44, e o segundo em três dos 27.
+
 - **A carta de atrito de Eaton com pouco gás.** A carta não tem um limite para o
   escoamento só de líquido. Na sua reta, de uma abscissa de cerca de 4.000 até 7×10⁴, o
   fator de atrito cai de 7 para 0,07, onde um fator de Moody é de 0,02 a 0,03. Brill &
@@ -732,6 +954,17 @@ mostra, método por método, como cada um foi conferido.
   Prolongadas linearmente no diâmetro, elas dão 18 Pa/m em uma linha de 32 pol. com
   gás a 10 m/s e 40 kg/m³ e 0,3 % de líquido, dois terços do atrito do gás sozinho; a
   curva de 17 pol. dá 35 Pa/m.
+- **O holdup de Dukler com um gás leve.** Com um gás de cerca de 1 kg/m³, como perto da
+  pressão atmosférica, o holdup do `dukler` pode cair quando a vazão de líquido sobe. Em
+  um tubo horizontal de 100 mm com água, e um gás de 1,2 kg/m³ a 8 m/s, ele vai de 0,022
+  com 0,05 m/s de líquido a 0,016 com 0,077 m/s, e sobe a partir daí. Isso está na carta
+  de holdup: mais líquido leva o escoamento a uma curva de número de Reynolds maior,
+  cujo holdup é menor, e com um gás leve isso pesa mais do que a subida ao longo de cada
+  curva. O atrito sobe o tempo todo, e com um gás de 3 kg/m³ o holdup também. Até a
+  versão 1.1 a carta era lida de outro modo entre as suas curvas: o holdup deste
+  escoamento dava um salto de −24 % em 0,0767 m/s, e o de uma linha grande a alta
+  pressão podia ficar abaixo do holdup sem escorregamento ([Modelling
+  choices](verification.md#modelling-choices)).
 - **As temperaturas** vêm das temperaturas do meio nas duas extremidades do tubo. O
   fluido está à temperatura do meio, ou a acompanha com a distância de relaxação de
   Shiu & Beggs de cada trecho; não há balanço de energia acoplado. Em um poço o meio
@@ -911,10 +1144,52 @@ mostra, método por método, como cada um foi conferido.
       de pé que vaza, pouco ou muito, a bomba gasta, o fechamento atrasado da válvula
       de passeio, nem o furo na camisa ou o pistão que sai dela. Uma carta dessas é
       lida, mesmo assim, como uma das três condições.
+    - *Cargas muito além de uma linha de carga.* Uma amostra de uma célula de carga que
+      não é como as outras, ou o golpe de um pistão que bate, pode ficar mais de uma
+      carga de fluido além de uma linha de carga. Onde as cargas do último décimo da
+      subida e as do último décimo da descida são planas e afastadas, como na carta de
+      uma bomba cujas válvulas abrem antes do último décimo de um curso, essas cargas
+      não fazem uma linha nem movem uma. A função lê as linhas sem as cargas mais altas
+      da carta que contam por menos da metade do último décimo da subida, e sem as mais
+      baixas que contam por menos da metade do último décimo da descida, pela distância
+      que o pistão percorre nos seus pontos, e relata isso com um `SimulationWarning`
+      que dá a faixa das cargas e a faixa que foi lida. Nas cartas das vinte simulações
+      de um teste com a coluna de produção ancorada (água, e óleo com gás; enchimentos
+      de 1 a 0,3), uma carga ou três, de 1,1 a 30 cargas de fluido além de uma linha
+      junto ao fim do seu curso, ou uma no meio da subida, deixaram a leitura como
+      era, até o último dígito. Quatro coisas permanecem. Cargas que contam por metade de
+      um décimo ou mais são cargas como as outras: a função não distingue de uma linha
+      de carga um pistão que fica apoiado na batida por tanto tempo, nem uma amostra no
+      meio do curso de uma carta de poucos pontos (0,63 do décimo da subida em uma
+      carta de 40 pontos), e a lê como uma linha ou recusa a carta. Uma coluna de
+      produção que não é ancorada alonga-se sob a carga de cada ponto, de modo que uma
+      carga muito além de uma linha também move o seu ponto na camisa: nas vinte
+      simulações do teste com uma coluna assim, que se alonga de 0,34 a 0,49 de um
+      décimo do curso sob uma carga de fluido, a leitura ficou como era com cargas de
+      1,1 e 1,5 cargas de fluido além de uma linha, e a carta foi recusada, como uma
+      sem linha de carga, com 3. E onde os dois décimos não são planos e afastados, uma
+      linha ocupa pouco do seu décimo, e a faixa de todas as cargas é o que a separa
+      das cargas anteriores: ali uma só carga muito além de uma linha ainda pode ser
+      lida como a linha. Assim é a carta de uma válvula de passeio que abre no último
+      décimo da descida, que é relatada como vem: na de uma simulação cuja válvula abre
+      0,04 do curso acima do fundo, uma carga de 1,1 cargas de fluido acima da linha
+      superior deu uma carga de fluido 1,6 vezes a da simulação, e com ela o aviso de
+      uma carga de fluido que não deixa pressão de sucção. Por fim, as cargas que
+      ficaram de fora podem ser, afinal, uma linha de carga. Em uma carta desenhada com
+      uma carga de 6 kN que cai para 3 kN no topo do curso, e para nenhuma a 0,017 do
+      curso acima do fundo, em um terço do último décimo da descida, a função tomou os
+      3 kN pela linha inferior, metade da carga de fluido, onde o meio da faixa de
+      todas as cargas dá a carga inteira, e com 5,7 kN no lugar dos 3 kN uma carga de
+      fluido de 0,3 kN: ela não distingue essas últimas cargas do golpe de um pistão
+      que bate, e o seu aviso diz que a carga de fluido é pequena demais se elas são
+      uma linha. As cartas de quatro simulações de um teste cuja válvula abre de 0,014
+      a 0,057 do curso acima do fundo, como `simulate` as dá e como `diagnose` as
+      calcula, não foram lidas assim: a carga antes da abertura é a de uma compressão,
+      e não é plana.
     - *O que é relatado e o que é recusado.* Uma carta sem área recebe um
       `SimulationWarning`: a de uma bomba cujas válvulas não abrem, e a de uma bomba que
-      quase nada produz, como uma simulação de um teste que produziu 10 litros por dia
-      e cuja carta tinha 0,0006 do retângulo das suas faixas de posição e de carga (o
+      quase nada produz, como uma simulação de um teste que produziu 9 litros por dia
+      e cuja carta tinha 0,0005 do retângulo das suas faixas de posição e de carga (o
       limite é 0,001). O que se lê das cargas de uma carta assim pode não ser uma carga
       de fluido. Esse aviso é para a carta de uma simulação, e não é de se esperar na de
       um diagnóstico, em que o trabalho que resta na carta segue o fator de
@@ -1009,19 +1284,33 @@ mostra, método por método, como cada um foi conferido.
   admite gás na pressão de sucção além do fluido do poço, misturado a ele como o seu gás
   livre: a sua válvula de passeio abre tarde no curso descendente, como em uma pancada de
   fluido (Takacs 2015, Seç. 6.4.2.3.1). Esse gás sobe pela coluna de produção com o
-  fluido, exceto com água sozinha, para a qual o modelo de fluido não tem gás. Com um
-  enchimento tão pequeno que, em algum trecho da coluna de produção, no máximo 0,1 % do
-  volume que escoa é líquido, esse trecho é calculado como gás com traços de líquido
+  fluido. Com água sozinha, que não tem óleo pelo qual contar o gás, quem o carrega é um
+  traço de óleo, um centésimo de milésimo do líquido. Com um enchimento tão pequeno
+  que, em algum trecho da coluna de produção, no máximo 0,1 % do volume que escoa é
+  líquido, esse trecho é calculado como gás com traços de líquido
   ([Escoamento multifásico e perfis de pressão](#escoamento-multifasico-e-perfis-de-pressao)),
   sem verificar se o gás carrega o líquido, e a pressão de descarga cai em direção à de
   uma coluna de gás: em um poço de 1.500 m com 1,5 MPa na sucção e 1 MPa na cabeça do
-  poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Um
-  `SimulationWarning` dá o comprimento calculado assim. (Uma bomba que enche, com um
-  fluido que tem ele mesmo tanto gás, é calculada pela mesma regra, e não recebe esse
-  aviso.) O
+  poço, de 11,9 MPa com um enchimento de 0,0014 para 1,14 MPa com 0,0013. Uma bomba que
+  enche é calculada pela mesma regra onde o seu fluido tem ele mesmo tanto gás, uma
+  razão gás-líquido de cerca de mil vezes a pressão na cabeça do poço em atmosferas: em
+  um poço de 1.500 m com 2 MPa na sucção e 0,3 MPa na cabeça do poço, cuja bomba admite
+  todo o gás do seu fluido, a pressão de descarga é de 8,1 MPa com uma razão gás-óleo
+  de 2.800 m³/m³, de 4,5 MPa com 3.000 e de 0,35 MPa com 3.500. Para uma e para a
+  outra, um `SimulationWarning` dá o comprimento calculado assim. O
   enchimento é um dado de entrada, como a pressão de sucção, e é o do que a bomba admite:
   não o curso útil sobre o curso total de uma carta de fundo
-  (o `fillage` que `read_pump_card` dá). Não são modelados: um nível
+  (o `fillage` que `read_pump_card` dá). A densidade relativa do gás do enchimento não é
+  um dado de entrada: é a do gás livre do fluido na sucção. Onde nenhum está livre ali,
+  é a do primeiro gás que fica livre em uma pressão menor, de modo que uma simulação é a
+  mesma dos dois lados da pressão do primeiro gás livre: o gás mais leve do modelo de
+  fluido, ou todo o gás do fluido onde a densidade relativa do gás dissolvido de Katz
+  não fica acima da de todo o gás (um óleo pesado, um gás pesado, muito gás em solução).
+  Um fluido sem gás, de RGO 0 ou só água, tem na camisa gás da sua `gas_sg`, que é então
+  a densidade relativa do gás do anular. Um fluido com gás, por pouco que seja, tem o gás
+  que ele libera primeiro: uma simulação com RGO 0 e outra com um traço de gás podem
+  assim diferir, tanto quanto diferem os fatores z dos dois gases nas pressões da bomba.
+  Não são modelados: um nível
   de líquido na camisa e o impacto do pistão sobre ele, uma bomba com a sucção obstruída
   e um nível de fluido que cai de um ciclo para o outro. Um
   pistão que alcança a válvula de pé no ciclo periódico é indicado (`"pump_tagging"`,
@@ -1226,13 +1515,17 @@ mostra, método por método, como cada um foi conferido.
   superfície que não é um ciclo inteiro ou não está na ordem do tempo, e a leitura de
   uma carta de fundo que pede atenção (`read_pump_card`: uma carta sem área, uma carga
   de fluido que não deixa pressão de sucção, uma válvula que abre onde a linha de carga
-  inferior é lida, uma carga que volta depois do ponto lido como a abertura da válvula,
+  inferior é lida, cargas muito além de uma linha de carga que ficaram fora da leitura
+  das linhas, uma carga que volta depois do ponto lido como a abertura da válvula,
   uma carta que a lei dos gases não dá, um gás cujo fator de compressibilidade não é
   encontrado, um curso que sai maior na camisa do que o percurso do pistão). As funções
-  de uma correlação em `rodlift.pvt` verificam o estado como o modelo de fluido: uma
-  pressão fora de 5 kPa a 1 GPa ou uma temperatura fora de 200 a 700 K é relatada, e
-  uma pressão, uma temperatura ou uma densidade do óleo ou do gás que não seja positiva
-  é recusada. NaN, um valor que não se conhece, é aceito e dá NaN. Quando o modelo de
+  de uma correlação em `rodlift.pvt` verificam o que recebem. Uma pressão fora de 5 kPa a
+  1 GPa ou uma temperatura fora de 200 a 700 K é relatada, como pelo modelo de fluido.
+  Uma pressão, uma temperatura, uma densidade do óleo ou do gás, um fator de
+  compressibilidade ou uma viscosidade que não seja positiva é recusada, e também uma
+  razão de solubilidade negativa, um valor infinito, arrays cujas dimensões não combinam
+  e um `separator` que não é um `Separator`. NaN, um valor que não se conhece, é aceito e
+  dá NaN. Quando o modelo de
   fluido, um perfil de pressão ou um cálculo de bombeio as avalia, o estado é verificado
   uma vez, pelo cálculo.
 - No bombeio mecânico um valor que não se conhece não tem lugar. O estado na admissão
@@ -1619,7 +1912,10 @@ lista no seu `__all__`. Um nome que não está lá é privado, mesmo sem o subli
 inicial, e pode mudar em qualquer versão. O programa de linha de comando é público como
 os nomes são: os seus comandos, os argumentos deles, as chaves do JSON que eles escrevem
 e os códigos de saída, que a [referência do programa](api/cli.md) lista. Um comando ou um
-argumento é renomeado ou removido como uma função ou um argumento é. O
+argumento é renomeado ou removido como uma função ou um argumento é. Uma chave do JSON
+que recebe outro nome é escrita sob os dois nomes, com um só número, até a versão
+principal que remove o antigo: nenhum aviso chega ao programa que a lê, e o histórico de
+mudanças o diz em *Deprecated*. O
 [servidor para assistentes de IA](mcp.md) é público do mesmo modo: os nomes das suas
 ferramentas, os argumentos delas, as chaves de uma resposta e os status, que a
 [referência das ferramentas](api/mcp.md) lista. As palavras que um modelo lê de uma
@@ -1633,9 +1929,9 @@ pelo menos uma versão e emite um `DeprecationWarning` que indica o substituto, 
 é listada em *Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi
 descontinuado e em que versão será removido, e aponta para a linha do seu código que usa o
 nome. O que foi descontinuado até a 0.5.0 foi removido na 1.0, e
-[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0
-descontinuou continua funcionando em todas as versões 1.x e é removido na 2.0. O Python só
-mostra um `DeprecationWarning` para código executado como script;
+[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0 e a
+1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na 2.0. O
+Python só mostra um `DeprecationWarning` para código executado como script;
 `python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
 todos. Os resultados podem mudar em qualquer versão quando um erro é corrigido ou uma
 equação é retificada; essas mudanças são listadas em *Fixed*.

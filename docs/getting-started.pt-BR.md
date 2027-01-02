@@ -166,7 +166,10 @@ quando nenhum método é indicado: de dez métodos, foi o mais próximo das pres
 nos poços lentos de dois conjuntos publicados. `pressure_traverse`, que também serve a
 dutos, usa `beggs_brill`. [Escopo e limitações](scope.md) traz a comparação em *O método
 padrão para poços*, e o seu conselho: onde houver pressões medidas, compare os métodos
-com elas.
+com elas. Em um poço mais rápido, e em um com muito gás a baixa pressão, o padrão pode ter
+escoamento em névoa no seu mapa, que o seu artigo não testa: aí a sua pressão ficou baixa
+na maioria dos poços medidos, e ele avisa (*O escoamento em névoa de Aziz, Govier &
+Fogarasi*, na mesma página).
 
 ## 4. Anos depois
 
@@ -358,7 +361,7 @@ card = diagnose(
     strokes_per_minute=8.0, discharge_pressure=result.discharge_pressure,
     wellhead_pressure=WELLHEAD_PRESSURE,
 )
-card.pump_stroke                # percurso do pistão, m (cerca de 2.12)
+card.plunger_travel             # percurso do pistão, m (cerca de 2.12)
 card.pump_load                  # carga na haste de fundo ao longo do ciclo, N
 
 fluid_load = np.ptp(result.pump_load)                       # N
@@ -443,8 +446,8 @@ O rodlift avisa, em vez de falhar em silêncio. Todos os avisos derivam de
   perfil de pressão uma vazão de líquido que escoaria a 100 m/s ou mais ou, em uma carta
   de superfície, cargas que não sustentam as hastes ou um curso com uma aceleração acima
   da gravidade. As funções de uma correlação verificam isso como o modelo de fluido, e
-  recusam com `InvalidInputError` uma pressão, uma temperatura ou uma densidade que não
-  seja positiva.
+  recusam com `InvalidInputError` um número que não é possível, como uma pressão negativa
+  ou uma viscosidade igual a zero.
 - `SimulationWarning` — o resultado de uma simulação de bombeio requer atenção (por
   exemplo, um pistão que alcança a válvula de pé, ou que quase não se move); veja o
   campo `status` do resultado. `diagnose` emite esse aviso para uma carta de superfície

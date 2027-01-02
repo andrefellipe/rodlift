@@ -6,12 +6,16 @@ import dataclasses
 import gc
 import math
 import re
+import sys
 import warnings
 import weakref
-from typing import Any, Final
+from collections.abc import Callable
+from typing import Any, Final, get_args
 
 import numpy as np
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 import rodlift.nodal
 from rodlift import units
@@ -27,9 +31,9 @@ from rodlift.exceptions import (
     SimulationWarning,
     UnitsWarning,
 )
-from rodlift.inflow import LinearIPR, VogelIPR
+from rodlift.inflow import FetkovichIPR, LinearIPR, VogelIPR
 from rodlift.nodal import operating_point, rod_pump_operating_point, tubing_outflow
-from rodlift.pvt import BlackOil
+from rodlift.pvt import BlackOil, PVTTable
 from rodlift.rodpump import (
     Pump,
     RodPumpResult,
@@ -37,6 +41,7 @@ from rodlift.rodpump import (
     RodSection,
     RodString,
     SimulationOptions,
+    SlippageMethod,
     SurfaceMotion,
     Tubing,
     default_points_per_cycle,
@@ -282,6 +287,21 @@ def test_an_outflow_curve_that_starts_above_the_inflow_curve_and_ends_below_it(
     assert end.pressure == float(ipr.pressure(ipr.max_rate))
 
 
+def test_a_table_without_a_temperature_is_said_once_by_the_search() -> None:
+    """#532: the table is the oil at one temperature, and the tubing is at many of them."""
+    table = PVTTable(pressure=(0.1e6, 15e6), rs=(0.0, 80.0), bo=(1.05, 1.25), bubble_point=15e6)
+    fluid = BlackOil(api=32.0, gas_sg=0.75, gor=80.0, water_cut=0.3, pvt_table=table)
+    outflow = tubing_outflow(
+        Pipe.vertical_well(depth=2000.0, diameter=0.062), fluid, wellhead_pressure=1.5e6,
+        bottomhole_temperature=353.15, surface_temperature=303.15, segments=10,
+    )  # fmt: skip
+    r = operating_point(LinearIPR(20e6, 300 / 86400 / 12e6), outflow, points=10)
+    assert r.status == "ok"
+    (said,) = [each for each in r.diagnostics if "PVT table" in each.message]
+    assert said.category is RodliftWarning
+    assert "along a pipe whose temperature changes by 50 K" in said.message
+
+
 @pytest.mark.parametrize("points", [10, 40])
 def test_a_well_that_has_to_be_unloaded_produces_the_maximum_rate(points: int) -> None:
     """The well of #269: Standing's curve for a flow efficiency of 2.5 ends at 5.1 MPa.
@@ -359,6 +379,189 @@ def test_curves_that_jump_past_each_other() -> None:
     assert operating_point(ipr, nearly).status == "ok"
 
 
+class Counted:
+    """An outflow curve that keeps the rates asked of it, and fails a search without an end."""
+
+    def __init__(self, curve: Callable[[float], float], *, points: int = 40) -> None:
+        self.curve = curve
+        self.most = points + BEYOND_THE_SCAN
+        self.rates: list[float] = []
+
+    def __call__(self, rate: float) -> float:
+        self.rates.append(rate)
+        assert len(self.rates) <= self.most, "the search asks for more rates than its bound"
+        return self.curve(rate)
+
+
+#: The rates beyond its scan at which a search computes the outflow curve, at most: the
+#: 20 halvings below the first scanned rate, and the steps of a bisection from two rates
+#: of which one is twice the other down to two floats next to each other.
+BEYOND_THE_SCAN: Final = 75
+EPSILON: Final = sys.float_info.epsilon
+TINY: Final = 5e-324  # the distance between two of the smallest floats
+
+
+def of_the_issue(rate: float) -> float:
+    """The outflow curve of issue #534, a straight line, Pa."""
+    return 6e6 + 2e9 * rate
+
+
+def flat(height: float) -> Callable[[float], float]:
+    """An outflow curve that needs one pressure, Pa, at every rate."""
+    return lambda rate: height
+
+
+@pytest.mark.parametrize(
+    "tolerance", [math.nextafter(EPSILON, 0.0), 2.2e-16, 1.2e-16, 1e-17, 1e-300, TINY]
+)
+def test_a_tolerance_below_the_distance_between_two_floats_is_refused(tolerance: float) -> None:
+    """Until 1.2 a search with such a tolerance did not end: its bracket cannot close."""
+    with pytest.raises(InvalidInputError) as refused:
+        operating_point(LinearIPR(20e6, 5e-11), Counted(of_the_issue), tolerance=tolerance)
+    assert str(refused.value) == (
+        "tolerance must be at least 2.220446049250313e-16 (sys.float_info.epsilon), got "
+        f"{tolerance!r}: two rates that double precision tells apart are 1.1e-16 to 2.2e-16 "
+        "of their size from each other, and the search cannot enclose a rate more closely "
+        "than that"
+    )
+
+
+@pytest.mark.parametrize("tolerance", [EPSILON, 2.3e-16, 1e-15, 1e-12])
+def test_the_smallest_tolerance_gives_the_rate_to_its_last_digits(tolerance: float) -> None:
+    # p_r - q/J = 6e6 + 2e9 q, with p_r = 20e6 Pa and 1/J = 2e10 Pa s/m³: q = 7/11000 m³/s.
+    outflow = Counted(of_the_issue)
+    found = operating_point(LinearIPR(20e6, 5e-11), outflow, tolerance=tolerance)
+    assert found.status == "ok"
+    assert found.diagnostics == ()
+    exact = 7.0 / 11000.0
+    assert abs(found.rate - exact) <= max(tolerance * exact, 2.0 * math.ulp(exact))
+    # At that rate the inflow curve falls by 1.75 % of its pressure for 1 % of the rate.
+    assert found.pressure == pytest.approx(6e6 + 2e9 * exact, rel=max(2.0 * tolerance, 1e-15))
+    if tolerance == EPSILON:  # no bracket is closer than the two of the last step
+        below, above = sorted(outflow.rates[-2:])
+        assert math.nextafter(below, math.inf) in (above, math.nextafter(above, math.inf))
+
+
+def neighbours(below: float, above: float, tolerance: float) -> Diagnostic:
+    return Diagnostic(
+        ConvergenceWarning,
+        f"operating_point: the bisection ends at {below!r} and {above!r} m³/s, two rates next "
+        "to each other among the smallest numbers that double precision holds: they are "
+        f"further apart than the tolerance ({tolerance:g} of the rate), and there is no rate "
+        "between them",
+    )
+
+
+@pytest.mark.parametrize(
+    ("max_rate", "status"),
+    [(2e-318, "ok"), (1e-318, "ok"), (1e-320, "discontinuous"), (1e-322, "discontinuous")],
+)
+@pytest.mark.parametrize("tolerance", [1e-6, EPSILON])
+def test_a_search_among_the_smallest_floats_ends_at_two_of_them(
+    max_rate: float, status: str, tolerance: float
+) -> None:
+    """Two rates next to each other are 5e-324 m³/s apart, whatever the tolerance asks.
+
+    Until 1.2 the bisection went on between them. The curves meet where Vogel's curve is at
+    6 MPa of 20 MPa, at 1 − 0.2 × 0.3 − 0.8 × 0.3² = 0.868 of its maximum rate: between
+    two floats, at which the curve is 145 Pa apart for a maximum rate of 1e-318 m³/s, 2e5
+    of those distances, and 14.5 kPa apart for 1e-320 m³/s. The status is ``"ok"`` where
+    that is within 100 times the tolerance of the reservoir pressure, 2 kPa by default.
+    """
+    ipr = VogelIPR(20e6, max_rate)
+    outflow = Counted(of_the_issue)
+    found = operating_point(ipr, outflow, tolerance=tolerance)
+    below = math.floor(0.868 * round(ipr.max_rate / TINY)) * TINY
+    above = below + TINY
+    assert math.nextafter(below, math.inf) == above
+    assert float(ipr.pressure(below)) > 6e6 > float(ipr.pressure(above))
+    assert found.diagnostics == (neighbours(below, above, tolerance),)
+    if tolerance == EPSILON:  # 2.2e-14 of the reservoir pressure: less than any of them
+        status = "discontinuous"
+    assert found.status == status
+    assert found.last_rate in (below, above)
+    if status == "ok":
+        assert found.rate == found.last_rate
+        assert found.pressure == float(ipr.pressure(found.rate))
+        assert abs(found.pressure - 6e6) <= 100.0 * tolerance * 20e6
+    else:
+        assert math.isnan(found.rate)
+        assert math.isnan(found.pressure)
+        assert float(ipr.pressure(below)) - 6e6 > 100.0 * tolerance * 20e6
+
+
+def test_a_search_up_to_the_smallest_float_ends() -> None:
+    """The only rates up to that maximum rate are zero and the maximum rate itself."""
+    ipr = VogelIPR(20e6, TINY)
+    outflow = Counted(of_the_issue)
+    found = operating_point(ipr, outflow)
+    assert set(outflow.rates) <= {0.0, TINY}
+    assert found.status == "discontinuous"  # 20 MPa at one, and no pressure at the other
+    assert found.last_rate == 0.0
+    assert found.diagnostics == (neighbours(0.0, TINY, 1e-6),)
+
+
+def test_an_outflow_curve_that_ends_between_two_of_the_smallest_floats() -> None:
+    """The status is the one of a curve that ends, at the last rate where it has a value."""
+    ipr = VogelIPR(20e6, 1e-320)
+    last = 500 * TINY
+    outflow = Counted(lambda rate: 6e6 if rate <= last else math.nan)
+    found = operating_point(ipr, outflow)
+    assert found.status == "outflow_undefined"
+    assert found.last_rate == last
+    assert math.isnan(found.rate)
+    assert found.diagnostics == (neighbours(last, last + TINY, 1e-6),)
+
+
+@pytest.mark.parametrize("tolerance", [EPSILON, 1e-9, 1e-6, 1e-3, 0.5, 1e300])
+@pytest.mark.parametrize("points", [2, 5, 40])
+def test_a_search_computes_the_outflow_at_no_more_than_75_rates_beyond_its_scan(
+    tolerance: float, points: int
+) -> None:
+    """The rates asked are most where the curves cross just above a rate of the halving."""
+    most = 0
+    for size in (1.0, 2.0**-1000, 2.0**900, 1.7e-308, 3e-310):
+        for halvings in (1, 7, 20):
+            first = size / points
+            crossing = math.nextafter(first * 0.5**halvings, math.inf)
+            # An inflow curve that is above the outflow up to the crossing, and below beyond.
+            ipr = LinearIPR(1.0, size)
+            height = float(ipr.pressure(crossing))
+            outflow = Counted(flat(height), points=points)
+            found = operating_point(ipr, outflow, points=points, tolerance=tolerance)
+            assert found.status in ("ok", "discontinuous")
+            assert found.last_rate == pytest.approx(crossing, rel=max(2.0 * tolerance, 1e-3))
+            most = max(most, len(outflow.rates) - points)
+    assert most <= BEYOND_THE_SCAN
+    if tolerance == EPSILON:
+        assert most >= 70  # the 20 halvings and 50 steps at the least
+
+
+@pytest.mark.parametrize("size", [-900, -300, 300, 900])  # a power of two
+@pytest.mark.parametrize("tolerance", [EPSILON, 1e-6])
+@pytest.mark.parametrize("kind", ["linear", "vogel", "fetkovich"])
+def test_a_search_is_the_same_at_every_size_of_its_rates(
+    kind: str, tolerance: float, size: int
+) -> None:
+    """A power of two changes no digit of a rate, so the search asks the same of the curves.
+
+    That holds between the floats with all their digits: the smallest floats are a fixed
+    distance apart, and the search there is the one of the tests above.
+    """
+
+    def search(factor: float) -> tuple[Any, ...]:
+        build = {"linear": LinearIPR, "vogel": VogelIPR, "fetkovich": FetkovichIPR}[kind]
+        rate = 1.0e-3 * factor
+        ipr = build(20e6, rate / 20e6 if kind == "linear" else rate)
+        outflow = Counted(lambda q: 6e6 + (2e9 / factor) * q)
+        found = operating_point(ipr, outflow, tolerance=tolerance)
+        asked = [each / factor for each in outflow.rates]
+        return found.status, found.rate / factor, found.pressure, found.diagnostics, asked
+
+    assert search(2.0**size) == search(1.0)
+    assert search(1.0)[0] == "ok"
+
+
 RODS = RodString(
     (RodSection(length=600.0, diameter=0.875 * IN), RodSection(length=700.0, diameter=0.75 * IN)),
     polished_rod_diameter=1.25 * IN,
@@ -420,6 +623,112 @@ def test_rod_pump_operating_point_balances_pump_and_reservoir() -> None:
     delivered = surface_liquid_rate(FLUID, r.intake_pressure, 340.0, taken_in - slip)
     assert delivered == pytest.approx(r.rate, rel=2e-3)
     assert delivered == pytest.approx(run.liquid_rate * (1.0 - slip / taken_in), rel=1e-12)
+
+
+SLIPPAGE_METHODS: Final[tuple[SlippageMethod, ...]] = get_args(SlippageMethod)
+#: The plunger of the report of #508: a diametral clearance of 0.004 in over 48 in.
+FIT: Final[dict[str, Any]] = {"plunger_clearance": 0.004 * IN, "plunger_length": 48 * IN}
+#: What each method takes besides the plunger, the pressure across it and the viscosity.
+TAKES: Final[dict[str, tuple[str, ...]]] = {
+    "patterson_2007": ("strokes_per_minute",),
+    "patterson_2000": (),
+    "robinson_reekstin": (),
+    "laminar": ("strokes_per_minute", "stroke_length"),
+}
+
+
+def _slippage_at(point: Any, method: SlippageMethod, **more: Any) -> float:
+    """The slippage of the plunger of the report, in the pump at a point, by its function."""
+    of_the_pump = {
+        "strokes_per_minute": MOTION.strokes_per_minute,
+        "stroke_length": point.pump.respaced_pump_stroke,
+    }
+    return float(
+        plunger_slippage(
+            plunger_diameter=PUMP.plunger_diameter,
+            clearance=FIT["plunger_clearance"],
+            plunger_length=FIT["plunger_length"],
+            pressure_difference=point.pump.discharge_pressure - point.intake_pressure,
+            viscosity=CONDITIONS["damping_viscosity"],
+            method=method,
+            **{**{name: of_the_pump[name] for name in TAKES[method]}, **more},
+        )
+    )
+
+
+def _point_of_the_report(method: SlippageMethod) -> Any:
+    """The operating point of the well of #508, on the coarse grid of these tests."""
+    ipr = LinearIPR(8.0e6, 30 / 86_400 / 6.0e6)
+    return rod_pump_operating_point(
+        ipr, RODS, TUBING, PUMP, MOTION, DEAD_OIL, slippage_method=method,
+        points_per_cycle=COARSE, **FIT, **CONDITIONS,
+    )  # fmt: skip
+
+
+def test_these_tests_name_every_slippage_method() -> None:
+    assert set(TAKES) == set(SLIPPAGE_METHODS)
+
+
+@pytest.mark.parametrize("method", SLIPPAGE_METHODS)
+def test_rod_pump_operating_point_gives_each_slippage_method_what_it_takes(
+    method: SlippageMethod,
+) -> None:
+    """Every method of the slippage, with the well of the report (#508).
+
+    The search has the pumping speed of the motion and, from each of its simulations,
+    the stroke of the plunger in its barrel. ``"laminar"`` takes the two together, for
+    the drag of the moving plunger, or neither. It was given the speed alone, and the
+    search ended in an error at its first simulation: "the 'laminar' method needs both
+    stroke_length and strokes_per_minute, or neither".
+    """
+    r = _point_of_the_report(method)
+    assert r.status == r.pump.status == "ok"
+    assert r.rate * 86_400 == pytest.approx(38.5, abs=0.2)
+    # The slippage of the point is that of the pump at the point, to the last digit.
+    assert r.slippage == _slippage_at(r, method)
+    # A fit this tight lets little by: 0.2 to 0.6 % of the rate, by the method.
+    assert 0.001 * r.rate < r.slippage < 0.01 * r.rate
+    # A pump that does not tag: the stroke of the simulated pump is its own.
+    assert r.pump.respaced_pump_stroke == r.pump.pump_stroke
+
+
+def test_rod_pump_laminar_slippage_has_the_drag_of_the_stroke_of_the_plunger() -> None:
+    """The laminar method at an operating point, in the form of its source (#508).
+
+    Rowlan, McCoy & Lea (2012), the equation of their introduction and the summary of
+    their Appendix I: ``q = 0.11655 SL SPM D C + 83745 D C³ Δp / (μ L)`` in bbl/d, with
+    the stroke SL, the diameter D (the mean of the barrel's and the plunger's) and the
+    diametral clearance C in inches, Δp in psi, μ in cP and the length L of the plunger
+    in ft. The first term is "due to plunger velocity", with the velocity of the plunger
+    on its upstroke, ``U = SL SPM / 360`` ft/s: the stroke is that of the plunger. The
+    package has its own constants, within 0.03 % of these two (*Verification*).
+    """
+    r = _point_of_the_report("laminar")
+    stroke = r.pump.pump_stroke
+    assert stroke == pytest.approx(2.24, abs=0.01)  # of a polished-rod stroke of 2.5 m
+    diameter = (PUMP.plunger_diameter + 0.5 * FIT["plunger_clearance"]) / IN
+    clearance = FIT["plunger_clearance"] / IN
+    across = (r.pump.discharge_pressure - r.intake_pressure) / PSI
+    viscosity = CONDITIONS["damping_viscosity"] / units.CP  # 10 cP
+    length = FIT["plunger_length"] / units.FT  # 4 ft
+    drag = 0.11655 * (stroke / IN) * MOTION.strokes_per_minute * diameter * clearance
+    viscous = 83745 * diameter * clearance**3 * across / (viscosity * length)
+    assert r.slippage == pytest.approx((drag + viscous) * BPD, rel=5e-4)
+    # More than half of it is the drag here. The stroke of the polished rod, which is
+    # longer by the stretch of the rods, would overstate the drag by 11 %.
+    assert drag / (drag + viscous) == pytest.approx(0.57, abs=0.005)
+    by_the_polished_rod = _slippage_at(r, "laminar", stroke_length=MOTION.stroke_length)
+    assert by_the_polished_rod / r.slippage == pytest.approx(1.065, abs=0.002)
+    # Without the stroke and the speed, the viscous term alone.
+    still = plunger_slippage(
+        plunger_diameter=PUMP.plunger_diameter,
+        clearance=FIT["plunger_clearance"],
+        plunger_length=FIT["plunger_length"],
+        pressure_difference=r.pump.discharge_pressure - r.intake_pressure,
+        viscosity=CONDITIONS["damping_viscosity"],
+        method="laminar",
+    )
+    assert float(still) == pytest.approx(viscous * BPD, rel=5e-4)
 
 
 def test_rod_pump_pumped_off() -> None:
@@ -1525,7 +1834,7 @@ def test_rod_pump_pumped_off_whose_reservoir_supplies_next_to_nothing(
         "of them is the fillage of the well. The simulation returned is that one, and the "
         "fillage of the point has no value (NaN)"
     )
-    assert of_the_simulation.startswith("the pump does not pump: no fluid went through its ")
+    assert of_the_simulation.startswith("the pump does not pump: no fluid came in through its ")
     # With twice the tolerance in the supply, the pump has a fillage: the one at which it
     # starts to pump, between the two.
     more = LinearIPR(1.002 * 0.3e6, 20 / 86_400 / 1.0e6)
@@ -1547,7 +1856,7 @@ def test_rod_pump_pumped_off_whose_slippage_is_all_that_the_pump_takes_in(
     """The same reservoir, and a worn pump: 0.33 mm of clearance on a plunger of 48 in.
 
     At a fillage of 0.5 fluid goes through the valves of this pump, 31.3 m³/d over its
-    effective stroke, and 36.7 m³/d of water slip past its plunger and come back into the
+    effective stroke, and 36.4 m³/d of water slip past its plunger and come back into the
     barrel: the pump delivers nothing, which agrees with a supply that counts as none.
     So it does wherever it takes in no more than slips, and the first such fillage that
     the search tries is not the fillage of the well (the second review of the pull
@@ -1575,15 +1884,15 @@ def test_rod_pump_pumped_off_whose_slippage_is_all_that_the_pump_takes_in(
     assert r.pump.status == "ok"
     assert r.pump.fillage == 0.5
     taken_in = r.pump.effective_pump_stroke * PUMP.area / MOTION.period
-    assert taken_in == pytest.approx(31.27 * PER_DAY, rel=1e-3)
-    assert r.slippage == pytest.approx(36.71 * PER_DAY, rel=1e-3)
-    assert r.pump.liquid_rate == pytest.approx(15.33 * PER_DAY, rel=1e-3)
+    assert taken_in == pytest.approx(31.32 * PER_DAY, rel=1e-3)
+    assert r.slippage == pytest.approx(36.38 * PER_DAY, rel=1e-3)
+    assert r.pump.liquid_rate == pytest.approx(15.36 * PER_DAY, rel=1e-3)
     assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
-    assert f"{r.slippage:.4g}" == "0.0004249"
+    assert f"{r.slippage:.4g}" == "0.000421"
     assert str(caught[0].message) == (
         "the fillage of the pumped-off pump was not found: the reservoir supplies next to "
         "nothing at 300000 Pa (3.472e-08 m³/s, which counts as none within the tolerance), "
-        "and at a fillage of 0.5 the liquid that slips past the plunger (0.0004249 m³/s) "
+        "and at a fillage of 0.5 the liquid that slips past the plunger (0.000421 m³/s) "
         "fills the whole volume that the pump takes in. It delivers nothing there, as at "
         "every fillage at which it takes in no more than slips, and none of them is the "
         "fillage of the well. The simulation returned is that one, and the fillage of the "
@@ -1670,6 +1979,40 @@ def test_rod_pump_pumped_off_whose_tubing_is_taken_as_gas_would_flow() -> None:
     )
 
 
+def test_rod_pump_point_of_a_fluid_that_is_nearly_all_gas_says_how_its_tubing_was_computed() -> (
+    None
+):
+    """An oil with 12,000 m³/m³ of gas and a weak reservoir, under a wellhead at 1 MPa.
+
+    The pump fills, and the point is ``ok``: 1.0 MPa at the intake and 1.1 MPa above the
+    pump, which is the pressure of a column of gas. The traverse took the whole tubing
+    as gas that carries its liquid, and the point said nothing of it (issue #510). The
+    warning of its simulation is now with it.
+    """
+    oil = BlackOil(api=30.0, gas_sg=0.7, gor=12_000.0, water_cut=0.0)
+    ipr = LinearIPR(3.0e6, 0.05 / 86_400 / 3.0e6)  # 0.05 m³/d at zero pressure
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        found = rod_pump_operating_point(
+            ipr, RODS, TUBING, PUMP, MOTION, oil, points_per_cycle=COARSE, **CONDITIONS
+        )
+    assert found.status == "ok"
+    assert found.fillage == 1.0
+    assert found.rate * 86_400 == pytest.approx(0.0328, rel=1e-2)
+    assert found.intake_pressure == pytest.approx(1.03e6, rel=1e-2)
+    assert found.pump.discharge_pressure == pytest.approx(1.114e6, rel=2e-3)
+    assert [(w.category, w.filename) for w in caught] == [(SimulationWarning, __file__)]
+    said = str(caught[0].message)
+    assert said.startswith(
+        "the tubing above the pump was computed as gas over 1300 m of its 1300 m: no more "
+        "than 0.1 % of the volume that flows there is liquid"
+    )
+    assert said.endswith(
+        f"the discharge pressure, {found.pump.discharge_pressure:.4g} Pa, holds only if the "
+        "gas does carry the liquid"
+    )
+
+
 def test_rod_pump_search_that_ends_on_a_jump(monkeypatch: pytest.MonkeyPatch) -> None:
     ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 25 at 5 MPa
     q = 1 / 86_400  # m³/s per m³/d
@@ -1738,6 +2081,122 @@ def test_rod_pump_locked_at_low_intake_pressures(monkeypatch: pytest.MonkeyPatch
     assert r.intake_pressure < 4e6
     assert r.intake_pressure == pytest.approx(4e6, rel=1e-6)
     assert not caught
+
+
+def _with_stroke(result: RodPumpResult, stroke: float) -> RodPumpResult:
+    """A result of ``_result`` whose simulated pump has a plunger stroke, m."""
+    return dataclasses.replace(result, respaced_pump_stroke=stroke)
+
+
+def test_rod_pump_laminar_slippage_of_a_tagging_pump_is_that_of_the_pump_simulated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A pump that tags has no stroke of its own: ``pump_stroke`` is NaN (#508).
+
+    The delivery that the search takes for it is that of the pump that was simulated,
+    the same pump with the valve spacing that it lacks, and so is the stroke that the
+    laminar method gets for the drag of the plunger.
+    """
+    ipr = LinearIPR(10e6, 50 / 86_400 / 10e6)  # 50 m³/d at zero pressure, 40 at 2 MPa
+    q = 1 / 86_400
+
+    # 20 m³/d per MPa of intake pressure, and the plunger passes the valve by 1 cm.
+    def tagging(p: float) -> RodPumpResult:
+        respaced = _with_stroke(_result(20 * q * p / 1e6, "pump_tagging"), 2.0)
+        return dataclasses.replace(respaced, min_valve_spacing=-0.01)
+
+    r, caught, _ = _search(monkeypatch, tagging, ipr, slippage_method="laminar", **FIT)
+    assert r.status == r.pump.status == "pump_tagging"
+    assert [w.category for w in caught] == [SimulationWarning]
+    assert math.isnan(r.pump.pump_stroke)
+    assert r.intake_pressure == pytest.approx(2.0e6, rel=5e-3)  # what slips comes off
+    assert r.slippage == _slippage_at(r, "laminar") > 0.0
+    # The drag of a stroke of 2 m at 8 strokes/min, added to the viscous term. On the
+    # upstroke the liquid in the gap passes the plunger at half the speed of the plunger,
+    # which makes its stroke in half a period; over the cycle, half of that flow.
+    width = 0.5 * FIT["plunger_clearance"]
+    gap = math.pi * (PUMP.plunger_diameter + width) * width
+    speed = 2.0 / (0.5 * MOTION.period)
+    without = _slippage_at(r, "laminar", stroke_length=None, strokes_per_minute=None)
+    assert r.slippage - without == pytest.approx(0.5 * gap * 0.5 * speed, rel=1e-9)
+
+    # A plunger that does not move in its barrel drags nothing.
+    def still(p: float) -> RodPumpResult:
+        return _with_stroke(_result(0.0, "not_pumping"), 0.0)
+
+    r, caught, _ = _search(monkeypatch, still, ipr, slippage_method="laminar", **FIT)
+    assert r.status == "not_pumping"
+    assert not caught
+    assert r.slippage == _slippage_at(r, "laminar", stroke_length=None, strokes_per_minute=None)
+
+
+@settings(max_examples=25, deadline=None)
+@given(
+    method=st.sampled_from(SLIPPAGE_METHODS),
+    clearance=st.floats(0.001 * IN, 0.02 * IN),
+    length=st.floats(6 * IN, 120 * IN),
+    thin=st.floats(1e-4, 1.0),
+    stroke=st.floats(0.0, 8.0),
+    at_no_pressure=st.floats(0.0, 100.0),
+    per_megapascal=st.floats(0.0, 100.0),
+)
+def test_rod_pump_slippage_of_any_method_is_that_of_the_pump_at_the_point(
+    method: SlippageMethod,
+    clearance: float,
+    length: float,
+    thin: float,
+    stroke: float,
+    at_no_pressure: float,
+    per_megapascal: float,
+) -> None:
+    """Whatever the method and the plunger, the search ends, with the slippage of its point.
+
+    A pump whose delivery rises with the intake pressure, in m³/d, and whose plunger
+    has a stroke of its own. The stroke moves the slippage of the laminar method alone,
+    by its drag.
+    """
+    fit = {"plunger_clearance": clearance, "plunger_length": length, "slippage_viscosity": thin}
+
+    def point(plunger_stroke: float) -> Any:
+        def pump_model(p: float) -> RodPumpResult:
+            delivery = (at_no_pressure + per_megapascal * p / 1e6) * PER_DAY
+            return _with_stroke(_result(delivery), plunger_stroke)
+
+        with pytest.MonkeyPatch.context() as patch:
+            r, _, _ = _search(patch, pump_model, WEAK, slippage_method=method, **fit)
+        return r
+
+    r = point(stroke)
+    assert r.status in ("ok", "pumped_off")
+
+    def slippage(**taken: float) -> float:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)  # of patterson_2007
+            return float(
+                plunger_slippage(
+                    plunger_diameter=PUMP.plunger_diameter,
+                    clearance=clearance,
+                    plunger_length=length,
+                    pressure_difference=r.pump.discharge_pressure - r.intake_pressure,
+                    viscosity=thin,
+                    method=method,
+                    **taken,
+                )
+            )
+
+    takes = {"strokes_per_minute": MOTION.strokes_per_minute, "stroke_length": stroke}
+    assert r.slippage == slippage(**{name: takes[name] for name in TAKES[method]}) >= 0.0
+    if method == "laminar":
+        # The drag, as in the test above: half of the flow of the upstroke, on which the
+        # liquid in the gap passes the plunger at half the speed of the plunger.
+        width = 0.5 * clearance
+        gap = math.pi * (PUMP.plunger_diameter + width) * width
+        drag = 0.5 * gap * 0.5 * stroke / (0.5 * MOTION.period)
+        assert r.slippage - slippage() == pytest.approx(drag, rel=1e-9, abs=1e-12 * r.slippage)
+    else:
+        # The stroke of the plunger is nothing to the other methods: the same point.
+        at_rest = point(0.0)
+        assert (at_rest.intake_pressure, at_rest.slippage) == (r.intake_pressure, r.slippage)
 
 
 @pytest.mark.slow

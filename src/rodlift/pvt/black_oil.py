@@ -10,7 +10,8 @@ Mukherjee [BrillMukherjee1999]_, Secs. B.3.3-B.3.4 (Eqs. B-30 to B-35), also giv
 Brill and Beggs [BrillBeggs1991]_, Secs. 2.9-2.10, pp. 2-28 to 2-30. Above the bubble
 point the oil is compressed by the integral of its compressibility ([Trube1957]_,
 [SpiveyValkoMcCain2007]_), which is not taken below that of the gas-free oil
-([McCain1991]_, [Burgess2018]_, [Sharma1990]_; see :meth:`BlackOil.properties`).
+([McCain1991]_, [Burgess2018]_, [Sharma1990]_), and its viscosity is not taken above that
+of the gas-free oil ([Kouzel1965]_, [Fotias2022]_; see :meth:`BlackOil.properties`).
 
 References
 ----------
@@ -35,6 +36,12 @@ References
    Carbon Dioxide for the Improved Recovery of West Sak Oil*. Final report
    DOE/FE/61114-2, University of Alaska Fairbanks (Tables 2 and 3).
    https://www.osti.gov/biblio/6934663
+.. [Kouzel1965] Kouzel, B. (1965). "How pressure affects liquid viscosity." *Hydrocarbon
+   Processing*, March 1965. Original not available: equation, constants and ranges as
+   reproduced in [Fotias2022]_ (Tables 1 and 5).
+.. [Fotias2022] Fotias, S.P., Georgakopoulos, A. and Gaganis, V. (2022). "Workflows to
+   optimally select undersaturated oil viscosity correlations for reservoir flow
+   simulations." *Energies*, 15(24), 9320. https://doi.org/10.3390/en15249320
 """
 
 from __future__ import annotations
@@ -71,10 +78,12 @@ from rodlift._validate import (
     check_pressure,
     check_temperature,
     number_field,
+    require_arguments,
+    require_brine,
     require_finite,
     require_instance,
     require_number,
-    require_temperature,
+    require_shapes,
 )
 from rodlift.exceptions import (
     CorrelationDomainError,
@@ -111,6 +120,8 @@ _MIN_GAS_SG: Final = 0.56
 _NO_FREE_GAS: Final = 1e-12
 """Fraction of the produced gas below which the free gas is taken as none: what is left
 of it by rounding when all the gas is in solution in the oil and in the water."""
+_WATER_ALONE: Final = 1.0 - 1e-5
+"""The water cut from which a liquid is water alone: what oil it has is a trace."""
 _TABLE_GOR_TOLERANCE: Final = 0.01
 """Relative difference between a PVT table's Rs at its bubble point and the producing
 GOR above which the two are reported as inconsistent."""
@@ -142,6 +153,20 @@ def _free_gas_sg(
 ) -> FloatOrArray:
     """Gravity of the free gas by material balance (Eq. B-35 of Brill & Mukherjee 1999)."""
     return (total * sgg - dissolved * sggd) / free
+
+
+def _states(pressure: ArrayLike, temperature: ArrayLike) -> tuple[FloatArray, FloatArray]:
+    """The states of a call of :meth:`BlackOil.properties`, checked, as arrays of one shape."""
+    require_shapes(pressure=pressure, temperature=temperature)
+    p, t = np.broadcast_arrays(as_array(pressure, "pressure"), as_array(temperature, "temperature"))
+    # Refused before anything is said of the units: a state that is not possible is
+    # an error, and whoever turns warnings into errors is to see this one (#356).
+    if np.any(p <= 0.0) or np.any(t <= 0.0):
+        msg = "pressure (Pa, absolute) and temperature (K) must be positive"
+        raise InvalidInputError(msg)
+    check_pressure("pressure", pressure)
+    check_temperature("temperature", temperature)
+    return p, t
 
 
 def _require_volume(liquid: str, fvf: FloatArray, p: FloatArray, t: FloatArray, why: str) -> None:
@@ -244,6 +269,26 @@ class PVTTable(Input):
     :func:`rodlift.rodpump.simulate` compresses an oil taken in above the bubble point
     along the same volumes.
 
+    A table is the oil at one temperature, that of the sample. Give it as ``temperature``,
+    and at another temperature the chosen correlations of the fluid say how the oil
+    differs from the table:
+
+    * the gas in solution, by the ``solution_gor`` correlation: the oil holds at ``p`` what
+      the table holds at the pressure where the correlation has the same Rs at the
+      temperature of the table. The bubble point moves in the same way, and the rows above
+      it stay as far above it;
+    * the volume factor, by the ``oil_fvf`` correlation: that of the table is multiplied by
+      the ratio of the correlation's at the two temperatures, for the same Rs;
+    * the compression above the bubble point: that of the rows is multiplied by the ratio of
+      the compressibilities of the gas-free oil at the two temperatures (API MPMS Chapter
+      11.2.1; see :meth:`BlackOil.properties`).
+
+    At its own temperature the oil is the table, to the last bit. Without a
+    ``temperature`` the table is used as it is at every one, and
+    :func:`~rodlift.traverse.pressure_traverse` reports that where the temperature changes
+    by more than 10 K along the pipe. One table has one temperature: rodlift does not
+    interpolate between the tables of several.
+
     The rows above the bubble point should be those of the undersaturated oil, whose
     volume factor falls with pressure, and the table should have a row at the bubble
     point: Bo is interpolated across it otherwise, and its peak is cut off. A table whose
@@ -253,9 +298,9 @@ class PVTTable(Input):
 
     The columns are kept as tuples of floats, whatever sequence of numbers they are given
     as, so that a change to the caller's array does not reach the table. Two tables
-    compare by value: they are equal, and hash alike, when their columns and bubble
-    points are equal. Two fluids with equal tables are then equal, and a fluid equals
-    its pickle and its deep copy.
+    compare by value: they are equal, and hash alike, when their columns, bubble points
+    and temperatures are equal. Two fluids with equal tables are then equal, and a fluid
+    equals its pickle and its deep copy.
 
     Attributes
     ----------
@@ -267,6 +312,9 @@ class PVTTable(Input):
         Oil formation volume factor at each pressure, m³/m³.
     bubble_point
         Saturation pressure of the sample, Pa.
+    temperature
+        Temperature of the sample, K, or None to use the table as it is at every
+        temperature.
     """
 
     _: KW_ONLY
@@ -274,6 +322,7 @@ class PVTTable(Input):
     rs: tuple[float, ...] = field(metadata=of_kind("gas_oil_ratio"))
     bo: tuple[float, ...] = field(metadata=of_kind(None))
     bubble_point: float = field(metadata=of_kind("pressure"))
+    temperature: float | None = field(default=None, metadata=of_kind("temperature"))
 
     def __post_init__(self) -> None:
         for name in ("pressure", "rs", "bo"):
@@ -294,6 +343,9 @@ class PVTTable(Input):
             msg = f"PVTTable.rs must not be negative, got {min(self.rs)!r}"
             raise InvalidInputError(msg)
         number_field(self, "bubble_point", "PVTTable.bubble_point", positive=True)
+        if self.temperature is not None:
+            number_field(self, "temperature", "PVTTable.temperature", positive=True)
+            check_temperature("PVTTable.temperature", self.temperature)
         # Above the bubble point the rows are those of an oil that is only compressed.
         order = np.argsort(self.pressure)
         rows = np.asarray(self.pressure, dtype=float)[order]
@@ -316,6 +368,12 @@ class PVTTable(Input):
                 "rows, and give the table a row at the bubble point",
                 RodliftWarning,
             )
+
+
+def _moved_from(tab: PVTTable, t: FloatArray) -> float | None:
+    """The temperature of a table from which it is moved to ``t``; None if it is used as it is."""
+    own = tab.temperature
+    return None if own is None or bool(np.all(t == own)) else own
 
 
 @keyword_only_fields(since="0.6.0", removal="2.0")
@@ -344,11 +402,14 @@ class FluidProperties(Result, Generic[ValueT_co]):
         the correlation's value at the pressure, not taken below the compressibility of
         the gas-free (dead) oil, and joined to it for an oil with little or no gas (see
         :meth:`BlackOil.properties`). With a :class:`PVTTable` it is the slope of the
-        table between the bubble point and the last row, and that value beyond. It is
+        table between the bubble point and the last row (at another temperature than that
+        of the table, as :class:`PVTTable` says), and that value beyond. It is
         the slope of ``bo`` at every pressure above the bubble point. NaN where the oil
         is saturated.
     dead_oil_viscosity, oil_viscosity
-        Dead-oil and in-situ oil viscosity, Pa·s.
+        Dead-oil and in-situ oil viscosity, Pa·s. Above the bubble point the second is the
+        chosen correlation's, not taken above the viscosity of the oil without its gas
+        at the same pressure (see :meth:`BlackOil.properties`).
     oil_density
         In-situ oil density, kg/m³.
     rw
@@ -426,7 +487,8 @@ class BlackOil(Input):
         Water fraction of the produced liquid at standard conditions, from 0 to 1. With
         1 the fluid is water alone: it produces no gas (``gor`` is per volume of oil),
         and the properties of the oil and of the gas are reported for completeness
-        only, without their range warnings.
+        only, without their range warnings. From 0.99999 the oil is a trace, and its
+        range warnings are left out as well.
     water_sg
         Specific gravity of the water relative to pure water at 60 °F, 1 or more. Its
         dissolved solids are found from it (see :func:`rodlift.pvt.water.salinity_ppm`).
@@ -454,10 +516,12 @@ class BlackOil(Input):
     viscosity_reference_kinematic
         Whether ``viscosity_reference`` holds kinematic viscosities (m²/s).
     pvt_table
-        Laboratory data replacing the Rs/Bo correlations and the bubble point. Its Rs
-        at the bubble point should equal ``gor``; a difference of more than 1 % is
-        reported with a :class:`~rodlift.exceptions.RodliftWarning` when the fluid is
-        created (Rs is limited to ``gor`` in any case).
+        Laboratory data replacing the Rs/Bo correlations and the bubble point. When the
+        table has a temperature, those correlations say what changes from it to another
+        (see :class:`PVTTable`). The Rs of the table at its bubble point should equal
+        ``gor``; a difference of more than 1 % is reported with a
+        :class:`~rodlift.exceptions.RodliftWarning` when the fluid is created (Rs is
+        limited to ``gor`` in any case).
 
     Raises
     ------
@@ -545,7 +609,7 @@ class BlackOil(Input):
     def __post_init__(self) -> None:
         number_field(self, "api", positive=True)
         number_field(self, "gas_sg", positive=True)
-        _water._require_brine(number_field(self, "water_sg"))
+        require_brine("water_sg", number_field(self, "water_sg"))
         number_field(self, "gor")
         require_instance("separator", self.separator, _oil.Separator)
         require_instance("correlations", self.correlations, Correlations)
@@ -657,6 +721,11 @@ class BlackOil(Input):
         return self.water_cut < 1.0
 
     @property
+    def _is_water_alone(self) -> bool:
+        """Whether the produced liquid is water, with a trace of oil at most."""
+        return self.water_cut >= _WATER_ALONE
+
+    @property
     def _produces_gas(self) -> bool:
         """Whether the fluid produces gas: the GOR is per volume of oil."""
         return self.gor > 0.0 and self._produces_oil
@@ -687,7 +756,9 @@ class BlackOil(Input):
 
         Returns standard pressure when the oil carries no gas, or when the correlation
         gives less (e.g. Standing's at a few scf/STB, where it turns negative). With a
-        ``pvt_table``, its bubble point is returned at every temperature.
+        ``pvt_table`` it is the bubble point of the table, moved with the temperature when
+        the table has one (see :class:`PVTTable`), and the same at every temperature when
+        it has none.
 
         Parameters
         ----------
@@ -702,8 +773,8 @@ class BlackOil(Input):
         Raises
         ------
         InvalidInputError
-            If a temperature is not positive, or if Kartoatmodjo & Schmidt is given a
-            ``separator`` at 0 °F (255.37 K) or below.
+            If a temperature is not positive and finite, or if Kartoatmodjo & Schmidt is
+            given a ``separator`` at 0 °F (255.37 K) or below.
         CorrelationDomainError
             If Vazquez & Beggs or Kartoatmodjo & Schmidt is given a ``separator`` at which
             the gas gravity that it corrects to 100 psig is not positive.
@@ -724,7 +795,7 @@ class BlackOil(Input):
         >>> round(fluid.bubble_point(units.degf_to_k(180)) / 1e6, 3)
         16.855
         """
-        require_temperature("temperature", temperature)
+        require_arguments(temperature=temperature)
         return to_output(self._bubble_point(as_array(temperature, "temperature")))
 
     def _bubble_point_at(self, t: FloatArray) -> FloatArray:
@@ -746,7 +817,7 @@ class BlackOil(Input):
     def _bubble_point(self, t: FloatArray) -> FloatArray:
         """What :meth:`bubble_point` computes, without its check of the temperature."""
         if self.pvt_table is not None:
-            return np.full(t.shape, self.pvt_table.bubble_point)
+            return self._table_bubble_point(self.pvt_table, t)
         if self.gor <= 0.0:
             return np.full(t.shape, units.P_STANDARD)
         pb = _oil._bubble_point_pressure(
@@ -758,6 +829,82 @@ class BlackOil(Input):
             separator=self.separator,
         )
         return as_array(np.maximum(as_array(pb), units.P_STANDARD))
+
+    # ------------------------------------------------------------------ #
+    # A laboratory table at another temperature than its own (see PVTTable)
+    def _correlated_shift(
+        self, tab: PVTTable, p: FloatArray, t: FloatArray | float, other: FloatArray | float
+    ) -> FloatArray:
+        """What to add to ``p`` at ``t`` for the pressure of the same Rs at ``other``.
+
+        By the chosen correlation, whose Rs is not limited to the GOR here. It is 0 at the
+        same temperature, to the last bit, and for a table of an oil without gas.
+        """
+        if not any(tab.rs):
+            return np.zeros(p.shape)
+        c = self.correlations
+        oil = self.api, self.gas_sg
+        rs = _oil._solution_gor(p, t, *oil, method=c.solution_gor, separator=self.separator)
+        at_other, at_t = (
+            _oil._bubble_point_pressure(
+                rs, each, *oil, method=c.solution_gor, separator=self.separator
+            )
+            for each in (other, t)
+        )
+        return as_array(at_other) - as_array(at_t)
+
+    def _table_bubble_point(self, tab: PVTTable, t: FloatArray) -> FloatArray:
+        """Bubble point of the oil of a table at ``t``."""
+        pb = np.full(t.shape, tab.bubble_point)
+        own = _moved_from(tab, t)
+        if own is None:
+            return pb
+        moved = pb + self._correlated_shift(tab, pb, own, t)
+        return as_array(np.maximum(moved, min(tab.bubble_point, units.P_STANDARD)))
+
+    def _table_pressures(
+        self, tab: PVTTable, own: float, p: FloatArray, t: FloatArray, pb: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        """Where a table of the temperature ``own`` is read for ``p`` at ``t``.
+
+        The second pressure is the bubble point of the table, which stands for ``pb``. Below
+        it the table is read where the oil has the same Rs, by the correlation; above it, as
+        far above the bubble point as the state is.
+        """
+        row_b = np.full(pb.shape, tab.bubble_point)
+        same_rs = p + self._correlated_shift(tab, np.minimum(p, pb), t, own)
+        return np.where(p < pb, np.clip(same_rs, 0.0, row_b), p - (pb - row_b)), row_b
+
+    def _table_expansion(
+        self, own: float, t: FloatArray, rs: FloatArray, compression: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        """What takes the Bo of a table of the temperature ``own`` to ``t``, and its slope.
+
+        The first number multiplies Bo: the ratio of the correlation's volume factors of the
+        oil saturated with ``rs``, and above the bubble point what the ``compression`` of the
+        table, its Bo over that at its bubble point, changes by. The second multiplies the
+        compressibility of the rows: the ratio of the compressibilities of the gas-free oil.
+        """
+        c = self.correlations
+        bo, bo_own = (
+            as_array(
+                _oil._saturated_oil_fvf(
+                    rs, each, self.api, self.gas_sg, method=c.oil_fvf, separator=self.separator
+                )
+            )
+            for each in (t, own)
+        )
+        dead, dead_own = (
+            _oil._dead_oil_compressibility_field(units.k_to_degf(each), self.api)
+            for each in (t, own)
+        )
+        ratio = dead / dead_own
+        return bo / bo_own * np.power(compression, ratio - 1.0), ratio
+
+    def _last_row(self, tab: PVTTable, bubble_point: float) -> float:
+        """Pressure of the last row of a table whose bubble point is ``bubble_point``."""
+        last = max(tab.pressure)
+        return last if tab.temperature is None else last + (bubble_point - tab.bubble_point)
 
     # ------------------------------------------------------------------ #
     def _undersaturated_co(
@@ -809,22 +956,33 @@ class BlackOil(Input):
         The pump chamber takes the Bo of an oil admitted above the bubble point from here.
         """
         saturated = p < pb
+        # The pressures at which the table is read for p and for pb: these themselves,
+        # unless the table has another temperature.
+        own = _moved_from(tab, t)
+        row, row_b = (p, pb) if own is None else self._table_pressures(tab, own, p, t, pb)
         # Rs is held at its bubble-point value, within what the fluid produces.
-        rs = np.clip(interp1(np.minimum(p, pb), tab.pressure, tab.rs), 0.0, self.gor)
+        rs = np.clip(interp1(np.minimum(row, row_b), tab.pressure, tab.rs), 0.0, self.gor)
         # Bo: the table up to its last row or the bubble point, whichever is higher;
         # beyond that the oil is compressed from there, as on the correlation path.
-        p_top = np.maximum(pb, max(tab.pressure))
+        top = np.maximum(row_b, max(tab.pressure))
+        p_top = top + (pb - row_b)
         beyond = p >= p_top
-        measured = np.minimum(p, p_top)
+        measured = np.minimum(row, top)
         bo_top = interp1(measured, tab.pressure, tab.bo)
         why = "the PVT table, extrapolated beyond its rows, gives none there"
         _require_volume("oil", bo_top, p, t, why)
-        rs_b = np.clip(interp1(pb, tab.pressure, tab.rs), 0.0, self.gor)
+        rs_b = np.clip(interp1(row_b, tab.pressure, tab.rs), 0.0, self.gor)
         co, compression = self._undersaturated_co(p, p_top, pb, t, rs_b, bool(np.any(beyond)))
-        bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
         # Up to the last row the oil follows the measured volumes, and its
         # compressibility is their slope; the correlation's is that of ``bo`` beyond.
-        co = np.where(beyond, co, -interp1_slope(measured, tab.pressure, tab.bo) / bo_top)
+        co_row = -interp1_slope(measured, tab.pressure, tab.bo) / bo_top
+        bo = bo_top * np.exp(-compression)  # compression is 0 up to p_top
+        if own is not None:
+            bo_b = np.where(saturated, bo_top, interp1(row_b, tab.pressure, tab.bo))
+            _require_volume("oil", bo_b, pb, t, why)
+            expansion, ratio = self._table_expansion(own, t, rs, bo_top / bo_b)
+            bo, co_row = bo * expansion, co_row * ratio
+        co = np.where(beyond, co, co_row)
         return rs, bo, np.where(saturated, np.nan, co)
 
     def _rs_bo(self, p: FloatArray, t: FloatArray, pb: FloatArray) -> tuple[FloatArray, ...]:
@@ -943,6 +1101,21 @@ class BlackOil(Input):
         sggf = light if sggf < light else sggf
         return float(sggf), float(sggd)
 
+    def _first_free_gas_sg(self, rs: float) -> float:
+        """Gravity of the first free gas of the fluid, where its oil holds ``rs`` (m³/m³).
+
+        The limit of the free-gas gravity of :meth:`_gas_gravities` as the free gas goes
+        to none, which is one of two numbers. Where Katz's gravity of the dissolved gas
+        is above that of all the gas, the limit on γ_gd holds, and it leaves the first
+        free gas the lightest that the fluid can hold, γ_min
+        (:attr:`_lightest_gas_sg`). Where it is not, γ_gd = γ_gt, and the balance gives
+        the free gas the gravity of all the gas, γ_gt. Where no gas is free,
+        :meth:`properties` reports γ_gt in both cases: the pump chamber asks here for the
+        gas that is about to be free (:func:`rodlift.rodpump.intake._fillage_gas_sg`).
+        """
+        katz = float(_oil._katz_field(self.api, rs / units.SCF_PER_STB))
+        return self._lightest_gas_sg if katz > self.gas_sg else float(self.gas_sg)
+
     def _oil_viscosity(
         self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
     ) -> tuple[FloatArray, FloatArray]:
@@ -958,11 +1131,9 @@ class BlackOil(Input):
                 kinematic=self.viscosity_reference_kinematic,
             )
         )
-        mu_sat = as_array(_oil.live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
-        mu = as_array(
-            _oil._undersaturated_oil_viscosity(mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
-        )
-        return mu_od, mu
+        mu_sat = as_array(_oil._live_oil_viscosity(mu_od, rs, method=c.live_oil_viscosity))
+        mu = _oil._oil_viscosity(mu_od, mu_sat, p, pb, method=c.undersaturated_oil_viscosity)
+        return mu_od, as_array(mu)
 
     def _water_viscosity(self, t: FloatArray) -> FloatArray:
         """Water viscosity.
@@ -1048,7 +1219,7 @@ class BlackOil(Input):
             # Those of the oil are not reported for water alone, nor that of the water
             # viscosity without water; anything later, or of another kind, is left to
             # properties.
-            if len(caught) > from_water or (from_oil and not self._produces_oil):
+            if len(caught) > from_water or (from_oil and self._is_water_alone):
                 return None
             if any(said.category is not CorrelationRangeWarning for said in caught):
                 return None
@@ -1107,10 +1278,10 @@ class BlackOil(Input):
         mu_od = cp * float(dead)
         live = _oil._live_viscosity_field(c.live_oil_viscosity, mu_od / cp, rs / units.SCF_PER_STB)
         mu_sat = cp * float(live)
-        above = _oil._undersaturated_viscosity_field(
-            c.undersaturated_oil_viscosity, mu_sat / cp, p_f, pb_f
+        mu = _oil._oil_viscosity_field(
+            c.undersaturated_oil_viscosity, mu_od / cp, mu_sat / cp, p_f, pb_f
         )
-        return mu_od, cp * float(above)
+        return mu_od, cp * float(mu)
 
     def _single_water(self, p_f: float, t_f: float, rs: float) -> tuple[float, float, float]:
         """Gas in solution (m³/m³), volume factor and viscosity (Pa·s) of the water."""
@@ -1195,8 +1366,9 @@ class BlackOil(Input):
         Raises
         ------
         InvalidInputError
-            If a pressure or a temperature is not positive, or if Kartoatmodjo & Schmidt
-            is given a ``separator`` at 0 °F (255.37 K) or below.
+            If a pressure or a temperature is not positive, if their shapes do not go
+            together, or if Kartoatmodjo & Schmidt is given a ``separator`` at 0 °F
+            (255.37 K) or below.
         CorrelationDomainError
             If a correlation of the fluid has no finite value at a state: the dead-oil
             viscosity of Beggs & Robinson, written in °F, below 0 °F (255.37 K), for
@@ -1233,7 +1405,8 @@ class BlackOil(Input):
         ``Bo = Bob exp(−∫ co dp)``, integrated from ``pb`` to the pressure,
 
         or from the last row of a :class:`PVTTable`, up to which Bo is the table's and
-        ``co`` its slope. ``oil_compressibility`` is then the slope of ``bo`` at every
+        ``co`` its slope (both as :class:`PVTTable` says at another temperature than that of
+        the table). ``oil_compressibility`` is then the slope of ``bo`` at every
         pressure above the bubble point. With Vazquez and Beggs' ``co = A/p`` this is
         ``Bob (pb/p)**A``; Trube's chart is integrated exactly, cell by cell. Brill and
         Beggs [BrillBeggs1991]_ (pp. 2-9 to 2-9b) and Brill and Mukherjee
@@ -1282,6 +1455,23 @@ class BlackOil(Input):
         19 °API oil with 17 to 37 m³/m³ of methane at 300 K, whose density Sharma
         [Sharma1990]_ measured up to 35 MPa, by 24 to 36 % of ``c_dead``.
 
+        The viscosity above the bubble point is that of the chosen correlation, but not
+        above the one that the same oil has without its gas at that pressure and
+        temperature: gas in solution makes an oil less viscous, not more. An oil without
+        gas has
+
+        ``μ_dead = μ_od exp[α (p − p_atm)]``, with ``α = 5.50318e-5 + 3.77163e-5 μ_od**0.278``
+
+        per psi, for its viscosity at atmospheric pressure, ``μ_od``, in cP: the law of
+        Kouzel [Kouzel1965]_ as Fotias et al. [Fotias2022]_ reproduce it, from data of
+        1.22 to 134 cP and 423 to 6,015 psi. The correlations were fitted to oils with
+        gas. That of Vazquez and Beggs is a power of ``p/pb``, which has no limit as the
+        gas goes to zero and ``pb`` to atmospheric pressure: alone it gives an oil
+        without gas 3.9 times its viscosity at 20 MPa. Where the correlation for the gas
+        in solution gives an oil more than its dead oil has, as it does for a very thin
+        one, the limit is the viscosity at the bubble point. An oil without gas is the
+        limit of one whose gas goes to zero.
+
         Examples
         --------
         >>> from rodlift import units
@@ -1299,16 +1489,7 @@ class BlackOil(Input):
             single = self._single_state(pressure, temperature)
             if single is not None:
                 return single
-        p, t = np.broadcast_arrays(
-            as_array(pressure, "pressure"), as_array(temperature, "temperature")
-        )
-        # Refused before anything is said of the units: a state that is not possible is
-        # an error, and whoever turns warnings into errors is to see this one (#356).
-        if np.any(p <= 0.0) or np.any(t <= 0.0):
-            msg = "pressure (Pa, absolute) and temperature (K) must be positive"
-            raise InvalidInputError(msg)
-        check_pressure("pressure", pressure)
-        check_temperature("temperature", temperature)
+        p, t = _states(pressure, temperature)
         # A state without a pressure or a temperature (NaN, or infinite) has no
         # properties. It is evaluated at a state of the same call that has both, so that
         # it adds no warning of its own, and every property is NaN there.
@@ -1330,7 +1511,7 @@ class BlackOil(Input):
             rs, bo, co = self._rs_bo(p, t, pb)
             mu_od, mu_o = self._oil_viscosity(p, t, pb, rs)
         # Water alone: the oil is reported for completeness only.
-        _pass_on(said, ranges=self._produces_oil)
+        _pass_on(said, ranges=not self._is_water_alone)
 
         # Water
         fw = self.water_cut

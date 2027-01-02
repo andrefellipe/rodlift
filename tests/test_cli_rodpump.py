@@ -42,7 +42,7 @@ from hypothesis import strategies as st
 import rodlift.nodal
 import rodlift.rodpump
 from rodlift import _cli, units
-from rodlift._calculations import Answer
+from rodlift._calculations import FORMER_KEYS, Answer
 from rodlift._cli import NOT_OK, OK, REFUSED, reference
 from rodlift._status import MEANINGS
 from rodlift._tools import TOOLS, call
@@ -326,7 +326,7 @@ def test_the_measured_card_of_getting_started_gives_back_its_pump_card(
         "--card-csv", str(diagnosed),
     )  # fmt: skip
     assert (answer["command"], answer["status"]) == ("diagnose", "ok")
-    assert answer["result"]["pump_stroke"]["value"] == pytest.approx(2.12, abs=0.005)
+    assert answer["result"]["plunger_travel"]["value"] == pytest.approx(2.12, abs=0.005)
     assert answer["result"]["points"] == 1500  # every point of the cycle of the simulation
     simulated = np.array(column(folder / "cards.csv", "pump_load (N)"))
     found = np.array(column(diagnosed, "pump_load (N)"))
@@ -645,7 +645,8 @@ def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(
         "--discharge-pressure", "11.77e6 Pa", "--card-csv", str(file),
     )  # fmt: skip
     assert answer["result"] == {
-        "pump_stroke": quantity(float(direct.pump_stroke), "m"),
+        "plunger_travel": quantity(float(direct.plunger_travel), "m"),
+        "pump_stroke": quantity(float(direct.plunger_travel), "m"),  # its former name (#511)
         "peak_pump_load": quantity(float(np.max(direct.pump_load)), "N"),
         "minimum_pump_load": quantity(float(np.min(direct.pump_load)), "N"),
         "damping_coefficient": quantity(float(direct.damping_coefficient), "1/s"),
@@ -1717,8 +1718,16 @@ def test_the_table_of_a_command_has_the_numbers_of_its_json_with_six_figures(
     blocks, columns = read_back(lines)
     # The inputs, the result and the methods, each under its name and only where it has
     # any, with the parts of the result within it; then the columns, under their name.
+    # A key of the result under its former name is for a program, and not in the table.
+    former = FORMER_KEYS.get(command, {})
+    for_a_person = {
+        **answer,
+        "result": {key: value for key, value in answer["result"].items() if key not in former},
+    }
     assert blocks == {
-        part: as_blocks(answer[part]) for part in ("inputs", "result", "methods") if answer[part]
+        part: as_blocks(for_a_person[part])
+        for part in ("inputs", "result", "methods")
+        if answer[part]
     }
     asked: Any = answer["result"]
     for name_within in ON_REQUEST[command][0]:
@@ -1733,6 +1742,28 @@ def test_the_table_of_a_command_has_the_numbers_of_its_json_with_six_figures(
     assert table.err.splitlines() == [
         f"warning: {each['category']}: {one_line(each['message'])}" for each in answer["warnings"]
     ]
+
+
+def test_a_key_under_its_former_name_is_in_the_json_and_not_in_the_table(
+    well: Callable[[str], str], card: str
+) -> None:
+    """The travel of the plunger of a diagnosis, ``pump_stroke`` up to 1.1 (#511).
+
+    A program reads the JSON, which has the number under both keys until 2.0. A table is
+    for a person, who reads the new name. The stroke in the barrel keeps the name in the
+    table of a simulation.
+    """
+    words = ("diagnose", well("pumped"), card, *OF_THE_CARD)
+    result = written(*words)["result"]
+    assert list(result)[:2] == ["plunger_travel", "pump_stroke"]
+    assert result["pump_stroke"] == result["plunger_travel"]
+    table = run(*words)
+    assert (table.status, table.err) == (OK, "")
+    labels = [cells(line)[0] for line in table.out.splitlines()]
+    assert labels[labels.index("result") + 1] == "plunger_travel"
+    assert "pump_stroke" not in labels
+    simulated = run("simulate", well("shallow"), *AT_10_BAR)
+    assert "pump_stroke" in [cells(line)[0] for line in simulated.out.splitlines()]
 
 
 def test_a_result_with_parts_within_it_is_written_as_blocks(

@@ -39,7 +39,9 @@ import rodlift.rodpump
 from input_strategies import DIMENSIONS, STRATEGIES, numbers
 from rodlift import _tools, units
 from rodlift._calculations import (
+    FORMER_KEYS,
     Answer,
+    Former,
     Quantity,
     Units,
     _some,
@@ -366,7 +368,7 @@ def test_the_card_of_getting_started_is_diagnosed_as_its_page_says() -> None:
     written = answered("rod_pump_diagnose", asked)
     assert written["command"] == "diagnose"
     assert written["status"] == "ok"
-    assert value(written, "pump_stroke") == pytest.approx(2.12, abs=0.005)
+    assert value(written, "plunger_travel") == pytest.approx(2.12, abs=0.005)
     assert written["result"]["points"] == 1500
     # "largest difference (about 1 %)" of the fluid load, over the card that the answer
     # has points of.
@@ -1345,7 +1347,8 @@ def test_a_diagnosis_is_what_the_library_gives_to_the_last_digit(method: str) ->
     written = answered("rod_pump_diagnose", asked)
     chosen = _some(9, 500)
     expected = {
-        "pump_stroke": si(found.pump_stroke, "length"),
+        "plunger_travel": si(found.plunger_travel, "length"),
+        "pump_stroke": si(found.plunger_travel, "length"),  # its former name (#511)
         "peak_pump_load": si(float(np.max(found.pump_load)), "force"),
         "minimum_pump_load": si(float(np.min(found.pump_load)), "force"),
         "damping_coefficient": {"value": 0.3, "unit": "1/s"},
@@ -1384,10 +1387,10 @@ def test_the_damping_and_the_wellhead_pressure_of_a_diagnosis_are_those_given() 
         )
 
     default = answered("rod_pump_diagnose", base)
-    assert value(default, "pump_stroke") == direct().pump_stroke
+    assert value(default, "plunger_travel") == direct().plunger_travel
     assert default["inputs"] == {"discharge_pressure": {"value": 11.77e6, "unit": "Pa"}}
     damped = answered("rod_pump_diagnose", {**base, "damping_factor": 0.2})
-    assert value(damped, "pump_stroke") == direct(damping_factor=0.2).pump_stroke
+    assert value(damped, "plunger_travel") == direct(damping_factor=0.2).plunger_travel
     assert damped["inputs"]["damping_factor"] == 0.2
     assert value(damped, "damping_coefficient") == direct(damping_factor=0.2).damping_coefficient
     assert value(damped, "damping_coefficient") != value(default, "damping_coefficient")
@@ -1402,6 +1405,56 @@ def test_the_damping_and_the_wellhead_pressure_of_a_diagnosis_are_those_given() 
     )
     by_default = direct(damping_factor=_tools._DAMPING_FACTOR).damping_coefficient
     assert value(default, "damping_coefficient") == by_default
+
+
+def test_the_travel_of_a_diagnosis_is_also_under_the_key_that_it_had() -> None:
+    """``pump_stroke``, the key of the travel of the plunger up to 1.1 (#511).
+
+    In the answer of a simulation that key is the stroke in the barrel, which a diagnosis
+    does not have. A program that reads it from a diagnosis has its number until 2.0, in
+    the unit of the answer, and the schema of the answer names the key to read.
+    """
+    assert {command: dict(keys) for command, keys in FORMER_KEYS.items()} == {
+        "diagnose": {"pump_stroke": Former("plunger_travel", since="1.2.0", removal="2.0")}
+    }
+    base = {"rods": RODS, "card": A_CARD, "discharge_pressure": quantity(11.77, "MPa")}
+    in_si = answered("rod_pump_diagnose", base)["result"]
+    in_inches = answered("rod_pump_diagnose", {**base, "units": {"length": "in"}})["result"]
+    for result, unit in ((in_si, "m"), (in_inches, "in")):
+        assert list(result)[:2] == ["plunger_travel", "pump_stroke"]
+        assert result["pump_stroke"] == result["plunger_travel"]
+        assert result["pump_stroke"]["unit"] == unit
+    assert in_inches["pump_stroke"]["value"] == pytest.approx(in_si["pump_stroke"]["value"] / IN)
+    # The stroke in the barrel keeps the name in the answer of a simulation.
+    simulated = answered("rod_pump_simulate", AT_1300_M)["result"]
+    assert "pump_stroke" in simulated
+    assert "plunger_travel" not in simulated
+
+
+@pytest.mark.parametrize(
+    ("command", "key"),
+    [(command, key) for command, keys in FORMER_KEYS.items() for key in keys],
+)
+def test_the_schema_of_an_answer_says_which_key_replaces_a_former_one(
+    command: str, key: str
+) -> None:
+    """The text of a deprecation of the library, as the description of the key."""
+    former = FORMER_KEYS[command][key]
+    (name,) = (name for name, tool in TOOLS.items() if tool.command == command)
+    result = OUTPUTS[name]["properties"]["result"]
+    described = result["properties"]
+    assert described[key]["description"] == (
+        f"{key} is deprecated since rodlift {former.since} and will be removed in rodlift "
+        f"{former.removal}: read {former.now}, which has the same number"
+    )
+    # One number under two keys: the same kind of quantity, and both always there.
+    forms = [
+        {word: said for word, said in described[each].items() if word != "description"}
+        for each in (key, former.now)
+    ]
+    assert forms[0] == forms[1] != {}
+    assert {key, former.now} <= set(result["required"])
+    assert f"{key} is the former name" in TOOLS[name].description
 
 
 @pytest.mark.parametrize("geometry", sorted(DIMENSIONS))
@@ -1846,7 +1899,15 @@ def test_a_gas_locked_pump_below_its_reservoir_does_not_pump() -> None:
     assert result["intake_pressure"]["value"] == pytest.approx(1.2e6, rel=1e-3)
     assert result["rate"]["value"] < 0.01 * DAY
     (said,) = written["warnings"]
-    assert "(gas lock)" in said["message"]
+    # The warning of the simulation at the point: the travel of its plunger, and the
+    # travel that the fluid between its valves takes.
+    assert said["message"].startswith(
+        "the pump does not pump: no fluid came in through its standing valve in the last "
+        "cycle. The plunger travels "
+    )
+    assert " m in its barrel under a polished-rod stroke of 2.24 m, and the " in said["message"]
+    assert "free gas by volume at the intake), 1.47 m apart at their closest" in said["message"]
+    assert said["message"].endswith(" pressure, where the standing valve opens")
 
 
 def test_a_search_that_ends_on_a_jump_has_no_point(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1974,7 +2035,9 @@ def test_a_simulation_has_each_of_its_statuses_and_the_checks_have_the_same(name
         "intake_pressure": quantity(1.0, "MPa"),
     }
     written = reached(name, locked, "not_pumping")
-    assert "(gas lock)" in written["warnings"][0]["message"]
+    # 1.5 m between the valves: the plunger travels less than its gassy oil takes.
+    assert " m of plunger travel to go from the " in written["warnings"][0]["message"]
+    assert "(83.9 % free gas by volume at the intake), 1.47 m" in written["warnings"][0]["message"]
     if name == "rod_pump_simulate":
         assert written["result"]["liquid_rate"] == {"value": 0.0, "unit": "m3/s"}
         assert written["result"]["pump_stroke"]["value"] > 0.0

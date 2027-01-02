@@ -203,6 +203,7 @@ KINDS: Final[Mapping[str, Kind]] = MappingProxyType(
                     "MukherjeeBrill1985b",
                     "BrillMukherjee1999",
                     "MukherjeeBrill1983",
+                    "BrillBeggs1991",
                 ),
                 "hasan_kabir": (
                     "HasanKabir1988",

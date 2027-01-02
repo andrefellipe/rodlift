@@ -23,7 +23,7 @@ from rodlift.exceptions import (
 )
 from rodlift.flow import CorrelationName, FlowRegime, correlation_limits
 from rodlift.flow.oil_water import in_situ_water_holdup, liquid_mixture_density
-from rodlift.pvt import BlackOil, Correlations, gas
+from rodlift.pvt import BlackOil, Correlations, PVTTable, gas
 from rodlift.pvt.black_oil import AIR_DENSITY_STANDARD, WATER_DENSITY_STANDARD
 from rodlift.traverse import (
     Pipe,
@@ -657,7 +657,7 @@ HEAVY = BlackOil(
 
 
 def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
-    """A gas-free, very viscous oil up a narrow annulus: 25 MPa after 100 m, 185 after 200.
+    """A gas-free, very viscous oil up a narrow annulus: 64 MPa after 400 m, 613 after 700.
 
     Its viscosity grows with the pressure, and the pressure with the viscosity. Near
     1 GPa the gas z-factor has no solution, and the march ended in "vsg must be
@@ -686,14 +686,14 @@ def test_traverse_stops_where_the_fluid_model_gives_no_properties() -> None:
     assert "outside the range of the fluid model" in message
     reached = float(r.distance[-1] - r.distance[0])
     assert r.distance[-1] == 1800.0  # the part of the pipe next to the start, the outlet
-    assert 200.0 < reached < 400.0
+    assert 700.0 < reached < 900.0
     assert np.all(np.isfinite(r.pressure))
     assert math.isnan(r.end_pressure)
     assert 3.0e8 < r.last_pressure < 1.0e9
-    # The pressure does run away: each 100 m needs several times the last.
-    at_100, at_200 = (float(np.interp(d, r.distance, r.pressure)) for d in (1700.0, 1600.0))
-    assert at_100 == pytest.approx(25e6, rel=0.1)
-    assert at_200 == pytest.approx(185e6, rel=0.1)
+    # The pressure does run away: the 300 m after the first 400 need nine times as much.
+    at_400, at_700 = (float(np.interp(d, r.distance, r.pressure)) for d in (1400.0, 1100.0))
+    assert at_400 == pytest.approx(64e6, rel=0.1)
+    assert at_700 == pytest.approx(613e6, rel=0.1)
 
 
 def test_no_free_gas_stays_none_whatever_the_gas_volume_factor() -> None:
@@ -717,6 +717,9 @@ FROM_WELLHEAD: dict[str, Any] = {
     "pressure": 1.5e6, "start": "outlet", "inlet_temperature": 353.15, "outlet_temperature": 303.15,
 }  # fmt: skip
 JUMPY = ["hagedorn_brown_modified", "beggs_brill", "duns_ros", "orkiszewski", "hasan_kabir"]
+# What Hasan & Kabir say of their annular flow at the top of these wells, where the film is
+# thicker than in the paper (tests/flow/test_group_e.py); here only the steps are looked at.
+THICK_FILM = "Hasan & Kabir: annular flow with a liquid film"
 
 
 @pytest.mark.slow
@@ -734,6 +737,8 @@ def test_error_estimate_bounds_the_error_of_the_end_pressure(method: Correlation
         # Orkiszewski's slug density is below the no-slip density in most of this well,
         # and it says so (tests/flow/test_group_b.py); here only the steps are looked at.
         warnings.filterwarnings("ignore", "Orkiszewski: the slug density", CorrelationRangeWarning)
+        # Hasan & Kabir's annular flow, at the top, has a film of a tenth of the diameter.
+        warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
         r = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
         exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
     assert r.status == exact.status == "ok"
@@ -755,9 +760,11 @@ def test_step_control_resolves_a_change_of_regime_that_equal_segments_miss() -> 
     64 kPa off; the step control has a segment end within 10 cm of the change.
     """
     kw: dict[str, Any] = {"liquid_rate": 300.0 / 86400.0, "method": "hasan_kabir", **FROM_WELLHEAD}
-    exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
-    equal = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=50, **kw)
-    chosen = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
+        exact = pressure_traverse(DEEP_WELL, LIVE_OIL, error_tolerance=1e-7, **kw)
+        equal = pressure_traverse(DEEP_WELL, LIVE_OIL, segments=50, **kw)
+        chosen = pressure_traverse(DEEP_WELL, LIVE_OIL, **kw)
     assert abs(equal.end_pressure - exact.end_pressure) > 40.0e3
     assert abs(chosen.end_pressure - exact.end_pressure) < 3.0e3
     assert math.isnan(equal.pressure_error)
@@ -802,6 +809,7 @@ def test_bottomhole_pressure_varies_smoothly_with_the_rate(
     def curve(**kw: Any) -> np.ndarray:
         with warnings.catch_warnings():  # equal segments do not converge at a jump
             warnings.simplefilter("ignore", ConvergenceWarning)
+            warnings.filterwarnings("ignore", THICK_FILM, CorrelationRangeWarning)
             return np.array(
                 [
                     pressure_traverse(
@@ -1114,3 +1122,62 @@ def test_a_traverse_says_once_where_it_is_outside_a_chart(
     low, high = map(float, ranges[0].removeprefix(before).split(after)[0].split(" to "))
     assert low < high
     assert len({re.sub(r"[-+.e0-9]+", "0", each) for each in said}) == len(said) <= 3
+
+
+# --------------------------------------------------------------------------- #
+# A laboratory table along a pipe whose temperature changes (issue #532)
+# --------------------------------------------------------------------------- #
+def _tabled(temperature: float | None, **changes: Any) -> BlackOil:
+    """FLUID with a table of its own Rs and Bo at the temperature of the bottom of the well."""
+    pb = float(FLUID.bubble_point(T_IN))
+    rows = FLUID.properties(np.linspace(0.1e6, pb, 60), T_IN)
+    table = PVTTable(
+        pressure=tuple(np.linspace(0.1e6, pb, 60).tolist()),
+        rs=tuple(np.asarray(rows.rs).tolist()),
+        bo=tuple(np.asarray(rows.bo).tolist()),
+        bubble_point=pb,
+        temperature=temperature,
+    )
+    return dataclasses.replace(FLUID, pvt_table=table, **changes)
+
+
+@pytest.mark.parametrize("segments", [None, 30])
+def test_a_table_without_a_temperature_is_reported_once_along_a_well(
+    segments: int | None,
+) -> None:
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        as_it_is = _traverse(fluid=_tabled(None), segments=segments, start="outlet")
+    assert [w.category for w in record] == [RodliftWarning]
+    assert [w.filename for w in record] == [__file__]
+    assert str(record[0].message) == (
+        "the PVT table of the fluid has no temperature, and its Rs, Bo and bubble point were "
+        "used as they are all along a pipe whose temperature changes by 50 K, while an oil that "
+        "cools shrinks and holds more gas: give the table the temperature of its sample, "
+        "PVTTable(..., temperature=...)"
+    )
+    # With its temperature the table is the fluid that it was made from, and nothing is said.
+    expected = _traverse(segments=segments, start="outlet").end_pressure
+    moved = _traverse(fluid=_tabled(T_IN), segments=segments, start="outlet").end_pressure
+    assert moved == pytest.approx(expected, rel=1e-4)
+    assert as_it_is.end_pressure < 0.985 * expected
+
+
+def test_when_a_table_without_a_temperature_is_not_reported() -> None:
+    """A warning is an error here: where the temperature changes by 10 K or less, and for
+    water alone, which is a fluid with a hundred-thousandth of oil at most."""
+    _traverse(fluid=_tabled(None), start="outlet", outlet_temperature=T_IN - 10.0)
+    with pytest.raises(RodliftWarning, match=r"changes by 10\.1 K"):
+        _traverse(fluid=_tabled(None), start="outlet", outlet_temperature=T_IN - 10.1)
+    for water_cut in (1.0 - 1e-5, 1.0):
+        _traverse(fluid=_tabled(None, water_cut=water_cut), start="outlet")
+    with pytest.raises(RodliftWarning, match=r"has no temperature"):
+        _traverse(fluid=_tabled(None, water_cut=1.0 - 2e-5), start="outlet")
+
+
+@pytest.mark.stored_output
+def test_an_oil_is_one_percent_denser_10_k_below_the_temperature_of_its_table() -> None:
+    """What the limit of the report is worth: a table as it is misses this."""
+    fluid = _tabled(T_IN)
+    warm, cool = (float(fluid.properties(5e6, t).oil_density) for t in (T_IN, T_IN - 10.0))
+    assert cool / warm - 1.0 == pytest.approx(0.009, abs=1e-3)

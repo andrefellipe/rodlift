@@ -46,11 +46,13 @@ def _run(pipe: Pipe, fluid: BlackOil = OIL, **kw: Any) -> tuple[TraverseResult, 
 # No pressure of a result is below the limit
 
 
-def test_a_segment_out_of_iterations_does_not_end_below_one_atmosphere() -> None:
-    """2,607 m³/d in a tubing of 50.6 mm, which cannot carry it: the case of the issue.
+def test_the_case_of_the_issue_does_not_end_below_one_atmosphere() -> None:
+    """2,607 m³/d in a tubing of 50.6 mm, which cannot carry it.
 
     The smallest step ran out of iterations, and the trial that came next, which nothing
-    had evaluated, became the last node: 38,591 Pa, 14 µm after one at 345,456 Pa.
+    had evaluated, became the last node: 38,591 Pa, 14 µm after one at 345,456 Pa. That was
+    with Dukler's holdup chart as it was read until 1.1. As it is read now (#530) the march
+    stops 0.45 m earlier and meets no segment of that kind: the tests below hold those.
     """
     r, said = _run(
         Pipe.vertical_well(depth=2869.16, diameter=0.0506),
@@ -71,8 +73,8 @@ def test_a_segment_out_of_iterations_does_not_end_below_one_atmosphere() -> None
     assert r.status == "below_atmospheric"
     assert len(said) == 1
     assert "the pressure would fall below atmospheric" in said[0]
-    assert r.distance[-1] == pytest.approx(32.03, abs=0.01)
-    assert r.last_pressure == pytest.approx(345_456.0, rel=0.01)
+    assert r.distance[-1] == pytest.approx(31.58, abs=0.01)
+    assert r.last_pressure == pytest.approx(333_889.0, rel=0.01)
     assert np.min(r.pressure) >= u.P_STANDARD
 
 

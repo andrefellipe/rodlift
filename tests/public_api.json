@@ -1397,13 +1397,15 @@
     "pressure:tuple[float, ...]",
     "rs:tuple[float, ...]",
     "bo:tuple[float, ...]",
-    "bubble_point:float"
+    "bubble_point:float",
+    "temperature:float | None"
    ],
    "init": [
     "pressure:KEYWORD_ONLY:tuple[float, ...]",
     "rs:KEYWORD_ONLY:tuple[float, ...]",
     "bo:KEYWORD_ONLY:tuple[float, ...]",
-    "bubble_point:KEYWORD_ONLY:float"
+    "bubble_point:KEYWORD_ONLY:float",
+    "temperature:KEYWORD_ONLY:float | None=None"
    ],
    "members": {
     "from_dict": [
@@ -1571,13 +1573,15 @@
     "pressure:tuple[float, ...]",
     "rs:tuple[float, ...]",
     "bo:tuple[float, ...]",
-    "bubble_point:float"
+    "bubble_point:float",
+    "temperature:float | None"
    ],
    "init": [
     "pressure:KEYWORD_ONLY:tuple[float, ...]",
     "rs:KEYWORD_ONLY:tuple[float, ...]",
     "bo:KEYWORD_ONLY:tuple[float, ...]",
-    "bubble_point:KEYWORD_ONLY:float"
+    "bubble_point:KEYWORD_ONLY:float",
+    "temperature:KEYWORD_ONLY:float | None=None"
    ],
    "members": {
     "from_dict": [
@@ -1972,7 +1976,8 @@
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
-    "pump_stroke": "property -> float",
+    "plunger_travel": "property -> float",
+    "pump_stroke": "property -> Any",
     "to_dict": [
      "-> dict[str, Any]"
     ]
@@ -3114,7 +3119,8 @@
     "min_effective_load:KEYWORD_ONLY:FloatArray | None=None"
    ],
    "members": {
-    "pump_stroke": "property -> float",
+    "plunger_travel": "property -> float",
+    "pump_stroke": "property -> Any",
     "to_dict": [
      "-> dict[str, Any]"
     ]

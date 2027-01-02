@@ -28,12 +28,7 @@ from rodlift import units
 from rodlift._interp import interp1, interp1_point
 from rodlift._methods import resolve
 from rodlift._typing import ArrayLike, FloatArray, FloatOrArray, as_array, is_one_number, to_output
-from rodlift._validate import (
-    require_fraction,
-    require_gravity,
-    require_pressure,
-    require_temperature,
-)
+from rodlift._validate import require_arguments
 from rodlift.exceptions import InvalidInputError
 
 __all__ = [
@@ -139,6 +134,13 @@ def liquid_viscosity(
     float or ndarray
         Mixture viscosity, Pa·s.
 
+    Raises
+    ------
+    InvalidInputError
+        If ``oil_viscosity`` or ``water_viscosity`` is not positive and finite, if
+        ``water_fraction`` is not within 0 to 1, if their shapes do not go together, or if
+        ``method`` is unknown.
+
     Examples
     --------
     >>> from rodlift.pvt import liquid
@@ -147,8 +149,25 @@ def liquid_viscosity(
     >>> round(liquid.liquid_viscosity(5e-3, 0.5e-3, 0.3, method="woelflin") * 1e3, 3)
     15.0
     """
+    require_arguments(
+        oil_viscosity=oil_viscosity, water_viscosity=water_viscosity, water_fraction=water_fraction
+    )
+    return _liquid_viscosity(oil_viscosity, water_viscosity, water_fraction, method=method)
+
+
+def _liquid_viscosity(
+    oil_viscosity: ArrayLike,
+    water_viscosity: ArrayLike,
+    water_fraction: ArrayLike,
+    *,
+    method: LiquidViscosityMethod = "volumetric",
+) -> FloatOrArray:
+    """:func:`liquid_viscosity` without the checks of its inputs, for the package.
+
+    The functions of the package that evaluate a fluid many times check its state
+    once, and call this.
+    """
     method = resolve("liquid viscosity", method, LiquidViscosityMethod)
-    require_fraction("water_fraction", water_fraction)
     name: str = method
     if (
         is_one_number(oil_viscosity)
@@ -288,7 +307,8 @@ def gas_oil_surface_tension(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature`` or ``api`` is not positive.
+        If ``pressure``, ``temperature`` or ``api`` is not positive and finite, or if their
+        shapes do not go together.
 
     Warns
     -----
@@ -305,9 +325,7 @@ def gas_oil_surface_tension(
     >>> [round(v * 1e3, 2) for v in sigma.tolist()]
     [8.89, 1.0]
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
+    require_arguments(pressure=pressure, temperature=temperature, api=api)
     return _gas_oil_surface_tension(pressure, temperature, api)
 
 
@@ -351,7 +369,8 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
     Raises
     ------
     InvalidInputError
-        If ``pressure`` or ``temperature`` is not positive.
+        If ``pressure`` or ``temperature`` is not positive and finite, or if their shapes
+        do not go together.
 
     Warns
     -----
@@ -359,8 +378,7 @@ def gas_water_surface_tension(pressure: ArrayLike, temperature: ArrayLike) -> Fl
         If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
         700 K: a value in other units than Pa and K.
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
+    require_arguments(pressure=pressure, temperature=temperature)
     return _gas_water_surface_tension(pressure, temperature)
 
 
@@ -413,8 +431,8 @@ def liquid_surface_tension(
     Raises
     ------
     InvalidInputError
-        If ``pressure``, ``temperature`` or ``api`` is not positive, or
-        ``water_fraction`` is not within 0 to 1.
+        If ``pressure``, ``temperature`` or ``api`` is not positive and finite, if
+        ``water_fraction`` is not within 0 to 1, or if their shapes do not go together.
 
     Warns
     -----
@@ -422,10 +440,9 @@ def liquid_surface_tension(
         If ``pressure`` is outside 5 kPa to 1 GPa, or ``temperature`` outside 200 to
         700 K: a value in other units than Pa and K.
     """
-    require_pressure("pressure", pressure)
-    require_temperature("temperature", temperature)
-    require_gravity("api", api)
-    require_fraction("water_fraction", water_fraction)
+    require_arguments(
+        pressure=pressure, temperature=temperature, api=api, water_fraction=water_fraction
+    )
     return _liquid_surface_tension(pressure, temperature, api, water_fraction)
 
 

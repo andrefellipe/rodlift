@@ -74,10 +74,27 @@ class ReferenceBlackOil(BlackOil):
     does not take it below the compressibility of a dead oil and joins it to that for
     an oil with little gas. It gives an oil without gas a
     constant volume, ``Bo = 1``, which its pump chamber compresses with Vazquez & Beggs'
-    correlation evaluated with no gas and a gas gravity of zero. With this fluid the
-    reference data still check every other property and what is computed from them.
-    The oil keeps its mass: its density follows its volume.
+    correlation evaluated with no gas and a gas gravity of zero. Its viscosity above the
+    bubble point is that of the correlation, which rodlift does not take above the
+    viscosity of the oil without its gas. With this fluid the reference data still check
+    every other property and what is computed from them. The oil keeps its mass: its
+    density follows its volume.
     """
+
+    def _oil_viscosity(
+        self, p: FloatArray, t: FloatArray, pb: FloatArray, rs: FloatArray
+    ) -> tuple[FloatArray, FloatArray]:
+        dead, _ = super()._oil_viscosity(p, t, pb, rs)
+        c = self.correlations
+        with collect():  # said above
+            saturated = oil.live_oil_viscosity(dead, rs, method=c.live_oil_viscosity)
+        mu = oil._undersaturated_viscosity_field(
+            c.undersaturated_oil_viscosity,
+            as_array(units.pa_s_to_cp(saturated)),
+            as_array(units.pa_to_psi(p)),
+            as_array(units.pa_to_psi(pb)),
+        )
+        return dead, as_array(units.cp_to_pa_s(mu))
 
     def _undersaturated_co(
         self,

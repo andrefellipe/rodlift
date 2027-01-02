@@ -21,7 +21,7 @@ import math
 import re
 import sys
 import warnings
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, cast
 
 import numpy as np
@@ -415,6 +415,24 @@ def test_chamber_and_fluid_model_compress_the_oil_of_a_table_alike(
     bo = np.asarray(TABLED.properties(pressure, TEMPERATURE).bo)
     np.testing.assert_allclose(volume / volume[0], bo / bo[0], rtol=1e-13)
     assert volume[0] == bo[0]
+
+
+@pytest.mark.parametrize("sample", [300.0, 390.0])
+def test_chamber_follows_a_table_to_the_temperature_of_the_pump(sample: float) -> None:
+    """#532: the bubble point and the rows above it are moved from the temperature of the
+    sample to that of the pump, and the last one is where the correlation begins."""
+    assert TABLED.pvt_table is not None
+    table = replace(TABLED.pvt_table, temperature=sample)
+    fluid = replace(TABLED, pvt_table=table)
+    bubble_point = float(fluid.bubble_point(TEMPERATURE))
+    assert (bubble_point > table.bubble_point + 0.5e6) == (sample < TEMPERATURE)
+    last = max(table.pressure) + bubble_point - table.bubble_point
+    # From the bubble point, from just before the last row, and from beyond it.
+    for intake in (bubble_point, last - 0.2e6, last + 1.0e6):
+        pressure = np.linspace(intake, intake + 8.0e6, 65)
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+        bo = np.asarray(fluid.properties(pressure, TEMPERATURE).bo)
+        np.testing.assert_allclose(volume, bo, rtol=1e-13)
 
 
 def test_oil_taken_in_below_the_bubble_point_of_a_table_keeps_the_correlation() -> None:
@@ -874,22 +892,98 @@ def test_gas_locked_pump_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     assert run(fluid=GASSY).status == "ok"
 
 
-def test_gas_lock_warning_names_it() -> None:
-    result, messages = _warnings_of(
-        fluid=GASSY, pump=Pump(plunger_diameter=1.75 * IN, dead_space=1.5)
+def travel_needed(
+    result: RodPumpResult,
+    fluid: BlackOil,
+    pump: Pump,
+    *,
+    intake: float = INTAKE,
+    discharge: float = DISCHARGE,
+    fillage: float = 1.0,
+) -> float:
+    """The plunger travel that the fluid between the valves takes to go from the discharge
+    pressure to the intake pressure, m.
+
+    The fluid that fills the chamber at its shortest, at the discharge pressure, fills
+    ``v(p_i) / v(p_d)`` times that length at the intake pressure, by the volume law of
+    the chamber as the simulator tabulates it. In a cycle that repeats, the standing
+    valve opens where the plunger has travelled the difference.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        admitted = pump_fluid(
+            fluid, intake, TEMPERATURE, gas_separation_efficiency=pump.gas_separation_efficiency
+        )
+        _, volume, _ = simulator._chamber_table(
+            admitted, intake, discharge, TEMPERATURE, WATER_COMPRESSIBILITY, fillage
+        )
+    return result.min_valve_spacing * (float(volume[0] / volume[-1]) - 1.0)
+
+
+def gas_between_the_valves(
+    result: RodPumpResult, fluid: BlackOil, intake: float, fillage: float, separation: float = 0.0
+) -> str:
+    """The gas that the warning of a pump that does not pump names: the free gas of the
+    fluid after the separator, and for a pump that fills partly all the gas of what it
+    takes in."""
+    if fillage < 1.0:
+        taken_in = 100.0 * (1.0 - result.liquid_fraction)
+        return f"{taken_in:.3g} % gas by volume at the intake, at a fillage of {fillage:.3g}"
+    free = free_gas_fraction(fluid, intake, TEMPERATURE, gas_separation_efficiency=separation)
+    if free > 0.0:
+        return f"{100.0 * free:.3g} % free gas by volume at the intake"
+    return "no free gas"
+
+
+def said_of_a_pump_that_does_not_pump(result: RodPumpResult, needed: float, gas: str) -> str:
+    """The warning of a pump that takes in no fluid: the travel of its plunger, the travel
+    that the fluid between its valves takes to reach the intake pressure, and what gas
+    that fluid has. It names neither a cause nor a cure (#509). A plunger that travels
+    more than its fluid takes is in a cycle that does not repeat, and the warning says so.
+    """
+    said = (
+        "the pump does not pump: no fluid came in through its standing valve in the last "
+        f"cycle. The plunger travels {result.pump_stroke:.3g} m in its barrel under a "
+        f"polished-rod stroke of {result.stroke_length:.3g} m, and the fluid between the "
+        f"valves ({gas}), {result.min_valve_spacing:.3g} m apart at their closest, takes "
+        f"{needed:.3g} m of plunger travel to go from the discharge pressure to the intake "
+        "pressure, where the standing valve opens"
     )
+    if result.pump_stroke > needed:
+        said += (
+            ". The chamber held more fluid than that on the way up: the cycle is not one "
+            "that repeats, and a run of more cycles says whether the pump pumps"
+        )
+    return said
+
+
+def test_warning_of_a_gas_locked_pump_gives_the_two_travels() -> None:
+    """The comparison of ``test_gas_locked_pump_is_reported``, as lengths: the plunger
+    travels 2.24 m in its barrel, and the fluid left between the valves, 1.47 m apart at
+    their closest, takes 3.12 m to expand from the discharge pressure to the intake
+    pressure."""
+    locked = Pump(plunger_diameter=1.75 * IN, dead_space=1.5)
+    result, messages = _warnings_of(fluid=GASSY, pump=locked)
     assert result.status == "not_pumping"
-    assert len(messages) == 1
-    assert "does not pump" in messages[0]
-    assert "gas lock" in messages[0]
-    assert "76.6 % free gas" in messages[0]
+    needed = travel_needed(result, GASSY, locked)
+    assert messages == [
+        said_of_a_pump_that_does_not_pump(result, needed, "76.6 % free gas by volume at the intake")
+    ]
+    assert result.pump_stroke == pytest.approx(2.239, abs=2e-3)
+    assert result.min_valve_spacing == pytest.approx(1.468, abs=2e-3)
+    assert needed == pytest.approx(3.116, abs=5e-3)
+    assert result.stroke_length == 2.5 < needed
+    # The two ratios of that test: 2.5 and 3.12.
+    assert 1.0 + result.pump_stroke / result.min_valve_spacing == pytest.approx(2.525, abs=5e-3)
+    assert 1.0 + needed / result.min_valve_spacing == pytest.approx(3.123, abs=2e-3)
 
 
-def test_stroke_taken_up_by_the_tubing_stretch_does_not_pump_either() -> None:
+def test_stroke_taken_up_by_the_stretch_does_not_pump_either() -> None:
     """No gas: a 2.75 in plunger on unanchored tubing, 1 m of stroke, 2,500 m deep.
 
     The rods and the tubing stretch more than the polished rod travels; what is left
     for the plunger is less than the tubing recovers when the rods take the fluid load.
+    The warning says how little that is, 2 mm, and that the oil takes 7 mm.
     """
     deep = RodString(
         (
@@ -898,17 +992,444 @@ def test_stroke_taken_up_by_the_tubing_stretch_does_not_pump_either() -> None:
         ),
         polished_rod_diameter=1.25 * IN,
     )
+    wide = Pump(plunger_diameter=2.75 * IN, dead_space=0.5)
     result, messages = _warnings_of(
         rods=deep,
         tubing=Tubing(inner_diameter=2.992 * IN, outer_diameter=3.5 * IN, anchored=False),
-        pump=Pump(plunger_diameter=2.75 * IN, dead_space=0.5),
+        pump=wide,
         motion=SurfaceMotion(stroke_length=1.0, strokes_per_minute=6.0),
         discharge_pressure=2.2e7,
     )
     assert result.status == "not_pumping"
     assert result.liquid_rate == 0.0
-    assert any("does not pump" in m and "stretch of the tubing" in m for m in messages)
-    assert not any("gas lock" in m for m in messages)
+    needed = travel_needed(result, DEAD_OIL, wide, discharge=2.2e7)
+    assert messages == [said_of_a_pump_that_does_not_pump(result, needed, "no free gas")]
+    assert result.stroke_length == 1.0
+    assert (result.pump_stroke, needed) == pytest.approx((2.22e-3, 7.43e-3), rel=0.01)
+
+
+# The well of issue #509: a polished-rod stroke of 0.25 m, less than the rods alone
+# stretch under the fluid load of this pump (the next test). The oil with gas is
+# ``SOME_GAS``.
+SHORT_STROKE = SurfaceMotion(stroke_length=0.25, strokes_per_minute=8.0)
+ALL_WATER = BlackOil(api=30.0, gas_sg=0.7, gor=0.0, water_cut=1.0)
+SOME_FREE_GAS = "39.3 % free gas by volume at the intake"
+#: The rows of the issue, and two with the tubing anchored: the fluid, the pump, the
+#: tubing, and then what the warning says: the gas of the fluid between the valves, the
+#: travel of the plunger in its barrel and the travel that this fluid takes, m.
+NOT_PUMPING = {
+    "water": (ALL_WATER, {}, FREE, "no free gas", 1.39e-3, 2.32e-3),
+    "oil with gas": (SOME_GAS, {}, FREE, SOME_FREE_GAS, 34.6e-3, 0.272),
+    "its gas vented": (
+        SOME_GAS, {"gas_separation_efficiency": 1.0}, FREE, "no free gas", 2.49e-3, 6.34e-3,
+    ),
+    "a hundredth of the dead space": (
+        SOME_GAS, {"dead_space": 0.01}, FREE, SOME_FREE_GAS, 0.746e-3, 4.32e-3,
+    ),
+    "water, anchored": (ALL_WATER, {}, ANCHORED, "no free gas", 1.75e-3, 2.33e-3),
+    "oil with gas, anchored": (SOME_GAS, {}, ANCHORED, SOME_FREE_GAS, 48.5e-3, 0.272),
+}  # fmt: skip
+
+
+def test_rods_of_that_well_stretch_by_more_than_its_stroke_under_the_fluid_load() -> None:
+    """Hooke's law, with the fluid load of the pump on the rods at rest: 0.34 m, and
+    0.43 m with what the free tubing recovers. The polished rod travels 0.25 m. At an
+    intake pressure of 8 MPa the fluid load is 0.32 of that, and the two stretches are
+    0.11 m and 0.13 m."""
+
+    def stretch(intake: float) -> tuple[float, float]:
+        load = (DISCHARGE - intake) * PUMP.area
+        rods = sum(
+            load * each.length / (RODS.elastic_modulus * each.area) for each in RODS.sections
+        )
+        return rods, rods + load * RODS.length / (FREE.elastic_modulus * FREE.steel_area)
+
+    assert stretch(INTAKE) == pytest.approx((0.335, 0.427), abs=1e-3)
+    assert stretch(8.0e6) == pytest.approx((0.106, 0.135), abs=1e-3)
+    assert stretch(8.0e6)[1] < SHORT_STROKE.stroke_length < stretch(INTAKE)[0]
+
+
+@pytest.mark.parametrize("name", NOT_PUMPING)
+def test_warning_of_a_pump_that_does_not_pump_names_no_cause_and_no_cure(name: str) -> None:
+    """A stroke shorter than the stretch of the rods under the fluid load: the pump takes
+    in no fluid.
+
+    With free gas in its fluid the warning named a gas lock, and four cures: a smaller
+    dead space, a longer stroke, a higher intake pressure and a gas separator (#509). Of
+    those, the separator and the dead space of a hundredth leave the pump as it is, and
+    it does not pump water either. The warning now gives what tells the cases apart: the
+    plunger travels a fifth of the polished-rod stroke or less, and never what the fluid
+    between its valves takes.
+    """
+    fluid, changed, tubing, gas, travel, needed = NOT_PUMPING[name]
+    pump = Pump(**{"plunger_diameter": 1.75 * IN, "dead_space": 0.5, **changed})
+    result, messages = _warnings_of(fluid=fluid, pump=pump, tubing=tubing, motion=SHORT_STROKE)
+    assert result.status == "not_pumping"
+    has_to = travel_needed(result, fluid, pump)
+    assert messages[0] == said_of_a_pump_that_does_not_pump(result, has_to, gas)
+    for word in ("gas lock", "separator", "dead space", "let the pump work", "repeats"):
+        assert word not in messages[0]
+    assert result.pump_stroke == pytest.approx(travel, rel=0.01)
+    assert has_to == pytest.approx(needed, rel=0.01)
+    assert result.pump_stroke < has_to
+    assert result.pump_stroke < 0.2 * SHORT_STROKE.stroke_length
+    # Where the rods do not even move the plunger, a second warning says so.
+    assert [message[:24] for message in messages[1:]] == (
+        ["the plunger hardly moves"] if name == "water, anchored" else []
+    )
+
+
+def test_one_of_the_cures_that_the_warning_named_does_make_that_pump_work() -> None:
+    """A higher intake pressure: at 8 MPa, where the rods and the tubing stretch by
+    0.13 m of the 0.25 m under the fluid load, the same pump pumps the oil with gas
+    (#509)."""
+    result, messages = _warnings_of(
+        fluid=SOME_GAS, tubing=FREE, motion=SHORT_STROKE, intake_pressure=8.0e6
+    )
+    assert result.status == "ok"
+    assert messages == []
+    needed = travel_needed(result, SOME_GAS, PUMP, intake=8.0e6)
+    # What its plunger travels beyond what the fluid takes, the pump takes in.
+    assert result.pump_stroke == pytest.approx(0.132, abs=2e-3)
+    assert needed == pytest.approx(1.5e-3, abs=2e-4)
+    assert result.effective_pump_stroke == pytest.approx(result.pump_stroke - needed, abs=1e-4)
+
+
+def test_plunger_of_a_gas_locked_pump_can_travel_more_than_the_polished_rod() -> None:
+    """At 16 strokes/min, with a dead space of 3 m and a fluid that is 98 % gas at the
+    intake, the plunger travels 2.59 m under a polished-rod stroke of 2.5 m, and its
+    fluid takes 44.9 m. The travel of a plunger is not always a part of the stroke of
+    the polished rod, and the warning does not say that it is."""
+    fast = SurfaceMotion(stroke_length=2.5, strokes_per_minute=16.0)
+    foam = BlackOil(api=30.0, gas_sg=0.7, gor=200.0, water_cut=0.0)
+    wide = Pump(plunger_diameter=1.75 * IN, dead_space=3.0)
+    result, messages = _warnings_of(fluid=foam, pump=wide, motion=fast, intake_pressure=0.5e6)
+    assert result.status == "not_pumping"
+    needed = travel_needed(result, foam, wide, intake=0.5e6)
+    assert messages == [
+        said_of_a_pump_that_does_not_pump(result, needed, "97.8 % free gas by volume at the intake")
+    ]
+    assert result.pump_stroke == pytest.approx(2.59, abs=0.01)
+    assert needed == pytest.approx(44.9, abs=0.2)
+    assert result.stroke_length < result.pump_stroke < needed
+
+
+def test_first_cycle_from_rest_can_take_nothing_in_with_the_travel_to_do_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One cycle from rest of a pump that pumps: a dead space of 1 m, the gassy oil, and
+    free tubing.
+
+    At rest the chamber holds the fluid that fills its 1 m at the discharge pressure. On
+    the way down the valves come 3 cm closer than that, and the pump gives out what no
+    longer fits: it takes nothing in, and its status is that of a pump that does not
+    pump. From its lowest point the plunger has travelled 2.14 m, more than the 2.05 m
+    that the fluid left there takes to reach the intake pressure; but the chamber held
+    the fluid of the start on the way up, which takes 2.16 m. The warning gives the two
+    travels and says that the cycle is not one that repeats. The default run of the same
+    pump pumps.
+    """
+    eased = Pump(plunger_diameter=1.75 * IN, dead_space=1.0)
+    well: dict[str, Any] = {"fluid": GASSY, "pump": eased, "tubing": FREE}
+    result, messages = _warnings_of(cycles=1, **well)
+    assert result.status == "not_pumping"
+    needed = travel_needed(result, GASSY, eased)
+    assert (result.pump_stroke, needed) == pytest.approx((2.142, 2.052), abs=2e-3)
+    assert messages == [
+        said_of_a_pump_that_does_not_pump(result, needed, "76.6 % free gas by volume at the intake")
+    ]
+    assert messages[0].endswith(
+        " where the standing valve opens. The chamber held more fluid than that on the way "
+        "up: the cycle is not one that repeats, and a run of more cycles says whether the "
+        "pump pumps"
+    )
+    _, trace = traced(monkeypatch, cycles=1, **well)
+    spacing, pressure, charge, before = trace.last_cycle(400)
+    expansion = trace.model.tab_w[0]
+    # What the chamber holds, as its length at the discharge pressure: the spacing of
+    # the valves at rest, and then less, down to their closest.
+    assert before[0] == pytest.approx(trace.rest) == pytest.approx(eased.dead_space)
+    assert np.all(charge <= before)
+    assert charge[-1] == pytest.approx(result.min_valve_spacing) == pytest.approx(0.966, abs=1e-3)
+    # The fluid of the start is at the intake pressure where the valves are 3.12 m apart,
+    # and they get to 3.11 m: the standing valve stays closed.
+    assert np.max(spacing) == pytest.approx(3.108, abs=2e-3)
+    assert np.max(spacing) < before[0] * expansion == pytest.approx(3.123, abs=2e-3)
+    assert before[0] * expansion - result.min_valve_spacing == pytest.approx(2.157, abs=2e-3)
+    assert np.min(pressure) > INTAKE
+    assert run(**well).status == "ok"
+
+
+def test_cycle_that_takes_fluid_in_and_gives_none_out_is_said_not_to_repeat(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The third cycle from rest of a fast pump that fills a fifth, and that ends gas
+    locked: 16 strokes/min of 2.75 m, a dead space of 2.5 m, between 3.5 and 10.5 MPa.
+
+    In the first cycle the valves come within 2.25 m, and the chamber keeps the fluid
+    that fits there at the discharge pressure. In the third they stay 2.29 m apart and
+    the plunger travels 2.86 m: less than the fluid of those 2.29 m would take (2.89 m),
+    and more than the fluid that the chamber holds takes (2.80 m). The standing valve
+    opens and fluid comes in, which the way down compresses to 10.2 MPa: none leaves.
+    The warning says that, and nothing of the two travels, which do not say when the
+    valve of such a cycle opens. In the cycle after it, and in the default run, no fluid
+    comes in.
+    """
+    fast = SurfaceMotion(stroke_length=2.75, strokes_per_minute=16.0)
+    light = BlackOil(api=30.0, gas_sg=0.7, gor=16.0, water_cut=0.13)
+    roomy = Pump(plunger_diameter=1.75 * IN, dead_space=2.5)
+    low, high = 3.5e6, 10.5e6
+    well: dict[str, Any] = {
+        "fluid": light, "pump": roomy, "motion": fast, "fillage": 0.2,
+        "intake_pressure": low, "discharge_pressure": high,
+    }  # fmt: skip
+    result, messages = _warnings_of(cycles=3, **well)
+    assert result.status == "not_pumping"
+    assert result.liquid_rate == result.effective_pump_stroke == 0.0
+    assert messages == [
+        "the pump does not pump: fluid came in through its standing valve in the last cycle "
+        "and none left through its travelling valve. That cycle is not one that repeats: a "
+        "run of more cycles says whether the pump pumps"
+    ]
+    _, trace = traced(monkeypatch, cycles=3, **well)
+    spacing, pressure, charge, before = trace.last_cycle(400)
+    expansion = trace.model.tab_w[0]
+    # The chamber holds what the first cycle left it, which is less than fits between the
+    # valves at their closest in this one; it takes fluid in and gives none out.
+    assert before[0] == pytest.approx(2.2455, abs=1e-3)
+    assert before[0] < result.min_valve_spacing
+    assert np.all(charge >= before)
+    assert charge[-1] - before[0] == pytest.approx(0.0265, abs=1e-3)
+    assert np.min(pressure) == pytest.approx(low, rel=1e-12)
+    assert np.max(pressure) == pytest.approx(10.2e6, abs=0.05e6)
+    # The two travels of this cycle, and the travel that the fluid of the chamber takes.
+    needed = travel_needed(result, light, roomy, intake=low, discharge=high, fillage=0.2)
+    assert (
+        np.min(spacing)
+        == pytest.approx(result.min_valve_spacing)
+        == pytest.approx(2.2886, abs=1e-3)
+    )
+    assert (result.pump_stroke, needed) == pytest.approx((2.857, 2.895), abs=2e-3)
+    taken = before[0] * expansion - result.min_valve_spacing
+    assert taken == pytest.approx(2.797, abs=2e-3)
+    assert taken < result.pump_stroke < needed
+    for cycles in (4, None):
+        later, said = _warnings_of(cycles=cycles, **well)
+        assert later.status == "not_pumping"
+        enough = travel_needed(later, light, roomy, intake=low, discharge=high, fillage=0.2)
+        assert later.pump_stroke < enough
+        assert said == [
+            said_of_a_pump_that_does_not_pump(
+                later, enough, "81 % gas by volume at the intake, at a fillage of 0.2"
+            )
+        ]
+        assert "repeats" not in said[0]
+
+
+@pytest.mark.parametrize("tubing", [ANCHORED, FREE], ids=["anchored", "free"])
+def test_pump_stops_pumping_where_its_plunger_travels_what_its_fluid_takes(
+    tubing: Tubing,
+) -> None:
+    """The travel that the warning names is where the pump stops pumping.
+
+    With the gassy oil the pump of these tests pumps at a dead space of 0.5 m and does
+    not at one of 1.5 m. Between two dead spaces 0.02 mm apart, of which the smaller
+    pumps and the larger does not, the plunger travels what the fluid between the valves
+    needs (2.22 m with the tubing anchored, 2.13 m with it free) within 0.1 mm. Away
+    from there, what the plunger travels beyond it is the effective stroke.
+    """
+
+    def at(dead_space: float) -> tuple[RodPumpResult, float]:
+        pump = Pump(plunger_diameter=1.75 * IN, dead_space=dead_space)
+        result = run(fluid=GASSY, pump=pump, tubing=tubing)
+        return result, result.pump_stroke - travel_needed(result, GASSY, pump)
+
+    pumps, locked = 0.5, 1.5
+    for _ in range(16):
+        middle = 0.5 * (pumps + locked)
+        if at(middle)[0].status == "ok":
+            pumps = middle
+        else:
+            locked = middle
+    assert locked - pumps < 2e-5
+    (last, over), (first, under) = at(pumps), at(locked)
+    assert (last.status, first.status) == ("ok", "not_pumping")
+    assert abs(over) < 1e-4
+    assert abs(under) < 1e-4
+    assert last.pump_stroke == pytest.approx(2.22 if tubing.anchored else 2.13, abs=0.01)
+    assert last.effective_pump_stroke < 1e-4
+    assert first.effective_pump_stroke == 0.0
+    # A tenth of a metre of dead space to either side.
+    less, beyond = at(pumps - 0.1)
+    more, short = at(locked + 0.1)
+    assert (less.status, more.status) == ("ok", "not_pumping")
+    assert beyond == pytest.approx(0.235 if tubing.anchored else 0.229, abs=2e-3)
+    assert less.effective_pump_stroke == pytest.approx(beyond, abs=1e-4)
+    assert short == pytest.approx(-0.200 if tubing.anchored else -0.197, abs=2e-3)
+
+
+@settings(max_examples=40, deadline=None)
+@given(
+    gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
+    water_cut=st.floats(0.0, 1.0),
+    intake=st.floats(4.0e5, 6.0e6),
+    discharge=st.floats(7.0e6, 2.0e7),
+    dead_space=st.floats(0.1, 3.0),
+    separation=st.floats(0.0, 1.0),
+    fillage=st.one_of(st.just(1.0), st.floats(0.05, 1.0)),
+    stroke_length=st.floats(0.2, 3.0),
+    anchored=st.booleans(),
+)
+def test_a_pump_takes_in_what_its_plunger_travels_beyond_what_its_fluid_takes(
+    gor: float,
+    water_cut: float,
+    intake: float,
+    discharge: float,
+    dead_space: float,
+    separation: float,
+    fillage: float,
+    stroke_length: float,
+    anchored: bool,
+) -> None:
+    """In the well of the tests, at 8 strokes/min, whatever the fluid, the pump, its
+    fillage and the stroke of the polished rod.
+
+    The fluid left between the valves expands from the discharge pressure to the intake
+    pressure before the standing valve opens: over the travel that the warning of a pump
+    that does not pump names. What the plunger travels beyond it is the effective stroke.
+    A plunger that travels less takes in nothing, and the warning has the two travels.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    pump = Pump(
+        plunger_diameter=1.75 * IN, dead_space=dead_space, gas_separation_efficiency=separation
+    )
+    motion = SurfaceMotion(stroke_length=stroke_length, strokes_per_minute=8.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = simulate(
+            RODS, ANCHORED if anchored else FREE, pump, motion, fluid,
+            intake_pressure=intake, discharge_pressure=discharge, wellhead_pressure=1.0e6,
+            pump_temperature=TEMPERATURE, surface_temperature=300.0, damping_viscosity=0.01,
+            points_per_cycle=200, fillage=fillage,
+        )  # fmt: skip
+    assume(result.status != "pump_tagging")
+    # A run that has not become periodic says so, and its last cycle is not one that repeats.
+    assume(not any(issubclass(each.category, ConvergenceWarning) for each in caught))
+    assert result.status in ("ok", "not_pumping")
+    needed = travel_needed(result, fluid, pump, intake=intake, discharge=discharge, fillage=fillage)
+    beyond = result.pump_stroke - needed
+    # The band of the comparison: a run stops where its cycle repeats within ``TOL`` of
+    # the polished-rod stroke, and a difference of that size in the closest approach of
+    # the valves is ``v(p_i) / v(p_d)`` times as large in what their fluid fills at the
+    # intake pressure.
+    slack = TOL * stroke_length * (1.0 + needed / result.min_valve_spacing)
+    assert result.effective_pump_stroke == pytest.approx(max(beyond, 0.0), abs=slack)
+    said = [str(each.message) for each in caught if "does not pump" in str(each.message)]
+    if result.status == "ok":
+        assert beyond > -slack
+        assert said == []
+        return
+    assert beyond < slack
+    gas = gas_between_the_valves(result, fluid, intake, fillage, separation)
+    assert said == [said_of_a_pump_that_does_not_pump(result, needed, gas)]
+
+
+# Random wells seldom have the two cycles that do not repeat: one of each is given, with
+# the first cycle of a gas-locked pump, which gives fluid out and whose plunger travels
+# less than its fluid takes.
+@settings(max_examples=40, deadline=None)
+@example(
+    gor=50.0, water_cut=0.0, intake=1.5e6, discharge=1.1e7, dead_space=1.5, fillage=1.0,
+    stroke_length=2.5, strokes_per_minute=8.0, anchored=True, cycles=1,
+)  # fmt: skip
+@example(
+    gor=50.0, water_cut=0.0, intake=1.5e6, discharge=1.1e7, dead_space=1.0, fillage=1.0,
+    stroke_length=2.5, strokes_per_minute=8.0, anchored=False, cycles=1,
+)  # fmt: skip
+@example(
+    gor=16.0, water_cut=0.13, intake=3.5e6, discharge=1.05e7, dead_space=2.5, fillage=0.2,
+    stroke_length=2.75, strokes_per_minute=16.0, anchored=True, cycles=3,
+)  # fmt: skip
+@given(
+    gor=st.one_of(st.just(0.0), st.floats(5.0, 200.0)),
+    water_cut=st.floats(0.0, 1.0),
+    intake=st.floats(4.0e5, 6.0e6),
+    discharge=st.floats(7.0e6, 2.0e7),
+    dead_space=st.floats(0.1, 3.0),
+    fillage=st.one_of(st.just(1.0), st.floats(0.05, 1.0)),
+    stroke_length=st.floats(0.2, 3.0),
+    strokes_per_minute=st.floats(4.0, 16.0),
+    anchored=st.booleans(),
+    cycles=st.integers(1, 4),
+)
+def test_warning_of_a_pump_that_does_not_pump_says_what_its_last_cycle_did(
+    gor: float,
+    water_cut: float,
+    intake: float,
+    discharge: float,
+    dead_space: float,
+    fillage: float,
+    stroke_length: float,
+    strokes_per_minute: float,
+    anchored: bool,
+    cycles: int,
+) -> None:
+    """Whatever the well, after one to four cycles from rest, which need not repeat.
+
+    The status is that of a cycle that takes no fluid in or gives none out, and the
+    warning says which. Where none came in, it has the travel of the plunger and the
+    travel that the fluid between the valves takes. A plunger that travels more than
+    that held more fluid on the way up than fits between the valves at their closest,
+    and gave fluid out on the way down: the warning says that the cycle is not one that
+    repeats. Where fluid came in, the chamber holds more of it after the cycle than
+    before, and the warning says the same, and nothing of the two travels.
+    """
+    fluid = BlackOil(api=30.0, gas_sg=0.7, gor=gor, water_cut=water_cut)
+    pump = Pump(plunger_diameter=1.75 * IN, dead_space=dead_space)
+    motion = SurfaceMotion(stroke_length=stroke_length, strokes_per_minute=strokes_per_minute)
+    with pytest.MonkeyPatch.context() as patch, warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        trace = recording(patch)
+        result = simulate(
+            RODS, ANCHORED if anchored else FREE, pump, motion, fluid,
+            intake_pressure=intake, discharge_pressure=discharge, wellhead_pressure=1.0e6,
+            pump_temperature=TEMPERATURE, surface_temperature=300.0, damping_viscosity=0.01,
+            points_per_cycle=200, fillage=fillage, cycles=cycles,
+        )  # fmt: skip
+    said = [str(each.message) for each in caught if "does not pump" in str(each.message)]
+    if result.status != "not_pumping":
+        assert said == []
+        return
+    spacing, _, charge, before = trace.last_cycle(200)
+    # What came in and what left in the cycle, as plunger travel at the intake pressure,
+    # and the least of it that counts as a flow.
+    expansion = trace.model.tab_w[0]
+    came_in = expansion * math.fsum(np.clip(charge - before, 0.0, None))
+    left = expansion * math.fsum(np.clip(before - charge, 0.0, None))
+    least = simulator._NO_FLOW * stroke_length
+    assert min(came_in, left) <= least
+    if came_in > least:
+        assert said == [
+            "the pump does not pump: fluid came in through its standing valve in the last "
+            "cycle and none left through its travelling valve. That cycle is not one that "
+            "repeats: a run of more cycles says whether the pump pumps"
+        ]
+        assert charge[-1] > before[0]
+        # None left on the way down, so the fluid that the cycle found fits between the
+        # valves at their closest: it reaches the intake pressure in less travel than
+        # the fluid of that spacing takes, and the two travels are not given.
+        assert before[0] <= np.min(spacing) + least
+        return
+    needed = travel_needed(result, fluid, pump, intake=intake, discharge=discharge, fillage=fillage)
+    gas = gas_between_the_valves(result, fluid, intake, fillage)
+    assert said == [said_of_a_pump_that_does_not_pump(result, needed, gas)]
+    if result.pump_stroke > needed:
+        assert said[0].endswith(" and a run of more cycles says whether the pump pumps")
+        top = int(np.argmax(spacing))
+        assert charge[top] > result.min_valve_spacing
+        assert np.any(charge[top:] < before[top:])
+    else:
+        assert said[0].endswith(" where the standing valve opens")
 
 
 def test_pump_that_works_emits_no_such_warning() -> None:
@@ -2036,7 +2557,7 @@ def test_start_up_that_passes_the_standing_valve_leaves_the_pump_its_own_chamber
     closing = int(np.flatnonzero(~valve[3])[0])
     assert 0 < closing < 20
     assert np.all(bottom[3, :closing] == smallest[2])
-    assert spacing[3, closing - 1] == pytest.approx(2.05e-3, abs=1e-5)
+    assert spacing[3, closing - 1] == pytest.approx(2.015e-3, abs=1e-5)
     assert np.all(bottom[3, closing:] == 0.0)
     assert np.all(bottom[4:] == 0.0)
     assert len(smallest) > 6

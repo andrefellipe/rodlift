@@ -20,7 +20,9 @@ uv run mkdocs build --strict # documentation
 ```
 
 The five checks pass before a change is called ready. Run one file of tests while you
-work (`uv run pytest tests/test_inflow.py`) and all of them before you finish.
+work (`uv run pytest tests/test_inflow.py`) and all of them before you finish:
+`uv run pytest -n logical --dist loadfile` runs them in as many processes as the machine
+has processors, as the jobs of the CI do.
 
 ## How the work is organised
 

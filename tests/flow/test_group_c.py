@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
+import statistics
 import warnings
 from typing import Any
 
@@ -11,14 +13,25 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from rodlift import units as u
-from rodlift.exceptions import CorrelationRangeWarning
-from rodlift.flow import FlowState, GradientResult, get_correlation, pressure_gradient
-from rodlift.flow.correlations.guzhov import guzhov
+from rodlift.exceptions import CorrelationDomainError, CorrelationRangeWarning
+from rodlift.flow import (
+    FlowState,
+    GradientResult,
+    available_correlations,
+    correlation_limits,
+    get_correlation,
+    pressure_gradient,
+    single_phase_gradient,
+)
+from rodlift.flow.correlations.guzhov import _WET_GAS, guzhov
 from rodlift.flow.correlations.mukherjee_brill import _wetted_angle, mukherjee_brill
 from rodlift.flow.correlations.olujic import olujic
 from rodlift.flow.correlations.pearson import pearson
 from rodlift.flow.correlations.yocum import yocum
+from rodlift.flow.friction import moody_friction_factor
 from rodlift.flow.state import FlowRegime
+from rodlift.pvt import BlackOil
+from rodlift.traverse import Pipe, pressure_traverse
 
 NAMES = ("mukherjee_brill", "pearson", "yocum", "guzhov", "olujic")
 
@@ -114,7 +127,9 @@ def test_wetted_angle_inverts_holdup(hl: float) -> None:
 
 
 def test_mukherjee_brill_stratified_full_holdup_raises() -> None:
-    with pytest.raises(ValueError, match="stratified"):
+    # 41 cp: an N_L of 0.2, and the holdup equation of stratified flow gives a full pipe
+    # from 0.193 at this inclination.
+    with pytest.raises(ValueError, match=r"no holdup at .* N_L of 0\.2: from an N_L of 0\.193"):
         mukherjee_brill(field_state(0.07, 5.8, angle_deg=-74.0, visl=41.0, sigma=27.0))
 
 
@@ -318,6 +333,224 @@ def test_guzhov_uses_pipe_roughness() -> None:
     smooth = guzhov(field_state(3.0, 4.0, angle_deg=0.0, rough_ft=0.0))
     rough = guzhov(field_state(3.0, 4.0, angle_deg=0.0, rough_ft=0.001))
     assert rough.friction > smooth.friction
+
+
+# Guzhov in a line of wet gas: the line of the issue, 150 mm at 2 MPa (#529).
+WET_GAS: dict[str, Any] = {
+    "rho_l": 750.0,
+    "rho_g": 15.2,
+    "mu_l": 1.0e-3,
+    "mu_g": 1.3e-5,
+    "sigma": 0.02,
+    "diameter": 0.15,
+    "roughness": 4.6e-5,
+    "pressure": 2.0e6,
+    "inclination": 0.0,
+}
+
+
+def of_guzhov(state: FlowState) -> tuple[GradientResult, list[str]]:
+    """The result of the method and what it says."""
+    with warnings.catch_warnings(record=True) as record:
+        warnings.simplefilter("always")
+        result = guzhov(state)
+    assert all(each.category is CorrelationRangeWarning for each in record)
+    assert all(each.filename == __file__ for each in record)
+    return result, [str(each.message) for each in record]
+
+
+def friction_of_the_gas_alone(state: FlowState) -> float:
+    return single_phase_gradient(dataclasses.replace(state, vsl=0.0)).friction
+
+
+@pytest.mark.parametrize(
+    ("vsl", "vsg", "chart"),
+    [
+        # Wet gas: the chart for Froude numbers of 4 or more, on its last straight line.
+        (0.0033, 3.0, 2.771 + (5.0 - 2.771) * (3.0 / 3.0033 - 0.9) / 0.1),
+        (0.006, 3.0, 2.771 + (5.0 - 2.771) * (3.0 / 3.006 - 0.9) / 0.1),
+        # A slow flow with half of each, at a Froude number of 0.0272: the chart begins at
+        # 0.4, and the method goes on along the line through its points at 0.8 and 0.4.
+        (0.1, 0.1, 1.514 + (1.514 - 1.385) * (0.4 - 0.02719) / 0.4),
+    ],
+)
+def test_guzhov_friction_of_stratified_flow_is_that_of_the_book(
+    vsl: float, vsg: float, chart: float
+) -> None:
+    """Eqs. 4.13 to 4.16 of Brill & Beggs (1991, pp. 4-17 and 4-19), written again."""
+    state = FlowState(vsl=vsl, vsg=vsg, **WET_GAS)
+    diameter, rho_l, rho_g = state.diameter, state.rho_l, state.rho_g
+    vm = vsl + vsg
+    lam_l, lam_g = vsl / vm, vsg / vm
+    froude = vm**2 / (9.80665 * diameter)
+    assert froude < 0.2 * math.exp(-2.5 * lam_g) / lam_l
+    gas = 0.81 * lam_g * (1.0 - math.exp(-2.2 * math.sqrt(froude)))
+    rho_n = lam_l * rho_l + lam_g * rho_g
+    k = lam_l * (gas + lam_g * rho_g / rho_n * (lam_g - gas)) / gas
+    rho_k = rho_l * lam_l**2 / (1.0 - gas) + rho_g * lam_g**2 / gas
+    reynolds = rho_k * vm * diameter / (lam_l * state.mu_l + lam_g * state.mu_g)
+    factor = chart * moody_friction_factor(reynolds, state.roughness / diameter)
+    result, _ = of_guzhov(state)
+    assert result.regime is FlowRegime.STRATIFIED
+    assert result.holdup == pytest.approx(1.0 - gas, rel=1e-5)
+    assert result.friction == pytest.approx(factor * rho_n * vm**2 * k / (2.0 * diameter), rel=1e-4)
+
+
+def test_guzhov_says_that_little_liquid_leaves_little_friction() -> None:
+    """The friction vanishes with the liquid, where that of the gas alone should be left."""
+    shares = []
+    for vsl in (0.0033, 0.006, 0.008):
+        state = FlowState(vsl=vsl, vsg=3.0, **WET_GAS)
+        result, said = of_guzhov(state)
+        shares.append(result.friction / friction_of_the_gas_alone(state))
+        assert result.regime is FlowRegime.STRATIFIED
+        assert said == [_WET_GAS.format(state.no_slip_holdup, shares[-1])]
+    assert shares == pytest.approx([0.0070, 0.0132, 0.0180], abs=0.00005)
+    assert said[0].startswith(
+        "Guzhov: stratified flow of a gas with a no-slip liquid fraction of 0.0027, where the "
+        "friction of the method is 0.018 times that of the gas flowing alone. "
+    )
+    # With 0.3 % of liquid the flow is slug flow, which has more friction than the gas.
+    slug = FlowState(vsl=0.009, vsg=3.0, **WET_GAS)
+    result, said = of_guzhov(slug)
+    assert (result.regime, said) == (FlowRegime.SLUG, [])
+    assert result.friction / friction_of_the_gas_alone(slug) == pytest.approx(3.96, abs=0.005)
+
+
+def test_guzhov_has_a_value_below_a_froude_number_of_4_up_to_a_gas_fraction_of_0_817() -> None:
+    velocity = math.sqrt(3.999 * 9.80665 * WET_GAS["diameter"])
+    at = [
+        FlowState(vsl=(1.0 - gas) * velocity, vsg=gas * velocity, **WET_GAS)
+        for gas in (0.816, 0.818)
+    ]
+    assert of_guzhov(at[0])[0].regime is FlowRegime.SLUG
+    with pytest.raises(CorrelationDomainError, match=r"no-slip gas fraction 0\.818 > 0\.817"):
+        guzhov(at[1])
+
+
+def test_guzhov_wet_gas_is_stratified_below_0_42_percent_of_liquid_only() -> None:
+    """Above a gas fraction of 0.817 the method has a value from a Froude number of 4 up.
+
+    With so much gas the flow is then stratified for 4 < 0.2 exp(-2.5 lam_g) / lam_L at
+    the least, and the stratified flows of the method have less than 0.42 % of liquid or
+    more than 18 %.
+    """
+    limit = 0.0
+    for _ in range(60):
+        limit = 0.05 * math.exp(-2.5 * (1.0 - limit))
+    assert limit == pytest.approx(0.00415, abs=0.000005)
+    velocity = math.sqrt(4.0001 * 9.80665 * WET_GAS["diameter"])
+    for factor, regime, reports in ((0.99, "STRATIFIED", 1), (1.01, "SLUG", 0)):
+        lam = factor * limit
+        state = FlowState(vsl=lam * velocity, vsg=(1.0 - lam) * velocity, **WET_GAS)
+        result, said = of_guzhov(state)
+        assert (result.regime.name, len(said)) == (regime, reports)
+
+
+@given(
+    liquid_fraction=st.floats(-3.0, -2.3) | st.floats(-3.0, -0.01),
+    froude=st.floats(0.6, 1.2) | st.floats(-3.0, 4.0),
+    diameter=st.floats(0.05, 1.0),
+    rho_l=st.floats(650.0, 1050.0),
+    rho_g=st.floats(0.0, 2.3),
+    mu_l=st.floats(-4.0, 0.0),
+    mu_g=st.floats(1.0e-5, 2.0e-5),
+    roughness=st.floats(0.0, 3.0e-4),
+    degrees=st.floats(0.0, 9.0),
+)
+def test_guzhov_friction_is_not_below_that_of_the_gas_alone_unless_it_says_so(
+    liquid_fraction: float,
+    froude: float,
+    diameter: float,
+    rho_l: float,
+    rho_g: float,
+    mu_l: float,
+    mu_g: float,
+    roughness: float,
+    degrees: float,
+) -> None:
+    """A liquid takes some of the pipe from the gas, whose friction can only grow."""
+    lam = 10.0**liquid_fraction
+    velocity = math.sqrt(10.0**froude * 9.80665 * diameter)
+    state = FlowState(
+        vsl=lam * velocity,
+        vsg=(1.0 - lam) * velocity,
+        rho_l=rho_l,
+        rho_g=10.0**rho_g,
+        mu_l=10.0**mu_l,
+        mu_g=mu_g,
+        sigma=0.02,
+        diameter=diameter,
+        roughness=roughness,
+        pressure=2.0e6,
+        inclination=math.radians(degrees),
+    )
+    try:
+        result, said = of_guzhov(state)
+    except CorrelationDomainError:
+        return
+    share = result.friction / friction_of_the_gas_alone(state)
+    wet_gas = result.regime is FlowRegime.STRATIFIED and lam < 0.00416
+    assert said == ([_WET_GAS.format(state.no_slip_holdup, share)] if wet_gas else [])
+    assert wet_gas or share >= 1.0
+
+
+@pytest.mark.stored_output
+def test_friction_of_wet_gas_on_the_scope_page() -> None:
+    """The line of 150 mm with the gas at 3 m/s: `guzhov`, the gas alone, and the others."""
+    others = [
+        name
+        for name in available_correlations()
+        # `olujic` needs the compressibility factor of the gas, which a state has not. How
+        # `dukler` reads its chart is the subject of #530, which moves its numbers.
+        if correlation_limits(name).covers_inclination(0.0)
+        and name not in {"guzhov", "olujic", "dukler"}
+    ]
+    assert len(others) == 11
+    frictions, medians = [], []
+    for vsl in (0.0033, 0.006, 0.008, 0.009):
+        state = FlowState(vsl=vsl, vsg=3.0, **WET_GAS)
+        frictions.append(of_guzhov(state)[0].friction)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", CorrelationRangeWarning)
+            medians.append(
+                statistics.median(pressure_gradient(state, method=each).friction for each in others)
+            )
+    assert friction_of_the_gas_alone(state) == pytest.approx(7.42, abs=0.005)
+    assert frictions == pytest.approx([0.0521, 0.0980, 0.1338, 29.41], rel=1e-3)
+    assert medians == pytest.approx([12.66, 13.59, 14.34, 15.59], abs=0.01)
+
+
+@pytest.mark.stored_output
+def test_guzhov_in_the_wet_gas_line_of_the_scope_page() -> None:
+    """10 km of the line with 6 and 12 m³/d of condensate and 12,000 m³/m³ of gas."""
+    line = Pipe.straight(10_000.0, 0.0, 0.15)
+    fluid = BlackOil(api=55.0, gas_sg=0.7, gor=12_000.0)
+    drops: dict[float, list[float]] = {}
+    said: dict[float, list[str]] = {}
+    for rate in (6.0, 12.0):
+        for method in ("guzhov", "beggs_brill_palmer", "oliemans", "lockhart_martinelli"):
+            with warnings.catch_warnings(record=True) as record:
+                warnings.simplefilter("always")
+                result = pressure_traverse(
+                    line,
+                    fluid,
+                    liquid_rate=rate / 86_400.0,
+                    pressure=2.0e6,
+                    start="outlet",
+                    inlet_temperature=310.0,
+                    outlet_temperature=310.0,
+                    method=method,
+                )
+            assert result.status == "ok"
+            drops.setdefault(rate, []).append((result.end_pressure - 2.0e6) / 1e3)
+            said.setdefault(rate, []).extend(str(each.message) for each in record)
+            if method == "guzhov":
+                pattern = FlowRegime.STRATIFIED if rate < 10.0 else FlowRegime.SLUG
+                assert set(result.regime) == {pattern}
+    assert drops[6.0] == pytest.approx([0.595, 67.0, 59.7, 92.0], abs=0.05)
+    assert drops[12.0] == pytest.approx([689.8, 295.8, 218.1, 360.0], abs=0.05)
+    assert said[6.0] == [_WET_GAS.format(0.0017, 0.011)]
 
 
 # ---------------------------------------------------------------------- Olujic

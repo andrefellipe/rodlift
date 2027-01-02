@@ -107,14 +107,16 @@ def test_gas_viscosity_of_lee_gonzalez_and_eakin(
 @settings(max_examples=200, deadline=None)
 @given(rs=gas_oil_ratios, temperature=temperatures, api=api_gravities, gas_sg=gas_gravities)
 @example(rs=100.0, temperature=350.0, api=35.0, gas_sg=0.75)
+@example(rs=2.7, temperature=295.0, api=43.0, gas_sg=1.0)  # below standard pressure
 def test_bubble_point_and_solution_gor_of_glaso(
     rs: float, temperature: float, api: float, gas_sg: float
 ) -> None:
     theirs = MPA * float(
         neftpy_oil.unf_pb_Glaso_MPaa(temperature, rs, units.api_to_sg(api), gas_sg)
     )
+    # rodlift returns no less than standard pressure, the bubble point of an oil without gas.
     ours = oil.bubble_point_pressure(rs, temperature, api, gas_sg, method="glaso")
-    assert ours == pytest.approx(theirs, rel=1e-10)
+    assert ours == pytest.approx(max(theirs, units.P_STANDARD), rel=1e-10)
     # Glasø's correlation is written for the bubble point. rodlift's solution gas-oil ratio
     # is its inverse: at the bubble point of neftpy it is the ratio that neftpy started from.
     back = oil.solution_gor(theirs, temperature, api, gas_sg, method="glaso")

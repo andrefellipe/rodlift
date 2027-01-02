@@ -98,13 +98,15 @@ def traverse(change: dict[str, float], **options: Any) -> str:
     ).status  # fmt: skip
 
 
-def point(inflow: Any, change: dict[str, float] | None = None, **options: Any) -> str:
+def point(
+    inflow: Any, change: dict[str, float] | None = None, *, tolerance: float = 1e-6, **options: Any
+) -> str:
     w = {**WELL, **(change or {})}
     outflow = tubing_outflow(
         pipe(w), oil(w), wellhead_pressure=w["pressure"], bottomhole_temperature=w["inlet"],
         surface_temperature=w["outlet"], **options,
     )  # fmt: skip
-    return operating_point(inflow, outflow, points=5).status
+    return operating_point(inflow, outflow, points=5, tolerance=tolerance).status
 
 
 def string(w: dict[str, float]) -> RodString:
@@ -616,14 +618,17 @@ def test_a_diagnosis_without_finite_numbers_is_refused() -> None:
 EXTREMES = (0.0, 5e-324, 1e-300, 1e-160, 1e-12, 1e36, 1e160, 1e300, 1.7e308)
 
 
+ANY_NUMBER = st.one_of(
+    st.sampled_from(EXTREMES),
+    st.floats(-323.0, 308.0).map(lambda x: 10.0**x),
+    st.floats(-31.0, 31.0).map(lambda x: 10.0**x),
+)
+"""Anything that a float holds from zero up."""
+
+
 def anywhere(base: dict[str, float]) -> st.SearchStrategy[dict[str, float]]:
     """One to three of the numbers, each anything that a float holds from zero up."""
-    number = st.one_of(
-        st.sampled_from(EXTREMES),
-        st.floats(-323.0, 308.0).map(lambda x: 10.0**x),
-        st.floats(-31.0, 31.0).map(lambda x: 10.0**x),
-    )
-    return st.dictionaries(st.sampled_from(sorted(base)), number, min_size=1, max_size=3)
+    return st.dictionaries(st.sampled_from(sorted(base)), ANY_NUMBER, min_size=1, max_size=3)
 
 
 def ends_well(call: Callable[[], str]) -> None:
@@ -730,13 +735,61 @@ def test_an_inflow_is_the_same_at_every_size_of_its_rates_and_pressures(
     inflow=anywhere(INFLOW),
     kind=st.sampled_from(KINDS),
     method=st.sampled_from(available_correlations()),
+    tolerance=ANY_NUMBER,
 )
 def test_an_operating_point_ends_well_whatever_its_numbers(
-    well: dict[str, float], inflow: dict[str, float], kind: str, method: str
+    well: dict[str, float], inflow: dict[str, float], kind: str, method: str, tolerance: float
 ) -> None:
     ends_well(lambda: point(an_inflow(kind, inflow), well, method=method, segments=4))
     ends_well(lambda: point(an_inflow(kind, {}), well, method=method, segments=4))
     ends_well(lambda: point(an_inflow(kind, inflow), {}, method=method, segments=4))
+    ends_well(
+        lambda: point(an_inflow(kind, {}), {}, method=method, segments=4, tolerance=tolerance)
+    )
+
+
+@settings(max_examples=300, deadline=None)
+@example({"test_rate": 5e-324}, "vogel", 0.3, 0.0, 5, 1e-6)
+@example({"test_rate": 1e-320}, "fetkovich", 0.3, 0.0, 40, 1e-6)
+@example({"test_rate": 1e-318}, "wiggins", 0.3, 0.1, 5, sys.float_info.epsilon)
+@example(
+    {"test_rate": 1e-319, "reservoir": 1.0, "test_pressure": 0.5}, "composite of a test",
+    0.5, 0.0, 3, 1e-6,
+)  # fmt: skip
+@example({"index": 5e-324, "reservoir": 1.0}, "linear", 0.3, 0.0, 5, 1e-6)
+@example({"index": 1e-320, "reservoir": 1.0, "bubble_point": 0.5}, "composite", 0.1, 0.0, 5, 1e-6)
+@example({}, "linear", 0.3, 0.1, 5, 1.2e-16)
+@example({}, "vogel", 0.3, 0.1, 5, 5e-324)
+@given(
+    inflow=anywhere(INFLOW),
+    kind=st.sampled_from(KINDS),
+    start=ANY_NUMBER,  # outflow pressure at zero rate / reservoir pressure
+    rise=ANY_NUMBER,  # its rise up to the maximum rate / reservoir pressure
+    points=st.integers(2, 40),
+    tolerance=ANY_NUMBER,
+)
+def test_an_operating_point_of_curves_in_closed_form_ends_well_whatever_its_numbers(
+    inflow: dict[str, float], kind: str, start: float, rise: float, points: int, tolerance: float
+) -> None:
+    """The outflow is a straight line, which has a value at every rate: the search bisects.
+
+    Until 1.2 it did not end with a tolerance below the distance between two floats, nor
+    between two of the smallest floats (issue #534). The line counts the rates asked of
+    it, and fails a search that asks for more than its 75 beyond the scan.
+    """
+
+    def call() -> str:
+        ipr = an_inflow(kind, inflow)
+        asked: list[float] = []
+
+        def outflow(rate: float) -> float:
+            asked.append(rate)
+            assert len(asked) <= points + 75, "the search asks for more rates than its bound"
+            return float((start + rise * (rate / ipr.max_rate)) * ipr.reservoir_pressure)
+
+        return operating_point(ipr, outflow, points=points, tolerance=tolerance).status
+
+    ends_well(call)
 
 
 @settings(max_examples=150, deadline=None)

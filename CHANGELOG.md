@@ -27,27 +27,31 @@ All notable changes to this project are documented here. The format follows
 - **A pump that fills partly** (#110). `simulate` takes `fillage`: of the volume that the
   pump takes in, at the intake pressure, the part that is the fluid of the well, above 0
   and up to 1. The rest is gas at that pressure, of the gravity of the free gas of the
-  fluid there. It is compressed with the fluid before the travelling valve opens, so
+  fluid there. Where the fluid has no free gas at the intake, the gas has the gravity of
+  the first gas that is free at a lower pressure, so that a run does not jump where the
+  intake pressure passes that pressure (#523); for a fluid without gas it is the fluid's
+  `gas_sg`. It is compressed with the fluid before the travelling valve opens, so
   the load stays on the rods late into the downstroke and leaves them at once: the
   fluid pound of a pumped-off well (Takacs 2015, Sec. 6.4.2.3.1). For the sample case of
   the handbook, a pump half full of liquid under a gas of gravity 0.6, the plunger is
   within 0.3 in of where its Eq. 6.44 has it in a stroke of 144 in, for intake pressures
   of 10 to 400 psi. The result has the `fillage` and the `liquid_fraction` of what the
   pump takes in. The gas goes up the tubing with the fluid, in the discharge pressure
-  that `simulate` computes and in `discharge_pressure`, which takes `fillage` too; water
-  alone carries none, the fluid model having no gas without oil. With a fillage of 1,
-  the default, no number of a run changes.
+  that `simulate` computes and in `discharge_pressure`, which takes `fillage` too. With
+  water alone it does as well (#524), as in a gas well that is being dewatered, although
+  the fluid model counts gas by the volume of oil. With a fillage of 1, the default, no
+  number of a run changes.
 - **A pump that fills very little says where its tubing is computed as gas** (#110).
   Where no more than 0.1 % of the volume that flows in the tubing above the pump is
   liquid, its traverse takes the flow as gas that carries its liquid, at any velocity
   of the gas, and the pressure rises there as in a column of gas. The gas of a small
   fillage brings a tubing to that rule: in a well of 1,500 m with 1.5 MPa at the intake
   and 1 MPa at the wellhead, the discharge pressure is 11.9 MPa at a fillage of 0.0014
-  and 1.14 MPa at 0.0013. With a `fillage` below 1, `simulate` and `discharge_pressure`
-  report it with a `SimulationWarning` that gives the length computed so, the largest
-  velocity of the gas there and the discharge pressure, which holds only if the gas
-  does carry the liquid. A pump that fills is computed by the same rule where its
-  fluid has that much gas of its own, as before, and is not told of it.
+  and 1.14 MPa at 0.0013. `simulate` and `discharge_pressure` report it with a
+  `SimulationWarning` that gives the length computed so, the largest velocity of the
+  gas there and the discharge pressure, which holds only if the gas does carry the
+  liquid. A pump that fills is computed by the same rule where its fluid has that much
+  gas of its own, as before, and has the same warning (#510, under *Changed*).
 - **The fillage from the command line and for an AI assistant** (#110).
   `rodlift simulate` and `rodlift checks` take `--fillage`, as `0.6` or `"60 %"`, and
   the tools `rod_pump_simulate` and `rod_pump_design_checks` the argument `fillage`. The
@@ -68,17 +72,37 @@ All notable changes to this project are documented here. The format follows
   card still holds. The function reports a fluid load that leaves no intake pressure, a
   card that the gas law cannot give, a gas whose z-factor is not found, a card without
   area (a gas lock, or a pump that delivers next to nothing), a valve that opens where the
-  lower load line is read, a load that comes back after the point read as the opening of
-  the valve, and a stroke that comes out longer in the barrel than the travel of the
+  lower load line is read, a few loads far beyond a load line, as one sample of a load
+  cell or the blow of a plunger that tags, which it leaves out of the reading of the
+  lines (#522), a load that comes back after the point read as the opening of the
+  valve, and a stroke that comes out longer in the barrel than the travel of the
   plunger. It refuses a card that gives work to the rods, as one that is travelled the
   wrong way does, or one diagnosed with more damping than the well has. *Scope* says what
   the reading does not tell: what the intake pressure of a diagnosed card is worth, what
   the limit of a fluid pound and the gas between the valves assume, and the cards of Table
   6.1 of Takacs (2015) that have no class. It is a function of Python: the command-line
   program and the server for AI assistants do not have it.
+- **A laboratory table with the temperature of its sample** (#532). `PVTTable` takes
+  `temperature`. Away from it the correlations of the fluid say how the oil differs from
+  the table: `solution_gor` moves Rs, the bubble point and the rows above it along the
+  pressure, and `oil_fvf` changes Bo with the temperature. At the temperature of the
+  sample the fluid is the table, to the last bit, and a table made from the correlations
+  is the correlations at every temperature. A table without a temperature is used as it
+  is at every one, as before and with the same numbers, and `pressure_traverse` now
+  reports it with a `RodliftWarning` where the temperature changes by more than 10 K
+  along the pipe: an oil that cools shrinks and holds more gas. In a well of 2,200 m
+  with 370 K at the bottom and 295 K at the wellhead, whose oil has a table made at
+  370 K from the correlations, the bottomhole pressure is 7.40 MPa with the temperature,
+  as with the correlations themselves, and 7.27 MPa without it. The field is in the case
+  file and in the tools for AI assistants too, and the `methods` of an answer then name
+  the correlation beside the table, as in `"pvt_table, standing"`. *Scope* has what this
+  is worth against measurements.
 
 ### Changed
 
+- **A water with a trace of oil says nothing of the oil** (#524). From a water cut of
+  0.99999 `BlackOil` leaves out the warnings on the ranges of the oil's correlations, as
+  it did at a water cut of 1. No number changes.
 - **The pump of a pumped-off well is simulated as it fills** (#110). Where the pump
   could lift more than the reservoir supplies at the lowest intake pressure allowed,
   `rod_pump_operating_point` returned the simulation of the pump that fills, which
@@ -114,9 +138,80 @@ All notable changes to this project are documented here. The format follows
   point took one simulation, and it now takes 11 at the median, 14 or fewer in 95 % of
   the points and 31 at most. The warning of a pump that tags there names the fillage
   that was simulated, and that of a gas-locked pump that fills partly its gas.
+- **`aziz_govier_fogarasi` warns in mist flow** (#526). The method is the default of
+  `tubing_outflow`, of `discharge_pressure` and of the tubing of a rod-pump simulation.
+  Its paper develops and tests it in single-phase, bubble and slug flow. In annular-mist
+  flow it computes as Duns & Ros do, with no slip and the friction of the gas alone, but
+  on a flow-pattern map of its own, which can have mist flow where most of the volume
+  that flows is liquid. Of the 27 measured wells of Chierici et al., it has mist flow in
+  seven, where its pressure drop is low by 16 % on average, and it is the closest of ten
+  methods in the twenty others. It now gives a `CorrelationRangeWarning` in mist flow,
+  with the no-slip liquid fraction of that flow; a traverse gives it once, with the
+  lowest and the highest. No result changes. A well has mist flow on this map when it is
+  fast, or when it has much gas and little pressure at the wellhead: the well of the
+  example of `tubing_outflow` is warned from 260 m³/d (at 600 m³/d the method gives
+  14.47 MPa at the bottom, where five others give 17.43 to 18.80 MPa), and a pumped well
+  with 150 m³/m³ of gas and 0.3 MPa at the wellhead from 48 m³/d. `operating_point`
+  keeps the warning in its `diagnostics`, and the curve of `tubing_outflow`, called on
+  its own, says nothing, as before. Code that turns warnings into errors stops in such a
+  well: name another method, or let this category pass. *Scope and limitations* has the
+  comparison, under *Mist flow of Aziz, Govier & Fogarasi*. The map of the method has
+  tests against the lines of its paper now, which hold twelve more constants of the
+  module: 24 of its 42, in the table of *Verification*.
+- **A pump that fills is told where its tubing is computed as gas** (#510). With a fluid
+  that is nearly all gas, a gas-liquid ratio of about a thousand times the wellhead
+  pressure in atmospheres, the tubing above a pump that fills comes to the rule of the
+  traverse for gas with traces of liquid, and the discharge pressure falls from that of
+  a tubing that holds liquid to that of a column of gas. So it was in 1.1.0, and the run
+  did not say so: in a well of 1,500 m with 2 MPa at the intake and 0.3 MPa at the
+  wellhead, whose pump takes in all the gas of its fluid, the discharge pressure is
+  8.1 MPa at a gas-oil ratio of 2,800 m³/m³, 4.5 MPa at 3,000, with the upper 560 m of
+  the tubing computed as gas, and 0.35 MPa from 3,500 on, with all of it. `simulate`
+  and `discharge_pressure` now give such a run the `SimulationWarning` of a pump that
+  fills very little: the length computed so, the largest velocity of the gas there
+  (1.3 m/s in that well) and the discharge pressure, which holds only if the gas does
+  carry the liquid. No number of a run changes. A run that had no warning in 1.1.0 can
+  have this one, and so can the operating point that `rod_pump_operating_point` finds
+  for such a well: a program that turns warnings into errors may meet it.
+
+### Deprecated
+
+- **`pump_stroke` of a diagnosis is `plunger_travel`** (#511). `diagnose` is not given the
+  tubing, and the length that its result had as `pump_stroke` is the travel of the
+  plunger relative to the ground, the range of `pump_position`. In the result of
+  `simulate` the same name is the stroke in the barrel. With anchored tubing the two are
+  one number. With tubing that is not anchored the travel is the longer, by the stretch
+  of the tubing under the fluid load: 2.35 m against 2.26 m in a well of 1,300 m with
+  2⅞ in tubing and a 1.75 in pump. The result of `diagnose` now has the travel as
+  `plunger_travel`, the name that `read_pump_card` gives it, and
+  `DiagnosticResult.pump_stroke` still returns it, with a `DeprecationWarning`, until
+  2.0. `rodlift diagnose --json` and the tool `rod_pump_diagnose` write it under both
+  keys until then, and the schema of the tool says which to read; the table of
+  `rodlift diagnose` has the new name alone. `pump_stroke` of a simulation and of an
+  operating point, in the library, in the commands and in the tools, is the stroke in
+  the barrel as before.
 
 ### Fixed
 
+- **`guzhov` warns in a line of wet gas, where its friction can be a hundredth of that of
+  the gas alone** (#529). The friction of its stratified flow has the liquid fraction as
+  a factor, and vanishes with the liquid. In a level line of 150 mm at 2 MPa with the gas
+  at 3 m/s and 0.11 to 0.27 % of liquid it is 0.7 to 1.8 % of that of the gas alone, and
+  a traverse of 10 km had a pressure drop of 0.6 kPa where others give 60 to 92 kPa, with
+  the status `"ok"` and nothing said. The method now says so, with a
+  `CorrelationRangeWarning` that gives the liquid fraction and that ratio. Brill & Beggs
+  (1991, p. 4-35) write that it "should not be used for gas pipelines". No number of the
+  method changes. *Scope and limitations* has an entry on it, and counts the steps of
+  every method at its flow-pattern boundaries on one line more, that of a gas at 3 m/s.
+- **The operating point of a rod pump takes the slippage method `"laminar"`** (#508).
+  With the clearance and the length of a plunger, `rod_pump_operating_point` ended in an
+  `InvalidInputError` at its first simulation for that method, and so did
+  `rodlift pump --slippage-method laminar` and the tool `rod_pump_operating_point`: the
+  search gave the method the pumping speed without the stroke of the plunger, and it
+  takes the two together or neither. It is now given the stroke of the plunger in its
+  barrel at each intake pressure tried. Its slippage therefore has the drag of the
+  moving plunger besides the flow under the pressure across the plunger, as the
+  equation of Rowlan, McCoy & Lea (2012) has. The three other methods are not changed.
 - **A rod-pump run whose cycles differ in turn ends as periodic** (#216). The default
   run of some pumps that tag took its 100 cycles and ended with the
   `ConvergenceWarning` of a run that is not periodic, although each cycle was within
@@ -134,6 +229,44 @@ All notable changes to this project are documented here. The format follows
   return of its bottom to the standing valve in one time step, which the issue named,
   is not the cause: with the bottom kept where the plunger left it, the well goes
   between the same two cycles.
+- **The holdup of `dukler` does not step between two flows that hardly differ, and is not
+  below the no-slip holdup** (#530, #298). The holdup chart of the method has curves for
+  ten Reynolds numbers, up to 200,000, and one for an infinite one. rodlift read it in the
+  Reynolds number itself, with the last curve at 10⁷. Read so, the chart gave more than
+  one holdup for some flows of a light gas: with water and a gas of 1.2 kg/m³ at 8 m/s in
+  a pipe of 100 mm, the holdup stepped from 0.0212 to 0.0162 and the friction by 18 %
+  between two liquid rates that differ in the sixteenth digit, and a `ConvergenceWarning`
+  came beside the step. Beyond 10⁷, as in a large line at high pressure, the holdup was
+  below the no-slip one and could be 0.001. The chart is now read in the logarithm of the
+  Reynolds number between its curves, and in the inverse from 200,000 to infinity. Each
+  of its curves bears that out: read from its two neighbours it comes out 5 % off on
+  average, where it was 20 %. **The results of `dukler` change for every flow between two
+  curves.** In 6,000 random level flows the holdup is lower by 3.5 % at the median and by
+  up to 33 % in 95 of 100, and the friction higher by 0.7 % at the median and by up to
+  13 %. In the worked example of Brill & Beggs (1991), where the book reads 0.02, the
+  holdup is 0.0209 and was 0.0232. `dukler` gives no `ConvergenceWarning` any more, nor a
+  warning above a Reynolds number of 10⁷.
+- **The warning of a pump that does not pump gives two travels, and names neither a
+  cause nor a cure** (#509). With free gas in the fluid, the warning of a run with the
+  status `"not_pumping"` named a gas lock and four cures: a smaller dead space, a longer
+  stroke, a higher intake pressure and a gas separator. It did so also where the rods
+  stretch under the fluid load by more than the polished rod travels: a pump that does
+  not pump water either, and that neither a separator nor a hundredth of the dead space
+  makes work. Without free gas it named the stretch of the tubing, also where the tubing
+  is anchored. The warning now says what the run shows: `the pump does not pump: no
+  fluid came in through its standing valve in the last cycle. The plunger travels
+  0.0346 m in its barrel under a polished-rod stroke of 0.25 m, and the fluid between
+  the valves (39.3 % free gas by volume at the intake), 0.498 m apart at their closest,
+  takes 0.272 m of plunger travel to go from the discharge pressure to the intake
+  pressure, where the standing valve opens`. A plunger with most of the stroke whose
+  fluid takes more is a gas-locked pump; a plunger with little of the stroke has lost
+  the rest to the stretch of the rods and of the tubing; and a pump can have something
+  of each. The last cycle of a run of a few given `cycles` need not repeat: where its
+  plunger travels more than its fluid takes and nothing comes in, or where fluid comes
+  in and none leaves, the warning says that the cycle is not one that repeats, in place
+  of `no fluid went through its valves`. The status, the result and the category of the
+  warning (`SimulationWarning`) are as they were. A program that looked for the words
+  `gas lock` or `went through its valves` in the message does not find them.
 - **A pump that tags, and whose travelling valve closes a second time on the way down**
   (#493). The run of a pump that tags is that of the same pump with the standing valve
   lower by the distance that the plunger passes it, and `min_valve_spacing` and the
@@ -173,7 +306,116 @@ All notable changes to this project are documented here. The format follows
   than 2 × 10⁻⁹ between the two measured points, and by up to 5 × 10⁻⁸ inside the range
   of the equation, where a line is followed far from two points that are close.
 
+- **The functions of one correlation refuse every argument that is not possible**
+  (#533). Those of `rodlift.pvt` checked the pressure, the temperature and the gravities,
+  and nothing else. A negative solution GOR, a z-factor or a viscosity of zero or less
+  and an infinite value gave a number without a meaning, NaN or a warning of NumPy;
+  something else in the place of a `Separator` and arrays whose shapes do not go together
+  gave an error of Python or of NumPy, or passed. Each is now an `InvalidInputError` that
+  names the argument and comes before any warning on the units. So are shapes that do not
+  go together in `BlackOil.properties`, and an infinite gravity in
+  `rodlift.units.sg_to_api`. NaN, a value that is not known, is taken as before.
+  `rodlift.pvt.oil.bubble_point_pressure` does not return less than standard pressure,
+  0.1013 MPa, as the fluid model does not: for an oil of 30 °API without gas at 350 K it
+  returned -0.18 MPa. No other result changes.
+- **The pressure no longer thickens an oil with little or no gas without limit** (#531).
+  Above the bubble point the default correlation of the oil viscosity, Vazquez & Beggs',
+  is a power of pressure over bubble point, fitted to oils with gas. It multiplied the
+  viscosity of any oil without gas by 1.8 at 10 MPa and by 3.9 at 20 MPa, and nothing
+  said so: a 25 °API oil at 330 K went from 12.4 mPa·s at atmospheric pressure to
+  48.4 mPa·s at 20 MPa. `BlackOil` now does not take the viscosity of an oil above the
+  one that it has without its gas at the same pressure, by the exponential law of Kouzel
+  (1965), which gives that oil 18.0 mPa·s. Two heavy oils without gas, given the
+  viscosity measured at atmospheric pressure, have the 36 measured up to 10 MPa within
+  2.4 % on average, where it was 24 %. **The viscosity of an oil with little or no gas
+  is lower**, and with it the friction of its flow: in random oils without gas of 12 to
+  45 °API, at 1 to 50 MPa, by 23 % at the median and by 92 % at most. With `"beal"` one
+  in six of those oils moves, by 5 % at the median. An oil with 50 m³/m³ of gas or more
+  has the viscosity that it had, up to 50 MPa. The function
+  `oil.undersaturated_oil_viscosity` is the correlation alone, as before, and now gives
+  a `CorrelationRangeWarning` for Vazquez & Beggs' above a bubble point below 126 psig
+  (0.97 MPa), the lowest pressure of their data.
+- **`hasan_kabir` asks whether a flow is bubbly before it takes it for annular flow**
+  (#528). The method has annular flow where the gas is faster than a velocity that the
+  fluids alone give (Hasan & Kabir 1988, Eq. 13), 1.5 m/s under a gas of 50 kg/m³, and
+  that criterion was asked first. So, at the pressure of a well, a flow that is mostly
+  liquid was computed as a gas core, with the friction of the core and without the
+  weight of the film. The Appendix of the paper lists its criteria without an order; the
+  two of bubbly flow are now asked first. A well of 3,000 m of 62 mm tubing with
+  600 m³/d of a 38 °API oil, 250 m³/m³ of gas and 8 MPa at the wellhead has 30.1 MPa at
+  the bottom, where it had 37.0 MPa and eight of the nine other methods for wells have
+  26.9 to 29.7 MPa. Of 200,000 random flows, 2,587 that were annular are now bubbly, and
+  the 197,413 others have the result that they had, to the last digit. Annular flow that
+  is left with much liquid now says so: a `CorrelationRangeWarning` gives the thickness
+  of the film where it is more than 0.05 of the diameter (a holdup above 0.2), the paper
+  having the film of this flow at less than that. The gradient is then far from that of
+  the other methods, on either side: 15.8 kPa/m in one flow where nine others have 3.0
+  to 6.2 kPa/m, and 2.4 kPa/m in another where they have 3.7 to 4.9 kPa/m. A second
+  warning says, in a rising pipe, that the holdup of annular flow is below the no-slip
+  holdup. In the measured wells of the study the method is 6.1 % high on average in the
+  12 wells of Chierici et al. with 150 m³/d of oil or more, where it was 13.9 % high.
+  *Scope* has the numbers, under *Annular flow of Hasan & Kabir*.
+- **`mukherjee_brill` has no value where its holdup equation gives a pipe full of liquid**
+  (#527). The exponent of that equation rises with the square of the liquid viscosity
+  number `N_L`, and from an `N_L` of 0.397 in a vertical pipe (0.15 to 0.40, by the
+  inclination and the flow pattern) the equation gives a pipe full of liquid, or more
+  than full, whatever the gas rate. The method returned a holdup of 1 there. It now raises
+  `CorrelationDomainError`, as it did in stratified flow alone, and a traverse stops
+  there with the status `"out_of_correlation_domain"`. For an oil of 900 kg/m³ with a
+  surface tension of 30 mN/m, 0.397 is 89 mPa·s. Below that, a liquid with a larger
+  `N_L` than the lube oil of the paper's tests at 60 °F, 0.117 (26 mPa·s for that oil),
+  now gets a `CorrelationRangeWarning` with the `N_L` of the flow: the method gives
+  more liquid than the others as `N_L` grows. With 5 % of liquid up a tubing of 62 mm,
+  that oil at 87 mPa·s has a holdup of 0.95 and 8.5 kPa/m, where the highest of the
+  nine other methods for wells has 3.2 kPa/m. No other result of the method changes.
+  In the measured wells of the study, the method now has no value in six of the 27
+  wells of Chierici et al., with oils of 8 to 13 °API, where it had none in one, and in
+  one of the 44 of Aziz et al.: take another method for such an oil. *Scope* has the
+  numbers, under *A viscous liquid in Mukherjee & Brill*. The lower limit of the
+  holdup, the no-slip holdup in uphill and level flow, is that of the program of the
+  method, which Brill & Beggs (1991) print: `rodlift methods` and the tool `methods` of
+  the server for AI assistants list that book among the sources of the method.
+- **`operating_point` returns whatever its `tolerance`, and with rates among the smallest
+  numbers** (#534). Two numbers that double precision tells apart are 1.1 × 10⁻¹⁶ to
+  2.2 × 10⁻¹⁶ of their size from each other, and the interval of a bisection cannot close
+  to less. With a `tolerance` below that the search did not return. Between the two
+  numbers it returned for some rates and not for others, and below them only where it
+  had nothing to bisect. A `tolerance` below 2.2 × 10⁻¹⁶ (`sys.float_info.epsilon`) is
+  now refused with an `InvalidInputError`. Nor did the search return where the curves
+  cross among the smallest numbers, which are a fixed distance apart: at a rate below
+  about 2.5 × 10⁻³¹⁸ m³/s with the default tolerance, and 2.5 × 10⁻³²⁴ m³/s divided by
+  the tolerance with another. The bisection now ends there at two rates next to each
+  other: a `ConvergenceWarning` among the `diagnostics` of the result names them, and
+  the status is `"ok"` where the curves agree at both as the tolerance asks, and
+  `"discontinuous"` where they do not. Whatever the tolerance, the outflow curve is
+  computed at the rates of the scan and at no more than 75 others. No search that
+  returned with a tolerance from 2.2 × 10⁻¹⁶ up has another result: 30,000 searches of
+  curves in closed form, with the rates at which each computes its outflow curve, and
+  300 with the tubing curves of the 25 correlations, are the same to the last digit.
+  Neither the command line nor the server takes a tolerance: this is the Python API.
+
+### Documentation
+
+- **petrokit in the tables of *Why rodlift*** (#517). It is newer than the searches
+  behind the tables. It has fluid properties, traverses with two pressure-gradient
+  correlations and nodal analysis, with gas lift and more that rodlift does not have, and
+  no rod pump.
+
 ### Internal
+
+- **The comparisons with the reference data notice a result that ends early** (#535). The
+  library is not changed. The comparison of the pressure traverses compared the nodes
+  that a traverse had with as many of the reference, and so it passed a traverse that had
+  stopped after its first node: with every traverse cut to its first node, 197 of the 198
+  cases passed. A traverse that the reference took to the end of the pipe now has to say
+  `ok` and to have every node, and one that the reference stopped has to have the nodes
+  of the reference at least. A new file of tests, `tests/test_reference_comparisons.py`,
+  gives each of the five comparisons (fluid properties, flow correlations, flow patterns,
+  traverses, rod pump) the results of rodlift with one thing wrong: a result that ends
+  early, or a number that is off by twice the tolerance of its comparison. The comparison
+  has to fail for each, and to pass with the same number off by half the tolerance. The
+  file also says that every number which the reference has of a fluid property is
+  compared in some test.
 
 - **A run of tests that ends badly is no longer taken for a test that noticed a change**
   (#504). The library is not changed. `tests/mutation.py` runs sessions of pytest side by
@@ -248,6 +490,21 @@ All notable changes to this project are documented here. The format follows
   them. The build compares the items that are written with those that come out, and a
   new item in the middle of a line counts in neither. It now warns of one that begins in
   bold.
+
+- **The CI runs the tests in several processes, and measures the coverage in one job**
+  (#536). The library is not changed. The jobs that run the whole suite were at their
+  limits again. That of macOS, which runs it with five versions of Python in turn, took
+  70 to 89 of its 90 minutes, and was cancelled at the limit in four runs of 31 December
+  and 1 January. Every such job now runs the suite in as many processes as its runner
+  has processors, with pytest-xdist, which the dependency group `test` names. The tests
+  of a file stay in one process, in their order. The coverage is measured in the job
+  that sends it to Codecov, of Linux with Python 3.12, and no longer in the nine other
+  jobs of `test`. What it measures in several processes is what it measured in one, to
+  the line and the branch. One job of the weekly workflow runs the suite in one process,
+  as every job did: a test that depends on what a test of another file left behind fails
+  there every week, or never. No system and no version of Python left the matrix.
+  `uv run pytest` is one process as before, and takes the options of the jobs,
+  `-n logical --dist loadfile`, when the whole suite is wanted sooner.
 
 ## [1.1.0] - 2026-12-24
 

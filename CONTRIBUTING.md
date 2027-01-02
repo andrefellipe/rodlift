@@ -56,6 +56,10 @@ uv run mypy                  # strict type checking
 uv run mkdocs build --strict # documentation
 ```
 
+`uv run pytest` runs the tests in one process. `uv run pytest -n logical --dist loadfile`
+runs them in as many processes as your machine has processors, as the jobs of the CI do
+(see [Continuous integration](#continuous-integration)).
+
 `uv run mkdocs serve` previews the documentation at <http://127.0.0.1:8000> while you
 edit it.
 
@@ -142,7 +146,10 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       The warning is a call of `report` ([Warnings](#warnings)). An argument of type
       `float` is one number: compute with the float that `require_number` returns, and
       keep it in a field of an input class with `number_field`.
-      `tests/test_input_types.py` finds each such argument by its annotation.
+      `tests/test_input_types.py` finds each such argument by its annotation. A
+      function of one correlation in `rodlift.pvt` calls `require_arguments`, which
+      reads what each argument may be from its declaration, `ARGUMENTS`; an argument
+      with a new name is declared there.
 - [ ] **Type everything.** The package passes `mypy --strict`; avoid `Any` in public
       signatures. A function that takes a number or an array has two overloads: every
       array argument a `float`, which returns `float`, and its own signature, which
@@ -229,6 +236,13 @@ maintainer will regenerate the data. Do not edit the JSON files by hand. Each fi
 in its first lines when it was generated, by which state of the generator (a hash) and
 with which seed for its input cases; the [Validation page](docs/validation.md) explains
 the fields.
+
+The comparisons with those data are tested themselves. `tests/test_reference_comparisons.py`
+gives each of them the results of rodlift with one thing wrong: a result that ends early,
+or a number that is off by twice the tolerance of its comparison. The comparison has to
+fail for each, and to pass with the same number off by half the tolerance. A comparison
+that gains a quantity gets its wrong results there, and so does a new file of tests that
+reads the reference data, which that file names.
 
 **Cross-checks with other packages.** Where another open-source package has the method
 in the same form, compare rodlift with it in `tests/crosscheck/`. Those packages are in
@@ -608,7 +622,12 @@ them with `tests/cli.json`, and a deliberate change writes the snapshot again wi
 `UPDATE_CLI_SNAPSHOT=1 uv run pytest tests/test_cli.py`. The words of `--help` and of a
 table are not held: they are for a person, and `argparse` writes the help in another way
 in another version of Python. A new command gets one example in its `--help`, which the
-tests run, and the reference page of the documentation lists it by itself.
+tests run, and the reference page of the documentation lists it by itself. A key of a
+result that is given another name is written under both names, with one number, until
+the next major version: an entry of `FORMER_KEYS` in `rodlift._calculations`, which the
+table of the command leaves out and the schema of the tool describes as deprecated. No
+warning reaches a program that reads the JSON, so the changelog says it, under
+*Deprecated*.
 
 The tools of the server for AI assistants are public as well: their names, their
 arguments, the keys of an answer and the statuses. What a model reads of them may change
@@ -656,8 +675,8 @@ them, and points the warning at the user's line:
 | a function, a class or a constant is renamed, moved or removed | `deprecated_names` |
 | a value of an argument is renamed | `warn_deprecated` |
 
-What 0.6.0 deprecates is removed in 2.0 (`since="0.6.0", removal="2.0"`); the forms
-deprecated before it are removed in 1.0.
+What 0.6.0 or a later 1.x release deprecates is removed in 2.0
+(`since="1.2.0", removal="2.0"`); the forms deprecated before 0.6.0 were removed in 1.0.
 - Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration
@@ -667,7 +686,7 @@ Every pull request runs:
 | Job | What it checks |
 |---|---|
 | `lint` | `ruff format --check`, `ruff check` and `mypy`, with the dependency groups `lint` and `test` alone |
-| `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each, with every development tool installed |
+| `test` | The test suite on Linux and Windows with Python 3.11–3.15, one job each, with every development tool installed. The job of Linux with Python 3.12 measures the coverage |
 | `test-macos` | The test suite on macOS with Python 3.11–3.15, one after another in a single job, with the dependency group `test` alone |
 | `lowest-deps` | The tests with the oldest supported dependency versions, with the dependency group `test` alone |
 | `crosscheck` | The comparisons with other open-source packages (`tests/crosscheck`), with the versions of the lock file |
@@ -707,8 +726,8 @@ runs with less names its groups (`--no-default-groups --group test`), or keeps w
 job has installed (`--no-sync`); `tests/test_ci_configuration.py` holds this for every
 `uv run` of every workflow. `lint` and `docs` keep what they install, so each shows that
 its groups are enough for its checks; the *Docs* workflow publishes the site with the
-group `docs` alone. The *Release* workflow and the second job of *Weekly* install every
-development tool, as the `test` jobs do.
+group `docs` alone. The *Release* workflow and the second and third jobs of *Weekly*
+install every development tool, as the `test` jobs do.
 
 The *Mutation* workflow is not part of a pull request. It runs once a week, and in a pull
 request that changes `tests/mutation.py`, its plugin, its record or the workflow. Its job
@@ -745,12 +764,28 @@ not acquired by Runner"*, or is cancelled before any step runs, it is a capacity
 problem, not your change. Such jobs are re-run automatically, up to twice (the *Retry
 runner failures* workflow); jobs whose own steps failed are never re-run.
 
+A job that runs the whole suite runs it in as many processes as its runner has
+processors: `pytest -n logical --dist loadfile`, with pytest-xdist, which the dependency
+group `test` names. The tests of a file stay in one process and in their order, so a
+fixture of a module is made once, as in one process. Which files share a process changes
+from run to run. A test that depends on what a test of another file left behind can then
+fail in one run and pass in the next with nothing changed: look for that first when it
+happens. One job of the weekly workflow runs the suite in one process, in the order of
+collection, where such a test fails every week or never.
+`tests/test_ci_configuration.py` holds the options of every job.
+
+The coverage is measured in one job, that of Linux with Python 3.12: it fails below 97 %
+of the lines and branches of the package, and sends what it measured to Codecov, which
+answers with the `codecov/patch` check. The other jobs run the same tests without the
+measurement.
+
 In every workflow, a job that runs the whole suite has a time limit of 45 minutes, and of
-90 where it runs the suite on Windows or more than once (`test` and `test-macos`); the
-weekly run with fifty times the examples has 240, and the jobs of *Mutation* that run
-tests have 150. `tests/test_ci_configuration.py` holds it. The limit is there to stop a
-job that hangs, and it has room for a slow runner, on which the same job has taken almost
-twice as long as on a fast one. A job that reaches its limit is cancelled, and the *Retry
+90 where it runs the suite on Windows (`test`), more than once (`test-macos`) or in one
+process (`one-process`, of the weekly workflow); the weekly run with fifty times the
+examples has 240, and the jobs of *Mutation* that run tests have 150.
+`tests/test_ci_configuration.py` holds it. The limit is there to stop a job that hangs,
+and it has room for a slow runner, on which the same job has taken almost twice as long
+as on a fast one. A job that reaches its limit is cancelled, and the *Retry
 runner failures* workflow leaves it alone, and the run with it, as it does a job whose
 own steps failed: read the log of the job before you run it again.
 
@@ -758,9 +793,11 @@ Three more workflows do not decide a merge:
 
 - **Scorecard** computes the [OpenSSF Scorecard](https://scorecard.dev/) of the
   repository, on `main` and once a week.
-- **Weekly** runs the tests with the newest NumPy, pre-releases included, and with new
-  examples, fifty times as many for every property test: the other runs of the CI have
-  fixed examples (see [Tests](#tests)). What it finds gets an issue.
+- **Weekly** runs the tests in three ways that a pull request does not: with the newest
+  NumPy, pre-releases included; with new examples, fifty times as many for every property
+  test, where the other runs of the CI have fixed examples (see [Tests](#tests)); and in
+  one process, where the other runs share the tests out among several. What it finds
+  gets an issue.
 - **Paper** builds the PDF of the paper with the journal's own action, on a pull request
   that changes `paper/` and on `main`. The PDF is the artifact of the run. A citation
   without its entry does not stop the build: `tests/test_paper.py` checks the citations,
