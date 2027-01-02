@@ -48,8 +48,10 @@ import pytest
 # (tests/test_ci_configuration.py).
 pytest.importorskip("mcp")
 
+import anyio
 from mcp import Client, MCPError, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
+from mcp.shared.message import SessionMessage
 
 import rodlift
 from rodlift import _cli, _data, _tools
@@ -788,6 +790,41 @@ def test_the_end_of_the_input_waits_for_no_request_that_lasts_as_long_as_the_con
     assert began == ["listening"]
     answers = [json.loads(line) for line in written.getvalue().decode("utf-8").splitlines()]
     assert [answer["id"] for answer in answers if "result" in answer] == [2]
+
+
+def test_a_message_of_the_server_that_is_no_answer_settles_no_request() -> None:
+    """Such as the progress of a call, which the protocol has and this server does not send."""
+    asked = SessionMessage(types.JSONRPCRequest(jsonrpc="2.0", id=1, method="tools/list"))
+    progress = SessionMessage(
+        types.JSONRPCNotification(jsonrpc="2.0", method="notifications/progress")
+    )
+    answer = SessionMessage(types.JSONRPCResponse(jsonrpc="2.0", id=1, result={}))
+
+    async def one_request() -> list[object]:
+        client, read = anyio.create_memory_object_stream[Any](1)
+        write, to_the_client = anyio.create_memory_object_stream[Any](2)
+        seen: list[object] = []
+        async with client, read, write, to_the_client:
+            received, sent = rodlift_mcp._until_answered(read, write)
+            await client.send(asked)
+            await client.aclose()
+            assert await received.receive() is asked
+
+            async def to_the_end() -> None:
+                with pytest.raises(anyio.EndOfStream):
+                    await received.receive()
+                seen.append("the end")
+
+            async with anyio.create_task_group() as group:
+                group.start_soon(to_the_end)
+                for message in (progress, answer):
+                    await anyio.wait_all_tasks_blocked()  # the end has come if it was to come
+                    seen.append(message)
+                    await sent.send(message)
+            assert [to_the_client.receive_nowait() for _ in range(2)] == [progress, answer]
+        return seen
+
+    assert anyio.run(one_request) == [progress, answer, "the end"]
 
 
 def test_a_client_that_has_gone_ends_the_calls_that_wait(monkeypatch: pytest.MonkeyPatch) -> None:
