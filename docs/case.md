@@ -118,6 +118,10 @@ A case has five parts, each one optional:
   of the inflow from the fluid, `fluid.bubble_point(RESERVOIR_TEMPERATURE)`. In a case
   it is a number: 12.233 MPa here.
 
+<!-- numbers:
+12.233 MPa = shown("bubble_point", of="well.toml")
+-->
+
 ## Numbers and their units
 
 A number alone is in the unit of rodlift for its field, the SI unit that the API

@@ -328,7 +328,9 @@ def test_the_guide_lists_the_tools_of_the_server_and_its_bounds(guide: Path) -> 
     assert f" {MOST_SECTIONS} {sections}" in text
     assert f" {MOST_POINTS} {points}" in text
     # The rod string of a pump, a measured card and the cycles of a simulation.
-    of_the_rods = "so does the rod string of its pump" if english else f"{MOST_SECTIONS} seções"
+    of_the_rods = (
+        f"the rod string of its pump {MOST_SECTIONS}" if english else f"{MOST_SECTIONS} seções"
+    )
     assert " ".join(of_the_rods.split()) in " ".join(text.split())
     card = f"{MOST_CARD_POINTS:,}".replace(",", thousands)
     assert f" {card} {points}" in text

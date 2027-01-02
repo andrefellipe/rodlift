@@ -137,6 +137,10 @@ correlations do not agree on the pressure at the bottom, and it is worth knowing
 much for the well at hand. The traverse at the rate of the operating point, with four of
 them:
 
+<!-- numbers:
+54 m³/d = r.rate / DAY
+-->
+
 ```python
 from rodlift.traverse import pressure_traverse
 
@@ -283,6 +287,11 @@ from rodlift.rodpump import free_gas_fraction
 free_gas_fraction(fluid, pressure=op.intake_pressure, temperature=RESERVOIR_TEMPERATURE)  # (about 36 %)
 result.effective_pump_stroke / result.pump_stroke  # part of the stroke that takes in fluid (about 94 %)
 ```
+
+<!-- numbers:
+21 m³/d = op.rate / DAY
+70 % = op.rate / inflow.max_rate
+-->
 
 `simulate` runs the same model at an intake pressure that is given.
 [Simulating a rod pump](rod-pump-simulation.md) goes through it: the gas in the pump, the

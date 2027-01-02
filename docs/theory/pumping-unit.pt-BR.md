@@ -220,8 +220,8 @@ float(np.sqrt(np.mean(torque.net**2)) / np.mean(torque.net)) / torque.cyclic_loa
 
 - American Petroleum Institute (1994). *Specification for Pumping Units*, API Spec 11E,
   17th ed.
-- American Petroleum Institute (2008). *Recommended Practice for Care and Handling of
-  Sucker Rods*, API RP 11BR, 9th ed.
+- American Petroleum Institute (1989). *Recommended Practice for Care and Handling of
+  Sucker Rods*, API RP 11BR, 8th ed.
 - Gibbs, S.G. (1975). "Computing gearbox torque and motor loading for beam pumping units
   with consideration of inertia effects." *J. Pet. Technol.*, 27(9), 1153-1159.
 - Laine, R.E., Cole, D.G. and Jennings, J.W. (1989). "Harmonic polished rod motion."

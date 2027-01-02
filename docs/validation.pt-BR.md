@@ -69,7 +69,7 @@ de testes; a [página de verificação](verification.md) os lista método por m�
   lado do rodlift (`tests/pvt/test_pvt_published_examples.py`, e
   `test_pvt_properties.py` para o Exemplo 2.2).
 - Bombeio mecânico: Takacs (2015), *Sucker-Rod Pumping Handbook*, Exemplo 4.12 (cartas
-  de superfície e de fundo previstas) e os Exemplos 4.5 e 4.6, da API RP 11L
+  de superfície e de fundo previstas), e, da API RP 11L, os Exemplos 4.5 e 4.6
   (`tests/rodpump/test_rodpump_published_examples.py`).
 
 O Exemplo 4.12 do manual é um poço de 6.000 ft com três diâmetros de hastes, pistão de

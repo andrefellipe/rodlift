@@ -848,7 +848,7 @@ mostra, método por método, como cada um foi conferido.
   rates corresponding to large values of v_m", e substituem ali a massa específica da
   golfada pela sem escorregamento, e o atrito pelo da mistura sem escorregamento: é o
   `orkiszewski_modified`. Isso acontece também abaixo de 10 ft/s, onde o limite é
-  `Γ ≥ −0,065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
+  `Γ ≥ −0.065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
   O `orkiszewski` mantém o método como foi publicado e avisa, com um
   `CorrelationRangeWarning`: em 105 dos 200 poços da amostra acima. Em 6 deles a
   massa específica da golfada fica também abaixo da do gás. Ali ela é mantida na do

@@ -266,8 +266,9 @@ com a unidade de bombeio da nota *Movimento da haste polida*:
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
+SERVICE_FACTORS["D"]["salt_water"]   # 0.9
 rods_check = rod_string_loading(
-    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
 rods_check.loading_percent[0]   # seção de cima, % da tensão admissível (cerca de 68.3)
 rods_check.loading_percent[1]   # seção de baixo, % (cerca de 63.4)

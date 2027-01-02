@@ -3,7 +3,8 @@
 This guide goes through the design of one rod-pumped well from start to finish: what the
 reservoir can deliver, which pump size and pumping speed reach that rate, and whether the
 rods and the pumping unit can carry the loads. Every step uses a public rodlift function,
-and every number quoted in a comment is checked by the test suite.
+and the test suite checks every number that an example gives, in its comments and in the
+text.
 
 The well: a 1,200 m (3,937 ft) pump setting depth, 2⅞ in tubing anchored near the pump, a
 32 °API oil with 50 % water, and a well test of 150 bbl/d at a flowing bottomhole pressure
@@ -30,6 +31,10 @@ ipr.max_rate / BPD               # bbl/d at zero bottomhole pressure (about 225)
 
 So the well can make at most about 225 bbl/d, and only with the pump intake pressure
 drawn down close to zero.
+
+<!-- numbers:
+225 bbl/d = ipr.max_rate / BPD
+-->
 
 ## 2. The rod string, tubing and pumping unit
 
@@ -105,7 +110,7 @@ A small pump leaves the intake pressure high and much of the well's potential un
 The 2 in plunger at 10 strokes/min produces the most, about 193 bbl/d; the inflow curve
 is flattening towards its 225 bbl/d maximum, so larger pumps would add little.
 
-The lower the intake pressure, the more of what enters the pump is free gas: 45 % of the
+The lower the intake pressure, the more of what enters the pump is free gas: 43 % of the
 volume at 447 psi, against 19 % at 857 psi. That gas is compressed before the travelling
 valve opens, and what is left between the valves expands before the standing valve
 opens, so the pump takes in fluid over 91 % of its stroke in the last design, against
@@ -121,6 +126,17 @@ free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)  # (
 last.pump.effective_pump_stroke / last.pump.pump_stroke     # (about 91 %)
 first.pump.effective_pump_stroke / first.pump.pump_stroke   # (about 97.9 %)
 ```
+
+<!-- numbers:
+193 bbl/d = last.rate / BPD
+225 bbl/d = ipr.max_rate / BPD
+43 % = free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)
+447 psi = last.intake_pressure / PSI
+19 % = free_gas_fraction(fluid, pressure=first.intake_pressure, temperature=330.0)
+857 psi = first.intake_pressure / PSI
+91 % = last.pump.effective_pump_stroke / last.pump.pump_stroke
+97.9 % = first.pump.effective_pump_stroke / first.pump.pump_stroke
+-->
 
 Each result reports its `status`: `"ok"` means that the pump's delivery and the inflow
 agree at the intake pressure returned, and anything else says why they do not (a
@@ -168,6 +184,17 @@ slow.structure_loading_percent   # structure, % of rating (about 51.5)
 slow.speed_loading_percent       # % of the critical speed (about 44)
 ```
 
+<!-- numbers:
+88.3 in = pumping_unit(8.0).stroke_length / IN
+55 % of its critical speed = fast.speed_loading_percent / 100
+179 bbl/d = designs[2.0, 8.0].rate / BPD
+7 % less = 1 - designs[2.0, 8.0].rate / designs[2.0, 10.0].rate
+71 % of its rating = slow.torque_loading_percent / 100
+44 % = slow.speed_loading_percent / 100
+13.3 bbl/d = (designs[2.0, 10.0].rate - designs[2.0, 8.0].rate) / BPD
+25 % more strokes = 10.0 / 8.0 - 1
+-->
+
 The critical speed is the speed above which the rods could not follow the falling
 horsehead on the downstroke; at 44 % of it the unit is far from that limit. The design
 here takes the 2 in pump at 8 strokes/min: the last 13.3 bbl/d would cost 25 % more
@@ -214,25 +241,34 @@ when `in_compression` flags a taper.
 Once the well runs, an acoustic survey gives the fluid level in the annulus.
 `pump_intake_pressure` converts it to an intake pressure (casinghead pressure, gas column
 and the annular liquid column, lightened by the gas flowing up the annulus) to compare
-with the design:
+with the design. The liquid of that column is usually oil, although the well makes 50 %
+of water: in steady pumping the water has separated below the pump (Takacs 2015, Section
+6.2.3.2). The fluid of the design gives its density, here halfway down the column:
 
 ```python
 from rodlift.rodpump import pump_intake_pressure
 
+annulus = fluid.properties(pressure=230 * PSI, temperature=326.0)  # halfway down
+annulus.oil_density              # kg/m³ (about 835)
 survey = pump_intake_pressure(
     casing_pressure=50 * PSI,
     fluid_level=900.0,               # m from the surface
     pump_depth=1200.0,               # m
     gas_sg=0.75,
-    liquid_density=950.0,            # kg/m³, oil and water in the annulus
+    liquid_density=annulus.oil_density,
     surface_temperature=300.0,
     pump_temperature=330.0,
 )
-survey.intake_pressure / PSI     # psi (about 459)
+survey.intake_pressure / PSI     # psi (about 410)
 ```
 
-Here the survey gives about 459 psi against the 562 psi of the design: the pump draws
-the well down more than predicted. An intake pressure well above the design
-value would mean the pump is not delivering what was expected (worn pump, gas interference, a leak); one near it confirms the design.
-`rodlift.rodpump.diagnose` then turns a measured surface card into a pump card to find
-out which.
+<!-- numbers:
+410 psi = survey.intake_pressure / PSI
+562 psi = op.intake_pressure / PSI
+-->
+
+Here the survey gives about 410 psi against the 562 psi of the design: the pump draws
+the well down more than predicted. An intake pressure well above the design value would
+mean the pump is not delivering what was expected (worn pump, gas interference, a leak);
+one near it confirms the design. `rodlift.rodpump.diagnose` then turns a measured
+surface card into a pump card to find out which.

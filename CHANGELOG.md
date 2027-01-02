@@ -404,6 +404,12 @@ All notable changes to this project are documented here. The format follows
   (#557). The first sentence of its section *Deprecated* wrapped at the number of an
   issue, and the site takes a line that begins with `#` for a heading. The build now
   finds such a line.
+- **The guide *Designing a rod-pumped well* takes the liquid of the annulus as oil**
+  (#553), as it usually is in steady pumping. It had the density of a mixture with
+  water, 950 kg/m³, with which the fluid level of its last section gives 459 psi at the
+  pump. With the oil of its own fluid, 835 kg/m³, the same level gives 410 psi. In the
+  same guide, 43 % of what the largest pump takes in is free gas, as its example
+  computes, and not 45 % (#556).
 
 ### Internal
 
@@ -515,6 +521,11 @@ All notable changes to this project are documented here. The format follows
   there every week, or never. No system and no version of Python left the matrix.
   `uv run pytest` is one process as before, and takes the options of the jobs,
   `-n logical --dist loadfile`, when the whole suite is wanted sooner.
+- **The numbers in the text of the guides are those of their examples** (#556): a
+  comment of the page names the number and the expression that gives it, and the tests
+  compare the two. They compare the numbers and the formulas of each Portuguese page
+  with those of its English page too, and the values that a comment of an example states
+  (`"ok"`, `True`).
 
 ## [1.1.0] - 2026-12-24
 

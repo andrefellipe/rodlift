@@ -140,6 +140,12 @@ tagging.min_valve_spacing               # m (about -0.042)
 tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.2)
 ```
 
+<!-- numbers:
+11.9 cm = 100 * (pump.dead_space - result.min_valve_spacing)
+−0.042 = tagging.min_valve_spacing
+4.2 cm = -100 * tagging.min_valve_spacing
+-->
+
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
 
@@ -261,8 +267,9 @@ check `unit_result`, the run with the pumping unit of the note *Polished-rod mot
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
+SERVICE_FACTORS["D"]["salt_water"]   # 0.9
 rods_check = rod_string_loading(
-    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
 rods_check.loading_percent[0]   # top section, % of the allowable stress (about 68.3)
 rods_check.loading_percent[1]   # bottom section, % (about 63.4)
@@ -345,6 +352,19 @@ distance with the rods at rest (0.5 m). The run of a pump that tags has a negati
 which the function refuses: the card of such a run is that of the same pump with the
 valve spacing that it lacks, and is read with 0.
 
+<!-- numbers:
+1.34 m = reading.net_stroke
+2.30 m = reading.gross_stroke
+58 % = reading.fillage
+31 % = read_pump_card(
+    partly.pump_position, partly.pump_load, plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=partly.discharge_pressure).fillage
+1.25 m = reading.liquid_stroke
+1.27 m = result.effective_pump_stroke * result.liquid_fraction
+0.38 m = result.min_valve_spacing
+0.5 m = pump.dead_space
+-->
+
 A card that `diagnose` computed is read in the same way. That of `unit_result`, from the
 note *Polished-rod motion*:
 
@@ -364,3 +384,11 @@ card is 0.7 % larger than that of the card of the run, and that is the 0.08 MPa.
 on, and what the reading does not tell.
 [The theory page](theory/rod-pump.md#reading-a-pump-card) has the equations, and the
 rules by which the load lines and the opening of the valve are read.
+
+<!-- numbers:
+0.7 % = measured.fluid_load / read_pump_card(
+    unit_result.pump_position, unit_result.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=unit_result.discharge_pressure).fluid_load - 1
+0.08 MPa = (1.5e6 - measured.intake_pressure) / 1e6
+-->

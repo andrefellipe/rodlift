@@ -495,6 +495,32 @@ on a line of its own, and KaTeX renders it in the browser (`docs/javascripts/kat
   begins with one of them and a space is a list item to Markdown, and the build refuses
   the page ([Lists in the documentation](#lists-in-the-documentation)).
 
+### Numbers in the documentation
+
+A number that an example of a guide gives goes out of date when a method changes, and a
+reader is the first to see it. `tests/test_docs_examples.py` compares it with the run
+where the page says what gives it, and the top of that file has the rules:
+
+- In a comment of an example, `(about 37.5)` is the value of the expression before it, to
+  half a unit in its last digit. `"ok"` or `True` is the value itself.
+- In the text, a comment of the page names the number as the text has it, with the
+  expression that gives it. The comment comes after the example:
+
+    ```html
+    <!-- numbers:
+    43 % = free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)
+    21.4 m³/d = shown("rate")
+    -->
+    ```
+
+    `shown("rate")` is the number after that word in a session at a terminal or in an
+    answer that the page shows.
+
+- A translation has the numbers of its page, paragraph by paragraph and in the same order,
+  in the notation of its language: 1,200.5 of the English page is 1.200,5 in Portuguese.
+  Code, formulas and the numbers of equations stay as they are. The two pages are
+  compared, and so a translation has no comment of this kind.
+
 ### Figures in the documentation
 
 A figure of a guide is drawn when the documentation is built, from the variables of the

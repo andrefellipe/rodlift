@@ -149,6 +149,12 @@ is. Under `methods` are the correlations of the fluid of the case. A number that
 value at the state is written `-`: the compressibility of an oil below its bubble point
 is one.
 
+<!-- numbers:
+12.2 MPa = shown("bubble_point") / 1e6
+1.18 = shown("bo")
+1.33 mPa·s = shown("oil_viscosity") * 1e3
+-->
+
 - **A pressure is absolute**, as everywhere in rodlift. A gauge pressure is written with
   a gauge unit, as in `--pressure "2000 psig"`.
 - **A value that begins with a minus sign** is written with a space before its unit,
@@ -358,6 +364,15 @@ methods
 These are the numbers of *Getting started*: 30.8 m³/d at 12 MPa of a maximum of 99, and
 a well that flows at 54.0 m³/d with 9.5 MPa at its bottom.
 
+<!-- numbers:
+30.8 m³/d = shown("rate", of="rodlift inflow")
+99 = shown("max_rate")
+54.0 m³/d = shown("rate", of="rodlift nodal")
+9.5 MPa = shown("pressure", of="rodlift nodal")
+6.1 MPa = shown("end_pressure", of="--method hagedorn_brown_modified")
+8.1 = shown("end_pressure", of="--profile-csv")
+-->
+
 `rodlift traverse` marches along the pipe of the case from the end that `--start` names,
 where the pressure is that of `--pressure`, and gives the pressure at the other end. Here
 it goes from the wellhead down, at the rate of the operating point, with another
@@ -440,6 +455,15 @@ polished-rod loads of 54 and 29 kN, and a plunger that travels 2.12 m of the 2.2
 the polished rod. The simulation at that point is the block `pump`, with a status of its
 own. The file has the surface card and the pump card, at every point of the cycle:
 
+<!-- numbers:
+21.4 m³/d = shown("rate")
+4.6 MPa = shown("intake_pressure")
+54 = shown("peak_polished_rod_load")
+29 kN = shown("minimum_polished_rod_load")
+2.12 m = shown("pump_stroke")
+2.24 m = shown("stroke_length")
+-->
+
 ```console
 $ head -n 1 cards.csv
 surface_position (m),surface_load (kN),pump_position (m),pump_load (kN)
@@ -485,6 +509,16 @@ The gearbox is at 70 % of its rating, the structure at 57 %, the stroke at 103 %
 nominal 86 in, the speed at 44 % of the critical one, and the two sections of rods at 64
 and 56 % of their allowable stress: the numbers of *Getting started* again. A list, as
 that of `loading_percent`, has one number for each section of the rods, from the top.
+
+<!-- numbers:
+70 % of its rating = shown("torque_loading_percent") / 100
+57 % = shown("structure_loading_percent") / 100
+103 % = shown("stroke_loading_percent") / 100
+44 % = shown("speed_loading_percent") / 100
+64 = shown("loading_percent")
+56 % = shown("loading_percent", 2) / 100
+3 % longer = shown("stroke_loading_percent") / 100 - 1
+-->
 
 `rodlift diagnose` takes the surface card that a dynamometer measured, from a CSV file,
 with the pumping speed and the pressure in the tubing at the pump when it was measured.
@@ -566,6 +600,11 @@ The well produces the 15.7 m³/d that the reservoir supplies at 6 MPa, and the p
 fills partly: 62 % of what it takes in is the fluid of the well and the rest is gas at
 that pressure. `pump` is the simulation of the pump filled so.
 
+<!-- numbers:
+15.7 m³/d = shown("rate")
+62 % = shown("fillage")
+-->
+
 - **The damping of the rods** by the fluid around them comes from the viscosity of
   `--damping-viscosity`, which the case does not hold: `rodlift pump`,
   `rodlift simulate` and `rodlift checks` need it. `rodlift diagnose` takes a damping
@@ -642,6 +681,10 @@ profile
 
 The fluid reaches the wellhead 8 °C warmer than the ground around it. With a file, the
 result has no profile, and it names the file among its inputs:
+
+<!-- numbers:
+8 °C warmer = shown("outlet_temperature") - 25
+-->
 
 ```console
 $ rodlift traverse flowing.toml --liquid-rate "54 m3/d" --pressure "0.5 MPa" --start outlet --profile-csv profile.csv --units pressure=MPa
