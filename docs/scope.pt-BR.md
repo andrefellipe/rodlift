@@ -1,3 +1,9 @@
+---
+description: >-
+  O que os modelos do rodlift cobrem e onde eles param: propriedades dos fluidos,
+  escoamento multifásico, bombeio mecânico, influxo e análise nodal.
+---
+
 # Escopo e limitações
 
 O rodlift implementa métodos publicados de engenharia de produção, em sua maioria
@@ -44,6 +50,16 @@ mostra, método por método, como cada um foi conferido.
   mais de 10 K ao longo do tubo; 10 K abaixo da sua amostra, um óleo é cerca de 1 % mais
   denso do que a tabela diz. `BlackOil` não sinaliza, pois recebe um estado de cada vez.
   Uma tabela tem uma temperatura: o rodlift não interpola entre as tabelas de várias.
+- **Uma bomba dá um salto no ponto de bolha de uma tabela de laboratório.** A câmara da
+  bomba comprime um óleo admitido no ponto de bolha da sua tabela, ou acima dele, pelas
+  linhas da tabela. Um óleo admitido abaixo dele retém menos gás que o óleo dessas
+  linhas, e uma tabela não tem linhas para ele acima da pressão de sucção: a câmara o
+  comprime pela correlação de compressibilidade do óleo. As duas não se encontram no
+  ponto de bolha, de modo que os resultados de uma simulação dão um salto onde a pressão
+  de sucção passa por ele, do tamanho da distância entre a correlação e as linhas. Para
+  um óleo de 32 °API que encolhe 1,2 % de 6 a 18 MPa pela sua tabela e 2,0 % pela
+  correlação, a vazão de quatro bombas dá um salto de 0,4 a 1,1 % em 6 MPa, e a carga
+  máxima na haste polida, um de 0,5 a 2,9 %. Sem uma tabela não há salto.
 - **Óleo com pouco ou nenhum gás.** As correlações de compressibilidade do óleo foram
   ajustadas a óleos com gás, acima de uma pressão mínima. Um óleo cujo ponto de bolha
   está próximo da pressão atmosférica tem a sua compressibilidade unida à de um óleo
@@ -141,10 +157,10 @@ mostra, método por método, como cada um foi conferido.
   temperatura pseudorreduzida de 1,0, 0,13 em 1,01 e 0,06 em 1,02. Nenhuma escolha de
   raiz eliminaria o salto, pois a equação não tem um único valor ali. O fator
   volume-formação, a massa específica e a viscosidade do gás saltam junto: um gás de
-  densidade relativa 1,2, nessa faixa abaixo de 33,4 °C, tem a 30 °C um fator
-  volume-formação 41 % menor a 4,519 MPa que a 4,518 MPa. O fator z avisa até 1,022, o
-  limite arredondado para cima, com esse motivo, o que fica acima da faixa publicada (a
-  partir de 1,0); um perfil de pressão repassa o aviso e não diz mais nada.
+  densidade relativa 1,2, nessa faixa abaixo de 33,4 °C, tem a 303,0 K (29,85 °C) um
+  fator volume-formação 41 % menor a 4,519 MPa que a 4,518 MPa. O fator z avisa até
+  1,022, o limite arredondado para cima, com esse motivo, o que fica acima da faixa
+  publicada (a partir de 1,0); um perfil de pressão repassa o aviso e não diz mais nada.
 - **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
   pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido
@@ -848,7 +864,7 @@ mostra, método por método, como cada um foi conferido.
   rates corresponding to large values of v_m", e substituem ali a massa específica da
   golfada pela sem escorregamento, e o atrito pelo da mistura sem escorregamento: é o
   `orkiszewski_modified`. Isso acontece também abaixo de 10 ft/s, onde o limite é
-  `Γ ≥ −0,065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
+  `Γ ≥ −0.065 v_m`, como numa golfada com óleo contínuo a 4,9 ft/s em coluna de 3 pol.
   O `orkiszewski` mantém o método como foi publicado e avisa, com um
   `CorrelationRangeWarning`: em 105 dos 200 poços da amostra acima. Em 6 deles a
   massa específica da golfada fica também abaixo da do gás. Ali ela é mantida na do
@@ -1501,11 +1517,13 @@ mostra, método por método, como cada um foi conferido.
   biblioteca não altera os filtros de avisos, que pertencem ao processo inteiro:
   cálculos em várias threads mantêm seus avisos separados.
 - Uma busca que executa um cálculo muitas vezes (`operating_point`,
-  `rod_pump_operating_point`) emite como avisos apenas o que diz respeito ao ponto que
-  ela retorna. O que os pontos de tentativa informaram fica em `diagnostics` do
+  `rod_pump_operating_point`) guarda o que os seus pontos informaram em `diagnostics` do
   resultado, cada categoria e mensagem distintas uma só vez, e um número lido em muitos
-  pontos como a faixa deles. Uma vazão máxima do influxo muito acima da que o tubo
-  carrega, como uma em m³/d, é uma só entrada, sobre o influxo.
+  pontos como a faixa deles. `rod_pump_operating_point` também emite como avisos o que
+  diz respeito ao ponto que retorna. `operating_point` não emite nada disso: leia os
+  seus `diagnostics` também para um ponto com o status `"ok"`. Uma vazão máxima do
+  influxo muito acima da que o tubo carrega, como uma em m³/d, é uma só entrada, sobre o
+  influxo.
 - Entradas que parecem estar na unidade errada (por exemplo, °C em vez de K) emitem um
   `UnitsWarning`; entradas não físicas levantam `InvalidInputError`, uma subclasse de
   `ValueError`. Um perfil de pressão também relata uma vazão de líquido que sozinha
@@ -1929,9 +1947,9 @@ pelo menos uma versão e emite um `DeprecationWarning` que indica o substituto, 
 é listada em *Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi
 descontinuado e em que versão será removido, e aponta para a linha do seu código que usa o
 nome. O que foi descontinuado até a 0.5.0 foi removido na 1.0, e
-[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0 e a
-1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na 2.0. O
-Python só mostra um `DeprecationWarning` para código executado como script;
+[Atualização](upgrading.md#from-070-to-100) o lista com o que o substitui; o que a 0.6.0
+e a 1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na
+2.0. O Python só mostra um `DeprecationWarning` para código executado como script;
 `python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
 todos. Os resultados podem mudar em qualquer versão quando um erro é corrigido ou uma
 equação é retificada; essas mudanças são listadas em *Fixed*.

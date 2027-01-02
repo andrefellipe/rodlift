@@ -9,6 +9,7 @@ installed (it comes with the documentation tools, not with the test ones).
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 from types import ModuleType
 
@@ -83,8 +84,10 @@ def _hooks() -> ModuleType:
 
 
 def _pages() -> list[Path]:
-    """Pages written by hand: the guide pages and the changelog that one of them includes."""
-    return [ROOT / "CHANGELOG.md", *sorted((ROOT / "docs").glob("*.md"))]
+    """Pages written by hand: those of the guide and of the theory, and the changelog, which
+    one of them includes."""
+    docs = ROOT / "docs"
+    return [ROOT / "CHANGELOG.md", *sorted([*docs.glob("*.md"), *docs.glob("theory/*.md")])]
 
 
 def test_written_items_are_counted_by_level_outside_code() -> None:
@@ -125,6 +128,39 @@ def test_wrapped_line_that_begins_with_a_marker_is_found() -> None:
 @pytest.mark.parametrize("page", _pages(), ids=lambda p: p.name)
 def test_no_page_has_a_wrapped_line_that_begins_with_a_marker(page: Path) -> None:
     assert _hooks().wrapped_markers(page.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "found", "headings"),
+    [
+        pytest.param("Removed in 2.0 (#81,\n#85).\n", [2], 1, id="paragraph"),
+        pytest.param("- An item (#81,\n#85), at the margin.\n", [2], 1, id="item at the margin"),
+        pytest.param("- One.\n\n    Of it (#81,\n    #85).\n", [4], 1, id="paragraph of an item"),
+        pytest.param("> Quoted (#81,\n> #85).\n", [2], 1, id="quotation"),
+        pytest.param("Text.\n## A section\n", [2], 1, id="no empty line"),
+        pytest.param("# Page\n\nText.\n\n## One\n### Of it\n\nMore.\n", [], 3, id="meant"),
+        pytest.param("- An item (#81,\n  #85), in its column.\n", [], 0, id="column of the item"),
+        pytest.param("Removed in 2.0 (#81,\n\\#85).\n", [], 0, id="sign as text"),
+    ],
+)
+def test_wrapped_line_that_becomes_a_heading_is_found(
+    text: str, found: list[int], headings: int
+) -> None:
+    """Each line found is one that the renderer makes a heading of, where it is installed."""
+    assert _hooks().wrapped_headings(text) == found
+    markdown = pytest.importorskip("markdown")
+    html = markdown.markdown(text, extensions=EXTENSIONS)
+    assert len(re.findall(r"<h[1-6]", html)) == headings
+
+
+def test_a_comment_in_a_block_of_code_is_no_heading() -> None:
+    hooks = _hooks()
+    assert hooks.wrapped_headings("```python\nx = 1\n# a comment\n```\n") == []
+
+
+@pytest.mark.parametrize("page", _pages(), ids=lambda p: p.name)
+def test_no_page_has_a_wrapped_line_that_becomes_a_heading(page: Path) -> None:
+    assert _hooks().wrapped_headings(page.read_text(encoding="utf-8")) == []
 
 
 def test_item_that_begins_after_other_text_in_a_line_is_found() -> None:

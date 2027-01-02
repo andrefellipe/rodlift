@@ -31,6 +31,9 @@ test that left out an output of the reference, or the end of one, would pass lik
 the last test of this file says that every number which the files have of a fluid property
 is compared in some test.
 
+The last part says what the comparisons reach: on the page *Verification status*, a method
+for which there are no reference data has the mark † (#555).
+
 This file imports ``refdata``, and so ``tests/mutation.py`` counts its tests among those
 against the reference data.
 """
@@ -39,14 +42,18 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import importlib
 import importlib.util
+import inspect
 import json
 import math
+import re
+import sys
 import warnings
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
-from types import ModuleType
+from types import CodeType, FrameType, ModuleType
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -56,6 +63,8 @@ from mutation import reference_files
 from refdata import PATTERNS, REFERENCE_DIR, assert_close, load_reference, tolerance
 from rodlift import units as u
 from rodlift.exceptions import RodliftWarning
+from rodlift.flow import get_correlation, holdup
+from rodlift.pvt import oil
 
 TESTS = Path(__file__).parent
 COMPARISONS = (
@@ -839,3 +848,115 @@ def test_every_number_of_the_fluid_properties_is_compared_in_some_test() -> None
     }
     assert others == {"bo of rodlift": len(integrated)}
     assert numbers_of_others["bo of rodlift"] > 0
+
+
+# --------------------------------------------------------------------------- #
+# What the comparisons reach
+# --------------------------------------------------------------------------- #
+VERIFICATION = TESTS.parent / "docs" / "verification.md"
+PUBLIC = json.loads((TESTS / "public_api.json").read_text(encoding="utf-8"))
+needs_the_page = pytest.mark.skipif(not VERIFICATION.is_file(), reason="needs the documentation")
+
+
+def _evidence(section: str) -> dict[str, bool]:
+    """A table of *Evidence by method*: the first cell of each row, and whether it has the mark."""
+    text = VERIFICATION.read_text(encoding="utf-8")
+    table = text.partition(f"\n### {section}\n")[2].partition("\n#")[0]
+    rows = [line.split(" | ") for line in table.splitlines() if line.startswith("| ")]
+    assert rows[0][1] == "Evidence"
+    return {cells[0].removeprefix("| "): "†" in cells[1] for cells in rows[1:]}
+
+
+@functools.cache
+def _run_by_the_comparisons() -> frozenset[CodeType]:
+    """The functions that run in the comparisons: for a case of every kind that a file has."""
+    kinds = ("temperature_model", "liquid_density_method", "liquid_viscosity_method", "flanigan")
+    pipes = [case["inputs"] for case in (*TRAVERSE.CASES, *TRAVERSE.GAS_END)]
+    traverses = {tuple(x[kind] for kind in kinds): x for x in pipes}
+    ran: set[CodeType] = set()
+
+    def note(frame: FrameType, event: str, _: object) -> None:
+        if event == "call":
+            ran.add(frame.f_code)
+
+    before = sys.getprofile()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RodliftWarning)
+        sys.setprofile(note)
+        try:
+            for name in FLOW.DATASETS:
+                get_correlation(name)(FLOW.build_state(load_reference("flow", name)["cases"][0]))
+            for test, parameters in (each.values for each in _property_tests()):
+                test(*parameters)
+            for given in traverses.values():
+                TRAVERSE._run(given)
+            for _, case in (each.values for each in _runs()):
+                RODPUMP.run_case(case["inputs"])
+        finally:
+            sys.setprofile(before)
+    return frozenset(ran)
+
+
+def _code_of(owner: Any) -> set[CodeType]:
+    """The code of a function, of the methods of a class, or of all that a module defines.
+
+    Of the package alone: from Python 3.13 on every data class has a method of
+    ``dataclasses``, which runs for all of them.
+    """
+    if inspect.ismodule(owner):
+        own = [each for each in vars(owner).values() if inspect.getmodule(each) is owner]
+        return set().union(*map(_code_of, own))
+    if inspect.isclass(owner):
+        return set().union(*map(_code_of, vars(owner).values()))
+    function = inspect.unwrap(getattr(owner, "fget", None) or getattr(owner, "__func__", owner))
+    ours = inspect.isfunction(function) and function.__module__.partition(".")[0] == "rodlift"
+    return {function.__code__} if ours else set()
+
+
+def _named(name: str) -> Any:
+    """A module of the package, or the public function or class of that name."""
+    if name.startswith("rodlift."):
+        return importlib.import_module(name)
+    module = next(module for module, names in PUBLIC.items() if name in names)
+    return getattr(importlib.import_module(module), name)
+
+
+@needs_the_page
+def test_a_method_without_reference_data_has_its_mark() -> None:
+    """A row is about the first name in it: a comparison runs it, or the row has the mark."""
+    ran = _run_by_the_comparisons()
+    for item, marked in _evidence("Wells and rod pump").items():
+        code = _code_of(_named(re.findall(r"`([\w.]+)`", item)[0]))
+        assert code, item
+        assert marked == ran.isdisjoint(code), item
+    marks = {
+        name: marked
+        for item, marked in _evidence("Holdup methods (`liquid_holdup`)").items()
+        for name in re.findall(r"`(\w+)`", item)
+    }
+    assert set(marks) == set(holdup.HOLDUP_METHODS)
+    for name, marked in marks.items():
+        assert marked == ran.isdisjoint(_code_of(getattr(holdup, f"_{name}"))), name
+
+
+@needs_the_page
+def test_the_comparisons_do_not_notice_the_dead_oil_compressibility(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It runs in them as a lower limit, which no oil of the data reaches: with a limit of
+    next to nothing every comparison of a fluid property passes."""
+    marked = [item for item, mark in _evidence("Fluid properties").items() if mark]
+    assert marked == ["Dead-oil compressibility (`dead_oil_compressibility`)"]
+    assert _code_of(oil._dead_oil_compressibility_field) <= _run_by_the_comparisons()
+    before = oil.dead_oil_compressibility(330.0, 30.0)
+    monkeypatch.setattr(oil, "_dead_oil_compressibility_field", lambda t, _: np.full_like(t, 1e-12))
+    assert oil.dead_oil_compressibility(330.0, 30.0) < 1e-6 * before
+    for test, parameters in (each.values for each in _property_tests()):
+        test(*parameters)
+
+
+@needs_the_page
+def test_the_pipes_of_the_reference_data_have_one_section() -> None:
+    assert "The pipes of the reference data have one section" in VERIFICATION.read_text("utf-8")
+    pipes = [case["inputs"] for case in (*TRAVERSE.CASES, *TRAVERSE.GAS_END)]
+    assert all(type(x[key]) is float for x in pipes for key in ("comp", "angv", "dtub"))

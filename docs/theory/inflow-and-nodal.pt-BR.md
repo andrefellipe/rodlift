@@ -140,14 +140,20 @@ abaixo da curva de influxo (`"outflow_undefined"`), uma das curvas salta
 vazão máxima (`"inflow_above_outflow"`), ou a curva de pressão requerida fica acima da
 curva de influxo em todas as vazões (`"no_flow"`).
 
-A tolerância é de pelo menos $2{,}2 \times 10^{-16}$, a distância de 1 ao número seguinte
-em precisão dupla: duas vazões que um computador distingue estão a $1{,}1 \times 10^{-16}$
-a $2{,}2 \times 10^{-16}$ do seu tamanho uma da outra, e o intervalo de uma bisseção não
+O que a curva de pressão requerida informou nas vazões da busca está em `diagnostics` do
+resultado, cada texto uma só vez: um perfil de pressão que parou, um estado fora da
+faixa de uma correlação, uma vazão máxima do influxo em que só o líquido escoaria a
+100 m/s ou mais. Eles dizem por que uma busca não encontrou um cruzamento. Nenhum deles
+é emitido como aviso, também onde dizem respeito à vazão retornada.
+
+A tolerância é de pelo menos $2.2 \times 10^{-16}$, a distância de 1 ao número seguinte
+em precisão dupla: duas vazões que um computador distingue estão a $1.1 \times 10^{-16}$
+a $2.2 \times 10^{-16}$ do seu tamanho uma da outra, e o intervalo de uma bisseção não
 se fecha abaixo disso. Assim a busca tem um limite de trabalho: a curva de pressão
 requerida é calculada nas vazões do passo 1 e em no máximo 75 outras, as 20 do passo 4 e
 os passos de uma bisseção. Os menores números da precisão dupla ficam a uma distância
 fixa um do outro, $5 \times 10^{-324}$, e a tolerância de uma vazão abaixo de
-$2{,}5 \times 10^{-318}$ m³/s (por padrão) é menos da metade disso, o que um computador
+$2.5 \times 10^{-318}$ m³/s (por padrão) é menos da metade disso, o que um computador
 guarda como zero: ali a bisseção termina em duas vazões vizinhas, um diagnóstico do
 resultado as cita, e o status segue a mesma regra.
 

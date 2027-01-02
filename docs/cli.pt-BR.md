@@ -1,3 +1,9 @@
+---
+description: >-
+  O comando rodlift: o fluido, o ponto de operação, o bombeio mecânico e as curvas de um
+  poço, de um arquivo de caso a uma tabela ou a JSON, sem Python.
+---
+
 # O rodlift pela linha de comando
 
 `pip install rodlift` instala um programa ao lado da biblioteca: `rodlift`. Um poço

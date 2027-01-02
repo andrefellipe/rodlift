@@ -3,8 +3,8 @@
 Este guia percorre o projeto de um poço com bombeio mecânico do início ao fim: o que o
 reservatório consegue entregar, que diâmetro de bomba e que velocidade de bombeio
 alcançam essa vazão, e se as hastes e a unidade de bombeio suportam as cargas. Cada
-etapa usa uma função pública do rodlift, e cada número citado em um comentário é
-conferido pela suíte de testes.
+etapa usa uma função pública do rodlift, e a suíte de testes confere cada número que um
+exemplo dá, nos comentários e no texto.
 
 O poço: bomba assentada a 1.200 m (3.937 ft), coluna de produção de 2⅞ in ancorada perto
 da bomba, óleo de 32 °API com 50 % de água e um teste de produção de 150 bbl/d com
@@ -220,26 +220,31 @@ de fundo mais pesada são as soluções usuais quando `in_compression` acusa uma
 Com o poço em operação, um registro acústico fornece o nível de fluido no anular.
 `pump_intake_pressure` o converte em pressão de sucção (pressão na cabeça do
 revestimento, coluna de gás e coluna de líquido no anular, aliviada pelo gás que sobe
-pelo anular) para comparar com o projeto:
+pelo anular) para comparar com o projeto. O líquido dessa coluna costuma ser óleo,
+embora o poço produza 50 % de água: no bombeio em regime permanente, a água já se
+separou abaixo da bomba (Takacs 2015, Seção 6.2.3.2). O fluido do projeto dá a massa
+específica dele, aqui na metade da coluna:
 
 ```python
 from rodlift.rodpump import pump_intake_pressure
 
+annulus = fluid.properties(pressure=230 * PSI, temperature=326.0)  # na metade da coluna
+annulus.oil_density              # kg/m³ (cerca de 835)
 survey = pump_intake_pressure(
     casing_pressure=50 * PSI,
     fluid_level=900.0,               # m a partir da superfície
     pump_depth=1200.0,               # m
     gas_sg=0.75,
-    liquid_density=950.0,            # kg/m³, óleo e água no anular
+    liquid_density=annulus.oil_density,
     surface_temperature=300.0,
     pump_temperature=330.0,
 )
-survey.intake_pressure / PSI     # psi (cerca de 459)
+survey.intake_pressure / PSI     # psi (cerca de 410)
 ```
 
-Aqui o registro dá cerca de 459 psi, contra os 562 psi do projeto: a bomba rebaixa o
-poço mais do que o previsto. Uma pressão de sucção bem acima do valor de
-projeto indicaria que a bomba não está entregando o esperado (bomba gasta, interferência
-de gás, vazamento); uma pressão próxima dele confirma o projeto.
-`rodlift.rodpump.diagnose` transforma então uma carta de superfície medida em uma carta
-de fundo, para descobrir qual é o caso.
+Aqui o registro dá cerca de 410 psi, contra os 562 psi do projeto: a bomba rebaixa o
+poço mais do que o previsto. Uma pressão de sucção bem acima do valor de projeto
+indicaria que a bomba não está entregando o esperado (bomba gasta, interferência de gás,
+vazamento); uma pressão próxima dele confirma o projeto. `rodlift.rodpump.diagnose`
+transforma então uma carta de superfície medida em uma carta de fundo, para descobrir
+qual é o caso.

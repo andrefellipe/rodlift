@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import re
 import textwrap
+import warnings
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
@@ -19,7 +20,9 @@ from typing import Any
 
 import pytest
 
-from rodlift.exceptions import InvalidInputError
+from rodlift.exceptions import CorrelationRangeWarning, InvalidInputError
+from rodlift.pvt import BlackOil
+from rodlift.traverse import Pipe, pressure_traverse
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "tables.md"
 CATALOG = PAGE.with_name("databricks.md")
@@ -131,7 +134,7 @@ def test_the_batch_function_gives_each_row_what_the_function_of_a_row_gives_it(
 def test_the_catalog_gives_a_row_what_the_table_gives_it(
     page: dict[str, Any], catalog: dict[str, tuple[Callable[..., Any], list[str]]]
 ) -> None:
-    """The four wells of the page: a rate, no flow, a warning and an error."""
+    """The five wells of the page: a rate, no flow, a warning, an error and a wrong unit."""
     flowing_point, parameters = catalog["flowing_point"]
     table = page["table"]
     assert parameters == [name for name in table.columns if name != "well"]
@@ -149,7 +152,40 @@ def test_the_catalog_gives_a_row_what_the_table_gives_it(
         else:
             found = (point["rate_bpd"], point["pressure_psia"])
             assert found == pytest.approx((rate[i], pressure[i]), rel=1e-12, nan_ok=True)
-    assert set(points["status"]) == {"ok", "no_flow", "error"}
+    assert list(points["status"]) == ["ok", "no_flow", "ok", "error", "outflow_undefined"]
+
+
+def test_what_the_search_reports_is_in_the_column_of_the_warnings(
+    page: dict[str, Any], catalog: dict[str, tuple[Callable[..., Any], list[str]]]
+) -> None:
+    """Nothing of it is issued as a warning, also where the well itself is outside a range.
+
+    Ten times the test rate of the first well gives a well that flows, in annular-mist flow
+    at the rate that it has, which the method of the page reports.
+    """
+    table = page["table"].head(1).assign(test_bpd=3650.0)
+    row = next(page["in_si"](table).itertuples(index=False))
+    with warnings.catch_warnings(record=True) as issued:
+        warnings.simplefilter("always")
+        point = page["flowing_point"](row)
+    assert issued == []
+    assert point.status == "ok"
+    with pytest.warns(CorrelationRangeWarning, match="annular-mist flow"):
+        pressure_traverse(
+            Pipe.vertical_well(depth=row.depth, diameter=row.tubing_diameter),
+            BlackOil(api=row.api, gas_sg=row.gas_sg, gor=row.gor, water_cut=row.water_cut),
+            liquid_rate=point.rate,
+            pressure=row.wellhead_pressure,
+            start="outlet",
+            inlet_temperature=row.bottom_temperature,
+            outlet_temperature=row.surface_temperature,
+            method="aziz_govier_fogarasi",  # that of the outflow curve of the page
+        )
+    [said] = point.diagnostics
+    assert "annular-mist flow" in said.message
+    assert list(page["flowing_points"](page["in_si"](table))["warnings"]) == [said.message]
+    flowing_point, parameters = catalog["flowing_point"]
+    assert flowing_point(*table[parameters].iloc[0])["warnings"] == said.message
 
 
 def test_a_missing_number_is_an_error_of_the_catalog_and_not_of_the_query(

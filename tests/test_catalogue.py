@@ -20,7 +20,7 @@ import re
 import textwrap
 import types
 import typing
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any, TypeAlias
 
@@ -159,6 +159,53 @@ def _names_taken(hint: Any) -> set[str]:
     return set().union(*(_names_taken(inner) for inner in typing.get_args(hint)))
 
 
+NO_METHOD = {
+    "condition": "what the card of a pump shows",
+    "criterion": "what a balanced unit is",
+    "geometry": "how a pumping unit is built",
+    "part": "a part of a case",
+    "start": "the end of the pipe that a traverse starts from",
+    "status": "how a calculation ended",
+    "syntax": "the language of a text",
+}
+"""The public arguments and fields that take one of a few names, and are of no kind of method."""
+
+
+def _arguments(owner: Any) -> Iterator[tuple[str, Any]]:
+    """The arguments of every form of a function, each with its hint; or the fields of a
+    class, with the arguments of its public methods."""
+    if inspect.isclass(owner):
+        yield from typing.get_type_hints(owner).items()
+        for name in vars(owner):
+            method = getattr(owner, name)
+            if not name.startswith("_") and callable(method):
+                yield from _arguments(method)
+        return
+    for form in typing.get_overloads(owner) or [owner]:
+        hints = typing.get_type_hints(form)
+        yield from ((key, hint) for key, hint in hints.items() if key != "return")
+
+
+def _public_arguments() -> list[tuple[str, Any, str, Any]]:
+    """Each argument of the public functions and classes: the place, the object, its hint."""
+    return [
+        (f"{module}.{name}", owner, argument, hint)
+        for module, names in PUBLIC.items()
+        if module != "rodlift.mcp"  # the server, which takes no method
+        for name in names
+        for owner in [getattr(importlib.import_module(module), name)]
+        if inspect.isclass(owner) or inspect.isfunction(owner)
+        for argument, hint in _arguments(owner)
+    ]
+
+
+def _takes_an_inflow(hint: Any) -> bool:
+    """Whether a type hint takes an inflow relationship: the protocol, or one of the classes."""
+    return hint is inflow.InflowPerformance or any(
+        _takes_an_inflow(inner) for inner in typing.get_args(hint)
+    )
+
+
 CLASSES = [kind for kind, entry in KINDS.items() if entry.are_classes]
 USES = [(kind, use) for kind in KINDS if kind not in CLASSES for use in KINDS[kind].uses]
 METHODS = [(kind, name) for kind, entry in KINDS.items() for name in entry.names]
@@ -200,6 +247,37 @@ def test_a_method_is_chosen_where_the_catalogue_says(kind: str, use: Use) -> Non
         assert use.argument in {field.name for field in dataclasses.fields(owner)}
     else:
         assert use.argument in inspect.signature(owner).parameters
+
+
+def test_every_public_place_that_takes_a_method_is_in_the_catalogue() -> None:
+    """The other way round: no function or class takes a method and is left out."""
+    kind_of = {frozenset(entry.names): kind for kind, entry in KINDS.items()}
+    assert len(kind_of) == len(KINDS)
+    listed = {(id(_named(use.where)), use.argument): kind for kind, use in USES}
+    seen = set()
+    for place, owner, argument, hint in _public_arguments():
+        names = frozenset(_names_taken(hint))
+        if names and argument in NO_METHOD:
+            seen.add(argument)
+            assert names not in kind_of, f"{argument} of {place} takes the methods of a kind"
+        elif names:
+            assert names in kind_of, f"{argument} of {place} takes {sorted(names)}: of which kind?"
+            found = listed.get((id(owner), argument))
+            assert found == kind_of[names], (
+                f"{place} takes a method in {argument}, and is not listed"
+            )
+    assert seen == set(NO_METHOD)
+
+
+def test_every_calculation_that_takes_an_inflow_is_in_the_catalogue() -> None:
+    """A figure of the curves takes one too, and computes nothing with it."""
+    uses = {(id(_named(use.where)), use.argument) for use in KINDS["inflow_relationship"].uses}
+    others = {
+        place
+        for place, owner, argument, hint in _public_arguments()
+        if _takes_an_inflow(hint) and (id(owner), argument) not in uses
+    }
+    assert others == {"rodlift.plot.nodal"}
 
 
 def test_an_inflow_relationship_is_a_class_that_a_case_names_by_its_type() -> None:
@@ -349,6 +427,15 @@ def test_a_reference_has_one_text_in_every_docstring() -> None:
     definitions = _every_definition()
     assert _written_twice(definitions) == {}
     assert {"Takacs2015", "SnyderGoldstein1965"} <= set(definitions)  # of a module, a function
+
+
+def test_a_reference_has_one_key_in_every_docstring() -> None:
+    """The same paper under two keys is two references for who reads a list of them."""
+    keys: dict[str, set[str]] = {}
+    for key, texts in _every_definition().items():
+        for text in texts:
+            keys.setdefault(text, set()).add(key)
+    assert [found for found in keys.values() if len(found) > 1] == []
 
 
 def test_a_reference_with_two_texts_is_found_wherever_it_is() -> None:

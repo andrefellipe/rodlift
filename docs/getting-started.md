@@ -137,6 +137,10 @@ correlations do not agree on the pressure at the bottom, and it is worth knowing
 much for the well at hand. The traverse at the rate of the operating point, with four of
 them:
 
+<!-- numbers:
+54 m³/d = r.rate / DAY
+-->
+
 ```python
 from rodlift.traverse import pressure_traverse
 
@@ -206,6 +210,11 @@ NaN, and `last_rate` is where the search ended. `ok` is true for `"ok"` alone, a
 `raise_for_status()` raises a `StatusError` otherwise, for code that prefers an
 exception. [Results that did not succeed](scope.md#results-that-did-not-succeed) lists
 every status and what each result reports with it.
+
+What the search met on its way is in `flowing.diagnostics`: a rate that looks like one
+in m³/d, a traverse that stopped, a state outside the range of a method. None of it is
+issued as a warning. Read it where the status is not `"ok"`, and where it is: the rate
+of the well itself may be outside a range.
 
 ## 5. A rod pump
 
@@ -283,6 +292,11 @@ from rodlift.rodpump import free_gas_fraction
 free_gas_fraction(fluid, pressure=op.intake_pressure, temperature=RESERVOIR_TEMPERATURE)  # (about 36 %)
 result.effective_pump_stroke / result.pump_stroke  # part of the stroke that takes in fluid (about 94 %)
 ```
+
+<!-- numbers:
+21 m³/d = op.rate / DAY
+70 % = op.rate / inflow.max_rate
+-->
 
 `simulate` runs the same model at an intake pressure that is given.
 [Simulating a rod pump](rod-pump-simulation.md) goes through it: the gas in the pump, the
@@ -462,8 +476,9 @@ warnings.simplefilter("error", RodliftWarning)
 
 ## Next steps
 
-- [Simulating a rod pump](rod-pump-simulation.md): the simulation and its checks in
-  detail.
+- [Simulating a rod pump](rod-pump-simulation.md): the simulation in detail, a pumping
+  unit by its dimensions, its torque and counterbalance, the checks of a design, and the
+  pump card from a measured one.
 - [Designing a rod-pumped well](well-design.md): the choice of a pump size and a pumping
   speed for one well, from the well test to a checked pump, rod string and pumping unit.
 - [A well as data](case.md): the well of this page read from a file of TOML or of JSON,

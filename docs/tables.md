@@ -1,4 +1,10 @@
-# A table of wells
+---
+description: >-
+  A calculation of rodlift for every well of a table: one function of its rows, with
+  pandas on your machine and with Spark on a cluster.
+---
+
+# A table of wells, with pandas or Spark
 
 Field data live in tables, with a well or a well test in each row. This page puts a
 calculation of rodlift on such a table: a function takes the rows and gives a row of
@@ -16,19 +22,19 @@ import pandas as pd
 
 table = pd.DataFrame(
     {
-        "well": ["A-1", "A-2", "A-3", "A-4"],
-        "api": [30.0, 30.0, 30.0, 30.0],
-        "gas_sg": [0.70, 0.70, 0.50, 0.70],
-        "gor_scf_stb": [340.0, 340.0, 340.0, 340.0],
-        "water_cut": [0.10, 0.40, 0.10, 0.10],
-        "depth_ft": [4900.0, 4900.0, 4900.0, 4900.0],
-        "tubing_in": [2.441, 2.441, 2.441, 2.441],
-        "bottom_degf": [158.0, 158.0, 158.0, 158.0],
-        "surface_degf": [77.0, 77.0, 77.0, 77.0],
-        "wellhead_psia": [72.5, 72.5, 72.5, 72.5],
-        "reservoir_psia": [2175.0, 1305.0, 2175.0, 2175.0],
-        "test_bpd": [365.0, 126.0, 365.0, 365.0],
-        "test_psia": [1305.0, 725.0, 1305.0, 2300.0],
+        "well": ["A-1", "A-2", "A-3", "A-4", "A-5"],
+        "api": [30.0, 30.0, 30.0, 30.0, 30.0],
+        "gas_sg": [0.70, 0.70, 0.50, 0.70, 0.70],
+        "gor_scf_stb": [340.0, 340.0, 340.0, 340.0, 340.0],
+        "water_cut": [0.10, 0.40, 0.10, 0.10, 0.10],
+        "depth_ft": [4900.0, 4900.0, 4900.0, 4900.0, 4900.0],
+        "tubing_in": [2.441, 2.441, 2.441, 2.441, 2.441],
+        "bottom_degf": [158.0, 158.0, 158.0, 158.0, 158.0],
+        "surface_degf": [77.0, 77.0, 77.0, 77.0, 77.0],
+        "wellhead_psia": [72.5, 72.5, 72.5, 72.5, 72.5],
+        "reservoir_psia": [2175.0, 1305.0, 2175.0, 2175.0, 2175.0],
+        "test_bpd": [365.0, 126.0, 365.0, 365.0, 133225.0],
+        "test_psia": [1305.0, 725.0, 1305.0, 2300.0, 1305.0],
     }
 )
 ```
@@ -96,8 +102,8 @@ def flowing_point(well):
 ## Every well, whatever happens to one
 
 In a table of a field, some rows are wrong. The function on the table gives each row a
-status, and keeps in two columns what rodlift says of it: the warnings of its result, and
-the error in the place of a result.
+status, and keeps in two columns what rodlift says of it: the warnings, with what the
+search of the operating point reported, and the error in the place of a result.
 
 ```python
 import warnings
@@ -112,6 +118,7 @@ def flowing_points(wells):
     rows = []
     for well in wells.itertuples(index=False):
         row = dict.fromkeys(RESULTS) | {"well": well.well, "status": "error"}
+        searched = []
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always", RodliftWarning)
             try:
@@ -120,7 +127,9 @@ def flowing_points(wells):
                 row["error"] = str(error)
             else:
                 row |= {"status": point.status, "rate": point.rate, "pressure": point.pressure}
-        row["warnings"] = "\n".join(dict.fromkeys(str(each.message) for each in caught)) or None
+                searched = [each.message for each in point.diagnostics]
+        texts = [str(each.message) for each in caught] + searched
+        row["warnings"] = "\n".join(dict.fromkeys(texts)) or None
         rows.append(row)
     return pd.DataFrame(rows, columns=RESULTS)
 
@@ -140,11 +149,12 @@ print(in_field_units.to_string(index=False))
 which prints
 
 ```text
-well  status  rate_bpd  pressure_psia
- A-1      ok     345.0         1362.0
- A-2 no_flow       0.0         1305.0
- A-3      ok     363.0         1311.0
- A-4   error       NaN            NaN
+well            status  rate_bpd  pressure_psia
+ A-1                ok     345.0         1362.0
+ A-2           no_flow       0.0         1305.0
+ A-3                ok     363.0         1311.0
+ A-4             error       NaN            NaN
+ A-5 outflow_undefined       NaN            NaN
 ```
 
 - **A-1** flows. **A-2** does not: at any rate, the tubing needs more pressure than the
@@ -153,10 +163,14 @@ well  status  rate_bpd  pressure_psia
   probably typed wrong.
 - **A-4** has no result. The pressure of its test is above that of its reservoir, and the
   column `error` says so.
+- **A-5** has a status and no rate. Its test has the 133,225 bbl of a whole year in the
+  column of a rate per day. The search stopped where the flow in the tubing is choked,
+  and the last text of its column `warnings` asks about the unit.
 
 ```python
 print(points["warnings"][2])
 print(points["error"][3])
+print(points["warnings"][4].splitlines()[-1])
 ```
 
 which prints
@@ -164,6 +178,7 @@ which prints
 ```text
 the hydrocarbon part of the gas has a specific gravity of 0.5, below that of methane (0.554), the lightest hydrocarbon: its pseudo-critical properties are extrapolated. gas_sg is the specific gravity of the whole gas, with its non-hydrocarbon components
 the test pressure must be at least 0 and below the reservoir pressure
+the maximum rate of the inflow, 0.4173 m³/s, is a liquid velocity of 138 m/s in the widest section of the pipe, and the search goes through the rates up to it; rodlift expects rates in m³/s (was the inflow given in m³/d or bbl/d?)
 ```
 
 Four things make this safe on a table that nobody has read row by row:
@@ -173,7 +188,10 @@ Four things make this safe on a table that nobody has read row by row:
 - **Only the errors of rodlift are caught.** Another exception is a defect of the code, and
   should stop the job. A missing value is an error of rodlift: `gor must be finite`.
 - **The warnings are collected, not silenced.** Python shows a warning once for each place
-  in the code, so a table of a thousand wells would print the first one and lose the rest.
+  in the code, so a table of a thousand wells would print the first one and lose the
+  rest. What a search reports is not issued at all: it is in the `diagnostics` of the
+  result, and concerns a well with the status `ok` too, whose own rate may be outside
+  the range of a method.
 - **Every row has every column.** `dict.fromkeys` puts `None` where a row has nothing to
   say. Without it, a column of text that no row fills holds numbers (NaN), and Spark
   refuses it.

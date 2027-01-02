@@ -37,6 +37,22 @@ def _formulas(text: str) -> tuple[list[str], str]:
     return [*display, *inline], _INLINE.sub("", prose)
 
 
+_WORDS = re.compile(r"\\(?:text|mathrm|operatorname)\{[^{}]*\}|\s+")
+
+
+@pytest.mark.parametrize(
+    "page", sorted(THEORY.glob("*.pt-BR.md")), ids=lambda page: page.name.removesuffix(".md")
+)
+def test_a_translation_has_the_formulas_of_its_page(page: Path) -> None:
+    """All but their words, and in the notation of the English page: a point in a number."""
+    english = page.with_name(page.name.replace(".pt-BR.md", ".md"))
+    ours, theirs = (
+        sorted(_WORDS.sub("", formula) for formula in _formulas(p.read_text(encoding="utf-8"))[0])
+        for p in (page, english)
+    )
+    assert ours == theirs
+
+
 def test_the_renderer_is_loaded_before_the_script_that_calls_it() -> None:
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     block = config[config.index("extra_javascript:") : config.index("extra_css:")]

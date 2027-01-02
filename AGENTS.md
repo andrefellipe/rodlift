@@ -60,8 +60,9 @@ The details are under [Making a change](CONTRIBUTING.md#making-a-change).
   for the command-line program and `tests/mcp.json` for the tools of the server for AI
   assistants
   ([Changing the public API](CONTRIBUTING.md#changing-the-public-api)).
-- The documentation says what the code does: `docs/verification.md`, `docs/scope.md`, and
-  the Portuguese version of every guide page that changed
+- The documentation says what the code does: `docs/verification.md`, `docs/scope.md`,
+  `docs/upgrading.md` for what code written for the last release can notice, and the
+  Portuguese version of every guide page that changed
   ([the checklist](CONTRIBUTING.md#implementing-a-method-checklist)).
 - The five commands above pass on your machine, after your last edit.
 

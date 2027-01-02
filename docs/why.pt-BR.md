@@ -45,8 +45,8 @@ O rodlift é esse modelo e a sua cadeia, na forma de uma biblioteca:
 - cada método **como foi publicado**, com a fonte citada no código e os afastamentos
   conhecidos de uma fonte declarados ([situação da verificação](verification.md));
 - **conferido** com os exemplos resolvidos das publicações, com uma implementação de
-  referência mantida à parte, com outros pacotes de código aberto onde eles têm o mesmo
-  método, e com identidades físicas ([Validação](validation.md));
+  referência mantida à parte e com outros pacotes de código aberto, onde eles têm o
+  mesmo método, e com identidades físicas ([Validação](validation.md));
 - com **os seus limites escritos**: o que cada modelo deixa de fora, e o que acontece
   fora da faixa de uma correlação ([Escopo e limitações](scope.md));
 - em **funções simples e objetos pequenos**, em unidades SI, tipados, sob a Licença

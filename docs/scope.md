@@ -1,3 +1,9 @@
+---
+description: >-
+  What the models of rodlift cover and where they stop: fluid properties, multiphase
+  flow, sucker-rod pumping, inflow and nodal analysis.
+---
+
 # Scope and limitations
 
 rodlift implements published, mostly empirical, production-engineering methods. This
@@ -43,6 +49,16 @@ each one has been checked.
   below its sample an oil is about 1 % denser than the table says. `BlackOil` does not
   report it, since it is given one state at a time. One table has one temperature:
   rodlift does not interpolate between the tables of several.
+- **A pump steps at the bubble point of a laboratory table.** The pump chamber
+  compresses an oil taken in at the bubble point of its table or above it along the rows
+  of the table. An oil taken in below it holds less gas than the oil of those rows, and
+  a table has no rows for it above the intake pressure: the chamber compresses it by the
+  oil-compressibility correlation. The two do not meet at the bubble point, so the
+  results of a run step where its intake pressure passes it, by as much as the
+  correlation is from the rows. For an oil of 32 °API that shrinks by 1.2 % from 6 to
+  18 MPa along its table and by 2.0 % by the correlation, the rate of four pumps steps
+  by 0.4 to 1.1 % at 6 MPa, and the peak polished-rod load by 0.5 to 2.9 %. Without a
+  table nothing steps.
 - **Oil with little or no gas.** The oil-compressibility correlations were fitted to
   oils with gas, above a lowest pressure. An oil whose bubble point is near atmospheric
   pressure has its compressibility joined to that of a gas-free crude oil (API MPMS
@@ -138,10 +154,10 @@ each one has been checked.
   pseudo-reduced temperature of 1.0, 0.13 at 1.01 and 0.06 at 1.02. No choice of root
   would remove the jump, since the equation has no single value there. The volume
   factor, the density and the viscosity of the gas jump with it: a gas of gravity 1.2,
-  in that band below 33.4 °C, has at 30 °C a volume factor 41 % smaller at 4.519 MPa
-  than at 4.518 MPa. The z-factor warns up to 1.022, the limit rounded up, with that
-  reason, which is above the published range (from 1.0); a traverse passes the warning
-  on, and says nothing more.
+  in that band below 33.4 °C, has at 303.0 K (29.85 °C) a volume factor 41 % smaller at
+  4.519 MPa than at 4.518 MPa. The z-factor warns up to 1.022, the limit rounded up,
+  with that reason, which is above the published range (from 1.0); a traverse passes the
+  warning on, and says nothing more.
 - **Water.** The water volume factor is Gould's equation, a function of pressure and
   temperature only (not of the salinity or of the gas in solution); cold water under
   pressure has a factor below 1. The water density includes the gas dissolved in the
@@ -1453,11 +1469,12 @@ each one has been checked.
   change the warning filters, which belong to the whole process: calculations in several
   threads keep their warnings apart.
 - A search that runs a calculation many times (`operating_point`,
-  `rod_pump_operating_point`) issues as warnings only what concerns the point it
-  returns. What the trial points reported is in the `diagnostics` of the result, each
-  distinct category and message once, and a number that was read at many points as the
-  range. A maximum rate of the inflow far above what the pipe carries, such as one in
-  m³/d, is one entry about the inflow.
+  `rod_pump_operating_point`) keeps what its points reported in the `diagnostics` of the
+  result, each distinct category and message once, and a number that was read at many
+  points as the range. `rod_pump_operating_point` also issues as warnings what concerns
+  the point that it returns. `operating_point` issues none of it: read its `diagnostics`
+  for a point with the status `"ok"` too. A maximum rate of the inflow far above what
+  the pipe carries, such as one in m³/d, is one entry about the inflow.
 - Inputs that look like the wrong units (for example °C instead of K) emit a
   `UnitsWarning`; non-physical inputs raise `InvalidInputError`, a subclass of
   `ValueError`. A traverse also reports a liquid rate that alone would flow at 100 m/s
@@ -1861,11 +1878,12 @@ silently: the old name keeps working for at least one release and emits a
 *Deprecated* in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
 name. What was deprecated up to 0.5.0 was removed in 1.0, and
-[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 and 1.2.0
-deprecated keeps working in every 1.x release and is removed in 2.0. Python shows a
-`DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
-turns each of them into an error, which finds them all. Results may change in any release
-when a bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
+[Upgrading](upgrading.md#from-070-to-100) lists it with what replaces it; what 0.6.0 and
+1.2.0 deprecated keeps working in every 1.x release and is removed in 2.0. Python shows
+a `DeprecationWarning` only for code run as a script;
+`python -W error::DeprecationWarning` turns each of them into an error, which finds them
+all. Results may change in any release when a bug is fixed or an equation is corrected;
+such changes are listed under *Fixed*.
 
 ## Supported versions
 

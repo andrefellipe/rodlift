@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Question
+    url: https://github.com/andrefellipe/rodlift/discussions
+    about: Ask how to use rodlift, or what a method does, in Discussions.
   - name: Security vulnerability
     url: https://github.com/andrefellipe/rodlift/security/advisories/new
     about: Please report security issues privately.

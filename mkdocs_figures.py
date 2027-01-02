@@ -21,6 +21,10 @@ that MkDocs copies into the site; nothing is written into ``docs/``. The line in
 is replaced by the two images of its language, of which the site shows the one of its
 colour scheme.
 
+The home page's figure is also the picture that a chat or a social network shows beside a
+link to any page, as a PNG with the name of the package (``preview``), and the tags that name
+it are given here to the template ``overrides/main.html``.
+
 The colours are a categorical palette whose order was checked for readers with a colour
 vision deficiency, in both schemes. In the light scheme three of them have little contrast
 with the page, so every line also carries its name at its end, besides the legend.
@@ -28,6 +32,8 @@ with the page, so every line also carries its name at its end, besides the legen
 
 from __future__ import annotations
 
+import contextlib
+import html
 import io
 import re
 import tempfile
@@ -50,12 +56,15 @@ from matplotlib.ticker import ScalarFormatter
 from mkdocs.structure.files import File
 
 import rodlift.plot
+from rodlift.units import from_si
 
 if TYPE_CHECKING:
     from matplotlib.lines import Line2D
     from mkdocs.config.defaults import MkDocsConfig
     from mkdocs.structure.files import Files
+    from mkdocs.structure.nav import Navigation
     from mkdocs.structure.pages import Page
+    from mkdocs.utils.templates import TemplateContext
 
 MARKER = re.compile(
     r"^(?P<indent>[ \t]*)<!-- figure: (?P<name>[a-z_0-9]+) -->[ \t]*$", re.MULTILINE
@@ -89,12 +98,14 @@ WORDS: dict[str, dict[str, str]] = {
         "operating_point": "operating point",
         "published_peak": "published peak load",
         "published_minimum": "published minimum load",
+        "rating": "rating of the gearbox",
         "alt_traverse": "Pressure against depth in the well, for four correlations",
         "alt_cards": "Surface and pump dynamometer cards of the example",
         "alt_torque": "Gearbox torque over one turn of the crank",
         "alt_rod_loading": "Highest and lowest stress along the rod string, with its limits",
         "alt_simulation_cards": "Surface and pump dynamometer cards of the simulation",
-        "alt_simulation_torque": "Gearbox torque of the simulation over one turn of the crank",
+        "alt_simulation_torque": "Gearbox torque of the simulation, and the rating of the gearbox",
+        "alt_home_cards": "Surface and pump dynamometer cards of a rod pump",
         "alt_nodal": "Inflow and outflow curves and their intersection",
         "alt_handbook": "Cards of Example 4.12 of the handbook, with its published loads",
     },
@@ -124,12 +135,14 @@ WORDS: dict[str, dict[str, str]] = {
         "load_lbf": "Carga, lbf",
         "published_peak": "carga máxima publicada",
         "published_minimum": "carga mínima publicada",
+        "rating": "capacidade do redutor",
         "alt_traverse": "Pressão ao longo da profundidade do poço, para quatro correlações",
         "alt_cards": "Cartas dinamométricas de superfície e de fundo do exemplo",
         "alt_torque": "Torque no redutor ao longo de uma volta da manivela",
         "alt_rod_loading": "Tensões máxima e mínima ao longo da coluna de hastes, com seus limites",
         "alt_simulation_cards": "Cartas dinamométricas de superfície e de fundo da simulação",
-        "alt_simulation_torque": "Torque no redutor da simulação ao longo de uma volta da manivela",
+        "alt_simulation_torque": "Torque no redutor da simulação, e a capacidade do redutor",
+        "alt_home_cards": "Cartas dinamométricas de superfície e de fundo de um bombeio mecânico",
         "alt_nodal": "Curvas do reservatório e da coluna e o ponto em que se cruzam",
         "alt_handbook": "Cartas do Exemplo 4.12 do manual, com as cargas publicadas",
     },
@@ -144,7 +157,8 @@ def run_page(markdown: str) -> dict[str, dict[str, Any]]:
 
     The blocks run in order in one namespace, and a block after a ``<!-- skip-test -->``
     line is not run: the rules of ``tests/test_docs_examples.py``. The warnings of the
-    examples are those that the page explains, and are not shown again.
+    examples are those that the page explains, and what they print is on the page: the build
+    shows neither again.
     """
     lines = markdown.splitlines()
     namespace: dict[str, Any] = {"__name__": "__guide__"}
@@ -171,7 +185,7 @@ def run_page(markdown: str) -> dict[str, dict[str, Any]]:
         before = [line.strip() for line in lines[:start] if line.strip()]
         if before and before[-1] == _SKIP:
             continue
-        with warnings.catch_warnings():
+        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()):
             warnings.simplefilter("ignore")
             exec(
                 compile(textwrap.dedent("\n".join(body)), f"<block at line {start + 1}>", "exec"),
@@ -236,6 +250,15 @@ def painted(line: Line2D, colour: str) -> tuple[Any, Any]:
     line.set_color(colour)
     line.set_linewidth(2)
     return line.get_xdata(), line.get_ydata()
+
+
+def level(plot: Axes, theme: Theme, value: float, text: str, **where: Any) -> None:
+    """A dashed line across the plot at a value that the page gives, and its name."""
+    plot.axhline(value, color=theme.secondary, linewidth=1.0, linestyle=(0, (4, 3)))
+    plot.annotate(
+        text, (1.0, value), xycoords=("axes fraction", "data"), textcoords="offset points",
+        ha="right", fontsize=8, color=theme.secondary, **where,
+    )  # fmt: skip
 
 
 def legend(plot: Axes, theme: Theme, **where: Any) -> None:
@@ -311,6 +334,20 @@ def cards(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
     return figure
 
 
+def preview(variables: dict[str, Any], words: dict[str, str]) -> Figure:
+    """The picture of a link: the name of the package above the two cards of ``result``.
+
+    It is shown small and on any ground, so the figure is small for its text, and white.
+    """
+    figure, plot = _cards(variables["result"], words, THEMES[0], length="m", force="kN")
+    figure.set_size_inches(PREVIEW_WIDTH / PREVIEW_DPI, PREVIEW_HEIGHT / PREVIEW_DPI)
+    figure.patch.set(facecolor="white", alpha=1.0)
+    figure.subplots_adjust(left=0.1, right=0.96, bottom=0.17, top=0.76)
+    plot.get_legend().remove()  # each card has its name
+    figure.text(0.1, 0.84, "rodlift", fontsize=24, fontweight="bold", color=THEMES[0].text)
+    return figure
+
+
 def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
     """The cards of ``example``, in the units of the handbook, with its published loads."""
     figure, plot = _cards(variables["example"], words, theme, length="in", force="lbf")
@@ -319,13 +356,8 @@ def handbook(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> 
         (variables["published_peak"], "published_peak", -4, "top"),
         (variables["published_minimum"], "published_minimum", 4, "bottom"),
     ):
-        plot.axhline(load, color=theme.secondary, linewidth=1.0, linestyle=(0, (4, 3)))
-        plot.annotate(
-            f"{words[name]}: {number(load, ',.0f', words)} lbf", (1.0, load),
-            xycoords=("axes fraction", "data"),
-            xytext=(-4, offset), textcoords="offset points", ha="right", va=side, fontsize=8,
-            color=theme.secondary,
-        )  # fmt: skip
+        text = f"{words[name]}: {number(load, ',.0f', words)} lbf"
+        level(plot, theme, load, text, xytext=(-4, offset), va=side)
     return figure
 
 
@@ -362,6 +394,16 @@ def torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fi
     plot.margins(y=0.12)
     legend(plot, theme, loc="lower left", ncols=3, bbox_to_anchor=(0.0, 1.04))
     figure.subplots_adjust(top=0.86, bottom=0.13)
+    return figure
+
+
+def simulation_torque(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Figure:
+    """The figure ``torque``, with the torque that the gearbox of ``rating`` is rated at."""
+    figure = torque(variables, words, theme)
+    (plot,) = figure.axes
+    limit = from_si(variables["rating"].torque_rating, "kN.m")
+    text = f"{words['rating']}: {number(limit, '.1f', words)} kN·m"
+    level(plot, theme, limit, text, xytext=(-4, 9), va="bottom")
     return figure
 
 
@@ -433,8 +475,8 @@ def nodal(variables: dict[str, Any], words: dict[str, str], theme: Theme) -> Fig
     return figure
 
 
-# The files of the figures are in one folder, so a name belongs to one page. The cards and
-# the torque are drawn in two guides, under a name for each.
+# The files of the figures are in one folder, so a name belongs to one page. The cards are
+# drawn in two guides and on the home page, under a name for each.
 FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = {
     "traverse": traverse,
     "cards": cards,
@@ -442,9 +484,22 @@ FIGURES: dict[str, Callable[[dict[str, Any], dict[str, str], Theme], Figure]] = 
     "rod_loading": rod_loading,
     "nodal": nodal,
     "handbook": handbook,
+    "home_cards": cards,
     "simulation_cards": cards,
-    "simulation_torque": torque,
+    "simulation_torque": simulation_torque,
 }
+
+
+PREVIEW_WIDTH, PREVIEW_HEIGHT, PREVIEW_DPI = 1200, 630, 200
+"""The size of the picture of a link in pixels, and its dots per inch."""
+
+
+def png(figure: Figure) -> bytes:
+    """A figure as a PNG that is the same in every build."""
+    buffer = io.BytesIO()
+    figure.savefig(buffer, format="png", dpi=PREVIEW_DPI, metadata={"Software": None})
+    plt.close(figure)
+    return buffer.getvalue()
 
 
 def svg(figure: Figure) -> str:
@@ -461,14 +516,19 @@ def language_of(name: str) -> str:
     return "pt" if ".pt-BR." in name else "en"
 
 
-def render(markdown: str, language: str) -> dict[str, str]:
-    """The figures of a page as SVG, by file name (``cards-en-light.svg``)."""
-    files: dict[str, str] = {}
+def render(markdown: str, language: str) -> dict[str, bytes]:
+    """The figures of a page as SVG, by file name (``cards-en-light.svg``).
+
+    The home page has the picture of a link besides, ``preview-en.png``.
+    """
+    files: dict[str, bytes] = {}
     with plt.rc_context({"font.family": "sans-serif"}):
         for name, variables in run_page(markdown).items():
             for theme in THEMES:
                 figure = FIGURES[name](variables, WORDS[language], theme)
-                files[f"{name}-{language}-{theme.name}.svg"] = svg(figure)
+                files[f"{name}-{language}-{theme.name}.svg"] = svg(figure).encode("utf-8")
+            if name == "home_cards":
+                files[f"preview-{language}.png"] = png(preview(variables, WORDS[language]))
     return files
 
 
@@ -510,7 +570,7 @@ def on_files(files: Files, config: MkDocsConfig) -> Files:
             drawn = render(markdown, language_of(path.name))
             (folder / "figures").mkdir(exist_ok=True)
             for name, content in drawn.items():
-                (folder / "figures" / name).write_text(content, encoding="utf-8")
+                (folder / "figures" / name).write_bytes(content)
             _DRAWN[path.name] = sorted(drawn)
         for name in _DRAWN[path.name]:
             uri = f"figures/{name}"
@@ -529,3 +589,27 @@ def on_shutdown() -> None:
 def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, files: Files) -> str:
     """Put the images in the place of the figure lines."""
     return images(markdown, language_of(page.file.src_uri))
+
+
+def link_tags(page: Page, config: MkDocsConfig) -> dict[str, str]:
+    """What a chat or a social network shows of a link to a page (https://ogp.me)."""
+    language = language_of(page.file.src_uri)
+    home = page.file.src_uri.partition(".")[0] == "index"
+    return {
+        "og:type": "website",
+        "og:site_name": config.site_name,
+        "og:title": config.site_name if home else html.unescape(str(page.title)),
+        "og:description": html.unescape(page.meta["description"]),
+        "og:url": str(page.canonical_url),
+        "og:image": f"{str(config.site_url).rstrip('/')}/figures/preview-{language}.png",
+        "og:image:width": str(PREVIEW_WIDTH),
+        "og:image:height": str(PREVIEW_HEIGHT),
+        "og:image:alt": WORDS[language]["alt_home_cards"],
+    }
+
+
+def on_page_context(
+    context: TemplateContext, page: Page, config: MkDocsConfig, nav: Navigation
+) -> TemplateContext:
+    """Give the template the tags of a link to the page."""
+    return {**context, "link_tags": link_tags(page, config)}

@@ -1,4 +1,10 @@
-# A well as data
+---
+description: >-
+  A well as data: a TOML or JSON file with a unit beside a number, which rodlift reads
+  into its objects, checks and writes back.
+---
+
+# Case files: a well as data
 
 Python code describes a well with objects: a `BlackOil`, a `Pipe`, a `RodPumpSystem`. A
 program that reads the well from a file, a notebook that keeps the well beside its
@@ -117,6 +123,10 @@ A case has five parts, each one optional:
 - **A case holds data and no calculation.** *Getting started* computes the bubble point
   of the inflow from the fluid, `fluid.bubble_point(RESERVOIR_TEMPERATURE)`. In a case
   it is a number: 12.233 MPa here.
+
+<!-- numbers:
+12.233 MPa = shown("bubble_point", of="well.toml")
+-->
 
 ## Numbers and their units
 
@@ -310,7 +320,7 @@ _ = Path("case.schema.json").write_text(json.dumps(rules, indent=2), encoding="u
 - **Each class has a definition**, under `$defs`, with the first sentences of its
   documentation, and so has each class method and each kind of quantity.
 - **A case may name its schema** under the key `$schema`, where some editors look for
-  it. rodlift does not read that key.
+  it. rodlift checks that the key holds text, and reads no more of it.
 
 ## The version of the format
 

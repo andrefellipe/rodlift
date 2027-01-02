@@ -1,3 +1,10 @@
+---
+description: >-
+  Duas conversas de um assistente de IA com as ferramentas do rodlift, como elas
+  aconteceram: um poço surgente e um poço com bombeio mecânico, e o que pedir de uma
+  resposta.
+---
+
 # Duas conversas com um assistente
 
 Como é o trabalho de um assistente com as [ferramentas do rodlift](mcp.md)? Aqui estão

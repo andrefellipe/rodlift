@@ -41,8 +41,8 @@ rodlift is that model and its chain, as a library:
 - each method **as published**, with its source cited in the code and the known
   departures from a source stated ([Verification status](verification.md));
 - **checked** against the worked examples of the publications, against a separately
-  maintained reference implementation, against other open-source packages where they
-  have the same method, and against physical identities ([Validation](validation.md));
+  maintained reference implementation and other open-source packages where they have the
+  same method, and against physical identities ([Validation](validation.md));
 - with **its limits written down**: what each model leaves out, and what happens outside
   the range of a correlation ([Scope and limitations](scope.md));
 - as **plain functions and small objects** in SI units, typed, under the Apache License

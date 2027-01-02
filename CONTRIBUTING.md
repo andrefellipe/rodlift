@@ -98,6 +98,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples with the plots of `rodlift.plot` when the documentation is built |
 | `mkdocs_commands.py` | The reference page of the command-line program, written from its parser when the documentation is built |
 | `mkdocs_tools.py` | The reference page of the tools of the server for AI assistants, written from what the server publishes when the documentation is built |
+| `overrides/`, `.github/pages/` | The template of the tags that a link to a page shows; the files of the root of the site, and the program that names the canonical address of each page (see [What a search engine and a link show](#what-a-search-engine-and-a-link-show)) |
 | `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
@@ -118,7 +119,11 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
    every commit of the branch stay in the history of `main`: give each commit a message
    that can be read on its own.
 5. **Add a line to `CHANGELOG.md`** under *Unreleased* (Added, Changed, Fixed or
-   Breaking changes), written from a user's point of view.
+   Breaking changes), written from a user's point of view. A change that code written for
+   the last release can notice goes into the section of the coming release on the page
+   *Upgrading* too (`docs/upgrading.md` and its Portuguese version): a number or a default
+   that moves, an input that is refused or reported where it passed, a name that is
+   deprecated.
 6. **Fill in the pull-request template**, including how you verified the change.
 
 ## Implementing a method: checklist
@@ -129,16 +134,16 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
       An entry is written `.. [Name2000] Author (2000). Title.` and cited as
       `[Name2000]_`. On the API pages the citation becomes a link to the entry, and the
       build fails when a citation has no entry in its docstring, its class or its module.
-      The entry of a publication is the same text in every docstring, which
-      `tests/test_catalogue.py` checks: the section, the page or the equation goes into
-      the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
+      The entry of a publication has the same text and the same name in every docstring,
+      which `tests/test_catalogue.py` checks: the section, the page or the equation goes
+      into the sentence that cites it, as in `[Takacs2015]_, §4.5.2, Eq. 4.91`.
 - [ ] **SI at the boundary.** Public functions take and return SI units (Pa absolute,
       K, m, m³/s, kg/m³, Pa·s). Convert with `rodlift.units`, and implement the
       equations in the units of the paper inside the function.
 - [ ] **Vectorise.** Accept scalars or arrays (`ArrayLike`), use NumPy operations
       (`np.where` for branches), broadcast the inputs, and return a `float` for scalar
       input (see `rodlift._typing.to_output`).
-- [ ] **Validate inputs.** Raise `ValueError` for impossible inputs (negative
+- [ ] **Validate inputs.** Raise `InvalidInputError` for impossible inputs (negative
       diameters, a water cut above 1, NaN; see `rodlift._validate`). Warn with
       `CorrelationRangeWarning` outside the range the method was developed for,
       `UnitsWarning` for values that look like the wrong units, and
@@ -439,6 +444,7 @@ file by hand.
   number of over 4300 digits. A number that was checked is a float, and may use `!r`.
 - Frozen dataclasses that hold NumPy arrays use `eq=False` (`==` on arrays is
   ambiguous).
+- Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ### Lists in the documentation
 
@@ -469,10 +475,11 @@ spaces as well, with a blank line before and after each of them, the next item i
 ```
 
 Do not let a wrapped line begin with a list marker, such as `1. ` after a sentence that
-ends in "from 0 to", and begin every item on a line of its own. Other forms are rendered
-too, as something else: the nested items one level up, or the following items inside the
-nested list. `mkdocs build --strict` fails when the lists of a page do not come out as
-they are written (`mkdocs_hooks.py`).
+ends in "from 0 to", nor with `#`, as the number of an issue does: the rest of the
+paragraph is then a heading. Begin every item on a line of its own. Other forms are
+rendered too, as something else: the nested items one level up, or the following items
+inside the nested list. `mkdocs build --strict` fails when the lists of a page do not
+come out as they are written, or a wrapped line is a heading (`mkdocs_hooks.py`).
 
 ### Formulas in the documentation
 
@@ -493,6 +500,32 @@ on a line of its own, and KaTeX renders it in the browser (`docs/javascripts/kat
 - A formula of several lines is broken after a `+` or a `-`, not before it: a line that
   begins with one of them and a space is a list item to Markdown, and the build refuses
   the page ([Lists in the documentation](#lists-in-the-documentation)).
+
+### Numbers in the documentation
+
+A number that an example of a guide gives goes out of date when a method changes, and a
+reader is the first to see it. `tests/test_docs_examples.py` compares it with the run
+where the page says what gives it, and the top of that file has the rules:
+
+- In a comment of an example, `(about 37.5)` is the value of the expression before it, to
+  half a unit in its last digit. `"ok"` or `True` is the value itself.
+- In the text, a comment of the page names the number as the text has it, with the
+  expression that gives it. The comment comes after the example:
+
+    ```html
+    <!-- numbers:
+    43 % = free_gas_fraction(fluid, pressure=last.intake_pressure, temperature=330.0)
+    21.4 m³/d = shown("rate")
+    -->
+    ```
+
+    `shown("rate")` is the number after that word in a session at a terminal or in an
+    answer that the page shows.
+
+- A translation has the numbers of its page, paragraph by paragraph and in the same order,
+  in the notation of its language: 1,200.5 of the English page is 1.200,5 in Portuguese.
+  Code, formulas and the numbers of equations stay as they are. The two pages are
+  compared, and so a translation has no comment of this kind.
 
 ### Figures in the documentation
 
@@ -520,6 +553,22 @@ the Portuguese pages (`tests/test_docs_figures.py` holds that the lines are the 
 - Look at a figure in both schemes and both languages before you propose it
   (`uv run mkdocs serve`): the tests hold what a figure shows, and they do not see two
   labels that overlap.
+
+### What a search engine and a link show
+
+The result of a search and the card of a link show a description of the page: its first
+sentence, and those after it up to 160 characters. Where the first sentences do not say
+what the page is for, the front matter of the page has a `description`, and its
+translation has one of its own. The build warns of a guide page whose description has
+fewer than 60 characters or more than 300. The picture of the card is the figure of the
+home page.
+
+`mike` publishes each version of the documentation in a folder of its own. Every page of
+every version names the page of the same path under `latest` as its canonical address, and
+itself where `latest` has no such page. `.github/pages/canonical.py` writes that address
+into the pages before each push of the branch `gh-pages`, and the sitemap at the root of
+the site. `tests/test_docs_site.py` builds a small site as a version and follows every
+address of its sitemap.
 
 ### Result classes
 
@@ -677,7 +726,6 @@ them, and points the warning at the user's line:
 
 What 0.6.0 or a later 1.x release deprecates is removed in 2.0
 (`since="1.2.0", removal="2.0"`); the forms deprecated before 0.6.0 were removed in 1.0.
-- Comments explain *why* (a deviation from the paper, a numerical choice), not *what*.
 
 ## Continuous integration
 
@@ -849,7 +897,8 @@ The pull request:
 2. sets `version` and `date-released` in `CITATION.cff`;
 3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
    empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
-   points `[Unreleased]` at `vX.Y.Z...HEAD`;
+   points `[Unreleased]` at `vX.Y.Z...HEAD`; and on the page *Upgrading*, in both
+   languages, takes out the sentence that the release is not made yet;
 4. sets the version in the JSON that the guides of the command-line program and of the
    server for AI assistants show (`docs/cli.md`, `docs/mcp.md` and their translations),
    which begins with the version of rodlift that wrote it;
@@ -859,7 +908,8 @@ The pull request:
    MCP servers: that of the entry, and that of its package;
 7. sets the version in `skills/rodlift/SKILL.md`, in its `metadata`.
 
-A test (`tests/test_release_metadata.py`) fails while these files disagree.
+Two tests (`tests/test_release_metadata.py` and `tests/test_docs_upgrading.py`) fail while
+these files disagree.
 
 The workflows that the schedule starts (*Weekly*, *Mutation*, *Benchmarks*, *Scorecard*
 and the cross-checks) are no part of a pull request, and a run of theirs that fails stops
@@ -955,9 +1005,10 @@ every equation and constant against its publication yourself, make sure you have
 right to contribute the code, and say in the pull request which tools you used.
 
 The rules for an agent are in [AGENTS.md](AGENTS.md), a file that many tools read by
-themselves; `CLAUDE.md` gives it to Claude Code. It is a summary of this guide, and a test
-(`tests/test_agent_instructions.py`) fails when its commands or its links stop matching
-the guide.
+themselves; `CLAUDE.md` gives it to Claude Code. It is a summary of this guide, and a
+test (`tests/test_agent_instructions.py`) fails when its commands or its links stop
+matching the guide. The same file of tests holds the template of a pull request and the
+forms of an issue.
 
 Some actions are a maintainer's alone, whoever or whatever does the work: merging or
 approving a pull request, pushing to `main`, pushing a tag, publishing or changing a

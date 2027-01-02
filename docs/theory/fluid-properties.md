@@ -350,10 +350,11 @@ free = total - dissolved
   [API page](../api/black_oil.md) of `BlackOil.properties` says by how much that is off
   at high pressures.
 - A correlation is a fit to the oils of its authors. rodlift reproduces each as
-  published and says when a state is outside the published range
-  (`CorrelationRangeWarning`); it cannot say how well the correlation fits your oil.
-  Measured data (`PVTTable`, the measured viscosities of `BlackOil`) take precedence
-  where you have them.
+  published. Where the published range of a correlation is coded, a state outside it is
+  reported (`CorrelationRangeWarning`); many correlations have no such check
+  ([Scope and limitations](../scope.md#fluid-properties)), and rodlift cannot say how
+  well a correlation fits your oil. Measured data (`PVTTable`, the measured viscosities
+  of `BlackOil`) take precedence where you have them.
 
 ## References
 

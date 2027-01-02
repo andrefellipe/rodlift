@@ -1,3 +1,9 @@
+---
+description: >-
+  The server rodlift-mcp gives an AI assistant the calculations of rodlift as tools,
+  over the Model Context Protocol: how to start it, its tools and their rules.
+---
+
 # rodlift from an AI assistant
 
 An AI assistant can call the calculations of rodlift as *tools*. `rodlift-mcp` is a server
@@ -361,6 +367,12 @@ choice of the correlations. The answer is one JSON object:
 These are the numbers of the first step of *Getting started*: a bubble point of
 12.2 MPa, an oil volume factor of 1.18 and an oil viscosity of 1.33 mPa·s.
 
+<!-- numbers:
+12.2 MPa = shown("bubble_point")
+1.18 = shown("bo")
+1.33 mPa·s = shown("oil_viscosity")
+-->
+
 | Key | What it holds |
 |---|---|
 | `rodlift` | The version of rodlift that computed the answer |
@@ -534,6 +546,12 @@ The well flows at 54.0 m³/d with 9.5 MPa at its bottom, as in *Getting started*
 `outflow_pressure` is the pressure that the tubing needs at that rate, by one more
 traverse: it agrees with `pressure`, that of the inflow curve, and so the two curves meet
 there. The search computed the outflow curve 56 times, each time by one pressure traverse.
+
+<!-- numbers:
+54.0 m³/d = shown("rate")
+9.5 MPa at its bottom = shown("pressure")
+56 times = shown("outflow_evaluations")
+-->
 
 - **The parts are the same in every tool.** `pressure_traverse` takes `fluid` and
   `well`, `temperature_profile` takes `well`, and `inflow` takes `inflow`. A call keeps
@@ -854,6 +872,13 @@ The well is back at 21.4 m³/d with 4.6 MPa at the intake of the pump, between a
 polished-rod load of 54 kN and a minimum of 29 kN, as in *Getting started*. `pump` is the
 simulation at that intake pressure, with a `status` of its own.
 
+<!-- numbers:
+21.4 m³/d = shown("rate")
+4.6 MPa = shown("intake_pressure")
+54 kN = shown("peak_polished_rod_load")
+29 kN = shown("minimum_polished_rod_load")
+-->
+
 - **Three tools simulate the pump.** `rod_pump_operating_point` searches the intake
   pressure at which the pump delivers what the reservoir supplies. `rod_pump_simulate`
   runs one cycle at an intake pressure that is known, as from a fluid level, and takes no
@@ -1022,13 +1047,13 @@ that asks for a report; its traceback goes to the log of the server.
   comes once. A test holds the text of the answers below 25,000 bytes, where one client
   cuts the result of a tool at 25,000 tokens.
 - **Bounded.** One call is one calculation of one well. Its arguments hold 10,000 values
-  at most, the pipe of its well 50 sections, and so does the rod string of its pump. A
+  at most, the pipe of its well 50 sections, and the rod string of its pump 50. A
   measured card has 2,000 points at most. A simulation runs 100 cycles at most: its
   options ask for no more, and a pumping speed from 400 strokes/min, at which a
   simulation runs more by itself, is refused unless the options give the cycles. The rod
   string of a simulation or of a diagnosis is one that a stress wave travels within a
-  cycle of the pump, which at 8 strokes/min is a string of 38 km at most: the grid of the
-  calculation then has no more cells than the cycle has points.
+  cycle of the pump, which at 8 strokes/min is a string of 38 km at most: the grid of
+  the calculation then has no more cells than the cycle has points.
 - **Stable.** The names of the tools, their arguments, the keys of an answer and the
   statuses are part of the public API, and change as it does
   ([Stability of the API](scope.md#stability-of-the-api)). The words of a description

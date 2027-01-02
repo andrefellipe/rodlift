@@ -470,8 +470,8 @@ class Case(Input):
             them. ``"inflow"`` says its class under ``"type"``. ``"rod_pump"`` has the
             fields of a :class:`~rodlift.rodpump.RodPumpSystem` but its fluid, which is
             the ``"fluid"`` of the case, and its ``"motion"`` says its class under
-            ``"type"``. ``"$schema"`` may name the schema of the data, for an editor;
-            it is not read.
+            ``"type"``. ``"$schema"`` may name the schema of the data, for an editor:
+            that it is text is checked, and nothing more is read of it.
 
         Returns
         -------

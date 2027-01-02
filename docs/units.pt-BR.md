@@ -1,3 +1,9 @@
+---
+description: >-
+  Toda função pública do rodlift recebe e devolve unidades SI: como um valor em outra
+  unidade entra e sai, e os nomes dos argumentos e dos resultados.
+---
+
 # Unidades
 
 Todas as funções públicas usam unidades SI. As grandezas adimensionais mantêm as suas

@@ -9,18 +9,32 @@ body:
       description: What you expected and what you got. For a wrong value, say which published value or example it should match.
     validations:
       required: true
+  - type: dropdown
+    id: ran
+    attributes:
+      label: What you ran
+      options:
+        - The library, in Python
+        - The command rodlift
+        - A tool of the server rodlift-mcp
+    validations:
+      required: true
   - type: textarea
     id: repro
     attributes:
       label: Minimal example
-      description: Short, runnable code with all inputs (SI units).
-      render: python
+      description: >-
+        What shows the problem when someone else runs it, with every number in it and its unit.
+        In Python, a few lines of code. For the command, its line and the case file. For a
+        tool, its name and the arguments of the call. This text is public: rounded or
+        invented numbers that show the same problem are better than the data of a well.
+      render: text
     validations:
       required: true
   - type: input
     id: version
     attributes:
       label: Versions
-      description: "Output of: python -c \"import rodlift, numpy, sys; print(rodlift.__version__, numpy.__version__, sys.version)\""
+      description: "In Python, the output of: python -c \"import rodlift, numpy, sys; print(rodlift.__version__, numpy.__version__, sys.version)\". For a program, that of: rodlift --version, or rodlift-mcp --version."
     validations:
       required: true

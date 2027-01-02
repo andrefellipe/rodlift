@@ -12,8 +12,8 @@ the items that follow into their own list.
 
 So each page is compared with its source. Every list item that is written must come out
 as one, at the level at which it is written, no wrapped line of a paragraph may begin
-with a list marker, and no item may begin in a line after other text. A difference is a
-warning, which fails ``mkdocs build --strict``.
+with a list marker or with ``#``, which makes it a heading, and no item may begin in a line
+after other text. A difference is a warning, which fails ``mkdocs build --strict``.
 ``CONTRIBUTING.md`` gives the forms that work.
 
 The comparison counts items, so it does not know a list inside an admonition or a block
@@ -41,6 +41,14 @@ that does not fit its line with a formatter that it finds installed: Black, or r
 is the one of this project. Where it finds neither it leaves the signature on one line,
 and says so in a message that is not a warning. Here a build without ruff gets a warning:
 the pages are not built in two forms, by what else is installed.
+
+Two things are done here for a search engine. Every page has a description: the one in the
+front matter of the page, or its first sentences. And the addresses of the sitemap keep the
+slash after the version, which the build of a version leaves out for the pages of the other
+language.
+
+The changelog is a page too. Its links to a page are written from the root of the repository,
+where GitHub follows them, and are turned here into links between pages.
 """
 
 from __future__ import annotations
@@ -48,6 +56,7 @@ from __future__ import annotations
 import itertools
 import logging
 import re
+from html import escape, unescape
 from html.parser import HTMLParser
 from importlib.util import find_spec
 from pathlib import Path
@@ -66,6 +75,7 @@ log = logging.getLogger("mkdocs.hooks.checks")
 
 _ITEM = re.compile(r"(?P<indent> *)(?:[-*+]|\d+\.) ")
 _ITEM_AFTER_TEXT = re.compile(r"\S +[-*+] \*\*")
+_HEADING = re.compile(r"(?: {4})*#")
 _SNIPPET = re.compile(r'^--8<-- "(?P<path>[^"]+)"$', re.MULTILINE)
 _GENERATED = re.compile(r"^:::", re.MULTILINE)
 _LOADED = re.compile(r'<(?:link|script)\b[^>]*?\b(?:href|src)="(?P<address>https?://[^"]+)"[^>]*>')
@@ -87,6 +97,37 @@ They are the hashes that KaTeX publishes for the release (its README at the tag)
 those of the files as the site serves them. A new version of KaTeX needs its three hashes
 here: ``openssl dgst -sha384 -binary FILE | openssl base64 -A``.
 """
+
+
+_PARAGRAPH = re.compile(r"<p>(.*?)</p>", re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
+_BETWEEN_SENTENCES = re.compile(r"(?<!\bal\.)(?<!\bEq\.)(?<!\be\.g\.)(?<!\bi\.e\.)(?<=[.!?]) ")
+DESCRIPTION: Final = (60, 300)
+"""The shortest and the longest description of a guide page, in characters."""
+
+
+def first_sentences(html: str, limit: int = 160) -> str:
+    """The first sentence of a rendered page, and those after it up to ``limit`` characters."""
+    paragraph = _PARAGRAPH.search(html)
+    if paragraph is None:
+        return ""
+    text = " ".join(unescape(_TAG.sub("", paragraph[1])).split())
+    description, *others = _BETWEEN_SENTENCES.split(text)
+    for sentence in others:
+        if len(description) + 1 + len(sentence) > limit:
+            break
+        description = f"{description} {sentence}"
+    return description
+
+
+def with_slash(sitemap: str, site: str) -> str:
+    """The sitemap, with a slash after the address of the site wherever it stands.
+
+    ``mike`` builds a version at an address without a slash at its end, and the template of
+    the sitemap joins the path of a page in another language to it: ``/1.1pt-BR/units/``.
+    """
+    address = site.rstrip("/")
+    return re.sub(rf"{re.escape(address)}(?!/)", f"{address}/", sitemap)
 
 
 def _prose(markdown: str) -> list[str]:
@@ -167,6 +208,22 @@ def wrapped_markers(markdown: str) -> list[int]:
         if text_column == len(item["indent"]):
             found.append(number)
     return found
+
+
+def wrapped_headings(markdown: str) -> list[int]:
+    """Numbers of the lines that are a heading because a paragraph was wrapped there.
+
+    ``(#81,`` at the end of a line and ``#85).`` at the start of the next one end the
+    paragraph and make a heading of the rest: the renderer takes a line that begins with
+    ``#`` for one, with or without a space after it, where GitHub wants a space. A heading
+    that is meant has an empty line above it, or another heading.
+    """
+    lines = [line.removeprefix("> ") for line in _prose(markdown)]
+    return [
+        number
+        for number, (above, line) in enumerate(itertools.pairwise(lines), start=2)
+        if _HEADING.match(line) and above.strip() and not _HEADING.match(above)
+    ]
 
 
 def items_after_text(markdown: str) -> list[int]:
@@ -267,10 +324,27 @@ def resolve_citations(html: str, url: str, references: dict[str, str]) -> tuple[
     return _LINK.sub(link, html), sorted(set(missing))
 
 
+def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, files: Files) -> str:
+    """Put in the file of the repository that a page shows, with the links of a page.
+
+    The changelog links to a page as GitHub follows it, from the root of the repository:
+    ``docs/upgrading.md``. From a page of the site it is ``upgrading.md``, and the build checks
+    that the page and the heading exist.
+    """
+    root = Path(config.config_file_path).parent
+
+    def shown(file: re.Match[str]) -> str:
+        return (root / file["path"]).read_text(encoding="utf-8").replace("](docs/", "](")
+
+    return _SNIPPET.sub(shown, markdown)
+
+
 def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -> str:
     """Warn when the lists or the citations of a page do not come out as they are written."""
     source = page.markdown or ""
     name = page.file.src_uri
+    description = page.meta.get("description") or first_sentences(html)
+    page.meta["description"] = escape(description)  # the theme writes it as it is
     _ENTRIES.update(_ENTRY.findall(html))
     if _GENERATED.search(source):  # API pages: their lists come from the docstrings
         for problem in citation_problems(html) + cross_reference_problems(html):
@@ -278,8 +352,12 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
         for anchor in _ANCHOR.findall(html):
             _REFERENCES.setdefault(anchor, page.url)
         return html
-    root = Path(config.config_file_path).parent
-    source = _SNIPPET.sub(lambda m: (root / m["path"]).read_text(encoding="utf-8"), source)
+    if not DESCRIPTION[0] <= len(description) <= DESCRIPTION[1]:
+        log.warning(
+            "%s: the description of the page has %d characters, and %d to %d are wanted: "
+            "write one in the front matter of the page. It is now: %s",
+            name, len(description), *DESCRIPTION, description,
+        )  # fmt: skip
     written, rendered = written_items(source), rendered_items(html)
     if written != rendered:
         log.warning(
@@ -291,6 +369,12 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
         log.warning(
             "%s: line %d begins with a list marker in the column of the text above it: "
             "wrap the paragraph elsewhere, or indent the nested list by four spaces.",
+            name, number,
+        )  # fmt: skip
+    for number in wrapped_headings(source):
+        log.warning(
+            "%s: line %d begins with '#' right after a line of text, which makes it a heading: "
+            "wrap the paragraph elsewhere, or put an empty line before the heading.",
             name, number,
         )  # fmt: skip
     for number in items_after_text(source):
@@ -406,7 +490,12 @@ def on_post_page(output: str, page: Page, config: MkDocsConfig) -> str:
 
 
 def on_post_template(output_content: str, template_name: str, config: MkDocsConfig) -> str:
-    """The same for the pages of the theme that have no source, such as ``404.html``."""
+    """The same for the pages of the theme that have no source, such as ``404.html``.
+
+    And the addresses of the sitemap (:func:`with_slash`).
+    """
+    if template_name == "sitemap.xml" and config.site_url:
+        return with_slash(output_content, config.site_url)
     if not template_name.endswith(".html"):
         return output_content
     return _hashed(output_content, template_name, config)

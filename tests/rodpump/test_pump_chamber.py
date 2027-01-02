@@ -451,6 +451,49 @@ def test_oil_taken_in_below_the_bubble_point_of_a_table_keeps_the_correlation() 
     np.testing.assert_allclose(gas * pressure / z, gas[0] * INTAKE / z[0], rtol=1e-10)
 
 
+def test_chamber_steps_at_the_bubble_point_of_a_table() -> None:
+    """#670: an oil taken in just below it shrinks by the correlation, and from it on by the rows.
+
+    From 6 to 18 MPa the correlation has 2.0 %, which is ``1 - 3**-A`` with the ``c_o = A/p`` of
+    Vazquez and Beggs, and the rows have 1.2 %. *Scope and limitations* gives both. Without the
+    table the same oil has one law on the two sides of its bubble point.
+    """
+
+    def kept(fluid: BlackOil, intake: float) -> float:
+        """The volume of the oil at three times the intake pressure, over that at the intake."""
+        pressure = np.array([intake, 3.0 * intake])
+        volume = _chamber_volume(fluid, pressure, TEMPERATURE, WATER_COMPRESSIBILITY)
+        return float(volume[1] / volume[0])
+
+    bubble_point = 6.0e6
+    a = bubble_point * float(oil_compressibility(bubble_point, TEMPERATURE, 32.0, 0.75, 40.0))
+    just_below = bubble_point * (1.0 - 1e-6)
+    assert 3.0**-a == pytest.approx(0.980, abs=5e-4)
+    assert kept(TABLED, just_below) == pytest.approx(3.0**-a, abs=2e-6)
+    assert kept(TABLED, bubble_point) == pytest.approx(0.988, rel=1e-12)
+    plain = replace(TABLED, pvt_table=None)
+    own = float(plain.bubble_point(TEMPERATURE))
+    assert kept(plain, own * (1.0 - 1e-6)) == pytest.approx(kept(plain, own), abs=2e-6)
+
+
+@pytest.mark.stored_output
+def test_a_run_steps_at_the_bubble_point_of_a_table() -> None:
+    """#670: by the numbers that *Scope and limitations* gives for four pumps."""
+    rate, load = [], []
+    for dead_space, discharge in itertools.product((0.5, 2.0), (12.0e6, 30.0e6)):
+        below, above = (
+            run(
+                fluid=TABLED, pump=replace(PUMP, dead_space=dead_space), intake_pressure=intake,
+                discharge_pressure=discharge, points_per_cycle=None,
+            )
+            for intake in (6.0e6 * (1.0 - 1e-6), 6.0e6)
+        )  # fmt: skip
+        rate.append(above.liquid_rate / below.liquid_rate - 1.0)
+        load.append(above.peak_polished_rod_load / below.peak_polished_rod_load - 1.0)
+    assert [min(rate), max(rate)] == pytest.approx([0.004, 0.011], abs=5e-4)
+    assert [min(load), max(load)] == pytest.approx([0.005, 0.029], abs=5e-4)
+
+
 def test_simulated_chamber_of_an_oil_with_a_table_follows_its_rows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

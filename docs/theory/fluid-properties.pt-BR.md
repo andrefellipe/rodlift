@@ -353,10 +353,11 @@ free = total - dissolved
   [página da API](../api/black_oil.md) de `BlackOil.properties` diz o quanto isso se
   afasta em altas pressões.
 - Uma correlação é um ajuste aos óleos dos seus autores. O rodlift reproduz cada uma
-  como foi publicada e informa quando um estado está fora da faixa publicada
-  (`CorrelationRangeWarning`); ele não pode dizer o quanto a correlação se ajusta ao seu
-  óleo. Dados medidos (`PVTTable`, as viscosidades medidas de `BlackOil`) têm
-  precedência onde você os tem.
+  como foi publicada. Onde a faixa publicada de uma correlação está programada, um
+  estado fora dela é sinalizado (`CorrelationRangeWarning`); muitas correlações não têm
+  essa verificação ([Escopo e limitações](../scope.md#propriedades-de-fluidos)), e o
+  rodlift não pode dizer o quanto uma correlação se ajusta ao seu óleo. Dados medidos
+  (`PVTTable`, as viscosidades medidas de `BlackOil`) têm precedência onde você os tem.
 
 ## Referências
 

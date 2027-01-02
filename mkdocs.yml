@@ -7,6 +7,7 @@ copyright: Copyright &copy; 2026 Andre Fellipe — Apache-2.0
 
 theme:
   name: material
+  custom_dir: overrides  # the tags of a link to a page
   features:
     - navigation.sections
     - navigation.top
@@ -34,6 +35,7 @@ hooks:
   - mkdocs_tools.py  # writes the reference of the tools for AI assistants from the server
 
 plugins:
+  - mike  # adds the version to the address of the site, where mike builds one
   - i18n:
       docs_structure: suffix
       fallback_to_default: true
@@ -50,13 +52,17 @@ plugins:
           site_description: Bombeio mecânico, escoamento multifásico em poços e propriedades de fluidos black-oil em Python.
           nav_translations:
             Home: Início
+            Guides: Guias
+            Command line and assistants: Linha de comando e assistentes
+            Theory and scope: Teoria e escopo
+            Project: Projeto
             Why rodlift: Por que o rodlift
             Getting started: Primeiros passos
             Simulating a rod pump: Simulação de bombeio mecânico
             Designing a rod-pumped well: Projeto de um poço com bombeio mecânico
             Units: Unidades
-            A well as data: Um poço como dados
-            A table of wells: Uma tabela de poços
+            Case files: Arquivos de caso
+            Tables of wells (pandas, Spark): Tabelas de poços (pandas, Spark)
             rodlift on Databricks: O rodlift no Databricks
             rodlift from the command line: O rodlift pela linha de comando
             rodlift from an AI assistant: O rodlift por um assistente de IA
@@ -74,7 +80,7 @@ plugins:
             Verification status: Situação da verificação (em inglês)
             Design decisions: Decisões de projeto
             How to cite: Como citar
-            Upgrading to 1.0: Atualizar para a 1.0
+            Upgrading: Atualização
             Changelog: Histórico de mudanças (em inglês)
   - search:
       lang: [en, pt]
@@ -130,25 +136,29 @@ extra_css:
 
 nav:
   - Home: index.md
-  - Why rodlift: why.md
-  - Getting started: getting-started.md
-  - Simulating a rod pump: rod-pump-simulation.md
-  - Designing a rod-pumped well: well-design.md
-  - Units: units.md
-  - A well as data: case.md
-  - A table of wells: tables.md
-  - rodlift on Databricks: databricks.md
-  - rodlift from the command line: cli.md
-  - rodlift from an AI assistant: mcp.md
-  - Two conversations with an assistant: conversations.md
-  - rodlift from a coding agent: skill.md
-  - Scope and limitations: scope.md
-  - Theory:
-      - Fluid properties: theory/fluid-properties.md
-      - Pressure gradient and traverse: theory/pressure-gradient.md
-      - Rod string and pump: theory/rod-pump.md
-      - Pumping unit and torque: theory/pumping-unit.md
-      - Inflow and nodal analysis: theory/inflow-and-nodal.md
+  - Guides:
+      - Getting started: getting-started.md
+      - Simulating a rod pump: rod-pump-simulation.md
+      - Designing a rod-pumped well: well-design.md
+      - Units: units.md
+      - Case files: case.md
+      - Tables of wells (pandas, Spark): tables.md
+      - rodlift on Databricks: databricks.md
+  - Command line and assistants:
+      - rodlift from the command line: cli.md
+      - rodlift from an AI assistant: mcp.md
+      - Two conversations with an assistant: conversations.md
+      - rodlift from a coding agent: skill.md
+  - Theory and scope:
+      - Why rodlift: why.md
+      - Scope and limitations: scope.md
+      - Theory:
+          - Fluid properties: theory/fluid-properties.md
+          - Pressure gradient and traverse: theory/pressure-gradient.md
+          - Rod string and pump: theory/rod-pump.md
+          - Pumping unit and torque: theory/pumping-unit.md
+          - Inflow and nodal analysis: theory/inflow-and-nodal.md
+      - Design decisions: design.md
   - API reference:
       - Package: api/rodlift.md
       - Fluid properties:
@@ -207,16 +217,16 @@ nav:
           - Damping: api/rodpump_damping.md
       - Inflow performance: api/inflow.md
       - Nodal analysis: api/nodal.md
-      - A well as data: api/case.md
+      - Case files: api/case.md
       - Plots: api/plot.md
       - Units: api/units.md
       - Type aliases: api/typing.md
       - Warnings and errors: api/exceptions.md
       - Command-line program: api/cli.md
       - Server for AI assistants: api/mcp.md
-  - Validation: validation.md
-  - Verification status: verification.md
-  - Design decisions: design.md
-  - How to cite: citing.md
-  - Upgrading to 1.0: upgrading.md
-  - Changelog: changelog.md
+  - Project:
+      - Validation: validation.md
+      - Verification status: verification.md
+      - How to cite: citing.md
+      - Upgrading: upgrading.md
+      - Changelog: changelog.md

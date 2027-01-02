@@ -1,3 +1,9 @@
+---
+description: >-
+  O rodlift no Databricks: todos os poços de uma tabela no Spark, um cálculo como função
+  do Unity Catalog, e o servidor para assistentes de IA como um app.
+---
+
 # O rodlift no Databricks
 
 O rodlift é um pacote Python com uma dependência, o NumPy, e um cálculo não guarda nada
@@ -136,22 +142,24 @@ def compute():
         bottomhole_temperature=bottom,
         surface_temperature=units.degf_to_k(surface_degf),
     )
-    point = operating_point(inflow, outflow)
-    return {
-        "status": point.status,
-        "rate_bpd": float(units.m3_per_s_to_bbl_per_day(point.rate)),
-        "pressure_psia": float(units.pa_to_psi(point.pressure)),
-    }
+    return operating_point(inflow, outflow)
 
 
 row = dict.fromkeys(["status", "rate_bpd", "pressure_psia", "warnings", "error"])
+searched = []
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always", RodliftWarning)
     try:
-        row |= compute()
+        point = compute()
     except RodliftError as error:
         row |= {"status": "error", "error": str(error)}
-row["warnings"] = "\n".join(dict.fromkeys(str(each.message) for each in caught)) or None
+    else:
+        row["status"] = point.status
+        row["rate_bpd"] = float(units.m3_per_s_to_bbl_per_day(point.rate))
+        row["pressure_psia"] = float(units.pa_to_psi(point.pressure))
+        searched = [each.message for each in point.diagnostics]
+texts = [str(each.message) for each in caught] + searched
+row["warnings"] = "\n".join(dict.fromkeys(texts)) or None
 return row
 $$
 ```
@@ -168,7 +176,8 @@ FROM (
 ORDER BY well
 ```
 
-Ela dá aos quatro poços daquela página as quatro respostas de `flowing_points`.
+Ela dá aos cinco poços daquela página as cinco respostas de `flowing_points`. No
+workspace ela foi executada sem `searched`, que é mais novo.
 
 ### Um lote de linhas por vez
 

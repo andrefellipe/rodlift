@@ -43,7 +43,8 @@ def _hooks() -> ModuleType:
 
 
 def _config(*, sheets: list[str], scripts: list[str]) -> SimpleNamespace:
-    return SimpleNamespace(extra_css=sheets, extra_javascript=scripts)
+    site = "https://docs.example/1.1"
+    return SimpleNamespace(extra_css=sheets, extra_javascript=scripts, site_url=site)
 
 
 def test_every_file_from_another_site_has_its_hash() -> None:

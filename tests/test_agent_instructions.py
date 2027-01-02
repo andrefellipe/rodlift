@@ -1,14 +1,17 @@
-"""The instructions for AI agents say what the contributing guide says.
+"""The summaries of the contributing guide say what the guide says.
 
 ``AGENTS.md`` is a summary of ``CONTRIBUTING.md`` for a reader that follows it to the
 letter. These tests fail when the summary stops matching the guide: a command that the
 guide or the CI does not run, a link to a section that is gone, a file that is not there.
+The checklist in the template of a pull request is a shorter one of the same list, and the
+forms of an issue ask for what ``SUPPORT.md`` and the guide ask (#560).
 """
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -99,3 +102,72 @@ def test_what_only_a_maintainer_does_is_said_in_both() -> None:
     for words in MAINTAINER_ONLY:
         assert words in " ".join(listed.split()), words
         assert words in sentence, words
+
+
+# --------------------------------------------------------------------------- #
+# The files that a contributor fills in
+# --------------------------------------------------------------------------- #
+TEMPLATE = ROOT / ".github" / "pull_request_template.md"
+FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
+
+
+def test_the_checklist_of_a_pull_request_is_that_of_the_instructions() -> None:
+    """It names the five checks, and every file that *Before a change is ready* names."""
+    template = TEMPLATE.read_text(encoding="utf-8")
+    checklist = template.partition("## Checklist\n")[2]
+    for command in _commands(AGENTS)[1:]:
+        assert f"`{command}`" in checklist, command
+    agents = AGENTS.read_text(encoding="utf-8")
+    before = agents.partition("## Before a change is ready\n")[2].partition("\n## ")[0]
+    files = re.compile(r"`((?:tests|docs)/[\w./]+)[^`]*`")
+    assert len(set(files.findall(before))) >= 7
+    assert set(files.findall(checklist)) == set(files.findall(before))
+    assert "`CHANGELOG.md`" in checklist
+
+
+def test_the_template_of_a_pull_request_asks_what_the_guide_asks() -> None:
+    template = TEMPLATE.read_text(encoding="utf-8")
+    sections = ["What and why", "Sources", "Verification", "AI assistance", "Checklist"]
+    assert re.findall(r"^## (.+)$", template, re.MULTILINE) == sections
+    assert "Closes #" in template
+
+
+def _form(name: str) -> dict[str, Any]:
+    """A form of ``.github/ISSUE_TEMPLATE``, as GitHub reads it."""
+    yaml = pytest.importorskip("yaml")
+    read: dict[str, Any] = yaml.safe_load((FORMS / name).read_text(encoding="utf-8"))
+    return read
+
+
+def test_a_form_has_fields_with_names_of_their_own() -> None:
+    forms = sorted(path.name for path in FORMS.glob("*.yml") if path.name != "config.yml")
+    assert forms == ["bug_report.yml", "feature_request.yml"]
+    for name in forms:
+        form = _form(name)
+        assert {"name", "description", "labels", "body"} == set(form), name
+        fields = [field["id"] for field in form["body"]]
+        assert len(fields) == len(set(fields)) >= 2, name
+        for field in form["body"]:
+            assert field["type"] in {"textarea", "input", "dropdown"}, name
+            assert field["attributes"]["label"], name
+
+
+def test_the_form_of_a_bug_asks_what_was_run() -> None:
+    fields = {field["id"]: field for field in _form("bug_report.yml")["body"]}
+    assert all(field["validations"]["required"] for field in fields.values())
+    options = fields["ran"]["attributes"]["options"]
+    assert [option.rpartition(" ")[2] for option in options] == ["Python", "rodlift", "rodlift-mcp"]
+    # The line that gives the versions is the one of the page that says where to ask.
+    support = (ROOT / "SUPPORT.md").read_text(encoding="utf-8")
+    command = re.search(r"`(python -c .+?)`", support)
+    assert command is not None
+    assert command[1] in fields["version"]["attributes"]["description"]
+
+
+def test_a_new_issue_offers_the_places_that_support_names() -> None:
+    links = {link["name"]: link["url"] for link in _form("config.yml")["contact_links"]}
+    assert set(links) == {"Question", "Security vulnerability", "Documentation"}
+    support = (ROOT / "SUPPORT.md").read_text(encoding="utf-8")
+    assert f"]({links['Question']})" in support
+    security = (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert links["Security vulnerability"] in security

@@ -1,4 +1,10 @@
-# Um poço como dados
+---
+description: >-
+  Um poço como dados: um arquivo TOML ou JSON com a unidade ao lado do número, que o
+  rodlift lê para os seus objetos, verifica e escreve de volta.
+---
+
+# Arquivos de caso: um poço como dados
 
 O código em Python descreve um poço com objetos: um `BlackOil`, um `Pipe`, um
 `RodPumpSystem`. Um programa que lê o poço de um arquivo, um notebook que guarda o poço
@@ -311,7 +317,7 @@ _ = Path("case.schema.json").write_text(json.dumps(rules, indent=2), encoding="u
 - **Cada classe tem uma definição**, em `$defs`, com as primeiras frases da sua
   documentação, e também cada método de classe e cada tipo de grandeza.
 - **Um caso pode dar o nome do seu esquema** na chave `$schema`, onde alguns editores o
-  procuram. O rodlift não lê essa chave.
+  procuram. O rodlift verifica que a chave contém um texto, e não lê mais nada dela.
 
 ## A versão do formato
 

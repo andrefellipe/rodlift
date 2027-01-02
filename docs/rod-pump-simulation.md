@@ -1,11 +1,20 @@
+---
+description: >-
+  A rod pump simulated with rodlift: the dynamometer cards, the pumping unit by its
+  dimensions, its torque and counterbalance, the design checks, and the pump card from a
+  measured one.
+---
+
 # Simulating a rod pump
 
 [Getting started](getting-started.md) runs the rod-pump simulation inside the search for
 an operating point. This page runs it alone, at a pump intake pressure that is given, and
 goes through what it takes and what it returns: the gas in the pump, a pump that fills
 partly, the spacing of the valves, the slippage past the plunger, the motion of the
-polished rod, the grid, the checks of the rods and of the pumping unit, and the reading
-of a pump card. Its well is another one, with the pump at 1,300 m.
+polished rod and the grid. The sections after the simulation are on a pumping unit by
+its dimensions, its torque and counterbalance, the checks of a design, the pump card
+from a measured one, and what to read from a pump card. The well of this page is another
+one, with the pump at 1,300 m.
 
 ## The simulation
 
@@ -140,6 +149,12 @@ tagging.min_valve_spacing               # m (about -0.042)
 tagging.respaced_liquid_rate / units.M3_PER_DAY   # m³/d, respaced (about 24.2)
 ```
 
+<!-- numbers:
+11.9 cm = 100 * (pump.dead_space - result.min_valve_spacing)
+−0.042 = tagging.min_valve_spacing
+4.2 cm = -100 * tagging.min_valve_spacing
+-->
+
 Part of the displacement leaks back past the plunger on the upstroke. For a 0.006 in
 clearance and a 48 in plunger, with the Patterson equation:
 
@@ -161,74 +176,8 @@ displacement.
 !!! note "Polished-rod motion"
     `SurfaceMotion(...)` uses the published average Fourier coefficients for
     conventional pumping units (Laine, Cole & Jennings 1989), fine for preliminary
-    work; `SurfaceMotion.harmonic(...)` gives simple harmonic motion. For a particular
-    unit, describe it with its API Spec 11E dimensions instead and pass it as the
-    motion:
-
-    ```python
-    from rodlift.rodpump import PumpingUnit
-
-    unit = PumpingUnit(
-        geometry="class_i",  # conventional; "class_iii" or "air_balanced"
-        a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
-        strokes_per_minute=8.0,
-    )
-    unit.stroke_length                      # m
-    unit.torque_factor(1.0)                 # m, at 1 rad after the bottom of the stroke
-    unit_result = simulate(
-        rods, tubing, pump, unit, fluid,
-        intake_pressure=1.5e6, wellhead_pressure=1.0e6,
-        pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
-    )
-    ```
-
-    With the unit's counterbalance, the gearbox torque over the cycle follows:
-
-    ```python
-    from rodlift.rodpump import CrankCounterbalance, optimum_counterbalance, torque_analysis
-
-    torque = torque_analysis(
-        unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
-        structural_unbalance=450 * units.LBF,  # 450 lbf, in N
-    )
-    torque.peak / units.IN_LBF              # peak net torque, in·lbf
-    optimum_counterbalance(unit_result, unit) / units.IN_LBF   # moment for equal peaks, in·lbf
-    ```
-
-    <!-- figure: simulation_torque -->
-
-    The figure shows `torque.net` with its two parts over one turn of the crank: the
-    torque of the rod load (`torque.rod`) and that of the counterweights, which opposes
-    it.
-
-    Going the other way, `diagnose` computes the pump card from a surface card, for
-    example a measured one, given as position and load equally spaced in time over one
-    cycle (here the simulated card):
-
-    ```python
-    from rodlift.rodpump import diagnose
-
-    pump_card = diagnose(
-        rods, unit_result.surface_position, unit_result.surface_load,
-        strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
-        wellhead_pressure=1.0e6,
-    )
-    pump_card.plunger_travel / IN           # travel of the plunger, in
-    pump_card.pump_load                     # load on the bottom rod over the cycle, N
-    ```
-
-    A measured position carries noise, which this calculation would amplify: 2 mm of
-    it on a card of 1,500 points puts an error of 20 to 40 % of the fluid load into the
-    pump card. `diagnose` therefore uses only the first 20 harmonics of the position
-    (`position_harmonics`), which hold the motion of a beam pumping unit completely,
-    and all of the load, whose noise is not amplified. Raise the number for a motion
-    with sharp reversals, such as that of a long-stroke unit.
-
-    The card has to be exactly one cycle, and the point that follows its last one is its
-    first. `diagnose` takes it as periodic: a card that was cut 2 % before the end of the
-    cycle gave a pump load that was wrong by 16 % of the fluid load at its worst point.
-    A `SimulationWarning` reports a card whose last point does not lead back to its
-    first, by 1 % of a cycle or more, and one that holds more than one cycle.
+    work; `SurfaceMotion.harmonic(...)` gives simple harmonic motion. The motion of a
+    particular unit comes from [its dimensions](#a-pumping-unit-by-its-dimensions).
 
 The default run continues until the card repeats from one cycle to the next; a
 `ConvergenceWarning` says when it did not.
@@ -252,32 +201,111 @@ The default run continues until the card repeats from one cycle to the next; a
     `points_per_cycle=2 * default_points_per_cycle(rods, motion)`: the error is roughly
     proportional to the time step, and the run time to the number of steps.
 
+## A pumping unit by its dimensions
+
+`PumpingUnit` is the motion of a particular unit, from the dimensions that API Spec 11E
+names: the horsehead radius `a`, the distance `c` from the saddle bearing to the
+equalizer bearing, the pitman `p`, the crank radius `r`, and the distance `k` from the
+crankshaft to the saddle bearing with its horizontal part `i`. It takes the place of the
+`SurfaceMotion`:
+
+```python
+from rodlift.rodpump import PumpingUnit
+
+unit = PumpingUnit(
+    geometry="class_i",  # conventional; "class_iii" or "air_balanced"
+    a=111 * IN, c=96.05 * IN, p=114 * IN, r=37 * IN, k=151.34 * IN, i=96 * IN,
+    strokes_per_minute=8.0,
+)
+unit.stroke_length                      # m (about 2.24)
+unit.torque_factor(1.0)                 # m, at 1 rad after the bottom of the stroke (about 1.14)
+unit_result = simulate(
+    rods, tubing, pump, unit, fluid,
+    intake_pressure=1.5e6, wellhead_pressure=1.0e6,
+    pump_temperature=340.0, surface_temperature=300.0, damping_viscosity=0.01,
+)
+```
+
+The torque factor is the torque at the crankshaft per unit of load on the polished rod.
+[Pumping unit and torque](theory/pumping-unit.md) has the equations of this section and
+of the next one.
+
+## Gearbox torque and counterbalance
+
+`torque_analysis` gives the torque at the gearbox over the cycle of `unit_result`, with
+the counterbalance of the unit. Here the maximum moment of the counterweights is
+250,000 in·lbf, and the unit is a C-228D-213-86, with a gearbox rated at 228,000 in·lbf:
+
+```python
+from rodlift.rodpump import (
+    CrankCounterbalance, optimum_counterbalance, parse_unit_designation, torque_analysis,
+)
+
+rating = parse_unit_designation("C-228D-213-86")
+unbalance = 450 * units.LBF             # structural unbalance of the unit, 450 lbf, in N
+torque = torque_analysis(
+    unit_result, unit, CrankCounterbalance(max_moment=250_000 * units.IN_LBF),
+    structural_unbalance=unbalance,
+)
+torque.peak / units.IN_LBF              # peak net torque, in·lbf (about 3.08e5)
+torque.peak / rating.torque_rating      # of the rating (about 135 %)
+torque.minimum / units.IN_LBF           # lowest net torque, on the downstroke, in·lbf (about -1.52e5)
+```
+
+<!-- figure: simulation_torque -->
+
+The figure shows `torque.net` with its two parts over one turn of the crank: the torque
+of the rod load (`torque.rod`) and that of the counterweights, which opposes it. These
+counterweights are too light for the well. The net torque has its peak on the upstroke,
+above the rating, and goes below zero on the downstroke, where the falling rods turn the
+crank. `optimum_counterbalance` gives the moment with which the two strokes have the
+same peak:
+
+```python
+moment = optimum_counterbalance(unit_result, unit, structural_unbalance=unbalance)
+moment / units.IN_LBF                   # maximum moment of the counterweights, in·lbf (about 3.95e5)
+balanced = torque_analysis(
+    unit_result, unit, CrankCounterbalance(max_moment=moment), structural_unbalance=unbalance,
+)
+balanced.peak / units.IN_LBF            # the peak of both strokes, in·lbf (about 1.82e5)
+balanced.peak / rating.torque_rating    # of the rating (about 80 %)
+```
+
+The manufacturer of the unit gives the structural unbalance, with its sign. Both
+functions take it: a moment found without it does not make the two peaks equal.
+
 ## Design checks
 
 The rod stresses of a simulation go on the modified Goodman diagram (Grade D rods by
-default), and its card against the ratings in a pumping unit's API designation. Here they
-check `unit_result`, the run with the pumping unit of the note *Polished-rod motion*:
+default), and its card and torque against the ratings in a pumping unit's API
+designation. Here they check `unit_result`, the run with the pumping unit of the
+sections above:
 
 ```python
 from rodlift.rodpump import SERVICE_FACTORS, check_pumping_unit, rod_string_loading
 
+SERVICE_FACTORS["D"]["salt_water"]   # 0.9
 rods_check = rod_string_loading(
-    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"],  # 0.9
+    unit_result, service_factor=SERVICE_FACTORS["D"]["salt_water"]
 )
 rods_check.loading_percent[0]   # top section, % of the allowable stress (about 68.3)
 rods_check.loading_percent[1]   # bottom section, % (about 63.4)
 rods_check.in_compression    # (False, False): no section goes into effective compression
 rods_check.ok                # True: within the allowable stress, and no section in compression
 
-unit_check = check_pumping_unit("C-228D-213-86", unit_result)
+unit_check = check_pumping_unit(rating, unit_result, balanced)
+unit_check.torque_loading_percent      # peak net torque, % of 228,000 in·lbf (about 79.7)
 unit_check.structure_loading_percent   # peak polished-rod load, % of 21,300 lbf (about 57.0)
 unit_check.critical_speed              # strokes/min for this stroke (about 18.2)
+unit_check.ok                          # True
+check_pumping_unit(rating, unit_result, torque).ok   # False: the torque with 250,000 in·lbf
 ```
 
-Pass a `torque_analysis` result as the third argument to check the gearbox torque too.
-The result of `simulate` knows the rod string, the motion and the pumping speed that it
-was computed for, so neither function asks for them again; a string or a speed that is
-not the one of the result is refused.
+`check_pumping_unit` also takes the designation itself in the place of `rating`. The
+torque may be left out: `torque_loading_percent` has then no value (NaN), and `ok` says
+nothing of the gearbox. The result of `simulate` knows the rod string, the motion and
+the pumping speed that it was computed for, so neither function asks for them again; a
+string or a speed that is not the one of the result is refused.
 
 The Goodman check uses the true stress in the rods. Compression is judged on the
 *effective* load, the true load plus the local fluid pressure times the rod
@@ -305,6 +333,37 @@ pip = pump_intake_pressure(
 pip.intake_pressure       # Pa (about 3.01e6)
 pip.gradient_correction   # mean liquid-gradient correction factor (about 0.76)
 ```
+
+## From a measured card to the pump card
+
+`diagnose` goes the other way: from a surface card, for example a measured one, it
+computes the pump card. It takes the position and the load equally spaced in time over
+one cycle. Here they are those of the simulated card of `unit_result`:
+
+```python
+from rodlift.rodpump import diagnose
+
+pump_card = diagnose(
+    rods, unit_result.surface_position, unit_result.surface_load,
+    strokes_per_minute=8.0, discharge_pressure=unit_result.discharge_pressure,
+    wellhead_pressure=1.0e6,
+)
+pump_card.plunger_travel / IN           # travel of the plunger, in (about 80.3)
+pump_card.pump_load                     # load on the bottom rod over the cycle, N
+```
+
+A measured position carries noise, which this calculation would amplify: 2 mm of it on a
+card of 1,500 points puts an error of 20 to 40 % of the fluid load into the pump card.
+`diagnose` therefore uses only the first 20 harmonics of the position
+(`position_harmonics`), which hold the motion of a beam pumping unit completely, and all
+of the load, whose noise is not amplified. Raise the number for a motion with sharp
+reversals, such as that of a long-stroke unit.
+
+The card has to be exactly one cycle, and the point that follows its last one is its
+first. `diagnose` takes it as periodic: a card that was cut 2 % before the end of the
+cycle gave a pump load that was wrong by 16 % of the fluid load at its worst point. A
+`SimulationWarning` reports a card whose last point does not lead back to its first, by
+1 % of a cycle or more, and one that holds more than one cycle.
 
 ## Reading a pump card
 
@@ -345,8 +404,20 @@ distance with the rods at rest (0.5 m). The run of a pump that tags has a negati
 which the function refuses: the card of such a run is that of the same pump with the
 valve spacing that it lacks, and is read with 0.
 
-A card that `diagnose` computed is read in the same way. That of `unit_result`, from the
-note *Polished-rod motion*:
+<!-- numbers:
+1.34 m = reading.net_stroke
+2.30 m = reading.gross_stroke
+58 % = reading.fillage
+31 % = read_pump_card(
+    partly.pump_position, partly.pump_load, plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=partly.discharge_pressure).fillage
+1.25 m = reading.liquid_stroke
+1.27 m = result.effective_pump_stroke * result.liquid_fraction
+0.38 m = result.min_valve_spacing
+0.5 m = pump.dead_space
+-->
+
+A card that `diagnose` computed is read in the same way. That of the section above:
 
 ```python
 measured = read_pump_card(
@@ -364,3 +435,11 @@ card is 0.7 % larger than that of the card of the run, and that is the 0.08 MPa.
 on, and what the reading does not tell.
 [The theory page](theory/rod-pump.md#reading-a-pump-card) has the equations, and the
 rules by which the load lines and the opening of the valve are read.
+
+<!-- numbers:
+0.7 % = measured.fluid_load / read_pump_card(
+    unit_result.pump_position, unit_result.pump_load,
+    plunger_diameter=pump.plunger_diameter,
+    discharge_pressure=unit_result.discharge_pressure).fluid_load - 1
+0.08 MPa = (1.5e6 - measured.intake_pressure) / 1e6
+-->

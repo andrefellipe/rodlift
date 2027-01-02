@@ -56,10 +56,12 @@ class UnitsWarning(RodliftWarning):
 class Diagnostic(NamedTuple):
     """Something a calculation reported about its result, kept instead of warned.
 
-    A function that runs another many times (the search of an operating point runs dozens
-    of simulations) issues as warnings only what concerns the result that it returns.
-    What the other runs reported is kept in the ``diagnostics`` of its result, each
-    distinct report once, in the order in which it was first made.
+    A function that runs another many times, such as the search of an operating point,
+    does not issue as warnings what all these runs reported. It keeps them in the
+    ``diagnostics`` of its result, each distinct report once, in the order in which it
+    was first made. For :func:`~rodlift.nodal.operating_point` that is the only place,
+    also for what concerns the point that it returns;
+    :func:`~rodlift.nodal.rod_pump_operating_point` issues that as warnings too.
 
     Attributes
     ----------
