@@ -85,7 +85,7 @@ from rodlift._catalogue import KINDS, Use, default_of
 from rodlift._data import Given, listed, short
 from rodlift._data import one_line as _line
 from rodlift._parser import Parser
-from rodlift._report import collect, distinct
+from rodlift._report import arithmetic, collect, distinct
 from rodlift._typing import FloatArray
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
 from rodlift.exceptions import Diagnostic, InvalidInputError
@@ -1906,11 +1906,13 @@ def _answered(arguments: argparse.Namespace) -> dict[str, Any]:
     What the library reports while the case is read, and a warning of Python that is not
     of rodlift, join what the calculation collected: none is lost, and none comes twice.
     """
-    with warnings.catch_warnings(record=True) as caught, collect() as said:
+    met: list[Diagnostic] = []
+    with warnings.catch_warnings(record=True) as caught, arithmetic(met), collect() as said:
         warnings.simplefilter("always")
         answer: Answer = arguments.run(arguments)
-    others = (Diagnostic(each.category, str(each.message)) for each in caught)
-    answer = dataclasses.replace(answer, warnings=distinct([*said, *answer.warnings, *others]))
+    others = (Diagnostic(each.category, str(each.message)) for each in caught)  # met among them
+    everything = distinct([*said, *answer.warnings, *met, *others])
+    answer = dataclasses.replace(answer, warnings=everything)
     return answer.written(
         getattr(arguments, "units", None), given=getattr(arguments, "given", None)
     )

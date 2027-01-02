@@ -408,6 +408,15 @@ All notable changes to this project are documented here. The format follows
   its third case in the table of *rodlift from the command line* and in the reference:
   `rodlift mcp` cannot serve, as where the SDK of the protocol is not installed. The
   status itself is the same as before.
+- **The server says when the arithmetic of a calculation overflowed, as the command line
+  does** (#543). NumPy warns of an overflow, a division by zero or an invalid value. In
+  1.1.0 `rodlift` listed such a warning in its answer, and a tool of `rodlift-mcp`
+  answered with the status `"ok"` and an empty list `warnings`, as for a fluid with a
+  gas gravity of 10³⁰⁸, whose oil volume factor comes out as 10¹⁸⁰. Both now list a
+  `RuntimeWarning` for each of the three kinds that the calculation met, in the same
+  words, which say that a number of the result can be meaningless and that the values
+  given and their units are to be checked. Two calls at once have each their own. The
+  Python API is as before: there the warning is that of NumPy.
 
 ### Documentation
 

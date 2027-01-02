@@ -1015,7 +1015,10 @@ that asks for a report; its traceback goes to the log of the server.
   behind each choice, the tool `methods` gives its source, and `rodlift` is the version
   that computed.
 - **Warnings are part of the answer.** What the library says about a result, such as a
-  pressure outside the data of a correlation, is in the list `warnings`.
+  pressure outside the data of a correlation, is in the list `warnings`. So is an
+  overflow, a division by zero or an invalid value in its arithmetic, with the category
+  `RuntimeWarning`: a number of the result can then be meaningless, and the values given
+  and their units are the first thing to check.
 - **Small.** An answer has what an engineer would quote of a result, and a profile, a
   curve, a card or the torque of a cycle only on request, with 100 points at most. A
   warning that a traverse repeats at each of its steps, or a search at each of its rates,
@@ -1086,7 +1089,9 @@ that asks for a report; its traceback goes to the log of the server.
 The standard output of the server belongs to the protocol. What is for a person goes to
 the standard error, which an assistant usually keeps in a log of its own: a line that
 says why the server cannot start, the traceback of a defect, and a warning of Python that
-is not of rodlift. In normal use the server writes nothing there.
+is not of rodlift. An error of the arithmetic, such as an overflow, is there with the
+line that computed it, and in the answer too. In normal use the server writes nothing
+there.
 
 `rodlift-mcp --version` writes the version of rodlift and that of the SDK, which a
 report of a problem should have.

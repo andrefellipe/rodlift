@@ -245,6 +245,10 @@ warning: CorrelationRangeWarning: Beggs-Robinson dead-oil viscosity evaluated ou
 Com `--json` os avisos estão na lista `warnings` do objeto, e nada vai para a saída de
 erro padrão.
 
+Um `RuntimeWarning` entre eles diz que a aritmética do cálculo encontrou um estouro
+numérico, uma divisão por zero ou um valor inválido. Um número do resultado pode então
+não ter sentido: confira primeiro os valores do caso e as suas unidades.
+
 O código de saída diz o que aconteceu:
 
 | Código | Significado |

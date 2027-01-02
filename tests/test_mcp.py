@@ -39,6 +39,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Final, TypeVar, cast
 
+import numpy as np
 import pytest
 
 # The SDK comes with the extra: pip install "rodlift[mcp]". In CI a step of the jobs
@@ -337,6 +338,28 @@ def test_a_result_is_what_the_command_writes_for_the_same_calculation(
     assert called("methods", {"kind": "oil_fvf"}).structured_content == of_the_command
 
 
+def test_an_overflow_is_said_by_the_server_as_by_the_command(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """NumPy warns of it, and who reads an answer of the server sees no warning of NumPy."""
+
+    def overflows(case: Case, *, pressure: float, temperature: float) -> Answer:
+        np.float64(1e308) * np.float64(1e308)
+        return fluid_properties(case, pressure=pressure, temperature=temperature)
+
+    for module in (_cli, _tools):
+        monkeypatch.setattr(module, "fluid_properties", overflows)
+    case = json.dumps({"format_version": FORMAT_VERSION, "fluid": FLUID.to_dict()})
+    monkeypatch.setattr(sys, "stdin", io.StringIO(case))
+    options = ["--pressure", "100 bar", "--temperature", "350 K", "--units", "field", "--json"]
+    assert _cli.main(["fluid", "-", *options]) == _cli.OK
+    of_the_command = json.loads(capsys.readouterr().out)
+    with pytest.warns(RuntimeWarning, match="^overflow encountered in the arithmetic"):
+        of_the_server = called("fluid_properties", IN_OILFIELD_UNITS).structured_content
+    assert [said["category"] for said in of_the_command["warnings"]] == ["RuntimeWarning"]
+    assert of_the_server == of_the_command
+
+
 def test_a_status_that_is_not_ok_is_an_answer_and_not_an_error() -> None:
     """The case that does not succeed: the model reads why in the status and the message."""
     result = called("fluid_properties", {**ARGUMENTS, "temperature": TOO_COLD})
@@ -549,6 +572,34 @@ def test_two_calls_at_once_have_each_their_own_warnings(monkeypatch: pytest.Monk
     monkeypatch.undo()
     assert with_warnings.structured_content == call("fluid_properties", loud)
     assert without.structured_content == call("fluid_properties", ARGUMENTS)
+
+
+def test_of_two_calls_at_once_the_one_that_overflows_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The errors of the arithmetic are those of the thread that computes the answer."""
+    together = threading.Barrier(2, timeout=60)
+    far = {**ARGUMENTS, "temperature": {"value": 351.0, "unit": "K"}}
+
+    def when_both_are_here(case: Case, *, pressure: float, temperature: float) -> Answer:
+        together.wait()
+        if temperature == 351.0:
+            np.float64(1e308) * np.float64(1e308)
+        together.wait()  # the other is still computing
+        return fluid_properties(case, pressure=pressure, temperature=temperature)
+
+    monkeypatch.setattr(_tools, "fluid_properties", when_both_are_here)
+
+    async def scenario(client: Client) -> list[types.CallToolResult]:
+        names = ["fluid_properties", "fluid_properties"]
+        return list(await asyncio.gather(*map(client.call_tool, names, (far, ARGUMENTS))))
+
+    with pytest.warns(RuntimeWarning, match="^overflow encountered in the arithmetic"):
+        answers = [result.structured_content or {} for result in with_client(scenario)]
+    assert [[said["category"] for said in each["warnings"]] for each in answers] == [
+        ["RuntimeWarning"],
+        [],
+    ]
 
 
 # --------------------------------------------------------------------------- #

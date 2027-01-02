@@ -245,6 +245,10 @@ warning: CorrelationRangeWarning: Beggs-Robinson dead-oil viscosity evaluated ou
 With `--json` the warnings are in the list `warnings` of the object, and nothing goes to
 the standard error.
 
+A `RuntimeWarning` among them says that the arithmetic of the calculation met an
+overflow, a division by zero or an invalid value. A number of the result can then be
+meaningless: check the values of the case and their units first.
+
 The exit status says what happened:
 
 | Status | Meaning |

@@ -1029,7 +1029,10 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
   trás de cada escolha, a ferramenta `methods` dá a sua fonte, e `rodlift` é a versão
   que calculou.
 - **Os avisos fazem parte da resposta.** O que a biblioteca diz sobre um resultado, como
-  uma pressão fora dos dados de uma correlação, está na lista `warnings`.
+  uma pressão fora dos dados de uma correlação, está na lista `warnings`. Também estão
+  nela um estouro numérico, uma divisão por zero ou um valor inválido na aritmética do
+  cálculo, com a categoria `RuntimeWarning`: um número do resultado pode então não ter
+  sentido, e a primeira coisa a conferir são os valores dados e as suas unidades.
 - **Pequeno.** Uma resposta tem o que um engenheiro citaria de um resultado, e um
   perfil, uma curva, uma carta ou o torque de um ciclo só quando pedidos, com 100 pontos
   no máximo. Um aviso que um perfil de pressão repete em cada um dos seus passos, ou uma
@@ -1103,7 +1106,9 @@ mensagem que pede um relato; o seu traceback vai para o log do servidor.
 A saída padrão do servidor pertence ao protocolo. O que é para uma pessoa vai para a
 saída de erro padrão, que um assistente costuma guardar em um log próprio: uma linha
 que diz por que o servidor não pode iniciar, o traceback de um defeito, e um aviso do
-Python que não é do rodlift. Em uso normal o servidor não escreve nada ali.
+Python que não é do rodlift. Um erro da aritmética, como um estouro numérico, está ali
+com a linha que o calculou, e também na resposta. Em uso normal o servidor não escreve
+nada ali.
 
 `rodlift-mcp --version` escreve a versão do rodlift e a do SDK, que o relato de um
 problema deve ter.
