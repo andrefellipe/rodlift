@@ -400,6 +400,14 @@ All notable changes to this project are documented here. The format follows
   process says. `rodlift-mcp` also takes what `rodlift` took already: a standard error
   that is a closed file ended it with a `ValueError`, and a refusal repeated whatever
   was typed, at any length.
+- **A whole number of thousands of digits in a case is refused in words for who wrote
+  it** (#548). Python converts no text of more than 4,300 digits to a whole number, and
+  a case of JSON or TOML with one was refused with the message of Python, which ends
+  with the advice to call `sys.set_int_max_str_digits`. The refusal now says that the
+  number has more digits than that, and no more. And the exit status 3 of `rodlift` has
+  its third case in the table of *rodlift from the command line* and in the reference:
+  `rodlift mcp` cannot serve, as where the SDK of the protocol is not installed. The
+  status itself is the same as before.
 
 ### Documentation
 

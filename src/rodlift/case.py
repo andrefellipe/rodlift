@@ -63,6 +63,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tomllib
 from collections.abc import Callable, Mapping, Set
 from dataclasses import dataclass, field
@@ -591,10 +592,8 @@ def _from_toml(text: str) -> Any:
     except RecursionError:
         msg = "not valid TOML for a case: its arrays and tables are too deep, one inside the other"
         raise InvalidInputError(msg) from None
-    except ValueError as error:
-        # The error of the parser, which writes a name that is declared twice whole, or
-        # that of Python for a whole number of more digits than it converts.
-        raise InvalidInputError(bounded(f"not valid TOML: {error}")) from None
+    except ValueError as error:  # which has the name that is declared twice whole, for one
+        raise InvalidInputError(bounded(f"not valid TOML: {_why(error)}")) from None
 
 
 def _from_json(text: str) -> Any:
@@ -606,9 +605,18 @@ def _from_json(text: str) -> Any:
     except InvalidInputError:  # of the two hooks below, which is a ValueError too
         raise
     except ValueError as error:
-        # The error of the parser, or that of Python for a whole number of more digits
-        # than it converts.
-        raise InvalidInputError(bounded(f"not valid JSON: {error}")) from None
+        raise InvalidInputError(bounded(f"not valid JSON: {_why(error)}")) from None
+
+
+def _why(error: ValueError) -> str:
+    """What a parser has against a text, in words for who wrote the text.
+
+    Python converts no whole number of more than so many digits, and its message ends with
+    the call that raises the limit, which is advice for who wrote the program.
+    """
+    if "set_int_max_str_digits" in str(error):
+        return f"a whole number has more than {sys.get_int_max_str_digits():,} digits"
+    return str(error)
 
 
 def _no_key_twice(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

@@ -30,7 +30,7 @@ Every command follows the same rules:
   in the file or by the library, and one line on the standard error says why (after
   the usage of the command, where the command line is what was refused).
   :data:`FAILED`: the program failed for a reason that is not the input: the result
-  could not be written, or rodlift has a defect.
+  could not be written, ``rodlift mcp`` cannot serve, or rodlift has a defect.
 - **No traceback** unless ``--traceback`` asks for it.
 
 ``rodlift mcp`` is no calculation: it starts the server for AI assistants of
@@ -117,7 +117,8 @@ NOT_OK: Final = 1
 REFUSED: Final = 2
 """Exit status: the input was refused, on the command line, in the file or by the library."""
 FAILED: Final = 3
-"""Exit status: the result could not be written, or rodlift has a defect."""
+"""Exit status: the result could not be written, the server of ``rodlift mcp`` cannot serve,
+or rodlift has a defect."""
 EXIT_STATUSES: Final[Mapping[int, str]] = MappingProxyType(
     {
         OK: "The result is written, and its status is ok.",
@@ -132,8 +133,9 @@ EXIT_STATUSES: Final[Mapping[int, str]] = MappingProxyType(
             "command where the command line is what was refused."
         ),
         FAILED: (
-            "The standard output could not be written to, or rodlift has a defect. One line "
-            "of the standard error says which, and that of a defect asks for a report."
+            "The standard output could not be written to, rodlift mcp cannot serve (the SDK of "
+            "the protocol is not installed, for one), or rodlift has a defect. One line of the "
+            "standard error says which, and that of a defect asks for a report."
         ),
     }
 )

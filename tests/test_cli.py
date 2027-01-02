@@ -969,6 +969,7 @@ def test_the_standard_input_is_utf_8_whatever_the_system_says(
         (b"{", None),
         (WELL.encode("utf-8"), None),
         (b'{"format_version": 1, "fluid": {"api": "light"}}', None),
+        pytest.param(b'{"format_version": %s}' % (b"9" * 1_000_000), None, id="a million digits"),
     ],
 )
 def test_a_standard_input_that_is_no_case_is_refused(
