@@ -24,7 +24,8 @@ gas rate               m³/s (standard)  m³/d, scf/d
 Dimensionless inputs keep their customary definitions: oil gravity in °API, gas
 specific gravity relative to air, water specific gravity relative to pure water.
 
-All functions accept scalars or array-likes and are exact inverses of each other.
+All functions accept scalars or array-likes, and the two converters of a unit are
+inverses of each other to the rounding of floating point.
 
 The factors themselves are constants of the module (``PSI``, ``INCH``, ``LBF``,
 ``BBL_PER_DAY`` and the others listed below). Each is the value of one unit in SI:

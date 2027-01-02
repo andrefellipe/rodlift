@@ -310,7 +310,7 @@ _ = Path("case.schema.json").write_text(json.dumps(rules, indent=2), encoding="u
 - **Each class has a definition**, under `$defs`, with the first sentences of its
   documentation, and so has each class method and each kind of quantity.
 - **A case may name its schema** under the key `$schema`, where some editors look for
-  it. rodlift does not read that key.
+  it. rodlift checks that the key holds text, and reads no more of it.
 
 ## The version of the format
 

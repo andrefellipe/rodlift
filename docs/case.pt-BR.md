@@ -311,7 +311,7 @@ _ = Path("case.schema.json").write_text(json.dumps(rules, indent=2), encoding="u
 - **Cada classe tem uma definição**, em `$defs`, com as primeiras frases da sua
   documentação, e também cada método de classe e cada tipo de grandeza.
 - **Um caso pode dar o nome do seu esquema** na chave `$schema`, onde alguns editores o
-  procuram. O rodlift não lê essa chave.
+  procuram. O rodlift verifica que a chave contém um texto, e não lê mais nada dela.
 
 ## A versão do formato
 
