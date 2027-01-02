@@ -127,13 +127,14 @@ _ABOUT = re.compile(
     r"^(?P<expr>[^#]+?)\s*#.*\(about "
     r"(?P<value>[-+]?\d+(?:\.(?P<dec>\d+))?(?:e(?P<exp>[-+]?\d+))?)\s*(?P<pct>%)?\)"
 )
-_NUMBERS = re.compile(r"^<!-- numbers:\n(?P<lines>.*?)^-->$", re.MULTILINE | re.DOTALL)
+# A browser ends a comment at `-->` and at `--!>`, and shows what follows either.
+_NUMBERS = re.compile(r"^<!-- numbers:\n(?P<lines>.*?)^--!?>$", re.MULTILINE | re.DOTALL)
 _IN_THE_TEXT = re.compile(
     r"(?P<value>[-−]?\d+(?:,\d{3})*(?:\.(?P<dec>\d+))?(?:e(?P<exp>[-+]?\d+))?)(?P<pct> %)?"
     r"(?: [^\d=]+)?"
 )
 _CODE_OR_COMMENT = re.compile(
-    r"^(?P<indent>[ \t]*)```.*?^(?P=indent)```[ \t]*$|<!--.*?-->", re.MULTILINE | re.DOTALL
+    r"^(?P<indent>[ \t]*)```.*?^(?P=indent)```[ \t]*$|<!--.*?--!?>", re.MULTILINE | re.DOTALL
 )
 _WRITTEN_NUMBER = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:e[-+]?\d+)?(?![\w.])")
 _PRINTS = "which prints"
@@ -947,6 +948,15 @@ def test_the_numbers_of_a_page_are_those_of_its_examples(
     ]
     assert _numbers(page)[1].expression == "rate / max( 1.0, 1000.0) - 1"
     _run_page(page, tmp_path, monkeypatch)
+
+
+@pytest.mark.parametrize("end", ["-->", "--!>"])
+def test_a_comment_of_a_page_ends_where_a_browser_ends_it(end: str, tmp_path: Path) -> None:
+    page = tmp_path / "page.md"
+    text = f"<!-- numbers:\n1 = 1\n{end}\none <!-- two {end} three <!-- four --> five"
+    page.write_text(text, encoding="utf-8")
+    assert [number.shown for number in _numbers(page)] == ["1"]
+    assert _text(page) == ["", "", "", "one  three  five"]
 
 
 @pytest.mark.parametrize(
