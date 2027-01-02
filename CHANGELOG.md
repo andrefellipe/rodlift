@@ -193,6 +193,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The reading of a pump card does not depend on where its position is measured from**
+  (#667). `read_pump_card` let the last bit of a position choose between points of a card.
+  Where the top of the stroke is between two points, the two are at one height, and the
+  rounding said which of them is the top. Where the plunger moves at a constant speed, as
+  that of a long-stroke unit does, points are at the limit of the last tenth of the
+  stroke, in which the load lines are read, and the rounding said whether they count. The
+  fluid load of a card of 40 points at a constant speed, with a noise of 2 % on its loads,
+  moved by up to 16 % when the position was measured from 1 m or 50 m lower; that of 400
+  points by up to 2 %. Positions that differ by no more than their rounding are now read
+  as one. The reading of a card without such points is the same as before. A stroke of
+  less than some 10⁻¹³ of the largest position is refused: it is lost in that rounding.
+
 - **`guzhov` warns in a line of wet gas, where its friction can be a hundredth of that of
   the gas alone** (#529). The friction of its stratified flow has the liquid fraction as
   a factor, and vanishes with the liquid. In a level line of 150 mm at 2 MPa with the gas

@@ -32,7 +32,9 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import itertools
 import math
+import re
 import warnings
 from typing import Any, Final
 
@@ -78,7 +80,12 @@ from rodlift.rodpump import (
     read_pump_card,
     simulate,
 )
-from rodlift.rodpump.card import _from_the_bottom, _gas_and_liquid, _load_lines
+from rodlift.rodpump.card import (
+    _ROUNDING,
+    _from_the_bottom,
+    _gas_and_liquid,
+    _load_lines,
+)
 
 IN, PSI, LBF = units.INCH, units.PSI, units.LBF
 P_ATM: Final = units.P_STANDARD
@@ -1155,6 +1162,14 @@ def test_twice_the_points_read_the_same_within_a_step_of_the_card(
     )
 
 
+EVEN_AT_THE_TOP: Final[dict[str, Any]] = {
+    "points": 195, "gross": 1.0, "fillage": 0.5, "upper": 5.0e3, "lower": 0.0, "shape": 1.0,
+    "phase": 0.9999999999999998, "ripple": 0.01,
+}  # fmt: skip
+"""A card that the weekly run found (issue #667): its top is between two points, which are at
+one height but for the last bit."""
+
+
 @settings(max_examples=100, deadline=None)
 @given(
     card=CARDS,
@@ -1162,6 +1177,7 @@ def test_twice_the_points_read_the_same_within_a_step_of_the_card(
     dead=st.floats(0.0, 1.0),
     part=st.floats(0.0, 0.2),
 )
+@example(card=EVEN_AT_THE_TOP, moved=2.0, dead=0.0, part=0.0)
 def test_strokes_of_a_card_with_gas(
     card: dict[str, Any], moved: float, dead: float, part: float
 ) -> None:
@@ -1197,6 +1213,288 @@ def test_strokes_of_a_card_with_gas(
             getattr(spaced, name), abs=1e-9 * (1.0 + abs(moved))
         )
     assert elsewhere.fluid_load == spaced.fluid_load
+
+
+ELSEWHERE: Final = (0.0, 1e-3, 0.3, 1.0, -7.3, 50.0, 2000.0)
+"""How much higher, m, a position is when it is measured from elsewhere. Each rounds the
+positions of a card otherwise."""
+
+
+def steps_of(step: float, gross: int = 20) -> np.ndarray:
+    """A plunger at a constant speed: ``gross`` steps of ``step`` metres up, and as many down."""
+    return step * np.concatenate([np.arange(gross + 1.0), np.arange(gross - 1.0, 0.0, -1.0)])
+
+
+def on_and_off(loads: dict[int, float], gross: int = 20, off: int = 21) -> np.ndarray:
+    """The loads of a card of :func:`steps_of`: 15 kN until the point ``off``, and none from
+    it on, but for those of ``loads``."""
+    load = np.zeros(2 * gross)
+    load[1:off] = 15.0e3
+    load[list(loads)] = list(loads.values())
+    return load
+
+
+@pytest.mark.parametrize("depth", [None, 2000.0])
+@pytest.mark.parametrize("stroke", [1.0, 1.1, 1.3, 2.7, 5.9])
+def test_the_first_of_two_points_at_the_top_is_the_top(stroke: float, depth: float | None) -> None:
+    """Ten points of a harmonic motion, whose top and bottom are each between two points.
+
+    The two at the top are at one height, and the first of them is the top, which is the
+    last point of the rise. The one before it has risen 0.81 of the stroke, so the load of
+    the top alone is the upper line. The next, of 14 kN, is a load of the fall. Of the two
+    at the bottom the second is the bottom, from which the plunger rises. It closes the
+    fall, so that the last tenth has both, over ways that are equal: half of it is reached
+    at the lower of their loads, 100 N of 300 and 100. On tubing that is not anchored it
+    is in the barrel that two points are at one height: the plunger is higher at the one
+    with the larger load.
+    """
+    place = np.arange(10) + 5.5
+    position = 0.5 * stroke * (1.0 - np.cos(2.0 * math.pi * place / 10))
+    load = np.array([14e3, 7e3, 200.0, 0.0, 300.0, 100.0, 15.2e3, 14.9e3, 15.1e3, 15e3])
+    kw = {**PLAIN, **tubing_of(depth)}
+    if depth is not None:
+        position += load * depth / (FREE.elastic_modulus * FREE.steel_area)
+    for moved in ELSEWHERE:
+        reading = quiet(position + moved, load, **kw)
+        assert (reading.upstroke_load, reading.downstroke_load) == (15e3, 100.0)
+        assert reading.gross_stroke == pytest.approx(stroke * math.cos(0.1 * math.pi), abs=1e-11)
+    # The last bit of each of the four, set by hand: a cosine is not rounded alike everywhere.
+    for bits in itertools.product((-1.0, 0.0, 1.0), repeat=4):
+        uneven = position.copy()
+        uneven[[9, 0, 4, 5]] += np.array(bits) * math.ulp(stroke)
+        reading = quiet(uneven, load, **kw)
+        assert (reading.upstroke_load, reading.downstroke_load) == (15e3, 100.0)
+
+
+@pytest.mark.parametrize("step", [0.07, 0.1, 0.15, 0.3])
+def test_points_at_the_limit_of_a_tenth_are_not_within_it(step: float) -> None:
+    """Twenty steps up and twenty down: a tenth of the stroke is two steps.
+
+    The point that is two steps below the top, or above the bottom, has a tenth of the
+    stroke to go, and the last tenth is what is nearer. So each tenth has two points, which
+    hold it over one step each, and half of that is reached at the lower of their loads:
+    15.0 kN of 15.0 and 15.4, and none of none and 0.4. The points at the limits have 15.2
+    and 0.2 kN, which would be the medians of three.
+    """
+    load = on_and_off({18: 15.2e3, 19: 15.4e3, 20: 15.0e3, 38: 200.0, 39: 400.0, 0: 0.0})
+    for moved in ELSEWHERE:
+        reading = quiet(steps_of(step) + moved, load, **PLAIN)
+        assert (reading.upstroke_load, reading.downstroke_load) == (15.0e3, 0.0)
+
+
+@pytest.mark.parametrize("step", [0.07, 0.1, 0.15, 0.3])
+def test_limits_of_a_reading_are_met_wherever_the_position_is_measured_from(step: float) -> None:
+    """What is at a limit is on one side of it, however its position is rounded.
+
+    With the opening read at the first load of the fall on the lower line, a valve that is
+    open one step below the top of twenty has a fillage of 0.95, and the pump is full. One
+    that opens two steps above the bottom opens before the last tenth of the fall, and
+    nothing is reported. A load of 10 kN there comes back before that tenth, and is. And of
+    38 steps a tenth is four points of one step each: two loads of 13 kN beside a line of 6
+    hold half of its way, and are the line, and so are two of −7 kN beside a line of none.
+    Two of −7 kN in the middle of the fall are loads as the others, and leave no line.
+    """
+    at_once: dict[str, Any] = {**PLAIN, "opening_load_fraction": 0.0}
+    for moved in ELSEWHERE:
+        position = steps_of(step) + moved
+        full = quiet(position, on_and_off({}), **at_once)
+        assert full.fillage == pytest.approx(0.95, abs=1e-9)
+        assert full.condition == "full_pump"
+        late = quiet(position, on_and_off({}, off=38), **at_once)
+        assert late.fillage == pytest.approx(0.1, abs=1e-9)
+        assert late.condition == "gas_interference"
+        with pytest.warns(SimulationWarning, match="above the middle of the two load lines again"):
+            read_pump_card(position, on_and_off({38: 10e3}, off=30), **PLAIN)
+        held = 0.4 * on_and_off({35: 32.5e3, 36: 32.5e3}, gross=38, off=39)
+        assert quiet(steps_of(step, 38) + moved, held, **PLAIN).upstroke_load == 13e3
+        held = 0.4 * on_and_off({74: -17.5e3, 75: -17.5e3}, gross=38, off=39)
+        with pytest.warns(SimulationWarning, match="within the last tenth of the fall"):
+            reading = read_pump_card(steps_of(step, 38) + moved, held, **PLAIN)
+        assert reading.downstroke_load == -7e3
+        held = 0.4 * on_and_off({57: -17.5e3, 58: -17.5e3}, gross=38, off=39)
+        refused(steps_of(step, 38) + moved, held, "below the middle of its range, -500 N$")
+
+
+def test_valve_that_opens_at_an_end_of_the_stroke_opens_at_it() -> None:
+    """The net stroke is nothing, or all of the gross stroke, and not a last bit from it.
+
+    A harmonic motion whose top and bottom are each between two points, with the last bit
+    of each of the four set by hand. Where the load comes off at the last point of the
+    fall the net stroke is nothing, and so are the gas and the liquid stroke, as the gas
+    law has it for that one number only. Where it comes off between the two points of the
+    top the fillage is 1.
+    """
+    gas: dict[str, Any] = {**PLAIN, "gas_sg": 0.7, "pump_temperature": 330.0}
+    place = np.arange(10) + 5.5
+    position = 1.0 - np.cos(2.0 * math.pi * place / 10)
+    last, first = np.full(10, 15e3), np.where(place % 10.0 < 5.0, 15e3, 0.0)
+    last[[4, 5]] = 0.0
+    for bits in itertools.product((-1.0, 0.0, 1.0), repeat=4):
+        uneven = position.copy()
+        uneven[[9, 0, 4, 5]] += np.array(bits) * math.ulp(2.0)
+        with pytest.warns(SimulationWarning, match="next to no area") as record:
+            empty = read_pump_card(uneven, last, opening_load_fraction=0.0, **gas)
+        assert len(record) == 1
+        assert (empty.net_stroke, empty.gas_stroke, empty.liquid_stroke) == (0.0, 0.0, 0.0)
+        full = quiet(uneven, first, opening_load_fraction=0.0, **gas)
+        assert (full.net_stroke, full.fillage) == (full.gross_stroke, 1.0)
+    # Measured from near the bottom of a long step, its end is rounded as its beginning is.
+    last = on_and_off({}, off=40)
+    for step, moved in itertools.product((0.07, 0.1, 0.15, 0.3), ELSEWHERE):
+        with pytest.warns(SimulationWarning, match="next to no area"):
+            empty = read_pump_card(steps_of(step) + moved, last, opening_load_fraction=0.0, **gas)
+        assert (empty.net_stroke, empty.gas_stroke, empty.liquid_stroke) == (0.0, 0.0, 0.0)
+
+
+def test_pump_that_holds_gas_alone_has_no_liquid_stroke() -> None:
+    """A valve that opens a tenth of the way up, in a pump with room for that much gas.
+
+    With no volume between the valves the gas law has the gas of this card longer than its
+    net stroke, and with as much between them as the difference the two are one: the pump
+    holds gas alone. Its liquid stroke is then nothing, which is a card that the gas law
+    gives, and nothing is reported. With a centimetre less the law does not give it.
+    """
+    gas: dict[str, Any] = {**PLAIN, "opening_load_fraction": 0.0, "gas_sg": 0.7,
+                           "pump_temperature": 330.0}  # fmt: skip
+    load = on_and_off({}, off=38)
+    for step in (0.07, 0.1, 0.15, 0.3):
+        for moved in ELSEWHERE:
+            position = steps_of(step) + moved
+            with pytest.warns(SimulationWarning, match="the gas law does not give this card"):
+                none = read_pump_card(position, load, **gas)
+            room = none.gas_stroke - none.net_stroke
+            alone = quiet(position, load, min_valve_spacing=room, **gas)
+            assert (alone.gas_stroke, alone.liquid_stroke) == (alone.net_stroke, 0.0)
+            with pytest.warns(SimulationWarning, match="the gas law does not give this card"):
+                read_pump_card(position, load, min_valve_spacing=room - 0.01, **gas)
+
+
+def test_ends_of_the_travel_are_those_of_every_point_at_them() -> None:
+    """How far a card shows an end of the travel is told by each of two points at it.
+
+    A card with two points at the top, one 20 mm above the point before it and one 70 mm
+    above the point after it, and as many at the bottom: it shows the ends to 0.14 m. Read
+    as one of tubing that stretches by 0.124 m, its stroke in the barrel is longer than its
+    travel by that, which is less, and nothing is reported. With one of the two points
+    alone, the one that the last bit makes the higher, it would show them to 0.09 m.
+    """
+    position = np.array(
+        [0.0, 0.07, 0.3, 0.7, 1.2, 1.6, 1.98, 2.0, 2.0, 1.93, 1.5, 1.0, 0.5, 0.02, 0.0]
+    )
+    load = np.array([15e3] * 8 + [0.0] * 7)
+    for bits in itertools.product((-1.0, 0.0, 1.0), repeat=4):
+        uneven = position.copy()
+        uneven[[0, 14, 7, 8]] += np.array(bits) * math.ulp(2.0)
+        reading = quiet(uneven, load, **PLAIN, **tubing_of(2000.0))
+        assert reading.gross_stroke - reading.plunger_travel == pytest.approx(0.124, abs=5e-4)
+
+
+def test_card_of_two_strokes_begins_with_the_same_one() -> None:
+    """Two strokes in one card, the second with 14 kN on the way up and not 15.
+
+    They begin at one height, and their points are at the same heights. The one that
+    comes first is then told by the loads, and it is the second. So it is where the last
+    bit of a position says otherwise, and from whatever point the card is given.
+    """
+    position = np.tile(steps_of(0.1), 2)
+    load = np.concatenate([on_and_off({}), on_and_off({}) * 14.0 / 15.0])
+    for bits in itertools.product((-1.0, 0.0, 1.0), repeat=3):
+        uneven = position.copy()
+        uneven[[0, 1, 41]] += np.array(bits) * math.ulp(2.0)
+        for begin in (0, 7, 40, 63):
+            card = np.roll(uneven, -begin), np.roll(load, -begin)
+            assert quiet(*card, **PLAIN).upstroke_load == pytest.approx(14e3, rel=1e-12)
+
+
+def test_stroke_within_the_rounding_of_its_positions_is_refused() -> None:
+    """A stroke of a few last bits of the positions is refused, and one of more is read.
+
+    Four steps up and four down, a quarter of the stroke each. A tenth of 16 times the
+    rounding is 1.6 times the rounding, and that of 8 times is within it. Of steps that
+    are within it themselves, as those of a longer stroke of more steps, all the points
+    are at one height.
+    """
+    load, rounding = on_and_off({}, gross=4, off=5), _ROUNDING * 1000.0
+    for times in (1.0, 3.0, 5.0, 8.0, 9.0, 12.0, 15.0):
+        refused(1000.0 + times * rounding * steps_of(0.25, 4), load, "does not move in the barrel")
+    for times in (18.0, 20.0, 30.0, 50.0, 100.0, 1e3, 1e6):
+        reading = quiet(1000.0 + times * rounding * steps_of(0.25, 4), load, **PLAIN)
+        assert (reading.upstroke_load, reading.downstroke_load) == (15e3, 0.0)
+    refused(1000.0 + 0.5 * rounding * steps_of(1.0, 40), on_and_off({}, 40, 41), "does not move")
+    # In tubing that stretches by 0.8 m the positions in the barrel are the larger ones.
+    with pytest.raises(InvalidInputError, match="does not move in the barrel"):
+        read_pump_card(
+            1e-14 * steps_of(0.05), 1e5 + 1e-14 * on_and_off({}), **PLAIN, **tubing_of(2000.0)
+        )
+
+
+@st.composite
+def short_cards(draw: st.DrawFn) -> tuple[np.ndarray, np.ndarray]:
+    """A card of 8 to 60 points at equal times, with loads of whole newtons.
+
+    The plunger moves as a pumping unit moves it, or at a constant speed, or with a stand
+    at each end. Its points fall evenly about the top or the bottom of the stroke, or on
+    it, so that two of them are at one height but for the rounding, and at a constant speed
+    many of them are at a tenth of the stroke.
+    """
+    points = draw(st.integers(8, 60))
+    start = draw(st.integers(0, points - 1)) + draw(st.sampled_from([0.0, 0.5]))
+    time = ((np.arange(points) + start) / points) % 1.0
+    wave = np.cos(2.0 * math.pi * time)
+    height = draw(
+        st.sampled_from(
+            [0.5 - 0.5 * wave, 1.0 - np.abs(1.0 - 2.0 * time), np.clip(0.5 - 0.65 * wave, 0.0, 1.0)]
+        )
+    )
+    some = st.lists(st.integers(-2000, 2000), min_size=points, max_size=points)
+    load = np.where(time < 0.5, 15.0e3, 0.0) + np.array(draw(some), dtype=float)
+    return draw(st.floats(0.3, 6.0)) * height, load
+
+
+@settings(max_examples=200, deadline=None)
+@given(
+    card=short_cards(),
+    moved=st.floats(-2000.0, 2000.0),
+    part=st.sampled_from([0.0, 0.02, 0.2]),
+    depth=STRETCHING,
+    spacing=st.one_of(st.none(), st.sampled_from([0.0, 0.3])),
+)
+def test_reading_does_not_depend_on_where_the_position_is_measured_from(
+    card: tuple[np.ndarray, np.ndarray],
+    moved: float,
+    part: float,
+    depth: float | None,
+    spacing: float | None,
+) -> None:
+    """The same loads to the last bit, and the same strokes but for the rounding; the same
+    condition, and the same things reported."""
+    position, load = card
+    kw: dict[str, Any] = {**PLAIN, "opening_load_fraction": part, **tubing_of(depth)}
+    if spacing is not None:
+        kw.update(gas_sg=0.7, pump_temperature=330.0, min_valve_spacing=spacing)
+    said: list[list[str]] = []
+    answers: list[PumpCardReading | None] = []
+    for place in (position, position + moved):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            try:
+                answers.append(read_pump_card(place, load, **kw))
+            except InvalidInputError:
+                answers.append(None)
+        said.append([re.sub(r"[-+.\de]*\d", "#", str(w.message)) for w in record])
+    here, there = answers
+    assert said[0] == said[1]
+    assert (here is None) == (there is None)
+    if here is None or there is None:
+        return
+    check_reading(here)
+    check_reading(there)
+    for name in ("upstroke_load", "downstroke_load", "condition", "intake_pressure"):
+        assert getattr(there, name) == getattr(here, name)
+    for name in ("gross_stroke", "net_stroke", "plunger_travel", "gas_stroke", "liquid_stroke"):
+        assert getattr(there, name) == pytest.approx(
+            getattr(here, name), abs=1e-9 * (1.0 + abs(moved)), nan_ok=True
+        )
 
 
 COARSE: Final[dict[str, Any]] = {
@@ -2364,8 +2662,9 @@ def test_load_at_the_middle_of_the_loads_counts_for_neither_line() -> None:
     last tenth of the fall are not loads of the lower one.
     """
     position, load = stepped_card(38)
-    assert _load_lines(position, with_loads(load, {35: 3e3, 36: 3e3}), 38) == (6e3, 0.0)
-    assert _load_lines(position, with_loads(load, {73: 3e3, 74: 3e3, 75: 3e3}), 38) == (6e3, 0.0)
+    assert _load_lines(position, with_loads(load, {35: 3e3, 36: 3e3}), 38, 0.0) == (6e3, 0.0)
+    three = with_loads(load, {73: 3e3, 74: 3e3, 75: 3e3})
+    assert _load_lines(position, three, 38, 0.0) == (6e3, 0.0)
 
 
 def test_middle_of_all_the_loads_is_kept_an_eighth_of_the_way_from_both_tenths() -> None:
@@ -2797,7 +3096,7 @@ def test_loads_over_less_than_half_of_a_tenth_do_not_move_a_load_line(
     loads[changed] = data.draw(st.lists(st.floats(-1.0e6, 1.0e6), min_size=count, max_size=count))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RodliftWarning)
-        upper, lower = _load_lines(x, loads, int(np.argmax(x)))
+        upper, lower = _load_lines(x, loads, int(np.argmax(x)), 0.0)
     assert np.min(rise) <= upper <= np.max(rise)
     assert np.min(fall) <= lower <= np.max(fall)
 
