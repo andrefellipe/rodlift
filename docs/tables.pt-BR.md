@@ -1,3 +1,9 @@
+---
+description: >-
+  Um cálculo do rodlift para cada poço de uma tabela: uma função das suas linhas, com o
+  pandas na sua máquina e com o Spark em um cluster.
+---
+
 # Uma tabela de poços, com pandas ou Spark
 
 Os dados de campo ficam em tabelas, com um poço ou um teste de poço em cada linha. Esta

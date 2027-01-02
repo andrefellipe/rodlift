@@ -1,0 +1,11 @@
+{#- Every page of the site: that of the theme, with the tags of a link (mkdocs_figures.py). -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% for name, content in (link_tags | default({})).items() %}
+    <meta property="{{ name }}" content="{{ content | e }}">
+  {% endfor %}
+  {% if link_tags %}
+    <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+{% endblock %}

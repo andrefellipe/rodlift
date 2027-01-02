@@ -1,0 +1,6 @@
+# Every version of the documentation may be read. The pages of each name the one under
+# /latest/ as their canonical address, and the sitemap lists those.
+User-agent: *
+Disallow:
+
+Sitemap: https://rodlift.andrefellipelabs.com/sitemap.xml

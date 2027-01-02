@@ -1,3 +1,9 @@
+---
+description: >-
+  What each method of rodlift is checked against: published examples, exact solutions,
+  reference data and other packages, with the differences found and the open items.
+---
+
 # Verification status
 
 Every method in rodlift cites its original publication. The fluid properties, the flow

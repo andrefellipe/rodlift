@@ -1,3 +1,9 @@
+---
+description: >-
+  Every public function of rodlift takes and returns SI units: how a value in another
+  unit goes in and comes out, and the names of the arguments and the results.
+---
+
 # Units
 
 All public functions use SI units. Dimensionless inputs keep their customary

@@ -41,6 +41,11 @@ that does not fit its line with a formatter that it finds installed: Black, or r
 is the one of this project. Where it finds neither it leaves the signature on one line,
 and says so in a message that is not a warning. Here a build without ruff gets a warning:
 the pages are not built in two forms, by what else is installed.
+
+Two things are done here for a search engine. Every page has a description: the one in the
+front matter of the page, or its first sentences. And the addresses of the sitemap keep the
+slash after the version, which the build of a version leaves out for the pages of the other
+language.
 """
 
 from __future__ import annotations
@@ -48,6 +53,7 @@ from __future__ import annotations
 import itertools
 import logging
 import re
+from html import escape, unescape
 from html.parser import HTMLParser
 from importlib.util import find_spec
 from pathlib import Path
@@ -88,6 +94,37 @@ They are the hashes that KaTeX publishes for the release (its README at the tag)
 those of the files as the site serves them. A new version of KaTeX needs its three hashes
 here: ``openssl dgst -sha384 -binary FILE | openssl base64 -A``.
 """
+
+
+_PARAGRAPH = re.compile(r"<p>(.*?)</p>", re.DOTALL)
+_TAG = re.compile(r"<[^>]+>")
+_BETWEEN_SENTENCES = re.compile(r"(?<!\bal\.)(?<!\bEq\.)(?<!\be\.g\.)(?<!\bi\.e\.)(?<=[.!?]) ")
+DESCRIPTION: Final = (60, 300)
+"""The shortest and the longest description of a guide page, in characters."""
+
+
+def first_sentences(html: str, limit: int = 160) -> str:
+    """The first sentence of a rendered page, and those after it up to ``limit`` characters."""
+    paragraph = _PARAGRAPH.search(html)
+    if paragraph is None:
+        return ""
+    text = " ".join(unescape(_TAG.sub("", paragraph[1])).split())
+    description, *others = _BETWEEN_SENTENCES.split(text)
+    for sentence in others:
+        if len(description) + 1 + len(sentence) > limit:
+            break
+        description = f"{description} {sentence}"
+    return description
+
+
+def with_slash(sitemap: str, site: str) -> str:
+    """The sitemap, with a slash after the address of the site wherever it stands.
+
+    ``mike`` builds a version at an address without a slash at its end, and the template of
+    the sitemap joins the path of a page in another language to it: ``/1.1pt-BR/units/``.
+    """
+    address = site.rstrip("/")
+    return re.sub(rf"{re.escape(address)}(?!/)", f"{address}/", sitemap)
 
 
 def _prose(markdown: str) -> list[str]:
@@ -288,6 +325,8 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
     """Warn when the lists or the citations of a page do not come out as they are written."""
     source = page.markdown or ""
     name = page.file.src_uri
+    description = page.meta.get("description") or first_sentences(html)
+    page.meta["description"] = escape(description)  # the theme writes it as it is
     _ENTRIES.update(_ENTRY.findall(html))
     if _GENERATED.search(source):  # API pages: their lists come from the docstrings
         for problem in citation_problems(html) + cross_reference_problems(html):
@@ -295,6 +334,12 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
         for anchor in _ANCHOR.findall(html):
             _REFERENCES.setdefault(anchor, page.url)
         return html
+    if not DESCRIPTION[0] <= len(description) <= DESCRIPTION[1]:
+        log.warning(
+            "%s: the description of the page has %d characters, and %d to %d are wanted: "
+            "write one in the front matter of the page. It is now: %s",
+            name, len(description), *DESCRIPTION, description,
+        )  # fmt: skip
     root = Path(config.config_file_path).parent
     source = _SNIPPET.sub(lambda m: (root / m["path"]).read_text(encoding="utf-8"), source)
     written, rendered = written_items(source), rendered_items(html)
@@ -429,7 +474,12 @@ def on_post_page(output: str, page: Page, config: MkDocsConfig) -> str:
 
 
 def on_post_template(output_content: str, template_name: str, config: MkDocsConfig) -> str:
-    """The same for the pages of the theme that have no source, such as ``404.html``."""
+    """The same for the pages of the theme that have no source, such as ``404.html``.
+
+    And the addresses of the sitemap (:func:`with_slash`).
+    """
+    if template_name == "sitemap.xml" and config.site_url:
+        return with_slash(output_content, config.site_url)
     if not template_name.endswith(".html"):
         return output_content
     return _hashed(output_content, template_name, config)

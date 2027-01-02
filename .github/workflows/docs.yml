@@ -86,13 +86,16 @@ jobs:
           else
             uv run --no-sync mike deploy "$NAME"
           fi
-      - name: Add the custom domain and the redirect of old addresses
+      # The files of the root of the site: the custom domain, the redirect of old addresses
+      # and the robots.txt. Then the canonical address of the pages of every version.
+      - name: Add the files of the root and name the canonical addresses
         run: |
           git worktree add "$RUNNER_TEMP/gh-pages" gh-pages
-          cp .github/pages/CNAME .github/pages/404.html "$RUNNER_TEMP/gh-pages/"
+          cp .github/pages/CNAME .github/pages/404.html .github/pages/robots.txt "$RUNNER_TEMP/gh-pages/"
+          uv run --no-sync python .github/pages/canonical.py "$RUNNER_TEMP/gh-pages"
           cd "$RUNNER_TEMP/gh-pages"
-          git add CNAME 404.html
-          git diff --cached --quiet || git commit -m "Add the custom domain and the 404 redirect"
+          git add --all
+          git diff --cached --quiet || git commit -m "Add the files of the root and the canonical addresses"
       - name: Push the gh-pages branch
         env:
           GH_TOKEN: ${{ github.token }}

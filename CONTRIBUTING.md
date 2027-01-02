@@ -98,6 +98,7 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
 | `mkdocs_figures.py` | The figures of the guides, drawn from their examples with the plots of `rodlift.plot` when the documentation is built |
 | `mkdocs_commands.py` | The reference page of the command-line program, written from its parser when the documentation is built |
 | `mkdocs_tools.py` | The reference page of the tools of the server for AI assistants, written from what the server publishes when the documentation is built |
+| `overrides/`, `.github/pages/` | The template of the tags that a link to a page shows; the files of the root of the site, and the program that names the canonical address of each page (see [What a search engine and a link show](#what-a-search-engine-and-a-link-show)) |
 | `paper/` | The paper for the Journal of Open Source Software (`paper.md`), its bibliography (`paper.bib`), and its figure (`cards.png`) with the script that draws it (`figure.py`) |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI agents, a summary of this guide (see [AI assistance](#ai-assistance)) |
 | `.claude/` | Settings shared by those who use Claude Code here, and the hook that they start |
@@ -548,6 +549,22 @@ the Portuguese pages (`tests/test_docs_figures.py` holds that the lines are the 
 - Look at a figure in both schemes and both languages before you propose it
   (`uv run mkdocs serve`): the tests hold what a figure shows, and they do not see two
   labels that overlap.
+
+### What a search engine and a link show
+
+The result of a search and the card of a link show a description of the page: its first
+sentence, and those after it up to 160 characters. Where the first sentences do not say
+what the page is for, the front matter of the page has a `description`, and its
+translation has one of its own. The build warns of a guide page whose description has
+fewer than 60 characters or more than 300. The picture of the card is the figure of the
+home page.
+
+`mike` publishes each version of the documentation in a folder of its own. Every page of
+every version names the page of the same path under `latest` as its canonical address, and
+itself where `latest` has no such page. `.github/pages/canonical.py` writes that address
+into the pages before each push of the branch `gh-pages`, and the sitemap at the root of
+the site. `tests/test_docs_site.py` builds a small site as a version and follows every
+address of its sitemap.
 
 ### Result classes
 

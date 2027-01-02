@@ -1,3 +1,9 @@
+---
+description: >-
+  O rodlift no Databricks: todos os poços de uma tabela no Spark, um cálculo como função
+  do Unity Catalog, e o servidor para assistentes de IA como um app.
+---
+
 # O rodlift no Databricks
 
 O rodlift é um pacote Python com uma dependência, o NumPy, e um cálculo não guarda nada

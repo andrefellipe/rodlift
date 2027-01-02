@@ -1,3 +1,9 @@
+---
+description: >-
+  The server rodlift-mcp gives an AI assistant the calculations of rodlift as tools,
+  over the Model Context Protocol: how to start it, its tools and their rules.
+---
+
 # rodlift from an AI assistant
 
 An AI assistant can call the calculations of rodlift as *tools*. `rodlift-mcp` is a server

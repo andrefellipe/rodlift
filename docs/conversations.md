@@ -1,3 +1,9 @@
+---
+description: >-
+  Two conversations of an AI assistant with the tools of rodlift, as they happened: a
+  flowing well and a rod-pumped well, and what to ask of a reply.
+---
+
 # Two conversations with an assistant
 
 What does it look like when an assistant works with the [tools of rodlift](mcp.md)? Here

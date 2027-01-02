@@ -1,3 +1,10 @@
+---
+description: >-
+  A rod pump simulated with rodlift: the dynamometer cards, the pumping unit by its
+  dimensions, its torque and counterbalance, the design checks, and the pump card from a
+  measured one.
+---
+
 # Simulating a rod pump
 
 [Getting started](getting-started.md) runs the rod-pump simulation inside the search for

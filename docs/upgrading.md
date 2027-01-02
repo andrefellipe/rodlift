@@ -1,3 +1,9 @@
+---
+description: >-
+  What rodlift 1.0 removes of the forms that the versions 0.1.0 to 0.4.0 deprecated, and
+  what to write in their place.
+---
+
 # Upgrading to 1.0
 
 rodlift 1.0 removes what 0.1.0 to 0.4.0 deprecated. Each of these forms has issued a

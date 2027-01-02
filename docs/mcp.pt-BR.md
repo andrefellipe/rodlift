@@ -1,3 +1,10 @@
+---
+description: >-
+  O servidor rodlift-mcp dá a um assistente de IA os cálculos do rodlift como
+  ferramentas, pelo Model Context Protocol: como iniciá-lo, as suas ferramentas e as
+  regras delas.
+---
+
 # O rodlift por um assistente de IA
 
 Um assistente de IA pode chamar os cálculos do rodlift como *ferramentas*. `rodlift-mcp` é

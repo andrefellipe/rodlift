@@ -1,3 +1,9 @@
+---
+description: >-
+  O que os modelos do rodlift cobrem e onde eles param: propriedades dos fluidos,
+  escoamento multifásico, bombeio mecânico, influxo e análise nodal.
+---
+
 # Escopo e limitações
 
 O rodlift implementa métodos publicados de engenharia de produção, em sua maioria

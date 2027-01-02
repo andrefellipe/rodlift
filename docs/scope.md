@@ -1,3 +1,9 @@
+---
+description: >-
+  What the models of rodlift cover and where they stop: fluid properties, multiphase
+  flow, sucker-rod pumping, inflow and nodal analysis.
+---
+
 # Scope and limitations
 
 rodlift implements published, mostly empirical, production-engineering methods. This

@@ -1,3 +1,10 @@
+---
+description: >-
+  Um bombeio mecânico simulado com o rodlift: as cartas dinamométricas, a unidade de
+  bombeio pelas suas dimensões, o seu torque e o seu contrabalanceio, as verificações de
+  projeto, e a carta de fundo a partir de uma carta medida.
+---
+
 # Simulação de bombeio mecânico
 
 [Primeiros passos](getting-started.md) executa a simulação de bombeio mecânico dentro da

@@ -1,3 +1,9 @@
+---
+description: >-
+  A well as data: a TOML or JSON file with a unit beside a number, which rodlift reads
+  into its objects, checks and writes back.
+---
+
 # Case files: a well as data
 
 Python code describes a well with objects: a `BlackOil`, a `Pipe`, a `RodPumpSystem`. A

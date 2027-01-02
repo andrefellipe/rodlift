@@ -1,3 +1,9 @@
+---
+description: >-
+  Um poço como dados: um arquivo TOML ou JSON com a unidade ao lado do número, que o
+  rodlift lê para os seus objetos, verifica e escreve de volta.
+---
+
 # Arquivos de caso: um poço como dados
 
 O código em Python descreve um poço com objetos: um `BlackOil`, um `Pipe`, um

@@ -445,6 +445,13 @@ All notable changes to this project are documented here. The format follows
   *Command line and assistants*, *Theory and scope*, *API reference* and *Project*. The
   pages on case files and on tables of wells have titles that say so. The README names
   what the library has once, by its features.
+- **A search leads to the documentation of the newest release** (#561). Every page of
+  every version named itself as its canonical address, so a search could end on the page
+  of an old release, or of the one that is not released. Each names the page under
+  `latest` now, and the pages of the versions published so far are corrected too. The
+  sitemap had a wrong address for the other language of every page; it is at the root of
+  the site, with a `robots.txt`. Every page has a description of its own, and a link to
+  it shows its title, its description and a picture.
 
 ### Internal
 

@@ -1,3 +1,9 @@
+---
+description: >-
+  rodlift on Databricks: every well of a table on Spark, a calculation as a function of
+  Unity Catalog, and the server for AI assistants as an app.
+---
+
 # rodlift on Databricks
 
 rodlift is a Python package with one dependency, NumPy, and a calculation keeps nothing

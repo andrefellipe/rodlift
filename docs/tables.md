@@ -1,3 +1,9 @@
+---
+description: >-
+  A calculation of rodlift for every well of a table: one function of its rows, with
+  pandas on your machine and with Spark on a cluster.
+---
+
 # A table of wells, with pandas or Spark
 
 Field data live in tables, with a well or a well test in each row. This page puts a

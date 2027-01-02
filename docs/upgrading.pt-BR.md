@@ -1,3 +1,9 @@
+---
+description: >-
+  O que o rodlift 1.0 remove das formas que as versões 0.1.0 a 0.4.0 descontinuaram, e o
+  que escrever no lugar delas.
+---
+
 # Atualizar para a 1.0
 
 O rodlift 1.0 remove o que as versões 0.1.0 a 0.4.0 descontinuaram. Cada uma destas

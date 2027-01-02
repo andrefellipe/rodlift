@@ -1,3 +1,9 @@
+---
+description: >-
+  The command rodlift: the fluid, the operating point, the rod pump and the curves of a
+  well, from a case file to a table or to JSON, without Python.
+---
+
 # rodlift from the command line
 
 `pip install rodlift` installs a program beside the library: `rodlift`. A well goes in as
