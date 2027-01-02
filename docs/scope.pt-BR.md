@@ -141,10 +141,10 @@ mostra, método por método, como cada um foi conferido.
   temperatura pseudorreduzida de 1,0, 0,13 em 1,01 e 0,06 em 1,02. Nenhuma escolha de
   raiz eliminaria o salto, pois a equação não tem um único valor ali. O fator
   volume-formação, a massa específica e a viscosidade do gás saltam junto: um gás de
-  densidade relativa 1,2, nessa faixa abaixo de 33,4 °C, tem a 30 °C um fator
-  volume-formação 41 % menor a 4,519 MPa que a 4,518 MPa. O fator z avisa até 1,022, o
-  limite arredondado para cima, com esse motivo, o que fica acima da faixa publicada (a
-  partir de 1,0); um perfil de pressão repassa o aviso e não diz mais nada.
+  densidade relativa 1,2, nessa faixa abaixo de 33,4 °C, tem a 303,0 K (29,85 °C) um
+  fator volume-formação 41 % menor a 4,519 MPa que a 4,518 MPa. O fator z avisa até
+  1,022, o limite arredondado para cima, com esse motivo, o que fica acima da faixa
+  publicada (a partir de 1,0); um perfil de pressão repassa o aviso e não diz mais nada.
 - **Água.** O fator volume-formação da água é a equação de Gould, função apenas da
   pressão e da temperatura (não da salinidade nem do gás em solução); a água fria sob
   pressão tem fator menor que 1. A massa específica da água inclui o gás dissolvido

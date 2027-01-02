@@ -138,10 +138,10 @@ each one has been checked.
   pseudo-reduced temperature of 1.0, 0.13 at 1.01 and 0.06 at 1.02. No choice of root
   would remove the jump, since the equation has no single value there. The volume
   factor, the density and the viscosity of the gas jump with it: a gas of gravity 1.2,
-  in that band below 33.4 °C, has at 30 °C a volume factor 41 % smaller at 4.519 MPa
-  than at 4.518 MPa. The z-factor warns up to 1.022, the limit rounded up, with that
-  reason, which is above the published range (from 1.0); a traverse passes the warning
-  on, and says nothing more.
+  in that band below 33.4 °C, has at 303.0 K (29.85 °C) a volume factor 41 % smaller at
+  4.519 MPa than at 4.518 MPa. The z-factor warns up to 1.022, the limit rounded up,
+  with that reason, which is above the published range (from 1.0); a traverse passes the
+  warning on, and says nothing more.
 - **Water.** The water volume factor is Gould's equation, a function of pressure and
   temperature only (not of the salinity or of the gas in solution); cold water under
   pressure has a factor below 1. The water density includes the gas dissolved in the

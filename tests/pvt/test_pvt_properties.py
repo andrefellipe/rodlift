@@ -415,7 +415,7 @@ def test_z_is_continuous_in_pressure_above_the_limit(ppr: float, tpr: float) -> 
 
 
 def test_a_heavy_gas_near_room_temperature_meets_the_jump() -> None:
-    """The example of #267: a gas of gravity 1.2 at 30 °C, Tpr = 1.01.
+    """The example of #267: a gas of gravity 1.2 at 303 K, Tpr = 1.01.
 
     It has three densities at some pressures below 33.4 °C; its density, and the volume
     factor of the gas of a fluid, change by about 40 % between two neighbouring pressures.
