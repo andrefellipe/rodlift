@@ -24,6 +24,7 @@ particular to the five commands:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import functools
 import inspect
@@ -828,10 +829,11 @@ def test_a_command_writes_the_json_of_its_tool(
     Also where the calculation did not succeed: the result is written with its status,
     and the exit status of the program is 1, which ``written`` holds.
     """
-    # Where the fluid model has no value NumPy warns before the library says so, which is
-    # #417 (the fluid at a state far from any well).
-    with np.errstate(invalid="ignore" if status == "out_of_correlation_domain" else "warn"):
-        answer = written(*command_line(name, arguments, tmp_path))
+    # Where the fluid model has no value NumPy meets an invalid one before the library says
+    # so, which is #417 (the fluid at a state far from any well).
+    of_numpy = pytest.warns(RuntimeWarning, match="^invalid value encountered")
+    answer = written(*command_line(name, arguments, tmp_path))
+    with of_numpy if status == "out_of_correlation_domain" else contextlib.nullcontext():
         assert answer == call(name, arguments)
     assert answer["command"] == ROD_PUMP_COMMANDS[name] == TOOLS[name].command
     assert answer["status"] == status
@@ -1989,10 +1991,8 @@ def test_a_result_without_its_part_writes_no_file(
     is left as it was, and the inputs do not name it."""
     file = tmp_path / "before.csv"
     file.write_text("what was there before\n", encoding="utf-8")
-    # Where the fluid model has no value NumPy warns before the library says so (#417).
-    with np.errstate(invalid="ignore"):
-        answer = written(command, well("cold"), *options, str(file))
-        table = run(command, well("cold"), *options, str(file))
+    answer = written(command, well("cold"), *options, str(file))
+    table = run(command, well("cold"), *options, str(file))
     assert (answer["status"], answer["result"]) == ("out_of_correlation_domain", None)
     assert file.read_text(encoding="utf-8") == "what was there before\n"
     assert all(not name.endswith("_csv") for name in answer["inputs"])

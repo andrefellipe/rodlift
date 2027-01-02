@@ -20,6 +20,7 @@ import functools
 import itertools
 import json
 import math
+import warnings
 from collections.abc import Callable, Iterator
 from typing import Any, Final
 
@@ -44,7 +45,7 @@ from rodlift._calculations import (
     temperature_profile,
 )
 from rodlift._catalogue import KINDS, Use, default_of
-from rodlift._report import collect, distinct, report
+from rodlift._report import arithmetic, collect, distinct, report
 from rodlift._status import MEANINGS
 from rodlift._tools import (
     MOST_POINTS,
@@ -1794,20 +1795,22 @@ def test_any_traverse_in_any_units_is_what_the_calculation_gives(
     optional = {"method": method, "profile_points": points, "units": units_[0]}
     arguments.update({name: each for name, each in optional.items() if each is not None})
     assert wrong_arguments("pressure_traverse", arguments) == []
-    with np.errstate(all="ignore"), collect() as said:  # what the parts report when built
-        case = Case(fluid=BlackOil.from_dict(fluid_in_si), well=Well.from_dict(well_in_si))
-        try:
-            direct: Answer | InvalidInputError = pressure_traverse(
-                case,
-                liquid_rate=rate_in_si,
-                pressure=pressure_in_si,
-                start=start,  # type: ignore[arg-type]
-                method=method,
-                profile_points=points,
-            )
-        except InvalidInputError as error:
-            direct = error
-    with np.errstate(all="ignore"):
+    met: list[Diagnostic] = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # of NumPy: both answers list it
+        with arithmetic(met), collect() as said:  # what the parts report when built
+            case = Case(fluid=BlackOil.from_dict(fluid_in_si), well=Well.from_dict(well_in_si))
+            try:
+                direct: Answer | InvalidInputError = pressure_traverse(
+                    case,
+                    liquid_rate=rate_in_si,
+                    pressure=pressure_in_si,
+                    start=start,  # type: ignore[arg-type]
+                    method=method,
+                    profile_points=points,
+                )
+            except InvalidInputError as error:
+                direct = error
         if isinstance(direct, InvalidInputError):
             assert refusal("pressure_traverse", arguments) == str(direct)
             return
@@ -1818,7 +1821,7 @@ def test_any_traverse_in_any_units_is_what_the_calculation_gives(
         status=direct.status,
         inputs=direct.inputs,
         methods=direct.methods,
-        warnings=distinct([*said, *direct.warnings]),
+        warnings=distinct([*said, *direct.warnings, *met]),
     )
     assert written == written_as_given(expected, units_[1], arguments)
     assert wrong_answer("pressure_traverse", written) == []

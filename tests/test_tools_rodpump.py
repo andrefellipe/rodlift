@@ -26,6 +26,7 @@ import functools
 import itertools
 import json
 import math
+import warnings
 from collections.abc import Callable, Iterator
 from typing import Any, Final
 
@@ -54,7 +55,7 @@ from rodlift._calculations import (
 from rodlift._catalogue import KINDS
 from rodlift._data import read, read_number
 from rodlift._kinds import kind_of
-from rodlift._report import collect, distinct, report
+from rodlift._report import arithmetic, collect, distinct, report
 from rodlift._status import MEANINGS
 from rodlift._tools import (
     MOST_CARD_POINTS,
@@ -70,6 +71,7 @@ from rodlift._tools import (
 )
 from rodlift.case import Case, SurfaceCard, _read_parts
 from rodlift.exceptions import (
+    Diagnostic,
     InvalidInputError,
     RodliftWarning,
     SimulationWarning,
@@ -1767,15 +1769,16 @@ PUMPS: Final[dict[str, dict[str, Any]]] = {
 
 def reached(name: str, arguments: dict[str, Any], status: str) -> dict[str, Any]:
     """The answer of ``name``, which has the status ``status`` with its meaning."""
-    # Where the fluid model has no value NumPy warns before the library says so, which
-    # is #417 (the fluid at a state far from any well).
-    with np.errstate(invalid="ignore"):
+    if status == "out_of_correlation_domain":  # whose message is that of the fluid model
+        # Where the fluid model has no value NumPy meets an invalid one before the library
+        # says so, which is #417 (the fluid at a state far from any well).
+        with pytest.warns(RuntimeWarning, match="^invalid value encountered"):
+            written = answered(name, arguments)
+        assert written["warnings"][-1]["category"] == "RuntimeWarning"
+    else:
         written = answered(name, arguments)
+        assert written.get("message") == (None if status == "ok" else MEANINGS[status])
     assert written["status"] == status
-    if status == "ok":
-        assert "message" not in written
-    elif status != "out_of_correlation_domain":  # whose message is that of the fluid model
-        assert written["message"] == MEANINGS[status]
     return written
 
 
@@ -1961,7 +1964,9 @@ def test_a_well_where_the_fluid_has_no_value_is_an_answer_without_a_result(name:
     names = ["bottomhole_temperature", "surface_temperature", "pump_temperature"]
     if name != "rod_pump_operating_point":
         names.append("temperature")
-    assert written["warnings"] == [
+    # The value that the fluid model does not have is an error of the arithmetic too.
+    *said, arithmetic_of_numpy = written["warnings"]
+    assert said == [
         {
             "category": "UnitsWarning",
             "message": f"{argument} = {25 if argument.startswith('surface') else 70} K is "
@@ -1969,6 +1974,7 @@ def test_a_well_where_the_fluid_has_no_value_is_an_answer_without_a_result(name:
         }
         for argument in names
     ]
+    assert arithmetic_of_numpy["category"] == "RuntimeWarning"
 
 
 #: A discharge pressure at which the z-factor of the gassy oil does not converge at 340 K.
@@ -3712,12 +3718,14 @@ def the_same(
     calculation that the command line is to run.
     """
     assert wrong_arguments(name, arguments) == []
-    with np.errstate(all="ignore"), collect() as said:  # what the parts report when built
-        try:
-            found: Answer | InvalidInputError = direct()
-        except InvalidInputError as error:
-            found = error
-    with np.errstate(all="ignore"):
+    met: list[Diagnostic] = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # of NumPy: both answers list it
+        with arithmetic(met), collect() as said:  # what the parts report when built
+            try:
+                found: Answer | InvalidInputError = direct()
+            except InvalidInputError as error:
+                found = error
         if isinstance(found, InvalidInputError):
             assert refusal(name, arguments) == str(found)
             return None
@@ -3729,7 +3737,7 @@ def the_same(
         message=found.message,
         inputs=found.inputs,
         methods=found.methods,
-        warnings=distinct([*said, *found.warnings]),
+        warnings=distinct([*said, *found.warnings, *met]),
     )
     assert written == written_as_given(expected, shown, arguments)
     assert wrong_answer(name, written) == []

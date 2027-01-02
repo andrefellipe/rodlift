@@ -433,7 +433,7 @@ _STATUS_ROW = re.compile(r"^\| (?P<status>\d) \| (?P<meaning>.+) \|$", re.MULTIL
 def test_the_guide_of_the_command_line_has_the_exit_statuses_of_the_program() -> None:
     """The table of the guide has the words of the program, which its reference page has too."""
     rows = _STATUS_ROW.findall((ROOT / "docs/cli.md").read_text(encoding="utf-8"))
-    said = {int(status): meaning.replace('`"ok"`', "ok") for status, meaning in rows}
+    said = {int(status): re.sub(r'`"?([^`"]*)"?`', r"\1", meaning) for status, meaning in rows}
     assert said == dict(EXIT_STATUSES)
     translated = _STATUS_ROW.findall((ROOT / "docs/cli.pt-BR.md").read_text(encoding="utf-8"))
     assert [int(status) for status, _ in translated] == list(EXIT_STATUSES)
