@@ -42,8 +42,9 @@ it: check every equation and constant against its publication. -->
       test (`tests/mutation.py --only <module> --check`)
 - [ ] The public API is typed, documented with the unit of every parameter, and exported;
       `tests/public_api.json`, `tests/cli.json` and `tests/mcp.json` follow the change
-- [ ] `docs/verification.md`, `docs/scope.md` and the Portuguese version of every guide
-      page that changed
+- [ ] `docs/verification.md`, `docs/scope.md`, `docs/upgrading.md` (what code written for
+      the last release can notice) and the Portuguese version of every guide page that
+      changed
 - [ ] `CHANGELOG.md` has a line under *Unreleased*, written for a user of the library
 - [ ] The reference data are as they were, or the change that they need is explained above
       (a maintainer regenerates them)

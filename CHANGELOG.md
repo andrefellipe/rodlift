@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+**Upgrading from 1.1.0:** see [From 1.1.0 to 1.2.0](docs/upgrading.md#from-110-to-120)
+on the page *Upgrading*.
+
 ### Added
 
 - **Plots of the results** (#118): `rodlift.plot`, which comes with the extra `plot`
@@ -452,6 +455,12 @@ All notable changes to this project are documented here. The format follows
   sitemap had a wrong address for the other language of every page; it is at the root of
   the site, with a `robots.txt`. Every page has a description of its own, and a link to
   it shows its title, its description and a picture.
+- **One page on upgrading, release by release** (#562). *Upgrading*, in the place of
+  *Upgrading to 1.0*, has a section for every step from 0.5.0 on, the newest first: the
+  numbers that move, what is refused or reported where it passed before, and the names
+  that are deprecated or removed. It is in both languages, and the step to the coming
+  release is written as its changes arrive. The paragraphs *Upgrading from* of this
+  changelog are now links to it, and the page has what they said.
 
 ### Internal
 
@@ -599,35 +608,8 @@ Whether a model uses the tools well is measured with questions whose answers are
 with the tools, a model passed 45 of 45 conversations, and the same model without them
 24 of 39 (#188).
 
-**Upgrading from 1.0.0.** No public name is removed or renamed. The numbers of
-`diagnose` move in their last digits, with both of its methods: finite differences carry
-the load down the string (#437), and the Fourier method takes its products in real
-arithmetic (#436). Four more changes can reach a program that ran with 1.0.0:
-
-- **Results.** `RodPumpResult.to_dict()["motion"]` has one key more, `"type"` (#381). A
-  traverse that cannot meet its tolerance stops trying sooner, and the numbers of such a
-  result, whose status is `"not_converged"`, can differ (#428). A fluid with an empty
-  `viscosity_reference` is the fluid without one, where every method of the dead-oil
-  viscosity that uses no measured point ended in an `IndexError` (#420).
-- **Errors.** `InvalidInputError` for a rod string that a stress wave takes longer than
-  one pumping cycle to travel, and from `simulate` for a pumping speed of 400 strokes/min
-  or more when `cycles` is not given (#435); for a length or a diameter of a pipe, and
-  for a number of a rod pump, of its motion or of a surface card, below 1e-30 or above
-  1e30 (#429); for an inflow relationship whose maximum rate is zero or infinite (#429);
-  for a damping with which the numbers of `diagnose` at the pump are not finite, where
-  it gave NaN (#429); and for a whole number beyond a float, where Python raised a
-  `ValueError` or an `OverflowError` (#423). `CorrelationDomainError` where a correlation
-  has no value at a state and the arithmetic of Python failed (#429), and from
-  `simulate` for an intake pressure at which the fluid model has no value (#433).
-- **Warnings.** `diagnose` gives a `UnitsWarning` or a `SimulationWarning` for a surface
-  card that is probably a mistake (#434). A correlation that is outside its chart says so
-  once for a traverse, with the range of what was read, where it said so at each step
-  (#427). A traverse that stops trying to meet its tolerance says so with a
-  `ConvergenceWarning` (#428).
-- **Time and memory.** A diagnosis takes the memory of its card and not of its whole
-  grid, with the same results to the last bit (#448). A long text is refused as a
-  quantity or as the designation of a pumping unit in a time in proportion to its
-  length (#461, #432).
+**Upgrading from 1.0.0:** see [From 1.0.0 to 1.1.0](docs/upgrading.md#from-100-to-110)
+on the page *Upgrading*.
 
 ### Added
 
@@ -1084,79 +1066,8 @@ that anyone can run. *Getting started* now follows one well from its fluid to a 
 rod pump. The documentation gains the design decisions of the project and how to
 upgrade, and the repository a paper for the Journal of Open Source Software.
 
-**Upgrading from 0.7.0.** The page *Upgrading to 1.0* of the documentation lists what is
-removed (#104), what replaces each form, and how to find the old forms in your code.
-Five changes move numbers:
-
-- **The default method for wells is `aziz_govier_fogarasi`** (#338), in the place of
-  `hagedorn_brown_modified`, in `tubing_outflow`, in `discharge_pressure` and for the
-  tubing in `SimulationOptions`. Where a pump lifts gas and no method is named, the
-  discharge pressure rises and the loads with it: in *Designing a rod-pumped well* the
-  peak polished-rod load is 10,960 lbf in the place of 10,347. Name
-  `method="hagedorn_brown_modified"`, or `tubing_correlation` in `SimulationOptions`, to
-  keep the method of 0.7.0.
-- **The tubing of the rod pump has the roughness of every other pipe** (#283), 4.572e-5 m
-  in the place of 1.83e-4 m. In the simulations of eight wells the discharge pressure
-  moved by 0.12 % at most; that of 1,000 m of 7/8 in rods in 2 7/8 in tubing falls by
-  0.11 % at 20 m³/d and by 8.42 % at 600. Pass `roughness=1.83e-4`, or `tubing_roughness`
-  in `SimulationOptions`, to keep the roughness of 0.7.0.
-- **`hagedorn_brown_modified` takes the acceleration term of Duns & Ros** (#270). Its
-  numbers move where the gas moves fast: in a sample of 200 wells the bottomhole pressure
-  falls by 3.4 % at most, and five traverses that stopped in critical flow at the wellhead
-  now reach the bottom.
-- **The Taylor bubble of `orkiszewski`, `orkiszewski_modified` and `chierici` rises at a
-  root of its equation** (#274). In a viscous liquid the iteration stopped far from it,
-  as at 1.73 times the root in an oil of 50 mPa·s, and the three methods change there.
-- **A card without crank angles starts at the bottom of the stroke** (#309) in
-  `torque_analysis` and `optimum_counterbalance`, which read it one step late. Give
-  `crank_angle` to keep the reading of 0.7.0.
-
-Three more move the fluid properties in their last digits (#334, #289, #396), and the
-other results with them. A traverse through a change of flow pattern can move by up to
-10⁻⁴ of its end pressure.
-
-The other changes refuse or report what passed before without a word:
-
-- **Errors.** `InvalidInputError` for what is not a number (#287); for a list or an
-  array where one number is meant (#271); for a water lighter than pure water and a
-  separator that is not at a real state (#273); for a pressure, a temperature or a
-  gravity that is not positive in the functions of one correlation of `rodlift.pvt`
-  (#272); for NaN and infinity in the inputs of the rod pump and of the pumping unit
-  (#281); for a `FlowState` that is not whole (#296); for what a correlation of your own
-  returns, and for a function registered under a second name (#297); for fewer segments
-  than sections, and for what the nodal searches cannot use (#306); for a water fraction
-  outside 0 to 1 in `liquid_surface_tension` (#337); for a temperature that is not
-  positive in `BlackOil.bubble_point` (#356); and for the result of `diagnose` in the
-  checks that read a simulated card, which failed with `AttributeError` (#375).
-  `CorrelationDomainError` for a pump chamber where the fluid model has no value (#278);
-  for a separator at which the gas of Vazquez & Beggs or of Kartoatmodjo & Schmidt has
-  no gravity at 100 psig (#336, #368); and for a pressure at which a liquid of the fluid
-  has no positive volume factor, from about 3 GPa or below a steep `PVTTable` (#301).
-- **Warnings.** A `CorrelationRangeWarning`, with no change of number, from
-  `orkiszewski` where its slug density is below the no-slip density (#275), from the
-  z-factor up to a pseudo-reduced temperature of 1.022 (#267), and for a water heavier
-  than the charts of the brine (#273); and from `orkiszewski`, `orkiszewski_modified`
-  and `chierici` below a bubble Reynolds number of 485 (#274). The functions of one
-  correlation of `rodlift.pvt` give the `UnitsWarning` of the fluid model (#272), and so
-  does `BlackOil.bubble_point` (#356); a traverse gives it for a liquid rate that would
-  flow at 100 m/s or more (#301). `diagnose` and `estimate_damping` give a
-  `SimulationWarning` for a card that is not one whole cycle (#276). Code that turns
-  warnings into errors may meet them.
-- **Traverses and nodal analysis.** `segments=n` gives exactly `n` segments (#306). A
-  traverse that chooses its steps follows a change of flow regime in a few steps where
-  it took thousands, and says so in the new `diagnostics` of its result; after 100,000
-  evaluations of the gradient, and 1,000 more for each section of the pipe, it marches
-  the rest in equal segments and ends as `"not_converged"` (#268, #326).
-  `operating_point` returns `"inflow_above_outflow"` or `"outflow_undefined"` in two
-  cases that were `"no_flow"` (#269). A traverse that starts below one standard
-  atmosphere is marched from its start (#302), and one whose pressure would rise above 1
-  GPa stops with `"out_of_correlation_domain"` (#301).
-- **Results of the rod pump.** The load envelope of `diagnose` has the form of that of
-  `simulate`, with a change of rod diameter twice in `depth`, and
-  `rod_string_loading(...).ok` can be true for a diagnosed card (#266).
-  `optimum_counterbalance(criterion="minimum_load_factor")` returns 0 where it returned a
-  negative moment (#280). The arrays of a `TorqueComponents` are read-only, and a
-  `PVTTable` compares by value (#288).
+**Upgrading from 0.7.0:** see [From 0.7.0 to 1.0.0](docs/upgrading.md#from-070-to-100)
+on the page *Upgrading*.
 
 ### Added
 
@@ -1795,32 +1706,8 @@ the defects fixed here: a traverse that never returned, segments of no length, m
 viscosities that gave NaN, and flows beyond the end of a chart with nothing said. A
 new page says why rodlift exists and how it stands beside other open-source tools.
 
-**Upgrading from 0.6.0.** No name of the API was removed or renamed; `rodlift.units`
-gains converters. One change moves numbers that every user sees:
-
-- **Every rod-pump result changes a little** (#159). The rod-fluid damping now changes
-  when a valve opens or closes, not from the next time step on. With the default time
-  step the peak polished-rod load moves by 0.02 % of the load range or less in 99 of
-  100 wells; with time steps much longer than the default the loads of a card move by
-  up to 2 % of their range.
-
-The other changes refuse or report what passed before without a word:
-
-- **Errors.** Measured viscosities that a method cannot use are refused with
-  `InvalidInputError` when the fluid is created, where they gave NaN or an oil that
-  thickens as it is heated: for `astm_d341` a point below 0.21 cSt and two points of
-  which the hotter is not the less viscous (#203, #213); for `singh` a point at or
-  below 0.135 cSt, and a point measured above 100 °F with more than the highest
-  viscosity of the equation there (#211).
-- **Warnings.** A `CorrelationRangeWarning`, with no change of number, for a flow beyond
-  the end of a chart in eight pressure-gradient methods and three holdup functions
-  (#201, #217), for Minami & Brill's holdup below the gas velocities of its data
-  (#218), for `astm_d341` beyond either end of its equation (#203, #212), and for a
-  `singh` point not measured at 100 °F (#211). Code that turns warnings into errors may
-  meet them.
-- **Traverses.** Every pipe section ends at a node at its end, with no segment of no
-  length (#197), and a traverse that cannot go on in the last sliver of a section ends
-  there with its status, where it did not return (#215).
+**Upgrading from 0.6.0:** see [From 0.6.0 to 0.7.0](docs/upgrading.md#from-060-to-070)
+on the page *Upgrading*.
 
 ### Added
 
@@ -2236,44 +2123,8 @@ and turn into plain data; inputs are checked by name; warnings point at your lin
 type checker follows a number or an array through 82 functions; and a correlation or a
 temperature profile of your own goes in without a fork.
 
-**Upgrading from 0.5.0.** Two changes cannot be announced by a warning, and code written
-for 0.5.0 runs on with other numbers until it is checked:
-
-- **Arrays along a well changed direction** (#82). The arrays by depth of a
-  `RodPumpResult` now start at the surface (`min_load[-1]` is the load at the pump, not
-  `min_load[0]`), and the arrays of a `TraverseResult` always run from the inlet to the
-  outlet, also with `start="outlet"` (the given pressure is `pressure[-1]`, not
-  `pressure[0]`).
-- **A value without meaning is NaN** (#83). `TraverseResult.end_pressure` of a traverse
-  that stopped early, the rates and strokes of a pump that tags, and the point of a
-  nodal search that found none are NaN, where they were the last number of the
-  calculation or 0. Check `result.ok`, or call `result.raise_for_status()`; what the
-  calculation reached is in `last_pressure`, `last_rate` and `last_intake_pressure`.
-
-The other changes say so when they meet old code:
-
-- **Errors.** The arrays of a result are read-only (`ValueError` on assignment: take a
-  copy). An input class given text, a boolean, a list or an array for a number raises
-  `InvalidInputError` by name. `torque_analysis`, `check_pumping_unit` and
-  `rod_string_loading` refuse another unit, speed or rod string than those of the
-  result. `rod_pump_operating_point` refuses an inflow curve whose water cut is not the
-  fluid's. A `FlowState` refuses NaN for an optional field, which is now `None`.
-- **Enumerations.** `FlowRegime` and `FlowPattern` have names for values (`"slug"`), not
-  numbers: `str()`, `format()` and `json` of a member change, two members have no order
-  (`<`, `sorted` and `max` of them raise `TypeError`), and the other uses of the numbers
-  still work with a `DeprecationWarning`.
-- **Warnings.** Every warning points at the line of your code that called rodlift, and
-  the text of the deprecation warnings changed. `operating_point` and
-  `rod_pump_operating_point` keep what the trial points said in `diagnostics` and warn
-  of the point returned only.
-- **Deprecations.** Fields and arguments by position where the order says nothing, and
-  the renamed arguments and attributes under *Deprecated*, warn and work until 2.0. What was deprecated up
-  to 0.5.0 is removed in 1.0.
-- **Private names.** Twelve undocumented helpers of the flow correlations and the
-  constants `G` and `P_ATM` of four modules have a leading underscore.
-- **Numbers.** The discharge pressure of a rod-pumped well with a viscous liquid in
-  laminar flow rises (#147), and `rod_pump_operating_point` returns another point for a
-  pump that tags (#129). Nothing else was meant to change a number.
+**Upgrading from 0.5.0:** see [From 0.5.0 to 0.6.0](docs/upgrading.md#from-050-to-060)
+on the page *Upgrading*.
 
 ### Added
 

@@ -119,7 +119,11 @@ git run them at each commit, and `uv run pre-commit run --all-files` runs them o
    every commit of the branch stay in the history of `main`: give each commit a message
    that can be read on its own.
 5. **Add a line to `CHANGELOG.md`** under *Unreleased* (Added, Changed, Fixed or
-   Breaking changes), written from a user's point of view.
+   Breaking changes), written from a user's point of view. A change that code written for
+   the last release can notice goes into the section of the coming release on the page
+   *Upgrading* too (`docs/upgrading.md` and its Portuguese version): a number or a default
+   that moves, an input that is refused or reported where it passed, a name that is
+   deprecated.
 6. **Fill in the pull-request template**, including how you verified the change.
 
 ## Implementing a method: checklist
@@ -893,7 +897,8 @@ The pull request:
 2. sets `version` and `date-released` in `CITATION.cff`;
 3. in `CHANGELOG.md`, turns *Unreleased* into `## [X.Y.Z] - YYYY-MM-DD` under a new,
    empty *Unreleased* heading, and at the end of the file adds the link `[X.Y.Z]` and
-   points `[Unreleased]` at `vX.Y.Z...HEAD`;
+   points `[Unreleased]` at `vX.Y.Z...HEAD`; and on the page *Upgrading*, in both
+   languages, takes out the sentence that the release is not made yet;
 4. sets the version in the JSON that the guides of the command-line program and of the
    server for AI assistants show (`docs/cli.md`, `docs/mcp.md` and their translations),
    which begins with the version of rodlift that wrote it;
@@ -903,7 +908,8 @@ The pull request:
    MCP servers: that of the entry, and that of its package;
 7. sets the version in `skills/rodlift/SKILL.md`, in its `metadata`.
 
-A test (`tests/test_release_metadata.py`) fails while these files disagree.
+Two tests (`tests/test_release_metadata.py` and `tests/test_docs_upgrading.py`) fail while
+these files disagree.
 
 The workflows that the schedule starts (*Weekly*, *Mutation*, *Benchmarks*, *Scorecard*
 and the cross-checks) are no part of a pull request, and a run of theirs that fails stops

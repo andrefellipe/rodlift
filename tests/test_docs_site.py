@@ -46,14 +46,18 @@ CANONICAL = _load(PAGES / "canonical.py")
 # --------------------------------------------------------------------------- #
 # A version of the site
 # --------------------------------------------------------------------------- #
-# With the home page, four pages. The last two have no Portuguese version: the site in that
-# language shows the English page.
+# With the home page, five pages. The last three have no Portuguese version: the site in that
+# language shows the English page. The last one is a file at the root of the repository.
 GUIDES = {
-    "units.md": '# Units\n\n<p>A page that gives its own HTML, with R&amp;D & a "quotation".</p>\n',
-    "units.pt-BR.md": "---\ndescription: Uma descrição no arquivo.\n---\n\n# Unidades\n\nTexto.\n",
+    "units.md": '# Units\n\n<p>A page that gives its own HTML, with R&amp;D & a "quotation".</p>\n'
+    "\n## The foot\n\nIt has 12 in.\n",
+    "units.pt-BR.md": "---\ndescription: Uma descrição no arquivo.\n---\n\n# Unidades\n\nTexto.\n\n"
+    "## O pé { #the-foot }\n\nTem 12 in.\n",
     "theory/rod-pump.md": "# Rod string\n\nThe first sentence of the page. The second one.\n",
     "verification.md": "# Verification\n\nWhat each method is checked against.\n",
+    "changelog.md": '--8<-- "CHANGELOG.md"\n',
 }
+CHANGELOG = "# Changelog\n\nWhat changed: see [the foot](docs/units.md#the-foot) in *Units*.\n"
 
 
 @pytest.fixture(scope="module")
@@ -73,6 +77,7 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         shutil.copy(ROOT / "docs" / page, docs)
     for page, text in GUIDES.items():
         (docs / page).write_text(text, encoding="utf-8")
+    (folder / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
     configuration = (ROOT / "mkdocs.yml").read_text(encoding="utf-8").partition("\nnav:\n")[0]
     configuration = configuration.replace("https://rodlift.andrefellipelabs.com/", f"{SITE}/")
     (folder / "mkdocs.yml").write_text(configuration + "\n", encoding="utf-8")
@@ -109,7 +114,7 @@ def _tags(page: str) -> dict[str, str]:
 def test_the_addresses_of_the_sitemap_lead_to_pages_of_the_version(site: Path) -> None:
     text = (site / "sitemap.xml").read_text(encoding="utf-8")
     addresses = re.findall(r'(?:<loc>|href=")([^<"]+)', text)
-    assert len(addresses) == 8 * 3  # four pages in two languages: each names the two
+    assert len(addresses) == 10 * 3  # five pages in two languages: each names the two
     assert f"{SITE}/dev/pt-BR/theory/rod-pump/" in addresses
     for address in addresses:
         assert address.startswith(f"{SITE}/dev/"), address
@@ -127,9 +132,21 @@ def test_the_other_language_of_a_page_is_in_the_same_version(site: Path) -> None
             assert link.startswith(("/dev/", ".")), (path, link)
 
 
+def test_the_changelog_leads_to_a_heading_in_the_language_of_the_site(site: Path) -> None:
+    """Its link is written from the root of the repository, as GitHub follows it."""
+    for language in (".", "pt-BR"):
+        folder = site / language / "changelog"
+        page = (folder / "index.html").read_text(encoding="utf-8")
+        (link,) = re.findall(r'<a href="([^"]+)">the foot</a>', page)
+        path, _, heading = link.partition("#")
+        leads_to = (folder / path / "index.html").resolve()
+        assert leads_to == (site / language / "units" / "index.html").resolve()
+        assert f'<h2 id="{heading}">' in leads_to.read_text(encoding="utf-8")
+
+
 def test_a_page_has_the_description_and_the_card_of_a_link(site: Path) -> None:
     pages = _pages(site)
-    assert len(pages) == 8
+    assert len(pages) == 10
     for path, page in pages.items():
         tags = _tags(page)
         assert tags["og:description"] == tags["description"] != "", path

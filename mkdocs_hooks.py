@@ -46,6 +46,9 @@ Two things are done here for a search engine. Every page has a description: the 
 front matter of the page, or its first sentences. And the addresses of the sitemap keep the
 slash after the version, which the build of a version leaves out for the pages of the other
 language.
+
+The changelog is a page too. Its links to a page are written from the root of the repository,
+where GitHub follows them, and are turned here into links between pages.
 """
 
 from __future__ import annotations
@@ -321,6 +324,21 @@ def resolve_citations(html: str, url: str, references: dict[str, str]) -> tuple[
     return _LINK.sub(link, html), sorted(set(missing))
 
 
+def on_page_markdown(markdown: str, page: Page, config: MkDocsConfig, files: Files) -> str:
+    """Put in the file of the repository that a page shows, with the links of a page.
+
+    The changelog links to a page as GitHub follows it, from the root of the repository:
+    ``docs/upgrading.md``. From a page of the site it is ``upgrading.md``, and the build checks
+    that the page and the heading exist.
+    """
+    root = Path(config.config_file_path).parent
+
+    def shown(file: re.Match[str]) -> str:
+        return (root / file["path"]).read_text(encoding="utf-8").replace("](docs/", "](")
+
+    return _SNIPPET.sub(shown, markdown)
+
+
 def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -> str:
     """Warn when the lists or the citations of a page do not come out as they are written."""
     source = page.markdown or ""
@@ -340,8 +358,6 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
             "write one in the front matter of the page. It is now: %s",
             name, len(description), *DESCRIPTION, description,
         )  # fmt: skip
-    root = Path(config.config_file_path).parent
-    source = _SNIPPET.sub(lambda m: (root / m["path"]).read_text(encoding="utf-8"), source)
     written, rendered = written_items(source), rendered_items(html)
     if written != rendered:
         log.warning(

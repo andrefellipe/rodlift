@@ -1079,7 +1079,8 @@ def _code_and_numbers(block: Block) -> list[tuple[str, list[str]]]:
 
 
 #: What a page has between its words that is not a number of its text.
-_NOT_OF_THE_TEXT = re.compile(r"(?<=\])\([^)]*\)|<[^>]+>|https?://\S+")
+#: The id of a heading is one of them.
+_NOT_OF_THE_TEXT = re.compile(r"(?<=\])\([^)]*\)|<[^>]+>|https?://\S+|\{ #[^ }]+ \}$")
 #: What a translation has in the notation of the English page: code, formulas, the number of
 #: an equation, and a title or another text that it quotes.
 _AS_IN_ENGLISH = re.compile(
@@ -1215,6 +1216,7 @@ def test_a_translation_has_the_numbers_of_the_english_page(page: Path) -> None:
         ("lidos em 06/12/2026 e em 09/12/2026", True, ["2026", "12", "06", "2026", "12", "09"]),
         ("[the page 5](scope.md#8-plots) https://doi.org/10.1000/182", False, ["5"]),
         ("from release 1.2.0 on", False, ["1.2.0"]),
+        ("## Da 1.1.0 para a 1.2.0 { #from-110-to-120 }", True, ["1.1.0", "1.2.0"]),
         ("desde a versão 1.2.0", True, ["1.2.0"]),
         ("101 325 Pa", True, ["101", "325"]),
     ],

@@ -80,7 +80,7 @@ plugins:
             Verification status: Situação da verificação (em inglês)
             Design decisions: Decisões de projeto
             How to cite: Como citar
-            Upgrading to 1.0: Atualizar para a 1.0
+            Upgrading: Atualização
             Changelog: Histórico de mudanças (em inglês)
   - search:
       lang: [en, pt]
@@ -228,5 +228,5 @@ nav:
       - Validation: validation.md
       - Verification status: verification.md
       - How to cite: citing.md
-      - Upgrading to 1.0: upgrading.md
+      - Upgrading: upgrading.md
       - Changelog: changelog.md

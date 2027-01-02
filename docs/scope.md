@@ -1868,11 +1868,12 @@ silently: the old name keeps working for at least one release and emits a
 *Deprecated* in the changelog. The warning says in which release the name was deprecated
 and in which it will be removed, and it points at the line of your code that uses the
 name. What was deprecated up to 0.5.0 was removed in 1.0, and
-[Upgrading to 1.0](upgrading.md) lists it with what replaces it; what 0.6.0 and 1.2.0
-deprecated keeps working in every 1.x release and is removed in 2.0. Python shows a
-`DeprecationWarning` only for code run as a script; `python -W error::DeprecationWarning`
-turns each of them into an error, which finds them all. Results may change in any release
-when a bug is fixed or an equation is corrected; such changes are listed under *Fixed*.
+[Upgrading](upgrading.md#from-070-to-100) lists it with what replaces it; what 0.6.0 and
+1.2.0 deprecated keeps working in every 1.x release and is removed in 2.0. Python shows
+a `DeprecationWarning` only for code run as a script;
+`python -W error::DeprecationWarning` turns each of them into an error, which finds them
+all. Results may change in any release when a bug is fixed or an equation is corrected;
+such changes are listed under *Fixed*.
 
 ## Supported versions
 

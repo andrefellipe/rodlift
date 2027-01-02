@@ -1937,9 +1937,9 @@ pelo menos uma versão e emite um `DeprecationWarning` que indica o substituto, 
 é listada em *Deprecated* no histórico de mudanças. O aviso diz em que versão o nome foi
 descontinuado e em que versão será removido, e aponta para a linha do seu código que usa o
 nome. O que foi descontinuado até a 0.5.0 foi removido na 1.0, e
-[Atualizar para a 1.0](upgrading.md) o lista com o que o substitui; o que a 0.6.0 e a
-1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na 2.0. O
-Python só mostra um `DeprecationWarning` para código executado como script;
+[Atualização](upgrading.md#from-070-to-100) o lista com o que o substitui; o que a 0.6.0
+e a 1.2.0 descontinuaram continua funcionando em todas as versões 1.x e é removido na
+2.0. O Python só mostra um `DeprecationWarning` para código executado como script;
 `python -W error::DeprecationWarning` transforma cada um deles em erro, o que encontra
 todos. Os resultados podem mudar em qualquer versão quando um erro é corrigido ou uma
 equação é retificada; essas mudanças são listadas em *Fixed*.
