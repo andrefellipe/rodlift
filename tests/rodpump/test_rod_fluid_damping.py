@@ -61,7 +61,7 @@ def _velocity(
 ) -> np.ndarray:
     """Eq. A-4: the velocity of the fluid between the rod and the tubing."""
     couette = (rod_velocity - p / (4.0 * viscosity) * (r_i**2 - r_o**2)) / math.log(r_i / r_o)
-    return p / (4.0 * viscosity) * (radius**2 - r_o**2) + np.log(radius / r_o) * couette
+    return np.asarray(p / (4.0 * viscosity) * (radius**2 - r_o**2) + np.log(radius / r_o) * couette)
 
 
 @pytest.mark.parametrize(("rod", "tubing"), GEOMETRIES)

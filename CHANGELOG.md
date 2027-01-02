@@ -403,6 +403,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Internal
 
+- **The development tools are those of January 2027** (#666): coverage 7.18.1, hypothesis
+  6.179.0, mkdocs-material 9.8.3, mypy 2.5.0 and ruff 0.17.8. The numbers and the messages
+  of the library are not changed. The new mypy reported 33 errors, sixteen of them for one
+  wrong annotation: the function that finds the segments of a chart returns integers, and
+  was annotated as one that returns floats. The pre-commit hooks run the same ruff.
+
 - **The comparisons with the reference data notice a result that ends early** (#535). The
   library is not changed. The comparison of the pressure traverses compared the nodes
   that a traverse had with as many of the reference, and so it passed a traverse that had

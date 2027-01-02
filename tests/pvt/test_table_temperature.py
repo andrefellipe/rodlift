@@ -175,7 +175,7 @@ def volumes(name: str, method: OilFVFMethod, *, temperature: float | None) -> np
 def compressed(name: str, *, temperature: float | None) -> np.ndarray:
     """The error, from the first pressure to 10 MPa, in the ratio of the volumes."""
     v = 1.0 + volumes(name, "standing", temperature=temperature)
-    return np.abs(v[:, -1] / v[:, 0] - 1.0)
+    return np.asarray(np.abs(v[:, -1] / v[:, 0] - 1.0))
 
 
 @pytest.mark.parametrize("method", VOLUME)

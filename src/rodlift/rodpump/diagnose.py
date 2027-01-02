@@ -79,6 +79,7 @@ __all__ = ["DiagnosticMethod", "DiagnosticResult", "diagnose", "estimate_damping
 
 DiagnosticMethod: TypeAlias = Literal["finite_difference", "fourier"]
 """Methods of :func:`diagnose` (see the module description)."""
+_METHODS: Final[tuple[str, ...]] = ("finite_difference", "fourier")
 _G: float = 9.80665
 _P_ATM: float = units.P_STANDARD
 _MIN_CARD_POINTS = 8
@@ -673,7 +674,7 @@ def diagnose(
     strokes_per_minute, discharge_pressure, wellhead_pressure = _speed_and_pressures(
         strokes_per_minute, discharge_pressure, wellhead_pressure
     )
-    if method not in ("finite_difference", "fourier"):
+    if method not in _METHODS:
         msg = f"unknown method {short(method)}"
         raise InvalidInputError(msg)
     require_count("resample", resample)

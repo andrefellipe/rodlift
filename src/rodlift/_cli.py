@@ -84,6 +84,7 @@ from rodlift._calculations import (
 from rodlift._catalogue import KINDS, Use, default_of
 from rodlift._data import Given, bounded, listed, short
 from rodlift._report import collect, distinct
+from rodlift._typing import FloatArray
 from rodlift.case import _CARD_POINTS, Case, SurfaceCard, load, loads
 from rodlift.exceptions import Diagnostic, InvalidInputError
 from rodlift.rodpump import (
@@ -389,10 +390,10 @@ def _measured(path: str, strokes_per_minute: float) -> SurfaceCard:
             f"card has {fewest} at least: one whole cycle, at points equally spaced in time"
         )
         raise InvalidInputError(msg)
-    position, load = np.array(points).T
+    card: FloatArray = np.array(points)
     return SurfaceCard(
-        position=tuple(units.to_si(position, position_unit, kind="length").tolist()),
-        load=tuple(units.to_si(load, load_unit, kind="force").tolist()),
+        position=tuple(units.to_si(card[:, 0], position_unit, kind="length").tolist()),
+        load=tuple(units.to_si(card[:, 1], load_unit, kind="force").tolist()),
         strokes_per_minute=strokes_per_minute,
     )
 

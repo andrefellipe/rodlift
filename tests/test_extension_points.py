@@ -446,9 +446,8 @@ def test_a_measured_temperature_log() -> None:
     assert found.temperature[-1] == 305.0
     assert np.array_equal(found.temperature, [log(float(s)) for s in found.distance])
     # The traverse that chooses its steps asks for the temperature between the nodes too.
-    adaptive = pressure_traverse(
-        WELL, FLUID, temperature_profile=log, **{**TRAVERSE, "segments": None}
-    )
+    steps: dict[str, Any] = {**TRAVERSE, "segments": None}
+    adaptive = pressure_traverse(WELL, FLUID, temperature_profile=log, **steps)
     assert adaptive.end_pressure == pytest.approx(found.end_pressure, rel=2e-3)
 
 
